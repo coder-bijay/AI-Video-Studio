@@ -11,10 +11,9 @@ import { ObjectStorage } from '@uvs/storage';
 import { Redis } from 'ioredis';
 import { API_CONFIG, type ApiConfig, loadApiConfig } from '../config/app-config.js';
 
-export const PRISMA = Symbol('PRISMA');
-export const REDIS = Symbol('REDIS');
-export const STORAGE = Symbol('STORAGE');
-export const LOGGER = Symbol('LOGGER');
+import { LOGGER, PRISMA, REDIS, STORAGE } from './tokens.js';
+
+export { LOGGER, PRISMA, REDIS, STORAGE };
 
 /** Process-wide infrastructure clients, created once and closed on shutdown. */
 @Global()

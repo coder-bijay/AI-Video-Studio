@@ -15,6 +15,10 @@ x-app-env: &app-env
   S3_ACCESS_KEY: minioadmin
   S3_SECRET_KEY: minioadmin
   WEB_URL: http://localhost:3000
+  JWT_ACCESS_SECRET: dev-only-access-secret-change-me-0123456789
+  JWT_REFRESH_SECRET: dev-only-refresh-secret-change-me-012345678
+  # Containers serve plain HTTP locally; production must terminate TLS and leave this unset.
+  COOKIE_SECURE: 'false'
 
 x-app-depends: &app-depends
   postgres: { condition: service_healthy }
@@ -92,7 +96,10 @@ services:
 
   web:
     profiles: [apps]
-    build: { context: ., dockerfile: infrastructure/docker/web.Dockerfile }
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args: { API_INTERNAL_URL: 'http://api:4000' }
     environment:
       NODE_ENV: production
     ports: ['3000:3000']

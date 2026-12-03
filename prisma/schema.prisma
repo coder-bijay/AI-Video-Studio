@@ -2,9 +2,9 @@
 // IDs are UUIDs; every owner-scoped record carries ownerId (directly or via its parent).
 
 generator client {
-  provider     = "prisma-client"
-  output       = "../packages/database/src/generated/prisma"
-  moduleFormat = "esm"
+  provider            = "prisma-client"
+  output              = "../packages/database/src/generated/prisma"
+  moduleFormat        = "esm"
   importFileExtension = "js"
 }
 
@@ -12,9 +12,82 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Placeholder so the client generates before Phase 1 adds real models.
-model SchemaMeta {
-  key       String   @id
-  value     String
-  updatedAt DateTime @updatedAt
+// ─── Identity & sessions (Phase 1) ───────────────────────────────────────────
+
+/// Ownership root. Single personal workspace today; every record stays owner-scoped.
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions       Session[]
+  generationJobs GenerationJob[]
+}
+
+/// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent    String?
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokeReason String?
+
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+}
+
+/// Only a SHA-256 hash of the opaque refresh token is stored.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  sessionId String    @db.Uuid
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  rotatedAt DateTime?
+
+  @@index([sessionId])
+}
+
+// ─── Jobs (owner-scoped async work) ─────────────────────────────────────────
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+/// Tracks every long-running task returned to clients as 202 + jobId (PRD §13).
+model GenerationJob {
+  id            String    @id @default(uuid()) @db.Uuid
+  ownerId       String    @db.Uuid
+  owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  type          String
+  entityType    String
+  entityId      String
+  status        JobStatus @default(QUEUED)
+  progress      Int       @default(0)
+  attempts      Int       @default(0)
+  provider      String?
+  model         String?
+  error         String?
+  correlationId String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  startedAt     DateTime?
+  finishedAt    DateTime?
+
+  @@index([ownerId, status])
+  @@index([ownerId, createdAt])
+  @@index([entityType, entityId])
 }
