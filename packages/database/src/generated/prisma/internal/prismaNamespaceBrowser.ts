@@ -54,7 +54,12 @@ export const ModelName = {
   User: 'User',
   Session: 'Session',
   RefreshToken: 'RefreshToken',
-  GenerationJob: 'GenerationJob'
+  GenerationJob: 'GenerationJob',
+  Project: 'Project',
+  ContentItem: 'ContentItem',
+  Motorcycle: 'Motorcycle',
+  MotorcycleSpecification: 'MotorcycleSpecification',
+  ContentItemMotorcycle: 'ContentItemMotorcycle'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -133,12 +138,96 @@ export const GenerationJobScalarFieldEnum = {
 export type GenerationJobScalarFieldEnum = (typeof GenerationJobScalarFieldEnum)[keyof typeof GenerationJobScalarFieldEnum]
 
 
+export const ProjectScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  name: 'name',
+  description: 'description',
+  category: 'category',
+  audienceProfileId: 'audienceProfileId',
+  defaultLanguage: 'defaultLanguage',
+  languages: 'languages',
+  visualStyle: 'visualStyle',
+  status: 'status',
+  settings: 'settings',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const ContentItemScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  title: 'title',
+  prompt: 'prompt',
+  topic: 'topic',
+  contentType: 'contentType',
+  category: 'category',
+  riskLevel: 'riskLevel',
+  languages: 'languages',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ContentItemScalarFieldEnum = (typeof ContentItemScalarFieldEnum)[keyof typeof ContentItemScalarFieldEnum]
+
+
+export const MotorcycleScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  make: 'make',
+  model: 'model',
+  year: 'year',
+  variant: 'variant',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MotorcycleScalarFieldEnum = (typeof MotorcycleScalarFieldEnum)[keyof typeof MotorcycleScalarFieldEnum]
+
+
+export const MotorcycleSpecificationScalarFieldEnum = {
+  id: 'id',
+  motorcycleId: 'motorcycleId',
+  key: 'key',
+  value: 'value',
+  unit: 'unit',
+  sourceUrl: 'sourceUrl',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MotorcycleSpecificationScalarFieldEnum = (typeof MotorcycleSpecificationScalarFieldEnum)[keyof typeof MotorcycleSpecificationScalarFieldEnum]
+
+
+export const ContentItemMotorcycleScalarFieldEnum = {
+  contentItemId: 'contentItemId',
+  motorcycleId: 'motorcycleId',
+  createdAt: 'createdAt'
+} as const
+
+export type ContentItemMotorcycleScalarFieldEnum = (typeof ContentItemMotorcycleScalarFieldEnum)[keyof typeof ContentItemMotorcycleScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -155,4 +244,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

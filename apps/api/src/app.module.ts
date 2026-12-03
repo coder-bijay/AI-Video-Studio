@@ -5,11 +5,23 @@ import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { RequestIdMiddleware } from './common/request-id.middleware.js';
 import { HealthModule } from './health/health.module.js';
 import { InfraModule } from './infra/infra.module.js';
+import { ContentItemsModule } from './content-items/content-items.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
+import { MotorcyclesModule } from './motorcycles/motorcycles.module.js';
+import { ProjectsModule } from './projects/projects.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
-  imports: [InfraModule, AuthModule, UsersModule, JobsModule, HealthModule],
+  imports: [
+    InfraModule,
+    AuthModule,
+    UsersModule,
+    JobsModule,
+    ProjectsModule,
+    ContentItemsModule,
+    MotorcyclesModule,
+    HealthModule,
+  ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
 })
 export class AppModule implements NestModule {

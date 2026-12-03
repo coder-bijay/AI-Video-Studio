@@ -21,7 +21,8 @@
     "zustand": "^5.1.0",
     "@hookform/resolvers": "^7.0.10",
     "react-hook-form": "^7.92.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@uvs/validation": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

@@ -400,7 +400,12 @@ export const ModelName = {
   User: 'User',
   Session: 'Session',
   RefreshToken: 'RefreshToken',
-  GenerationJob: 'GenerationJob'
+  GenerationJob: 'GenerationJob',
+  Project: 'Project',
+  ContentItem: 'ContentItem',
+  Motorcycle: 'Motorcycle',
+  MotorcycleSpecification: 'MotorcycleSpecification',
+  ContentItemMotorcycle: 'ContentItemMotorcycle'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -416,7 +421,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -716,6 +721,376 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Project: {
+      payload: Prisma.$ProjectPayload<ExtArgs>
+      fields: Prisma.ProjectFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ProjectFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ProjectFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload>
+        }
+        findFirst: {
+          args: Prisma.ProjectFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ProjectFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload>
+        }
+        findMany: {
+          args: Prisma.ProjectFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload>[]
+        }
+        create: {
+          args: Prisma.ProjectCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload>
+        }
+        createMany: {
+          args: Prisma.ProjectCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ProjectCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload>[]
+        }
+        delete: {
+          args: Prisma.ProjectDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload>
+        }
+        update: {
+          args: Prisma.ProjectUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload>
+        }
+        deleteMany: {
+          args: Prisma.ProjectDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ProjectUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ProjectUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload>[]
+        }
+        upsert: {
+          args: Prisma.ProjectUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectPayload>
+        }
+        aggregate: {
+          args: Prisma.ProjectAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProject>
+        }
+        groupBy: {
+          args: Prisma.ProjectGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProjectGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ProjectCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProjectCountAggregateOutputType> | number
+        }
+      }
+    }
+    ContentItem: {
+      payload: Prisma.$ContentItemPayload<ExtArgs>
+      fields: Prisma.ContentItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ContentItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ContentItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload>
+        }
+        findFirst: {
+          args: Prisma.ContentItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ContentItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload>
+        }
+        findMany: {
+          args: Prisma.ContentItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload>[]
+        }
+        create: {
+          args: Prisma.ContentItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload>
+        }
+        createMany: {
+          args: Prisma.ContentItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ContentItemCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload>[]
+        }
+        delete: {
+          args: Prisma.ContentItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload>
+        }
+        update: {
+          args: Prisma.ContentItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.ContentItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ContentItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ContentItemUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload>[]
+        }
+        upsert: {
+          args: Prisma.ContentItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemPayload>
+        }
+        aggregate: {
+          args: Prisma.ContentItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateContentItem>
+        }
+        groupBy: {
+          args: Prisma.ContentItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ContentItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ContentItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ContentItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    Motorcycle: {
+      payload: Prisma.$MotorcyclePayload<ExtArgs>
+      fields: Prisma.MotorcycleFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MotorcycleFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MotorcycleFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload>
+        }
+        findFirst: {
+          args: Prisma.MotorcycleFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MotorcycleFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload>
+        }
+        findMany: {
+          args: Prisma.MotorcycleFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload>[]
+        }
+        create: {
+          args: Prisma.MotorcycleCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload>
+        }
+        createMany: {
+          args: Prisma.MotorcycleCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MotorcycleCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload>[]
+        }
+        delete: {
+          args: Prisma.MotorcycleDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload>
+        }
+        update: {
+          args: Prisma.MotorcycleUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload>
+        }
+        deleteMany: {
+          args: Prisma.MotorcycleDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MotorcycleUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MotorcycleUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload>[]
+        }
+        upsert: {
+          args: Prisma.MotorcycleUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcyclePayload>
+        }
+        aggregate: {
+          args: Prisma.MotorcycleAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMotorcycle>
+        }
+        groupBy: {
+          args: Prisma.MotorcycleGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MotorcycleGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MotorcycleCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MotorcycleCountAggregateOutputType> | number
+        }
+      }
+    }
+    MotorcycleSpecification: {
+      payload: Prisma.$MotorcycleSpecificationPayload<ExtArgs>
+      fields: Prisma.MotorcycleSpecificationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MotorcycleSpecificationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MotorcycleSpecificationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload>
+        }
+        findFirst: {
+          args: Prisma.MotorcycleSpecificationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MotorcycleSpecificationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload>
+        }
+        findMany: {
+          args: Prisma.MotorcycleSpecificationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload>[]
+        }
+        create: {
+          args: Prisma.MotorcycleSpecificationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload>
+        }
+        createMany: {
+          args: Prisma.MotorcycleSpecificationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MotorcycleSpecificationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload>[]
+        }
+        delete: {
+          args: Prisma.MotorcycleSpecificationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload>
+        }
+        update: {
+          args: Prisma.MotorcycleSpecificationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload>
+        }
+        deleteMany: {
+          args: Prisma.MotorcycleSpecificationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MotorcycleSpecificationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MotorcycleSpecificationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload>[]
+        }
+        upsert: {
+          args: Prisma.MotorcycleSpecificationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MotorcycleSpecificationPayload>
+        }
+        aggregate: {
+          args: Prisma.MotorcycleSpecificationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMotorcycleSpecification>
+        }
+        groupBy: {
+          args: Prisma.MotorcycleSpecificationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MotorcycleSpecificationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MotorcycleSpecificationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MotorcycleSpecificationCountAggregateOutputType> | number
+        }
+      }
+    }
+    ContentItemMotorcycle: {
+      payload: Prisma.$ContentItemMotorcyclePayload<ExtArgs>
+      fields: Prisma.ContentItemMotorcycleFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ContentItemMotorcycleFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ContentItemMotorcycleFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload>
+        }
+        findFirst: {
+          args: Prisma.ContentItemMotorcycleFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ContentItemMotorcycleFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload>
+        }
+        findMany: {
+          args: Prisma.ContentItemMotorcycleFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload>[]
+        }
+        create: {
+          args: Prisma.ContentItemMotorcycleCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload>
+        }
+        createMany: {
+          args: Prisma.ContentItemMotorcycleCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ContentItemMotorcycleCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload>[]
+        }
+        delete: {
+          args: Prisma.ContentItemMotorcycleDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload>
+        }
+        update: {
+          args: Prisma.ContentItemMotorcycleUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload>
+        }
+        deleteMany: {
+          args: Prisma.ContentItemMotorcycleDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ContentItemMotorcycleUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ContentItemMotorcycleUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload>[]
+        }
+        upsert: {
+          args: Prisma.ContentItemMotorcycleUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentItemMotorcyclePayload>
+        }
+        aggregate: {
+          args: Prisma.ContentItemMotorcycleAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateContentItemMotorcycle>
+        }
+        groupBy: {
+          args: Prisma.ContentItemMotorcycleGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ContentItemMotorcycleGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ContentItemMotorcycleCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ContentItemMotorcycleCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -815,12 +1190,96 @@ export const GenerationJobScalarFieldEnum = {
 export type GenerationJobScalarFieldEnum = (typeof GenerationJobScalarFieldEnum)[keyof typeof GenerationJobScalarFieldEnum]
 
 
+export const ProjectScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  name: 'name',
+  description: 'description',
+  category: 'category',
+  audienceProfileId: 'audienceProfileId',
+  defaultLanguage: 'defaultLanguage',
+  languages: 'languages',
+  visualStyle: 'visualStyle',
+  status: 'status',
+  settings: 'settings',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const ContentItemScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  title: 'title',
+  prompt: 'prompt',
+  topic: 'topic',
+  contentType: 'contentType',
+  category: 'category',
+  riskLevel: 'riskLevel',
+  languages: 'languages',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ContentItemScalarFieldEnum = (typeof ContentItemScalarFieldEnum)[keyof typeof ContentItemScalarFieldEnum]
+
+
+export const MotorcycleScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  make: 'make',
+  model: 'model',
+  year: 'year',
+  variant: 'variant',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MotorcycleScalarFieldEnum = (typeof MotorcycleScalarFieldEnum)[keyof typeof MotorcycleScalarFieldEnum]
+
+
+export const MotorcycleSpecificationScalarFieldEnum = {
+  id: 'id',
+  motorcycleId: 'motorcycleId',
+  key: 'key',
+  value: 'value',
+  unit: 'unit',
+  sourceUrl: 'sourceUrl',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MotorcycleSpecificationScalarFieldEnum = (typeof MotorcycleSpecificationScalarFieldEnum)[keyof typeof MotorcycleSpecificationScalarFieldEnum]
+
+
+export const ContentItemMotorcycleScalarFieldEnum = {
+  contentItemId: 'contentItemId',
+  motorcycleId: 'motorcycleId',
+  createdAt: 'createdAt'
+} as const
+
+export type ContentItemMotorcycleScalarFieldEnum = (typeof ContentItemMotorcycleScalarFieldEnum)[keyof typeof ContentItemMotorcycleScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -837,6 +1296,15 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
 
 
@@ -898,6 +1366,90 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ContentCategory'
+ */
+export type EnumContentCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ContentCategory'>
+    
+
+
+/**
+ * Reference to a field of type 'ContentCategory[]'
+ */
+export type ListEnumContentCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ContentCategory[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ProjectStatus'
+ */
+export type EnumProjectStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ProjectStatus[]'
+ */
+export type ListEnumProjectStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'ContentType'
+ */
+export type EnumContentTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ContentType'>
+    
+
+
+/**
+ * Reference to a field of type 'ContentType[]'
+ */
+export type ListEnumContentTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ContentType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'RiskLevel'
+ */
+export type EnumRiskLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RiskLevel'>
+    
+
+
+/**
+ * Reference to a field of type 'RiskLevel[]'
+ */
+export type ListEnumRiskLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RiskLevel[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ContentItemStatus'
+ */
+export type EnumContentItemStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ContentItemStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ContentItemStatus[]'
+ */
+export type ListEnumContentItemStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ContentItemStatus[]'>
     
 
 
@@ -1069,6 +1621,11 @@ export type GlobalOmitConfig = {
   session?: Prisma.SessionOmit
   refreshToken?: Prisma.RefreshTokenOmit
   generationJob?: Prisma.GenerationJobOmit
+  project?: Prisma.ProjectOmit
+  contentItem?: Prisma.ContentItemOmit
+  motorcycle?: Prisma.MotorcycleOmit
+  motorcycleSpecification?: Prisma.MotorcycleSpecificationOmit
+  contentItemMotorcycle?: Prisma.ContentItemMotorcycleOmit
 }
 
 /* Types for Logging */
