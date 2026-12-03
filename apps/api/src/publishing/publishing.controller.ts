@@ -1,0 +1,216 @@
+import {
+  BadRequestException,
+  Body,
+  ConflictException,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  Redirect,
+} from '@nestjs/common';
+import type { z } from 'zod';
+import { encryptSecret } from '@avs/config';
+import { Platform } from '@avs/shared-types';
+import { createAdapters, idempotencyKey, pkce, PlatformNotReadyError } from '@avs/publishing-core';
+import { checkPlatformMetadata, PublishSchema, ScheduleSchema } from '@avs/validation';
+import { isPublishable } from '@avs/verification-core';
+import { config, CurrentUser, Db, JobsService, Public, ZodPipe, type AuthUser } from '../common/common';
+import { audit } from '../common/audit';
+import { ownedVideo } from '../common/ownership';
+
+const adapters = createAdapters(process.env);
+const redirectUri = (p: string) => `${config.WEB_URL.replace(/\/$/, '')}/api/v1/social-accounts/${p.toLowerCase()}/callback`;
+const toPlatform = (p: string): Platform => {
+  const up = p.toUpperCase();
+  if (!(up in Platform)) throw new BadRequestException('Unknown platform');
+  return up as Platform;
+};
+
+@Controller()
+export class PublishingController {
+  constructor(
+    private readonly db: Db,
+    private readonly jobs: JobsService,
+  ) {}
+
+  /* ------------------------------ Phase 12 ------------------------------ */
+
+  @Post('videos/:id/publish')
+  @HttpCode(202)
+  publish(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(PublishSchema)) b: z.infer<typeof PublishSchema>) {
+    return this.create(u, id, b);
+  }
+
+  @Post('videos/:id/schedule')
+  @HttpCode(202)
+  schedule(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(ScheduleSchema)) b: z.infer<typeof ScheduleSchema>) {
+    if (!adapters[b.platform].capabilities().supportsScheduling) throw new ConflictException(`${b.platform} does not support scheduling`);
+    return this.create(u, id, b, b.scheduledAt);
+  }
+
+  private async create(u: AuthUser, videoId: string, b: z.infer<typeof PublishSchema>, scheduledAt?: Date) {
+    const video = await ownedVideo(this.db.client, u.id, videoId);
+    const latest = video.approvals.find((a) => a.revision === video.revision) ?? null;
+    const check = isPublishable(video, latest);
+    if (!check.ok) throw new ConflictException(check.reason);
+
+    const issues = checkPlatformMetadata(b.platform, b);
+    if (issues.length) throw new BadRequestException({ message: 'Metadata does not meet platform limits', issues });
+    if (!adapters[b.platform].capabilities().configured) throw new ConflictException(`${b.platform} integration is not configured`);
+
+    const account = await this.db.client.socialAccount.findFirst({ where: { id: b.socialAccountId, ownerId: u.id, platform: b.platform } });
+    if (!account) throw new NotFoundException('Social account not found for this platform');
+    if (account.status !== 'CONNECTED') throw new ConflictException('Social account needs to be reconnected');
+
+    const key = idempotencyKey(video.id, video.revision, b.platform, account.id);
+    const existing = await this.db.client.publishJob.findUnique({ where: { idempotencyKey: key } });
+    if (existing && existing.status !== 'CANCELLED') return { publishJobId: existing.id, status: existing.status, duplicate: true };
+
+    const data = {
+      videoId: video.id,
+      revision: video.revision,
+      platform: b.platform,
+      socialAccountId: account.id,
+      idempotencyKey: key,
+      title: b.title,
+      description: b.description,
+      hashtags: b.hashtags,
+      privacy: b.privacy,
+      scheduledAt,
+      status: scheduledAt ? ('SCHEDULED' as const) : ('PENDING' as const),
+      attempts: 0,
+      lastError: null,
+    };
+    const pj = existing ? await this.db.client.publishJob.update({ where: { id: existing.id }, data }) : await this.db.client.publishJob.create({ data });
+    await this.db.client.publishLog.create({
+      data: { publishJobId: pj.id, event: scheduledAt ? 'scheduled' : 'requested', detail: { by: u.id, confirmed: true } },
+    });
+    await audit(this.db.client, u.id, 'Video', video.id, 'publish_requested', { platform: b.platform, revision: video.revision });
+    // Scheduling is native on supported platforms (uploaded now with a publish time), so no queue delay.
+    const delay = 0;
+    const job = await this.jobs.start(u.id, 'PUBLISH', 'publish', { type: 'PublishJob', id: pj.id }, { publishJobId: pj.id }, { delay });
+    return { publishJobId: pj.id, delayMs: delay, ...job };
+  }
+
+  @Get('publish-jobs')
+  list(@CurrentUser() u: AuthUser, @Query('videoId') videoId?: string) {
+    return this.db.client.publishJob.findMany({
+      where: { socialAccount: { ownerId: u.id }, ...(videoId ? { videoId } : {}) },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: { logs: { orderBy: { createdAt: 'desc' }, take: 10 }, socialAccount: { select: { displayName: true, platform: true } } },
+    });
+  }
+
+  @Post('publish-jobs/:id/retry')
+  @HttpCode(202)
+  async retry(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const pj = await this.owned(u, id);
+    if (pj.status !== 'FAILED') throw new ConflictException('Only failed publish jobs can be retried');
+    // The worker reconciles against the platform before re-uploading.
+    await this.db.client.publishJob.update({ where: { id }, data: { status: 'PENDING', logs: { create: { event: 'retry_requested' } } } });
+    return this.jobs.start(u.id, 'PUBLISH', 'publish', { type: 'PublishJob', id }, { publishJobId: id });
+  }
+
+  @Post('publish-jobs/:id/cancel')
+  async cancel(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const pj = await this.owned(u, id);
+    if (!['PENDING', 'SCHEDULED', 'FAILED'].includes(pj.status)) throw new ConflictException(`Cannot cancel a ${pj.status} job`);
+    return this.db.client.publishJob.update({ where: { id }, data: { status: 'CANCELLED', logs: { create: { event: 'cancelled', detail: { by: u.id } } } } });
+  }
+
+  private async owned(u: AuthUser, id: string) {
+    const pj = await this.db.client.publishJob.findFirst({ where: { id, socialAccount: { ownerId: u.id } } });
+    if (!pj) throw new NotFoundException('Publish job not found');
+    return pj;
+  }
+
+  /* ------------------------------ Phase 11 ------------------------------ */
+
+  @Get('platforms')
+  platforms() {
+    return Object.values(adapters).map((a) => a.capabilities());
+  }
+
+  /** Tokens are never returned to the client. */
+  @Get('social-accounts')
+  accounts(@CurrentUser() u: AuthUser) {
+    return this.db.client.socialAccount.findMany({
+      where: { ownerId: u.id },
+      select: { id: true, platform: true, displayName: true, status: true, scopes: true, expiresAt: true, createdAt: true },
+    });
+  }
+
+  @Post('social-accounts/:platform/connect')
+  async connect(@CurrentUser() u: AuthUser, @Param('platform') p: string) {
+    const platform = toPlatform(p);
+    const adapter = adapters[platform];
+    if (!adapter.capabilities().configured) throw new ConflictException(`${platform} client credentials are not configured`);
+    const { verifier, challenge, state } = pkce();
+    await this.db.client.oAuthState.create({
+      data: { ownerId: u.id, platform, state, codeVerifier: verifier, expiresAt: new Date(Date.now() + 10 * 60_000) },
+    });
+    try {
+      return { authorizeUrl: adapter.authorizeUrl(state, challenge, redirectUri(platform)) };
+    } catch (e) {
+      if (e instanceof PlatformNotReadyError) throw new ConflictException(e.message);
+      throw e;
+    }
+  }
+
+  /** OAuth redirect target. State is single-use, owner-bound and expires after 10 minutes. */
+  @Public()
+  @Get('social-accounts/:platform/callback')
+  @Redirect()
+  async callback(@Param('platform') p: string, @Query('state') state?: string, @Query('code') code?: string, @Query('error') error?: string) {
+    const platform = toPlatform(p);
+    const back = (status: string) => ({ url: `${config.WEB_URL}/integrations?platform=${platform}&status=${status}` });
+    if (error || !state || !code) return back('denied');
+    const s = await this.db.client.oAuthState.findUnique({ where: { state } });
+    if (!s || s.platform !== platform) return back('invalid_state');
+    await this.db.client.oAuthState.delete({ where: { state } });
+    if (s.expiresAt < new Date()) return back('expired');
+    if (!config.ENCRYPTION_KEY) return back('encryption_key_missing');
+
+    try {
+      const t = await adapters[platform].exchangeCode(code, s.codeVerifier, redirectUri(platform));
+      const enc = (v: string) => encryptSecret(v, config.ENCRYPTION_KEY);
+      const data = {
+        ownerId: s.ownerId,
+        platform,
+        remoteAccountId: t.remoteAccountId,
+        displayName: t.displayName,
+        accessTokenEnc: enc(t.accessToken),
+        refreshTokenEnc: t.refreshToken ? enc(t.refreshToken) : null,
+        expiresAt: t.expiresAt,
+        scopes: t.scopes,
+        status: 'CONNECTED' as const,
+      };
+      await this.db.client.socialAccount.upsert({
+        where: { platform_remoteAccountId: { platform, remoteAccountId: t.remoteAccountId } },
+        update: data,
+        create: data,
+      });
+      await audit(this.db.client, s.ownerId, 'SocialAccount', t.remoteAccountId, 'connected', { platform, scopes: t.scopes });
+      return back('connected');
+    } catch {
+      return back('exchange_failed');
+    }
+  }
+
+  @Delete('social-accounts/:id')
+  async disconnect(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const a = await this.db.client.socialAccount.findFirst({ where: { id, ownerId: u.id } });
+    if (!a) throw new NotFoundException('Social account not found');
+    await audit(this.db.client, u.id, 'SocialAccount', id, 'disconnected');
+    return this.db.client.socialAccount.update({
+      where: { id },
+      data: { status: 'REVOKED', accessTokenEnc: '', refreshTokenEnc: null },
+      select: { id: true, status: true },
+    });
+  }
+}
