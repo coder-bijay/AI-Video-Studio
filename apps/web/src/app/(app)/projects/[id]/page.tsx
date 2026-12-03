@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { TextareaField } from '@/components/ui/select';
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
@@ -102,8 +102,11 @@ export default function ProjectDetailPage() {
         description={p.description || undefined}
         actions={
           <>
-            <Link href={`/projects/${p.id}/settings`}>
-              <Button variant="secondary">Settings</Button>
+            <Link href={`/projects/${p.id}/rules`} className={buttonClass('secondary')}>
+              Rules &amp; context
+            </Link>
+            <Link href={`/projects/${p.id}/settings`} className={buttonClass('secondary')}>
+              Settings
             </Link>
             {!archived ? (
               <Button

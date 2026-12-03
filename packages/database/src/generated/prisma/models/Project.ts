@@ -247,8 +247,11 @@ export type ProjectWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Project"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Project"> | Date | string
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  audienceProfile?: Prisma.XOR<Prisma.AudienceProfileNullableScalarRelationFilter, Prisma.AudienceProfileWhereInput> | null
   contentItems?: Prisma.ContentItemListRelationFilter
   motorcycles?: Prisma.MotorcycleListRelationFilter
+  ruleOverrides?: Prisma.ProjectRuleOverrideListRelationFilter
+  contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
 }
 
 export type ProjectOrderByWithRelationInput = {
@@ -267,8 +270,11 @@ export type ProjectOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   owner?: Prisma.UserOrderByWithRelationInput
+  audienceProfile?: Prisma.AudienceProfileOrderByWithRelationInput
   contentItems?: Prisma.ContentItemOrderByRelationAggregateInput
   motorcycles?: Prisma.MotorcycleOrderByRelationAggregateInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideOrderByRelationAggregateInput
+  contextSnapshots?: Prisma.ContextSnapshotOrderByRelationAggregateInput
 }
 
 export type ProjectWhereUniqueInput = Prisma.AtLeast<{
@@ -290,8 +296,11 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Project"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Project"> | Date | string
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  audienceProfile?: Prisma.XOR<Prisma.AudienceProfileNullableScalarRelationFilter, Prisma.AudienceProfileWhereInput> | null
   contentItems?: Prisma.ContentItemListRelationFilter
   motorcycles?: Prisma.MotorcycleListRelationFilter
+  ruleOverrides?: Prisma.ProjectRuleOverrideListRelationFilter
+  contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
 }, "id">
 
 export type ProjectOrderByWithAggregationInput = {
@@ -339,7 +348,6 @@ export type ProjectCreateInput = {
   name: string
   description?: string
   category: $Enums.ContentCategory
-  audienceProfileId?: string | null
   defaultLanguage?: string
   languages?: Prisma.ProjectCreatelanguagesInput | string[]
   visualStyle?: string
@@ -349,8 +357,11 @@ export type ProjectCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutProjectsInput
+  audienceProfile?: Prisma.AudienceProfileCreateNestedOneWithoutProjectsInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutProjectInput
   motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateInput = {
@@ -370,6 +381,8 @@ export type ProjectUncheckedCreateInput = {
   updatedAt?: Date | string
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutProjectInput
   motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUpdateInput = {
@@ -377,7 +390,6 @@ export type ProjectUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
-  audienceProfileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.ProjectUpdatelanguagesInput | string[]
   visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
@@ -387,8 +399,11 @@ export type ProjectUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
+  audienceProfile?: Prisma.AudienceProfileUpdateOneWithoutProjectsNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutProjectNestedInput
   motorcycles?: Prisma.MotorcycleUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateInput = {
@@ -408,6 +423,8 @@ export type ProjectUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutProjectNestedInput
   motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateManyInput = {
@@ -432,7 +449,6 @@ export type ProjectUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
-  audienceProfileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.ProjectUpdatelanguagesInput | string[]
   visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
@@ -624,12 +640,81 @@ export type ProjectUpdateOneWithoutMotorcyclesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutMotorcyclesInput, Prisma.ProjectUpdateWithoutMotorcyclesInput>, Prisma.ProjectUncheckedUpdateWithoutMotorcyclesInput>
 }
 
+export type ProjectCreateNestedManyWithoutAudienceProfileInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutAudienceProfileInput, Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput> | Prisma.ProjectCreateWithoutAudienceProfileInput[] | Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput[]
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutAudienceProfileInput | Prisma.ProjectCreateOrConnectWithoutAudienceProfileInput[]
+  createMany?: Prisma.ProjectCreateManyAudienceProfileInputEnvelope
+  connect?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+}
+
+export type ProjectUncheckedCreateNestedManyWithoutAudienceProfileInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutAudienceProfileInput, Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput> | Prisma.ProjectCreateWithoutAudienceProfileInput[] | Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput[]
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutAudienceProfileInput | Prisma.ProjectCreateOrConnectWithoutAudienceProfileInput[]
+  createMany?: Prisma.ProjectCreateManyAudienceProfileInputEnvelope
+  connect?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+}
+
+export type ProjectUpdateManyWithoutAudienceProfileNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutAudienceProfileInput, Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput> | Prisma.ProjectCreateWithoutAudienceProfileInput[] | Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput[]
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutAudienceProfileInput | Prisma.ProjectCreateOrConnectWithoutAudienceProfileInput[]
+  upsert?: Prisma.ProjectUpsertWithWhereUniqueWithoutAudienceProfileInput | Prisma.ProjectUpsertWithWhereUniqueWithoutAudienceProfileInput[]
+  createMany?: Prisma.ProjectCreateManyAudienceProfileInputEnvelope
+  set?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+  disconnect?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+  delete?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+  connect?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+  update?: Prisma.ProjectUpdateWithWhereUniqueWithoutAudienceProfileInput | Prisma.ProjectUpdateWithWhereUniqueWithoutAudienceProfileInput[]
+  updateMany?: Prisma.ProjectUpdateManyWithWhereWithoutAudienceProfileInput | Prisma.ProjectUpdateManyWithWhereWithoutAudienceProfileInput[]
+  deleteMany?: Prisma.ProjectScalarWhereInput | Prisma.ProjectScalarWhereInput[]
+}
+
+export type ProjectUncheckedUpdateManyWithoutAudienceProfileNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutAudienceProfileInput, Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput> | Prisma.ProjectCreateWithoutAudienceProfileInput[] | Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput[]
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutAudienceProfileInput | Prisma.ProjectCreateOrConnectWithoutAudienceProfileInput[]
+  upsert?: Prisma.ProjectUpsertWithWhereUniqueWithoutAudienceProfileInput | Prisma.ProjectUpsertWithWhereUniqueWithoutAudienceProfileInput[]
+  createMany?: Prisma.ProjectCreateManyAudienceProfileInputEnvelope
+  set?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+  disconnect?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+  delete?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+  connect?: Prisma.ProjectWhereUniqueInput | Prisma.ProjectWhereUniqueInput[]
+  update?: Prisma.ProjectUpdateWithWhereUniqueWithoutAudienceProfileInput | Prisma.ProjectUpdateWithWhereUniqueWithoutAudienceProfileInput[]
+  updateMany?: Prisma.ProjectUpdateManyWithWhereWithoutAudienceProfileInput | Prisma.ProjectUpdateManyWithWhereWithoutAudienceProfileInput[]
+  deleteMany?: Prisma.ProjectScalarWhereInput | Prisma.ProjectScalarWhereInput[]
+}
+
+export type ProjectCreateNestedOneWithoutRuleOverridesInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutRuleOverridesInput, Prisma.ProjectUncheckedCreateWithoutRuleOverridesInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutRuleOverridesInput
+  connect?: Prisma.ProjectWhereUniqueInput
+}
+
+export type ProjectUpdateOneRequiredWithoutRuleOverridesNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutRuleOverridesInput, Prisma.ProjectUncheckedCreateWithoutRuleOverridesInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutRuleOverridesInput
+  upsert?: Prisma.ProjectUpsertWithoutRuleOverridesInput
+  connect?: Prisma.ProjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutRuleOverridesInput, Prisma.ProjectUpdateWithoutRuleOverridesInput>, Prisma.ProjectUncheckedUpdateWithoutRuleOverridesInput>
+}
+
+export type ProjectCreateNestedOneWithoutContextSnapshotsInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutContextSnapshotsInput, Prisma.ProjectUncheckedCreateWithoutContextSnapshotsInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutContextSnapshotsInput
+  connect?: Prisma.ProjectWhereUniqueInput
+}
+
+export type ProjectUpdateOneRequiredWithoutContextSnapshotsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutContextSnapshotsInput, Prisma.ProjectUncheckedCreateWithoutContextSnapshotsInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutContextSnapshotsInput
+  upsert?: Prisma.ProjectUpsertWithoutContextSnapshotsInput
+  connect?: Prisma.ProjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutContextSnapshotsInput, Prisma.ProjectUpdateWithoutContextSnapshotsInput>, Prisma.ProjectUncheckedUpdateWithoutContextSnapshotsInput>
+}
+
 export type ProjectCreateWithoutOwnerInput = {
   id?: string
   name: string
   description?: string
   category: $Enums.ContentCategory
-  audienceProfileId?: string | null
   defaultLanguage?: string
   languages?: Prisma.ProjectCreatelanguagesInput | string[]
   visualStyle?: string
@@ -638,8 +723,11 @@ export type ProjectCreateWithoutOwnerInput = {
   archivedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  audienceProfile?: Prisma.AudienceProfileCreateNestedOneWithoutProjectsInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutProjectInput
   motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutOwnerInput = {
@@ -658,6 +746,8 @@ export type ProjectUncheckedCreateWithoutOwnerInput = {
   updatedAt?: Date | string
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutProjectInput
   motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutOwnerInput = {
@@ -711,7 +801,6 @@ export type ProjectCreateWithoutContentItemsInput = {
   name: string
   description?: string
   category: $Enums.ContentCategory
-  audienceProfileId?: string | null
   defaultLanguage?: string
   languages?: Prisma.ProjectCreatelanguagesInput | string[]
   visualStyle?: string
@@ -721,7 +810,10 @@ export type ProjectCreateWithoutContentItemsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutProjectsInput
+  audienceProfile?: Prisma.AudienceProfileCreateNestedOneWithoutProjectsInput
   motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutContentItemsInput = {
@@ -740,6 +832,8 @@ export type ProjectUncheckedCreateWithoutContentItemsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutContentItemsInput = {
@@ -763,7 +857,6 @@ export type ProjectUpdateWithoutContentItemsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
-  audienceProfileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.ProjectUpdatelanguagesInput | string[]
   visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
@@ -773,7 +866,10 @@ export type ProjectUpdateWithoutContentItemsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
+  audienceProfile?: Prisma.AudienceProfileUpdateOneWithoutProjectsNestedInput
   motorcycles?: Prisma.MotorcycleUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutContentItemsInput = {
@@ -792,6 +888,8 @@ export type ProjectUncheckedUpdateWithoutContentItemsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutMotorcyclesInput = {
@@ -799,7 +897,6 @@ export type ProjectCreateWithoutMotorcyclesInput = {
   name: string
   description?: string
   category: $Enums.ContentCategory
-  audienceProfileId?: string | null
   defaultLanguage?: string
   languages?: Prisma.ProjectCreatelanguagesInput | string[]
   visualStyle?: string
@@ -809,7 +906,10 @@ export type ProjectCreateWithoutMotorcyclesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutProjectsInput
+  audienceProfile?: Prisma.AudienceProfileCreateNestedOneWithoutProjectsInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutMotorcyclesInput = {
@@ -828,6 +928,8 @@ export type ProjectUncheckedCreateWithoutMotorcyclesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutMotorcyclesInput = {
@@ -851,7 +953,6 @@ export type ProjectUpdateWithoutMotorcyclesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
-  audienceProfileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.ProjectUpdatelanguagesInput | string[]
   visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
@@ -861,7 +962,10 @@ export type ProjectUpdateWithoutMotorcyclesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
+  audienceProfile?: Prisma.AudienceProfileUpdateOneWithoutProjectsNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutMotorcyclesInput = {
@@ -880,6 +984,266 @@ export type ProjectUncheckedUpdateWithoutMotorcyclesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectCreateWithoutAudienceProfileInput = {
+  id?: string
+  name: string
+  description?: string
+  category: $Enums.ContentCategory
+  defaultLanguage?: string
+  languages?: Prisma.ProjectCreatelanguagesInput | string[]
+  visualStyle?: string
+  status?: $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutProjectsInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutProjectInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectUncheckedCreateWithoutAudienceProfileInput = {
+  id?: string
+  ownerId: string
+  name: string
+  description?: string
+  category: $Enums.ContentCategory
+  defaultLanguage?: string
+  languages?: Prisma.ProjectCreatelanguagesInput | string[]
+  visualStyle?: string
+  status?: $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutProjectInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectCreateOrConnectWithoutAudienceProfileInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutAudienceProfileInput, Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput>
+}
+
+export type ProjectCreateManyAudienceProfileInputEnvelope = {
+  data: Prisma.ProjectCreateManyAudienceProfileInput | Prisma.ProjectCreateManyAudienceProfileInput[]
+  skipDuplicates?: boolean
+}
+
+export type ProjectUpsertWithWhereUniqueWithoutAudienceProfileInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  update: Prisma.XOR<Prisma.ProjectUpdateWithoutAudienceProfileInput, Prisma.ProjectUncheckedUpdateWithoutAudienceProfileInput>
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutAudienceProfileInput, Prisma.ProjectUncheckedCreateWithoutAudienceProfileInput>
+}
+
+export type ProjectUpdateWithWhereUniqueWithoutAudienceProfileInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  data: Prisma.XOR<Prisma.ProjectUpdateWithoutAudienceProfileInput, Prisma.ProjectUncheckedUpdateWithoutAudienceProfileInput>
+}
+
+export type ProjectUpdateManyWithWhereWithoutAudienceProfileInput = {
+  where: Prisma.ProjectScalarWhereInput
+  data: Prisma.XOR<Prisma.ProjectUpdateManyMutationInput, Prisma.ProjectUncheckedUpdateManyWithoutAudienceProfileInput>
+}
+
+export type ProjectCreateWithoutRuleOverridesInput = {
+  id?: string
+  name: string
+  description?: string
+  category: $Enums.ContentCategory
+  defaultLanguage?: string
+  languages?: Prisma.ProjectCreatelanguagesInput | string[]
+  visualStyle?: string
+  status?: $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutProjectsInput
+  audienceProfile?: Prisma.AudienceProfileCreateNestedOneWithoutProjectsInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutProjectInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectUncheckedCreateWithoutRuleOverridesInput = {
+  id?: string
+  ownerId: string
+  name: string
+  description?: string
+  category: $Enums.ContentCategory
+  audienceProfileId?: string | null
+  defaultLanguage?: string
+  languages?: Prisma.ProjectCreatelanguagesInput | string[]
+  visualStyle?: string
+  status?: $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutProjectInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectCreateOrConnectWithoutRuleOverridesInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutRuleOverridesInput, Prisma.ProjectUncheckedCreateWithoutRuleOverridesInput>
+}
+
+export type ProjectUpsertWithoutRuleOverridesInput = {
+  update: Prisma.XOR<Prisma.ProjectUpdateWithoutRuleOverridesInput, Prisma.ProjectUncheckedUpdateWithoutRuleOverridesInput>
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutRuleOverridesInput, Prisma.ProjectUncheckedCreateWithoutRuleOverridesInput>
+  where?: Prisma.ProjectWhereInput
+}
+
+export type ProjectUpdateToOneWithWhereWithoutRuleOverridesInput = {
+  where?: Prisma.ProjectWhereInput
+  data: Prisma.XOR<Prisma.ProjectUpdateWithoutRuleOverridesInput, Prisma.ProjectUncheckedUpdateWithoutRuleOverridesInput>
+}
+
+export type ProjectUpdateWithoutRuleOverridesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.ProjectUpdatelanguagesInput | string[]
+  visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
+  audienceProfile?: Prisma.AudienceProfileUpdateOneWithoutProjectsNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutProjectNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateWithoutRuleOverridesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  audienceProfileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.ProjectUpdatelanguagesInput | string[]
+  visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutProjectNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectCreateWithoutContextSnapshotsInput = {
+  id?: string
+  name: string
+  description?: string
+  category: $Enums.ContentCategory
+  defaultLanguage?: string
+  languages?: Prisma.ProjectCreatelanguagesInput | string[]
+  visualStyle?: string
+  status?: $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutProjectsInput
+  audienceProfile?: Prisma.AudienceProfileCreateNestedOneWithoutProjectsInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutProjectInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectUncheckedCreateWithoutContextSnapshotsInput = {
+  id?: string
+  ownerId: string
+  name: string
+  description?: string
+  category: $Enums.ContentCategory
+  audienceProfileId?: string | null
+  defaultLanguage?: string
+  languages?: Prisma.ProjectCreatelanguagesInput | string[]
+  visualStyle?: string
+  status?: $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutProjectInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectCreateOrConnectWithoutContextSnapshotsInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutContextSnapshotsInput, Prisma.ProjectUncheckedCreateWithoutContextSnapshotsInput>
+}
+
+export type ProjectUpsertWithoutContextSnapshotsInput = {
+  update: Prisma.XOR<Prisma.ProjectUpdateWithoutContextSnapshotsInput, Prisma.ProjectUncheckedUpdateWithoutContextSnapshotsInput>
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutContextSnapshotsInput, Prisma.ProjectUncheckedCreateWithoutContextSnapshotsInput>
+  where?: Prisma.ProjectWhereInput
+}
+
+export type ProjectUpdateToOneWithWhereWithoutContextSnapshotsInput = {
+  where?: Prisma.ProjectWhereInput
+  data: Prisma.XOR<Prisma.ProjectUpdateWithoutContextSnapshotsInput, Prisma.ProjectUncheckedUpdateWithoutContextSnapshotsInput>
+}
+
+export type ProjectUpdateWithoutContextSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.ProjectUpdatelanguagesInput | string[]
+  visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
+  audienceProfile?: Prisma.AudienceProfileUpdateOneWithoutProjectsNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutProjectNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateWithoutContextSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  audienceProfileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.ProjectUpdatelanguagesInput | string[]
+  visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutProjectNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateManyOwnerInput = {
@@ -903,7 +1267,6 @@ export type ProjectUpdateWithoutOwnerInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
-  audienceProfileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.ProjectUpdatelanguagesInput | string[]
   visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
@@ -912,8 +1275,11 @@ export type ProjectUpdateWithoutOwnerInput = {
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  audienceProfile?: Prisma.AudienceProfileUpdateOneWithoutProjectsNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutProjectNestedInput
   motorcycles?: Prisma.MotorcycleUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutOwnerInput = {
@@ -932,6 +1298,8 @@ export type ProjectUncheckedUpdateWithoutOwnerInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutProjectNestedInput
   motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateManyWithoutOwnerInput = {
@@ -950,6 +1318,78 @@ export type ProjectUncheckedUpdateManyWithoutOwnerInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+export type ProjectCreateManyAudienceProfileInput = {
+  id?: string
+  ownerId: string
+  name: string
+  description?: string
+  category: $Enums.ContentCategory
+  defaultLanguage?: string
+  languages?: Prisma.ProjectCreatelanguagesInput | string[]
+  visualStyle?: string
+  status?: $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ProjectUpdateWithoutAudienceProfileInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.ProjectUpdatelanguagesInput | string[]
+  visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutProjectNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateWithoutAudienceProfileInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.ProjectUpdatelanguagesInput | string[]
+  visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutProjectNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateManyWithoutAudienceProfileInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.ProjectUpdatelanguagesInput | string[]
+  visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 
 /**
  * Count Type ProjectCountOutputType
@@ -958,11 +1398,15 @@ export type ProjectUncheckedUpdateManyWithoutOwnerInput = {
 export type ProjectCountOutputType = {
   contentItems: number
   motorcycles: number
+  ruleOverrides: number
+  contextSnapshots: number
 }
 
 export type ProjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   contentItems?: boolean | ProjectCountOutputTypeCountContentItemsArgs
   motorcycles?: boolean | ProjectCountOutputTypeCountMotorcyclesArgs
+  ruleOverrides?: boolean | ProjectCountOutputTypeCountRuleOverridesArgs
+  contextSnapshots?: boolean | ProjectCountOutputTypeCountContextSnapshotsArgs
 }
 
 /**
@@ -989,6 +1433,20 @@ export type ProjectCountOutputTypeCountMotorcyclesArgs<ExtArgs extends runtime.T
   where?: Prisma.MotorcycleWhereInput
 }
 
+/**
+ * ProjectCountOutputType without action
+ */
+export type ProjectCountOutputTypeCountRuleOverridesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectRuleOverrideWhereInput
+}
+
+/**
+ * ProjectCountOutputType without action
+ */
+export type ProjectCountOutputTypeCountContextSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ContextSnapshotWhereInput
+}
+
 
 export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1006,8 +1464,11 @@ export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   createdAt?: boolean
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  audienceProfile?: boolean | Prisma.Project$audienceProfileArgs<ExtArgs>
   contentItems?: boolean | Prisma.Project$contentItemsArgs<ExtArgs>
   motorcycles?: boolean | Prisma.Project$motorcyclesArgs<ExtArgs>
+  ruleOverrides?: boolean | Prisma.Project$ruleOverridesArgs<ExtArgs>
+  contextSnapshots?: boolean | Prisma.Project$contextSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["project"]>
 
@@ -1027,6 +1488,7 @@ export type ProjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   createdAt?: boolean
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  audienceProfile?: boolean | Prisma.Project$audienceProfileArgs<ExtArgs>
 }, ExtArgs["result"]["project"]>
 
 export type ProjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1045,6 +1507,7 @@ export type ProjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   createdAt?: boolean
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  audienceProfile?: boolean | Prisma.Project$audienceProfileArgs<ExtArgs>
 }, ExtArgs["result"]["project"]>
 
 export type ProjectSelectScalar = {
@@ -1067,23 +1530,31 @@ export type ProjectSelectScalar = {
 export type ProjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "name" | "description" | "category" | "audienceProfileId" | "defaultLanguage" | "languages" | "visualStyle" | "status" | "settings" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["project"]>
 export type ProjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  audienceProfile?: boolean | Prisma.Project$audienceProfileArgs<ExtArgs>
   contentItems?: boolean | Prisma.Project$contentItemsArgs<ExtArgs>
   motorcycles?: boolean | Prisma.Project$motorcyclesArgs<ExtArgs>
+  ruleOverrides?: boolean | Prisma.Project$ruleOverridesArgs<ExtArgs>
+  contextSnapshots?: boolean | Prisma.Project$contextSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProjectIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  audienceProfile?: boolean | Prisma.Project$audienceProfileArgs<ExtArgs>
 }
 export type ProjectIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  audienceProfile?: boolean | Prisma.Project$audienceProfileArgs<ExtArgs>
 }
 
 export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Project"
   objects: {
     owner: Prisma.$UserPayload<ExtArgs>
+    audienceProfile: Prisma.$AudienceProfilePayload<ExtArgs> | null
     contentItems: Prisma.$ContentItemPayload<ExtArgs>[]
     motorcycles: Prisma.$MotorcyclePayload<ExtArgs>[]
+    ruleOverrides: Prisma.$ProjectRuleOverridePayload<ExtArgs>[]
+    contextSnapshots: Prisma.$ContextSnapshotPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1091,9 +1562,6 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     name: string
     description: string
     category: $Enums.ContentCategory
-    /**
-     * Linked to AudienceProfile in Phase 3.
-     */
     audienceProfileId: string | null
     defaultLanguage: string
     languages: string[]
@@ -1501,8 +1969,11 @@ readonly fields: ProjectFieldRefs;
 export interface Prisma__ProjectClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   owner<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  audienceProfile<T extends Prisma.Project$audienceProfileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$audienceProfileArgs<ExtArgs>>): Prisma.Prisma__AudienceProfileClient<runtime.Types.Result.GetResult<Prisma.$AudienceProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   contentItems<T extends Prisma.Project$contentItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$contentItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContentItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   motorcycles<T extends Prisma.Project$motorcyclesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$motorcyclesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MotorcyclePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  ruleOverrides<T extends Prisma.Project$ruleOverridesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$ruleOverridesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectRuleOverridePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  contextSnapshots<T extends Prisma.Project$contextSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$contextSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContextSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1947,6 +2418,25 @@ export type ProjectDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
 }
 
 /**
+ * Project.audienceProfile
+ */
+export type Project$audienceProfileArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AudienceProfile
+   */
+  select?: Prisma.AudienceProfileSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AudienceProfile
+   */
+  omit?: Prisma.AudienceProfileOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AudienceProfileInclude<ExtArgs> | null
+  where?: Prisma.AudienceProfileWhereInput
+}
+
+/**
  * Project.contentItems
  */
 export type Project$contentItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1992,6 +2482,54 @@ export type Project$motorcyclesArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.MotorcycleScalarFieldEnum | Prisma.MotorcycleScalarFieldEnum[]
+}
+
+/**
+ * Project.ruleOverrides
+ */
+export type Project$ruleOverridesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectRuleOverride
+   */
+  select?: Prisma.ProjectRuleOverrideSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectRuleOverride
+   */
+  omit?: Prisma.ProjectRuleOverrideOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectRuleOverrideInclude<ExtArgs> | null
+  where?: Prisma.ProjectRuleOverrideWhereInput
+  orderBy?: Prisma.ProjectRuleOverrideOrderByWithRelationInput | Prisma.ProjectRuleOverrideOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectRuleOverrideWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectRuleOverrideScalarFieldEnum | Prisma.ProjectRuleOverrideScalarFieldEnum[]
+}
+
+/**
+ * Project.contextSnapshots
+ */
+export type Project$contextSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ContextSnapshot
+   */
+  select?: Prisma.ContextSnapshotSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ContextSnapshot
+   */
+  omit?: Prisma.ContextSnapshotOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContextSnapshotInclude<ExtArgs> | null
+  where?: Prisma.ContextSnapshotWhereInput
+  orderBy?: Prisma.ContextSnapshotOrderByWithRelationInput | Prisma.ContextSnapshotOrderByWithRelationInput[]
+  cursor?: Prisma.ContextSnapshotWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ContextSnapshotScalarFieldEnum | Prisma.ContextSnapshotScalarFieldEnum[]
 }
 
 /**

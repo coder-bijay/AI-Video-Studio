@@ -38,6 +38,7 @@ export interface ApiClient {
   get<T>(path: string, init?: RequestInitLite): Promise<T>;
   post<T>(path: string, body?: unknown, init?: RequestInitLite): Promise<T>;
   patch<T>(path: string, body?: unknown, init?: RequestInitLite): Promise<T>;
+  put<T>(path: string, body?: unknown, init?: RequestInitLite): Promise<T>;
   delete<T>(path: string, init?: RequestInitLite): Promise<T>;
 }
 
@@ -115,6 +116,7 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
     get: (p, i) => request('GET', p, undefined, i),
     post: (p, b, i) => request('POST', p, b, i),
     patch: (p, b, i) => request('PATCH', p, b, i),
+    put: (p, b, i) => request('PUT', p, b, i),
     delete: (p, i) => request('DELETE', p, undefined, i),
   };
 }

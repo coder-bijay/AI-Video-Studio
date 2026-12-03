@@ -46,7 +46,14 @@ export interface ProjectListQuery {
 
 export type ProjectInput = Pick<
   Project,
-  'name' | 'description' | 'category' | 'defaultLanguage' | 'languages' | 'visualStyle' | 'settings'
+  | 'name'
+  | 'description'
+  | 'category'
+  | 'audienceProfileId'
+  | 'defaultLanguage'
+  | 'languages'
+  | 'visualStyle'
+  | 'settings'
 >;
 
 const qs = (o: Record<string, string | number | undefined>) =>

@@ -10,6 +10,10 @@ import { JobsModule } from './jobs/jobs.module.js';
 import { MotorcyclesModule } from './motorcycles/motorcycles.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { UsersModule } from './users/users.module.js';
+import { AudiencesModule } from './audiences/audiences.module.js';
+import { ContentRulesModule } from './content-rules/content-rules.module.js';
+import { ContextModule } from './context/context.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 
 @Module({
   imports: [
@@ -20,6 +24,10 @@ import { UsersModule } from './users/users.module.js';
     ProjectsModule,
     ContentItemsModule,
     MotorcyclesModule,
+    SettingsModule,
+    ContentRulesModule,
+    AudiencesModule,
+    ContextModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],

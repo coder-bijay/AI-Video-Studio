@@ -28,6 +28,12 @@ model User {
   projects       Project[]
   contentItems   ContentItem[]
   motorcycles    Motorcycle[]
+
+  workspaceSettings    WorkspaceSettings?
+  contentRuleSets      ContentRuleSet[]
+  audienceProfiles     AudienceProfile[]
+  projectRuleOverrides ProjectRuleOverride[]
+  contextSnapshots     ContextSnapshot[]
 }
 
 /// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
@@ -144,26 +150,28 @@ enum ContentItemStatus {
 
 /// A channel, topic, series or repeatable content area (e.g. Cat Facts). Topic-independent.
 model Project {
-  id                String          @id @default(uuid()) @db.Uuid
-  ownerId           String          @db.Uuid
-  owner             User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  id                String           @id @default(uuid()) @db.Uuid
+  ownerId           String           @db.Uuid
+  owner             User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name              String
-  description       String          @default("")
+  description       String           @default("")
   category          ContentCategory
-  /// Linked to AudienceProfile in Phase 3.
-  audienceProfileId String?         @db.Uuid
-  defaultLanguage   String          @default("en")
-  languages         String[]        @default(["en"])
-  visualStyle       String          @default("")
-  status            ProjectStatus   @default(ACTIVE)
+  audienceProfileId String?          @db.Uuid
+  audienceProfile   AudienceProfile? @relation(fields: [audienceProfileId], references: [id], onDelete: SetNull)
+  defaultLanguage   String           @default("en")
+  languages         String[]         @default(["en"])
+  visualStyle       String           @default("")
+  status            ProjectStatus    @default(ACTIVE)
   /// Free-form project defaults (duration, tone, etc.). Validated by the API.
-  settings          Json            @default("{}")
+  settings          Json             @default("{}")
   archivedAt        DateTime?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
-  contentItems ContentItem[]
-  motorcycles  Motorcycle[]
+  contentItems     ContentItem[]
+  motorcycles      Motorcycle[]
+  ruleOverrides    ProjectRuleOverride[]
+  contextSnapshots ContextSnapshot[]
 
   @@index([ownerId, status, updatedAt])
   @@index([ownerId, category])
@@ -190,7 +198,8 @@ model ContentItem {
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
-  motorcycles ContentItemMotorcycle[]
+  motorcycles      ContentItemMotorcycle[]
+  contextSnapshots ContextSnapshot[]
 
   @@index([ownerId, projectId, updatedAt])
   @@index([ownerId, status])
@@ -242,4 +251,122 @@ model ContentItemMotorcycle {
   createdAt     DateTime    @default(now())
 
   @@id([contentItemId, motorcycleId])
+}
+
+// ─── Settings, rules & audiences (Phase 3) ──────────────────────────────────
+
+/// Channel identity and workspace defaults. One row per owner.
+model WorkspaceSettings {
+  ownerId            String   @id @db.Uuid
+  owner              User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  channelName        String   @default("")
+  channelDescription String   @default("")
+  defaultLanguage    String   @default("en")
+  defaultDurationSec Int      @default(60)
+  defaultVisualStyle String   @default("")
+  updatedAt          DateTime @updatedAt
+}
+
+/// A named global rule set. Content lives in immutable versions; one version may be active.
+model ContentRuleSet {
+  id            String    @id @default(uuid()) @db.Uuid
+  ownerId       String    @db.Uuid
+  owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  description   String    @default("")
+  active        Boolean   @default(false)
+  activeVersion Int?
+  latestVersion Int       @default(1)
+  activatedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  versions ContentRuleSetVersion[]
+
+  @@index([ownerId, active])
+}
+
+model ContentRuleSetVersion {
+  id        String         @id @default(uuid()) @db.Uuid
+  ruleSetId String         @db.Uuid
+  ruleSet   ContentRuleSet @relation(fields: [ruleSetId], references: [id], onDelete: Cascade)
+  version   Int
+  /// RulesLayer JSON (validated by verification-core).
+  rules     Json
+  note      String         @default("")
+  createdAt DateTime       @default(now())
+
+  @@unique([ruleSetId, version])
+}
+
+model AudienceProfile {
+  id            String    @id @default(uuid()) @db.Uuid
+  ownerId       String    @db.Uuid
+  owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  latestVersion Int       @default(1)
+  archivedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  versions AudienceProfileVersion[]
+  projects Project[]
+
+  @@index([ownerId, archivedAt])
+}
+
+/// Immutable audience definition. Edits create a new version.
+model AudienceProfileVersion {
+  id             String          @id @default(uuid()) @db.Uuid
+  profileId      String          @db.Uuid
+  profile        AudienceProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  version        Int
+  ageMin         Int?
+  ageMax         Int?
+  readingLevel   String          @default("")
+  tone           String          @default("")
+  visualGuidance String          @default("")
+  safetyNotes    String          @default("")
+  /// RulesLayer contributed by this audience (explicit + derived from age range).
+  rules          Json
+  createdAt      DateTime        @default(now())
+
+  @@unique([profileId, version])
+}
+
+/// Project-level refinements. Latest version is current; older versions are kept for audit.
+model ProjectRuleOverride {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId String   @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version   Int
+  override  Json
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, version])
+}
+
+/// Immutable record of the exact resolved context a generation ran with (PRD §14).
+model ContextSnapshot {
+  id              String       @id @default(uuid()) @db.Uuid
+  ownerId         String       @db.Uuid
+  owner           User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId       String       @db.Uuid
+  project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contentItemId   String?      @db.Uuid
+  contentItem     ContentItem? @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  purpose         String
+  platformVersion String
+  /// Layer references: kind, id, label, version.
+  layers          Json
+  /// Resolved rules, project/workspace defaults and audience details.
+  context         Json
+  hash            String
+  createdAt       DateTime     @default(now())
+
+  @@index([ownerId, projectId, createdAt])
+  @@index([hash])
 }
