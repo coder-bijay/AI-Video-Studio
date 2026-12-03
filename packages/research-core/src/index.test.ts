@@ -1,0 +1,30 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertPublicUrl, canonicalUrl, dedupeSources, isPrivateAddress, rankSources } from './index';
+
+test('private addresses are detected', () => {
+  for (const ip of ['10.0.0.1', '127.0.0.1', '169.254.169.254', '172.16.5.4', '192.168.1.1', '::1', 'fd00::1', '::ffff:10.0.0.1']) {
+    assert.equal(isPrivateAddress(ip), true, ip);
+  }
+  for (const ip of ['8.8.8.8', '1.1.1.1', '2606:4700::1111']) assert.equal(isPrivateAddress(ip), false, ip);
+});
+
+test('SSRF guard blocks private hosts and non-http schemes', async () => {
+  const pub = async () => ['93.184.216.34'];
+  const priv = async () => ['10.1.2.3'];
+  await assert.rejects(assertPublicUrl('file:///etc/passwd', pub));
+  await assert.rejects(assertPublicUrl('http://169.254.169.254/latest', pub));
+  await assert.rejects(assertPublicUrl('http://localhost:4000', pub));
+  await assert.rejects(assertPublicUrl('https://evil.example.com', priv));
+  assert.equal((await assertPublicUrl('https://example.com/a', pub)).hostname, 'example.com');
+});
+
+test('canonical URLs dedupe tracking variants', () => {
+  assert.equal(canonicalUrl('https://www.Example.com/a/?utm_source=x#top'), canonicalUrl('https://example.com/a'));
+  assert.equal(dedupeSources([{ url: 'https://a.org/x?gclid=1' }, { url: 'https://a.org/x' }]).length, 1);
+});
+
+test('sources rank by category preference', () => {
+  const ranked = rankSources([{ type: 'BLOG' as const }, { type: 'PEER_REVIEWED' as const }], 'SCIENCE_TECHNOLOGY');
+  assert.equal(ranked[0]?.type, 'PEER_REVIEWED');
+});
