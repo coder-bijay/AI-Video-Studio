@@ -1,0 +1,36 @@
+# --- Claude Code (local only, never pushed) ---
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# --- Dependencies ---
+node_modules/
+.pnpm-store/
+
+# --- Build output ---
+dist/
+build/
+.next/
+out/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# --- Env / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Media / temp ---
+tmp/
+renders/
+*.mp4
+*.mov
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
