@@ -1,0 +1,92 @@
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import type { z } from 'zod';
+import { CreateContentItemSchema as CreateItem, MessageSchema as MessageBody, PageQuery, PatchContentItemSchema as PatchItem } from '@avs/validation';
+import { page } from '../common/pagination';
+import { CurrentUser, Db, JobsService, ZodPipe, type AuthUser } from '../common/common';
+import { ownedContentItem, ownedProject } from '../common/ownership';
+
+@Controller()
+export class ContentController {
+  constructor(
+    private readonly db: Db,
+    private readonly jobs: JobsService,
+  ) {}
+
+  @Get('projects/:id/content-items')
+  async list(@CurrentUser() u: AuthUser, @Param('id') projectId: string, @Query(new ZodPipe(PageQuery)) q: PageQuery) {
+    await ownedProject(this.db.client, u.id, projectId);
+    const rows = await this.db.client.contentItem.findMany({
+      where: { projectId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: q.take + 1,
+      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+    });
+    return page(rows, q.take);
+  }
+
+  /** Creates the item, opens a conversation with the prompt, and queues classification. */
+  @Post('projects/:id/content-items')
+  @HttpCode(202)
+  async create(@CurrentUser() u: AuthUser, @Param('id') projectId: string, @Body(new ZodPipe(CreateItem)) body: z.infer<typeof CreateItem>) {
+    const project = await ownedProject(this.db.client, u.id, projectId);
+    const item = await this.db.client.contentItem.create({
+      data: {
+        projectId,
+        prompt: body.prompt,
+        languages: body.languages ?? project.languages,
+        conversations: {
+          create: {
+            projectId,
+            title: body.prompt.slice(0, 80),
+            messages: {
+              create: {
+                role: 'USER',
+                content: body.prompt,
+                attachments: { assetIds: body.attachmentAssetIds, targetDurationSec: body.targetDurationSec ?? null },
+              },
+            },
+          },
+        },
+      },
+    });
+    const job = await this.jobs.start(u.id, 'CLASSIFY', 'classify', { type: 'ContentItem', id: item.id }, {});
+    return { item, ...job };
+  }
+
+  @Get('content-items/:id')
+  async get(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    await ownedContentItem(this.db.client, u.id, id);
+    return this.db.client.contentItem.findUnique({
+      where: { id },
+      include: {
+        project: { include: { audienceProfile: true } },
+        conversations: { include: { messages: { orderBy: { createdAt: 'asc' } } } },
+        researchReports: { orderBy: { createdAt: 'desc' }, take: 1, include: { _count: { select: { claims: true } } } },
+        motorcycle: { include: { specifications: true } },
+        scripts: { include: { versions: { orderBy: { version: 'desc' } } } },
+      },
+    });
+  }
+
+  @Patch('content-items/:id')
+  async update(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(PatchItem)) body: z.infer<typeof PatchItem>) {
+    await ownedContentItem(this.db.client, u.id, id);
+    return this.db.client.contentItem.update({ where: { id }, data: body });
+  }
+
+  @Post('content-items/:id/conversations')
+  async createConversation(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const item = await ownedContentItem(this.db.client, u.id, id);
+    return this.db.client.conversation.create({ data: { projectId: item.projectId, contentItemId: id } });
+  }
+
+  @Post('conversations/:id/messages')
+  async addMessage(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(MessageBody)) body: z.infer<typeof MessageBody>) {
+    const conv = await this.db.client.conversation.findFirst({ where: { id, project: { ownerId: u.id } } });
+    if (!conv) throw new NotFoundException('Conversation not found');
+    const msg = await this.db.client.message.create({ data: { conversationId: id, role: 'USER', content: body.content } });
+    // A follow-up (e.g. answering a clarification) re-runs classification on the whole conversation.
+    const job = conv.contentItemId ? await this.jobs.start(u.id, 'CLASSIFY', 'classify', { type: 'ContentItem', id: conv.contentItemId }, {}) : null;
+    return { message: msg, ...(job ?? {}) };
+  }
+}

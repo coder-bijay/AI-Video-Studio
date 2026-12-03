@@ -1,0 +1,296 @@
+/**
+ * Content worker — Phases 4, 5 and 7:
+ *   classify → prompt understanding and clarification
+ *   research → research plan, source retrieval, claim extraction, evidence linking
+ *   script   → gated, context-assembled, schema-validated structured scripts
+ */
+import { randomUUID } from 'node:crypto';
+import { assembleContext, createTextProvider, MockSearchProvider, type SearchProvider } from '@avs/ai-core';
+import { loadConfig } from '@avs/config';
+import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
+import { createLogger } from '@avs/logger';
+import { createRedis, createWorker, QUEUES, QueueClient, type Job } from '@avs/queue';
+import { dedupeSources, extractText, fingerprint, rankSources, safeFetch } from '@avs/research-core';
+import type { ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
+import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
+
+const cfg = loadConfig();
+const log = createLogger('content-worker');
+const db = getPrisma();
+const ai = createTextProvider(cfg);
+const search: SearchProvider = new MockSearchProvider(); // swap for a real search adapter (spec §20)
+const redis = createRedis(cfg.REDIS_URL);
+const queue = new QueueClient(createRedis(cfg.REDIS_URL));
+
+/* ------------------------------- classify ------------------------------- */
+
+async function classify(p: ClassifyPayload, ctx: JobContext) {
+  const item = await db.contentItem.findUniqueOrThrow({
+    where: { id: p.entityId },
+    include: { project: { include: { audienceProfile: true } }, conversations: { include: { messages: { orderBy: { createdAt: 'asc' } } } } },
+  });
+  const conv = item.conversations[0];
+  const userText =
+    conv?.messages
+      .filter((m) => m.role === 'USER')
+      .map((m) => m.content)
+      .join('\n') ?? item.prompt;
+  const projectContext = JSON.stringify({ name: item.project.name, category: item.project.category, audience: item.project.audienceProfile?.name });
+
+  await ctx.progress(20, 'Understanding the request');
+  const c = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'classify', projectId: item.projectId }, () =>
+    ai.classify(userText, projectContext),
+  );
+
+  await db.contentItem.update({
+    where: { id: item.id },
+    data: {
+      topic: c.topic,
+      contentType: c.contentType,
+      category: c.category,
+      riskLevel: c.riskLevel,
+      timeSensitive: c.timeSensitive,
+      audience: c.audience,
+      status: c.needsClarification ? 'DRAFT' : 'CLASSIFIED',
+      // Fictional-only content still needs the safety review; it never auto-passes.
+      safetyChecked: false,
+    },
+  });
+  if (conv) {
+    const text = c.needsClarification
+      ? 'I need a bit more detail before researching. What topic, audience and angle do you want for this video?'
+      : `Understood: a ${c.contentType.toLowerCase()} video about “${c.topic}” for ${c.audience}. Risk: ${c.riskLevel.toLowerCase()}${c.timeSensitive ? ', time-sensitive' : ''}.` +
+        (c.contentType === 'FICTIONAL' ? ' Story events will skip factual sourcing but still need a safety review.' : ' Next step: run research.');
+    await db.message.create({ data: { conversationId: conv.id, role: 'ASSISTANT', content: text, attachments: { classification: { ...c } } } });
+  }
+}
+
+/* ------------------------------- research ------------------------------- */
+
+async function research(p: ResearchPayload, ctx: JobContext) {
+  const report = await db.researchReport.findUniqueOrThrow({ where: { id: p.reportId }, include: { contentItem: true } });
+  const item = report.contentItem;
+  await db.researchReport.update({ where: { id: report.id }, data: { status: 'RUNNING' } });
+
+  const classification = {
+    contentType: (item.contentType ?? 'FACTUAL') as ContentType,
+    category: (item.category ?? 'OTHER') as ContentCategory,
+    audience: item.audience ?? 'general',
+    language: (item.languages[0] ?? 'en') as 'en' | 'ne',
+    timeSensitive: item.timeSensitive,
+    riskLevel: item.riskLevel ?? 'LOW',
+    topic: item.topic ?? item.prompt.slice(0, 80),
+    needsClarification: false,
+  };
+
+  await ctx.progress(10, 'Extracting claims');
+  const claims = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'extract_claims', projectId: item.projectId }, () =>
+    ai.extractClaims(item.prompt, classification),
+  );
+  const seen = new Set<string>();
+  const created = [];
+  for (const c of claims) {
+    const norm = normalizeClaim(c.text);
+    if (!norm || seen.has(norm)) continue;
+    seen.add(norm);
+    created.push(
+      await db.factClaim.create({
+        data: {
+          reportId: report.id,
+          text: c.text,
+          normalizedText: norm,
+          type: c.type,
+          mandatory: c.mandatory,
+          riskLevel: c.riskLevel,
+          timeSensitive: c.timeSensitive,
+          status: c.type === 'CREATIVE' ? 'NOT_APPLICABLE' : 'UNVERIFIED',
+        },
+      }),
+    );
+  }
+
+  const factual = created.filter((c) => c.type !== 'CREATIVE');
+  if (factual.length) {
+    await ctx.progress(30, 'Planning research');
+    const plan = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'plan_research', projectId: item.projectId }, () => ai.planResearch(claims));
+    await db.researchReport.update({ where: { id: report.id }, data: { researchPlan: plan } });
+
+    let done = 0;
+    for (const query of plan) {
+      await ctx.progress(30 + (50 * done++) / Math.max(1, plan.length), `Searching: ${query.slice(0, 60)}`);
+      const found = rankSources(
+        dedupeSources(await timed(ctx, { provider: search.name, operation: 'search', projectId: item.projectId }, () => search.search(query))),
+        classification.category,
+      );
+      for (const src of found.slice(0, 5)) {
+        // Retrieve through the SSRF-safe fetcher; record inaccessible sources instead of dropping them.
+        let accessible = true;
+        let excerpt = src.excerpt;
+        try {
+          const page = await safeFetch(src.url);
+          accessible = page.accessible;
+          if (page.accessible && page.contentType?.includes('html')) excerpt = extractText(page.text) || excerpt;
+        } catch {
+          accessible = false;
+        }
+        const source = await db.source.upsert({
+          where: { ownerId_fingerprint: { ownerId: p.ownerId, fingerprint: fingerprint(src.url) } },
+          update: { accessible, retrievedAt: new Date() },
+          create: {
+            ownerId: p.ownerId,
+            url: src.url,
+            title: src.title,
+            publisher: src.publisher,
+            author: src.author,
+            type: src.type,
+            accessible,
+            publishedAt: src.publishedAt ? new Date(src.publishedAt) : null,
+            fingerprint: fingerprint(src.url),
+            metadata: { query },
+          },
+        });
+        if (!accessible) continue;
+        for (const claim of factual) {
+          const j = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'judge_evidence', projectId: item.projectId }, () =>
+            ai.judgeEvidence(claim.text, { ...src, excerpt }),
+          );
+          await db.claimEvidence.upsert({
+            where: { claimId_sourceId: { claimId: claim.id, sourceId: source.id } },
+            update: { relation: j.relation, summary: j.summary, locator: j.locator },
+            create: { claimId: claim.id, sourceId: source.id, relation: j.relation, summary: j.summary, locator: j.locator },
+          });
+        }
+      }
+    }
+  }
+
+  await db.researchReport.update({ where: { id: report.id }, data: { status: 'AWAITING_REVIEW' } });
+  await db.contentItem.update({ where: { id: item.id }, data: { status: 'VERIFYING' } });
+
+  // Hand off to the verification worker.
+  const vjob = await db.generationJob.create({
+    data: { ownerId: p.ownerId, type: 'VERIFY', entityType: 'ResearchReport', entityId: report.id, correlationId: p.correlationId },
+  });
+  await queue.enqueue('verify', {
+    schemaVersion: 1,
+    correlationId: p.correlationId,
+    ownerId: p.ownerId,
+    entityId: report.id,
+    jobId: vjob.id,
+    reportId: report.id,
+  });
+}
+
+/* -------------------------------- script -------------------------------- */
+
+async function script(p: ScriptPayload, ctx: JobContext) {
+  const item = await db.contentItem.findUniqueOrThrow({
+    where: { id: p.entityId },
+    include: { project: { include: { audienceProfile: true, ruleOverrides: true } } },
+  });
+  const report = await db.researchReport.findFirst({
+    where: { contentItemId: item.id },
+    orderBy: { createdAt: 'desc' },
+    include: { claims: { include: { reviews: { where: { reviewerType: 'HUMAN' }, select: { id: true } } } } },
+  });
+
+  // Defense in depth: re-evaluate the gate here and reject stale snapshots.
+  if (report && p.reportId && report.id !== p.reportId) throw new Error('Research snapshot is stale; a newer research report exists');
+  const gate = evaluateScriptGate({
+    contentType: (item.contentType ?? 'FACTUAL') as ContentType,
+    reportFinalized: report?.status === 'FINALIZED',
+    snapshotId: report?.snapshotId ?? null,
+    safetyChecksPassed: item.safetyChecked,
+    claims: (report?.claims ?? []).map((c) => ({
+      id: c.id,
+      text: c.text,
+      type: c.type,
+      status: c.status,
+      mandatory: c.mandatory,
+      removed: c.removed,
+      riskLevel: c.riskLevel,
+      hasHumanDecision: c.reviews.length > 0,
+    })),
+  });
+  if (!gate.allowed) throw new Error(`Verification gate not satisfied: ${gate.blockers.map((b) => b.reason).join('; ')}`);
+
+  const verified = (report?.claims ?? [])
+    .filter((c) => !c.removed && c.type !== 'CREATIVE' && c.status === 'VERIFIED')
+    .map((c) => ({ id: c.id, text: c.text }));
+  const ruleSets = await db.contentRuleSet.findMany({ where: { ownerId: p.ownerId, active: true } });
+  const aud = item.project.audienceProfile;
+  const ctxAssembled = assembleContext({
+    globalRuleSets: ruleSets.map((r) => ({ id: r.id, name: r.name, version: r.version, rules: r.rules as string[] })),
+    verificationPolicyVersion: POLICY_VERSION,
+    audience: aud && { ...aud, safetyRules: aud.safetyRules as string[] },
+    project: {
+      id: item.project.id,
+      name: item.project.name,
+      category: item.project.category,
+      tone: item.project.tone,
+      visualStyle: item.project.visualStyle,
+      settings: item.project.settings as Record<string, unknown>,
+    },
+    overrides: item.project.ruleOverrides.map((o) => ({ ruleSetId: o.ruleSetId, version: o.version, override: o.override as Record<string, unknown> })),
+    topic: item.topic ?? item.prompt,
+    researchSnapshotId: report?.snapshotId ?? null,
+    verifiedClaims: verified,
+    prompt: item.prompt,
+    language: p.language,
+    outputSchemaVersion: 'script.v1',
+    provider: { name: ai.name, model: ai.model },
+  });
+
+  await ctx.progress(30, `Writing ${p.language === 'ne' ? 'Nepali' : 'English'} script`);
+  const out = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'generate_script', projectId: item.projectId }, () =>
+    ai.generateScript({
+      prompt: item.prompt,
+      topic: item.topic ?? item.prompt,
+      language: p.language,
+      audience: aud?.name ?? item.audience ?? 'general',
+      tone: String(ctxAssembled.settings.tone),
+      targetDurationSec: Number(ctxAssembled.settings.targetDurationSec) || 60,
+      verifiedClaims: verified,
+      rules: ctxAssembled.rules,
+    }),
+  );
+
+  // Model output may only cite verified claims from this snapshot.
+  const allowed = new Set(verified.map((c) => c.id));
+  for (const s of out.scenes) s.claimIds = s.claimIds.filter((id) => allowed.has(id));
+
+  const scriptRow = (await db.script.findFirst({ where: { contentItemId: item.id } })) ?? (await db.script.create({ data: { contentItemId: item.id } }));
+  const last = await db.scriptVersion.findFirst({ where: { scriptId: scriptRow.id, language: p.language }, orderBy: { version: 'desc' } });
+  await db.scriptVersion.create({
+    data: {
+      scriptId: scriptRow.id,
+      version: (last?.version ?? 0) + 1,
+      language: p.language,
+      content: JSON.parse(JSON.stringify(out)),
+      researchReportId: report?.id,
+      generationContext: JSON.parse(JSON.stringify({ ...ctxAssembled.snapshot, generationId: randomUUID() })),
+    },
+  });
+  await db.contentItem.update({ where: { id: item.id }, data: { status: 'SCRIPTED' } });
+}
+
+/* --------------------------------- main --------------------------------- */
+
+createWorker(
+  QUEUES.CONTENT,
+  async (job: Job) => {
+    const p = job.data as ClassifyPayload & Partial<ResearchPayload & ScriptPayload>;
+    const l = log.child({ jobId: p.jobId, correlationId: p.correlationId, name: job.name });
+    l.info('job started');
+    await trackJob(db, p.jobId, p.ownerId, async (ctx) => {
+      if (job.name === 'classify') return classify(p, ctx);
+      if (job.name === 'research') return research(p as ResearchPayload, ctx);
+      if (job.name === 'script') return script(p as ScriptPayload, ctx);
+      throw new Error(`Unknown job ${job.name}`);
+    });
+    l.info('job finished');
+  },
+  redis,
+  cfg.CONTENT_WORKER_CONCURRENCY,
+);
+log.info('content worker ready', { concurrency: cfg.CONTENT_WORKER_CONCURRENCY });

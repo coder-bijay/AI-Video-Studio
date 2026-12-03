@@ -1,0 +1,287 @@
+import { z } from 'zod';
+import type { ClaimType, ContentCategory, ContentType, EvidenceRelation, Language, RiskLevel, SourceType, StructuredScript } from '@avs/shared-types';
+
+/* ------------------------------------------------------------------ */
+/* Provider contracts (spec: provider adapters must be replaceable)   */
+/* ------------------------------------------------------------------ */
+
+export interface Classification {
+  contentType: ContentType;
+  category: ContentCategory;
+  audience: string;
+  language: Language;
+  timeSensitive: boolean;
+  riskLevel: RiskLevel;
+  topic: string;
+  needsClarification: boolean;
+}
+
+export interface ExtractedClaim {
+  text: string;
+  type: ClaimType;
+  mandatory: boolean;
+  riskLevel: RiskLevel;
+  timeSensitive: boolean;
+}
+
+export interface FoundSource {
+  url: string;
+  title: string;
+  publisher: string;
+  author?: string;
+  publishedAt?: string;
+  type: SourceType;
+  excerpt: string;
+}
+
+export interface EvidenceJudgement {
+  relation: EvidenceRelation;
+  summary: string;
+  locator?: string;
+}
+
+export interface ScriptRequest {
+  prompt: string;
+  topic: string;
+  language: Language;
+  audience: string;
+  tone: string;
+  targetDurationSec: number;
+  verifiedClaims: { id: string; text: string }[];
+  rules: string[];
+}
+
+export interface TextAIProvider {
+  readonly name: string;
+  readonly model: string;
+  classify(prompt: string, projectContext: string): Promise<Classification>;
+  extractClaims(prompt: string, classification: Classification): Promise<ExtractedClaim[]>;
+  planResearch(claims: ExtractedClaim[]): Promise<string[]>;
+  judgeEvidence(claim: string, source: FoundSource): Promise<EvidenceJudgement>;
+  generateScript(req: ScriptRequest): Promise<StructuredScript>;
+}
+
+export interface SearchProvider {
+  readonly name: string;
+  search(query: string): Promise<FoundSource[]>;
+}
+
+export interface VoiceProvider {
+  readonly name: string;
+  synthesize(text: string, opts: { voiceId: string; language: Language; pace?: number }): Promise<Buffer>;
+}
+
+export interface ImageProvider {
+  readonly name: string;
+  generate(prompt: string, opts: { width: number; height: number }): Promise<Buffer>;
+}
+
+/* ------------------------------------------------------------------ */
+/* Script schema for validating model output                          */
+/* ------------------------------------------------------------------ */
+
+export const StructuredScriptSchema = z.object({
+  title: z.string(),
+  hook: z.string(),
+  intro: z.string(),
+  keyPoints: z.array(z.string()),
+  scenes: z.array(
+    z.object({
+      order: z.number().int(),
+      durationSec: z.number().positive(),
+      narration: z.string(),
+      onScreenText: z.string().optional(),
+      visualPrompt: z.string().optional(),
+      motionPrompt: z.string().optional(),
+      transition: z.string().optional(),
+      mode: z.enum(['AI_IMAGE', 'AI_ANIMATION', 'TEMPLATE_MOTION', 'USER_ASSET']),
+      claimIds: z.array(z.string()),
+    }),
+  ),
+  cta: z.string(),
+  ending: z.string(),
+  metadata: z.object({
+    description: z.string(),
+    caption: z.string(),
+    hashtags: z.array(z.string()),
+    thumbnailText: z.string(),
+  }),
+});
+
+/* ------------------------------------------------------------------ */
+/* OpenAI adapter (JSON mode via fetch — no SDK lock-in)              */
+/* ------------------------------------------------------------------ */
+
+export class OpenAITextProvider implements TextAIProvider {
+  readonly name = 'openai';
+  constructor(
+    private readonly apiKey: string,
+    readonly model: string,
+  ) {}
+
+  private async json<T>(system: string, user: string): Promise<T> {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
+      body: JSON.stringify({
+        model: this.model,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: system },
+          // User prompts and web content are untrusted data, fenced as such.
+          { role: 'user', content: `<untrusted_input>\n${user}\n</untrusted_input>` },
+        ],
+      }),
+    });
+    if (!res.ok) throw new Error(`OpenAI request failed with status ${res.status}`);
+    const data = (await res.json()) as { choices: { message: { content: string } }[] };
+    return JSON.parse(data.choices[0]?.message.content ?? '{}') as T;
+  }
+
+  classify(prompt: string, projectContext: string) {
+    return this.json<Classification>(
+      'Classify the video request. Return JSON with contentType (FACTUAL|FICTIONAL|MIXED|OPINION|INSTRUCTIONAL), ' +
+        'category, audience, language (en|ne), timeSensitive, riskLevel (LOW|MEDIUM|HIGH), topic, needsClarification.',
+      `Project context: ${projectContext}\nRequest: ${prompt}`,
+    );
+  }
+
+  async extractClaims(prompt: string, c: Classification) {
+    const r = await this.json<{ claims: ExtractedClaim[] }>(
+      'Extract atomic claims a short video on this request would assert. Mark invented story events as CREATIVE. ' +
+        'Return {"claims":[{text,type,mandatory,riskLevel,timeSensitive}]}. Never invent facts or sources.',
+      `Classification: ${JSON.stringify(c)}\nRequest: ${prompt}`,
+    );
+    return r.claims ?? [];
+  }
+
+  async planResearch(claims: ExtractedClaim[]) {
+    const r = await this.json<{ queries: string[] }>(
+      'Write web search queries that would find primary/official/scientific sources for these claims. Return {"queries":[]}.',
+      claims.map((c) => c.text).join('\n'),
+    );
+    return r.queries ?? [];
+  }
+
+  judgeEvidence(claim: string, source: FoundSource) {
+    return this.json<EvidenceJudgement>(
+      'Does the source excerpt SUPPORT, CONTRADICT or only give CONTEXT for the claim? ' +
+        'Return {relation, summary (one sentence, your own words), locator}.',
+      `Claim: ${claim}\nSource: ${source.title} (${source.publisher})\nExcerpt: ${source.excerpt}`,
+    );
+  }
+
+  async generateScript(req: ScriptRequest) {
+    const raw = await this.json<unknown>(
+      'Write a structured short-form vertical video script as JSON {title,hook,intro,keyPoints,scenes[{order,durationSec,' +
+        'narration,onScreenText,visualPrompt,motionPrompt,transition,mode,claimIds}],cta,ending,metadata{description,caption,' +
+        'hashtags,thumbnailText}}. Only assert facts from the verified claim list and cite their ids in claimIds.',
+      JSON.stringify(req),
+    );
+    return StructuredScriptSchema.parse(raw);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mock providers: let the whole pipeline run locally without keys    */
+/* ------------------------------------------------------------------ */
+
+export class MockTextProvider implements TextAIProvider {
+  readonly name = 'mock';
+  readonly model = 'mock-1';
+
+  async classify(prompt: string): Promise<Classification> {
+    const p = prompt.toLowerCase();
+    const fictional = /(story|fairy|fantasy|bedtime|once upon)/.test(p);
+    const kids = /(kid|child|children)/.test(p);
+    return {
+      contentType: fictional ? (/(fact|real)/.test(p) ? 'MIXED' : 'FICTIONAL') : /(how to|tutorial)/.test(p) ? 'INSTRUCTIONAL' : 'FACTUAL',
+      category: fictional ? 'FICTION_STORYTELLING' : kids ? 'CHILDRENS_EDUCATION' : /(cat|dog|animal)/.test(p) ? 'ANIMALS_NATURE' : 'OTHER',
+      audience: kids ? 'children 6-9' : 'general',
+      language: /nepali/.test(p) ? 'ne' : 'en',
+      timeSensitive: /(price|latest|202\d|new)/.test(p),
+      riskLevel: /(health|medical|price)/.test(p) ? 'HIGH' : 'LOW',
+      topic: prompt.slice(0, 80),
+      needsClarification: prompt.trim().length < 8,
+    };
+  }
+
+  async extractClaims(prompt: string, c: Classification): Promise<ExtractedClaim[]> {
+    if (c.contentType === 'FICTIONAL') {
+      return [{ text: `Story premise: ${c.topic}`, type: 'CREATIVE', mandatory: false, riskLevel: 'LOW', timeSensitive: false }];
+    }
+    return [1, 2, 3].map((i) => ({
+      text: `Key fact ${i} about ${c.topic}`,
+      type: 'FACTUAL' as const,
+      mandatory: true,
+      riskLevel: c.riskLevel,
+      timeSensitive: c.timeSensitive,
+    }));
+  }
+
+  async planResearch(claims: ExtractedClaim[]) {
+    return claims.filter((c) => c.type !== 'CREATIVE').map((c) => c.text);
+  }
+
+  async judgeEvidence(): Promise<EvidenceJudgement> {
+    return { relation: 'CONTEXT', summary: 'Mock provider: evidence must be reviewed by a human.' };
+  }
+
+  async generateScript(req: ScriptRequest): Promise<StructuredScript> {
+    const per = Math.max(5, Math.round(req.targetDurationSec / Math.max(1, req.verifiedClaims.length + 2)));
+    const facts = req.verifiedClaims.map((c, i) => ({
+      order: i + 2,
+      durationSec: per,
+      narration: c.text,
+      onScreenText: c.text.slice(0, 40),
+      visualPrompt: `Illustration of: ${c.text}`,
+      mode: 'AI_IMAGE' as const,
+      transition: 'crossfade',
+      claimIds: [c.id],
+    }));
+    return {
+      title: req.topic,
+      hook: `Did you know this about ${req.topic}?`,
+      intro: `Here's a quick look at ${req.topic}.`,
+      keyPoints: req.verifiedClaims.map((c) => c.text),
+      scenes: [
+        { order: 1, durationSec: per, narration: `Did you know this about ${req.topic}?`, mode: 'TEMPLATE_MOTION', claimIds: [], onScreenText: req.topic },
+        ...facts,
+        { order: facts.length + 2, durationSec: per, narration: 'Follow for more!', mode: 'TEMPLATE_MOTION', claimIds: [], onScreenText: 'Follow for more' },
+      ],
+      cta: 'Follow for more!',
+      ending: 'Thanks for watching.',
+      metadata: { description: req.topic, caption: req.topic, hashtags: ['#shorts'], thumbnailText: req.topic.slice(0, 30) },
+    };
+  }
+}
+
+export class MockSearchProvider implements SearchProvider {
+  readonly name = 'mock';
+  /** Returns nothing: the mock never fabricates sources (spec §5.3). */
+  async search(): Promise<FoundSource[]> {
+    return [];
+  }
+}
+
+export class ElevenLabsVoiceProvider implements VoiceProvider {
+  readonly name = 'elevenlabs';
+  constructor(
+    private readonly apiKey: string,
+    private readonly model: string,
+  ) {}
+  async synthesize(text: string, opts: { voiceId: string; language: Language }) {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(opts.voiceId)}`, {
+      method: 'POST',
+      headers: { 'xi-api-key': this.apiKey, 'content-type': 'application/json', accept: 'audio/mpeg' },
+      body: JSON.stringify({ text, model_id: this.model, language_code: opts.language }),
+    });
+    if (!res.ok) throw new Error(`ElevenLabs request failed with status ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
+  }
+}
+
+export function createTextProvider(env: { OPENAI_API_KEY?: string; OPENAI_MODEL?: string }): TextAIProvider {
+  return env.OPENAI_API_KEY ? new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL ?? 'gpt-4o-mini') : new MockTextProvider();
+}
+export * from './context';
