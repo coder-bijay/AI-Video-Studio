@@ -1,0 +1,43 @@
+{
+  "name": "@uvs/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "dev": "tsc -p tsconfig.build.json && (tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch --env-file-if-exists=../../.env dist/main.js)",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@uvs/config": "workspace:*",
+    "@uvs/database": "workspace:*",
+    "@uvs/logger": "workspace:*",
+    "@uvs/queue": "workspace:*",
+    "@uvs/shared-types": "workspace:*",
+    "@uvs/storage": "workspace:*",
+    "@uvs/validation": "workspace:*",
+    "ioredis": "^5.8.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^12.6.3",
+    "@swc/core": "^1.16.22",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.19.0",
+    "@types/supertest": "^7.2.1",
+    "@uvs/eslint-config": "workspace:*",
+    "@uvs/typescript-config": "workspace:*",
+    "eslint": "^10.16.0",
+    "supertest": "^7.3.2",
+    "typescript": "~6.0.3",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,14 +1,14 @@
 # Phase 8 — Voice, image and asset generation
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-08-voice-image-assets` |
-| Priority | P0 |
-| Epic | US-EPIC-07 Media Generation |
-| Depends on | [Phase 7](phase-07-script-studio.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §7, §12 Asset, §13 Assets, §15 uploads |
-| Main code areas | apps/video-worker, packages/storage, packages/video-core |
-| Status | Not started |
+| Field           | Value                                                                |
+| --------------- | -------------------------------------------------------------------- |
+| Branch          | `feature/phase-08-voice-image-assets`                                |
+| Priority        | P0                                                                   |
+| Epic            | US-EPIC-07 Media Generation                                          |
+| Depends on      | [Phase 7](phase-07-script-studio.md)                                 |
+| PRD reference   | [PRD](../requirements/PRD.md) §7, §12 Asset, §13 Assets, §15 uploads |
+| Main code areas | apps/video-worker, packages/storage, packages/video-core             |
+| Status          | Not started                                                          |
 
 **Goal:** Generate narration and visuals through replaceable providers.
 

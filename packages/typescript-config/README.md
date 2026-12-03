@@ -1,5 +1,3 @@
-# packages/typescript-config
+# @uvs/typescript-config
 
-Shared tsconfig bases (strict mode).
-
-> Placeholder — implemented in the phase noted in docs/features/README.md.
+Shared strict tsconfig bases: `base.json`, `node-library.json` (packages, workers), `nestjs.json` (API, decorators), `nextjs.json` (web).

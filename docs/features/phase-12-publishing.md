@@ -1,14 +1,14 @@
 # Phase 12 — Publishing and scheduling
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-12-publishing` |
-| Priority | P1 |
-| Epic | US-EPIC-11 Publishing |
-| Depends on | [Phase 10](phase-10-review-approval.md), [Phase 11](phase-11-social-connections.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §8, §12 PublishJob/PublishLog, §13 Publishing |
-| Main code areas | apps/publishing-worker, packages/publishing-core |
-| Status | Not started |
+| Field           | Value                                                                               |
+| --------------- | ----------------------------------------------------------------------------------- |
+| Branch          | `feature/phase-12-publishing`                                                       |
+| Priority        | P1                                                                                  |
+| Epic            | US-EPIC-11 Publishing                                                               |
+| Depends on      | [Phase 10](phase-10-review-approval.md), [Phase 11](phase-11-social-connections.md) |
+| PRD reference   | [PRD](../requirements/PRD.md) §8, §12 PublishJob/PublishLog, §13 Publishing         |
+| Main code areas | apps/publishing-worker, packages/publishing-core                                    |
+| Status          | Not started                                                                         |
 
 **Goal:** Publish only approved revisions and track each destination independently.
 

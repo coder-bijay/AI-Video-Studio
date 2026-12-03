@@ -1,14 +1,14 @@
 # Phase 7 — Script Studio and versioning
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-07-script-studio` |
-| Priority | P0 |
-| Epic | US-EPIC-06 Script Studio |
-| Depends on | [Phase 3](phase-03-rules-audience-profiles.md), [Phase 6](phase-06-claim-verification-gate.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §6, §14, §12 Script/ScriptVersion |
-| Main code areas | apps/web, apps/api, apps/content-worker |
-| Status | Not started |
+| Field           | Value                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Branch          | `feature/phase-07-script-studio`                                                               |
+| Priority        | P0                                                                                             |
+| Epic            | US-EPIC-06 Script Studio                                                                       |
+| Depends on      | [Phase 3](phase-03-rules-audience-profiles.md), [Phase 6](phase-06-claim-verification-gate.md) |
+| PRD reference   | [PRD](../requirements/PRD.md) §6, §14, §12 Script/ScriptVersion                                |
+| Main code areas | apps/web, apps/api, apps/content-worker                                                        |
+| Status          | Not started                                                                                    |
 
 **Goal:** Generate editable, structured scripts linked to verified claims.
 

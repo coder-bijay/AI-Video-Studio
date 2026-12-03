@@ -1,14 +1,14 @@
 # Phase 14 — Production hardening and rollout
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-14-production-hardening` |
-| Priority | P0 |
-| Epic | US-EPIC-12 Operations & Production |
-| Depends on | [Phase 0](phase-00-monorepo-foundation.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §15, §16, §18 |
-| Main code areas | infrastructure, .github/workflows |
-| Status | Not started |
+| Field           | Value                                       |
+| --------------- | ------------------------------------------- |
+| Branch          | `feature/phase-14-production-hardening`     |
+| Priority        | P0                                          |
+| Epic            | US-EPIC-12 Operations & Production          |
+| Depends on      | [Phase 0](phase-00-monorepo-foundation.md)  |
+| PRD reference   | [PRD](../requirements/PRD.md) §15, §16, §18 |
+| Main code areas | infrastructure, .github/workflows           |
+| Status          | Not started                                 |
 
 **Goal:** Deploy services independently with secure operations.
 

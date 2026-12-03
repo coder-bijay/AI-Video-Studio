@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  verify:
+    name: Lint · Typecheck · Test · Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: universal_video_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_test
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Format check
+        run: pnpm format:check
+      - name: Generate Prisma client
+        run: pnpm db:generate
+      - name: Apply migrations to test database
+        run: pnpm db:deploy
+      # On PRs only affected packages run; on main/develop everything runs.
+      - name: Select scope
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "filter=--filter=...[origin/${{ github.base_ref }}]" >> "$GITHUB_OUTPUT"
+          else
+            echo "filter=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Lint
+        run: pnpm turbo run lint ${{ steps.scope.outputs.filter }}
+      - name: Typecheck
+        run: pnpm turbo run typecheck ${{ steps.scope.outputs.filter }}
+      - name: Test
+        run: pnpm turbo run test ${{ steps.scope.outputs.filter }}
+      - name: Build
+        run: pnpm turbo run build ${{ steps.scope.outputs.filter }}
+
+  docker:
+    name: Docker build (${{ matrix.app }})
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: api, dockerfile: infrastructure/docker/node-service.Dockerfile }
+          - { app: content-worker, dockerfile: infrastructure/docker/node-service.Dockerfile }
+          - { app: verification-worker, dockerfile: infrastructure/docker/node-service.Dockerfile }
+          - { app: publishing-worker, dockerfile: infrastructure/docker/node-service.Dockerfile }
+          - { app: video-worker, dockerfile: infrastructure/docker/video-worker.Dockerfile }
+          - { app: web, dockerfile: infrastructure/docker/web.Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: APP=${{ matrix.app }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}

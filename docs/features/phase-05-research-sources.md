@@ -1,14 +1,14 @@
 # Phase 5 — Research and source management
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-05-research-sources` |
-| Priority | P0 |
-| Epic | US-EPIC-05 Research & Verification |
-| Depends on | [Phase 4](phase-04-ai-chat-content-understanding.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §5.3, §12 ResearchReport/Source, §13 Research |
-| Main code areas | apps/content-worker, packages/research-core |
-| Status | Not started |
+| Field           | Value                                                                       |
+| --------------- | --------------------------------------------------------------------------- |
+| Branch          | `feature/phase-05-research-sources`                                         |
+| Priority        | P0                                                                          |
+| Epic            | US-EPIC-05 Research & Verification                                          |
+| Depends on      | [Phase 4](phase-04-ai-chat-content-understanding.md)                        |
+| PRD reference   | [PRD](../requirements/PRD.md) §5.3, §12 ResearchReport/Source, §13 Research |
+| Main code areas | apps/content-worker, packages/research-core                                 |
+| Status          | Not started                                                                 |
 
 **Goal:** Gather evidence and create traceable research snapshots for factual claims.
 

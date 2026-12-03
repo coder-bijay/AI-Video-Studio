@@ -34,3 +34,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.log
+
+# --- Next.js generated ---
+next-env.d.ts

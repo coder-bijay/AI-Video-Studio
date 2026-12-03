@@ -1,14 +1,14 @@
 # Phase 10 — Review, editing and exact-revision approval
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-10-review-approval` |
-| Priority | P0 |
-| Epic | US-EPIC-09 Review & Approval |
-| Depends on | [Phase 9](phase-09-video-rendering.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §8, §12 Approval, §13 Approvals |
-| Main code areas | apps/web, apps/api |
-| Status | Not started |
+| Field           | Value                                                         |
+| --------------- | ------------------------------------------------------------- |
+| Branch          | `feature/phase-10-review-approval`                            |
+| Priority        | P0                                                            |
+| Epic            | US-EPIC-09 Review & Approval                                  |
+| Depends on      | [Phase 9](phase-09-video-rendering.md)                        |
+| PRD reference   | [PRD](../requirements/PRD.md) §8, §12 Approval, §13 Approvals |
+| Main code areas | apps/web, apps/api                                            |
+| Status          | Not started                                                   |
 
 **Goal:** Bind approval to the exact immutable rendered output.
 

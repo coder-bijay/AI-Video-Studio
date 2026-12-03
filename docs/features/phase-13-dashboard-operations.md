@@ -1,14 +1,14 @@
 # Phase 13 — Dashboard, notifications, monitoring and costs
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-13-dashboard-operations` |
-| Priority | P1 |
-| Epic | US-EPIC-12 Operations & Production |
-| Depends on | [Phase 1](phase-01-auth-workspace.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §9 Dashboard, §16 |
-| Main code areas | apps/web, apps/api, packages/logger |
-| Status | Not started |
+| Field           | Value                                           |
+| --------------- | ----------------------------------------------- |
+| Branch          | `feature/phase-13-dashboard-operations`         |
+| Priority        | P1                                              |
+| Epic            | US-EPIC-12 Operations & Production              |
+| Depends on      | [Phase 1](phase-01-auth-workspace.md)           |
+| PRD reference   | [PRD](../requirements/PRD.md) §9 Dashboard, §16 |
+| Main code areas | apps/web, apps/api, packages/logger             |
+| Status          | Not started                                     |
 
 **Goal:** Provide operational visibility for generation and publishing.
 

@@ -1,0 +1,20 @@
+// Universal AI Video Studio — PostgreSQL schema (PRD §12).
+// IDs are UUIDs; every owner-scoped record carries ownerId (directly or via its parent).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../packages/database/src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Placeholder so the client generates before Phase 1 adds real models.
+model SchemaMeta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

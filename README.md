@@ -8,18 +8,21 @@ revision before it can be published.
 
 ## Documentation
 
-| Doc | What it covers |
-|---|---|
-| [docs/requirements/PRD.md](docs/requirements/PRD.md) | Product requirements, functional spec and technical architecture |
-| [docs/requirements/TASK-BREAKDOWN.md](docs/requirements/TASK-BREAKDOWN.md) | Original feature-wise development plan |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture summary, folder structure, data model and pipeline |
-| [docs/features/README.md](docs/features/README.md) | Feature backlog: one task file and one branch per phase |
+| Doc                                                                        | What it covers                                                   |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [docs/requirements/PRD.md](docs/requirements/PRD.md)                       | Product requirements, functional spec and technical architecture |
+| [docs/requirements/TASK-BREAKDOWN.md](docs/requirements/TASK-BREAKDOWN.md) | Original feature-wise development plan                           |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                               | Architecture summary, folder structure, data model and pipeline  |
+| [docs/features/README.md](docs/features/README.md)                         | Feature backlog: one task file and one branch per phase          |
 
 ## Stack
 
 pnpm + Turborepo · Next.js · NestJS · PostgreSQL/Prisma · Redis/BullMQ · S3/MinIO · Remotion + FFmpeg · OpenAI · ElevenLabs
 
-## Status
+## Quick start
 
-Planning is complete. Phase 0 (monorepo foundation) is next, on branch `feature/phase-00-monorepo-foundation`.
-Copy `.env.example` to `.env` for local development. Never commit real secrets.
+```bash
+pnpm install && cp .env.example .env && pnpm infra:up && pnpm db:migrate && pnpm dev
+```
+
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for details. Never commit real secrets.
