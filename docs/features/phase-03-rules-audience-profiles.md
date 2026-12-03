@@ -1,14 +1,14 @@
 # Phase 3 — Global settings, rules and audience profiles
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-03-rules-audience-profiles` |
-| Priority | P0 |
-| Epic | US-EPIC-03 Configuration & Audience |
-| Depends on | [Phase 2](phase-02-projects-content-items.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §9 Content Rules/Audience Profiles, §14 |
-| Main code areas | apps/web, apps/api, packages/database |
-| Status | Not started |
+| Field           | Value                                                                 |
+| --------------- | --------------------------------------------------------------------- |
+| Branch          | `feature/phase-03-rules-audience-profiles`                            |
+| Priority        | P0                                                                    |
+| Epic            | US-EPIC-03 Configuration & Audience                                   |
+| Depends on      | [Phase 2](phase-02-projects-content-items.md)                         |
+| PRD reference   | [PRD](../requirements/PRD.md) §9 Content Rules/Audience Profiles, §14 |
+| Main code areas | apps/web, apps/api, packages/database                                 |
+| Status          | Not started                                                           |
 
 **Goal:** Create reusable defaults with safe project-level overrides.
 

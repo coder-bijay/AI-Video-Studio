@@ -1,14 +1,14 @@
 # Phase 11 — Social account integrations
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-11-social-connections` |
-| Priority | P1 |
-| Epic | US-EPIC-10 Social Integrations |
-| Depends on | [Phase 1](phase-01-auth-workspace.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §8, §12 SocialAccount, §13 Social, §20 |
-| Main code areas | apps/api, apps/publishing-worker, packages/publishing-core |
-| Status | Not started |
+| Field           | Value                                                                |
+| --------------- | -------------------------------------------------------------------- |
+| Branch          | `feature/phase-11-social-connections`                                |
+| Priority        | P1                                                                   |
+| Epic            | US-EPIC-10 Social Integrations                                       |
+| Depends on      | [Phase 1](phase-01-auth-workspace.md)                                |
+| PRD reference   | [PRD](../requirements/PRD.md) §8, §12 SocialAccount, §13 Social, §20 |
+| Main code areas | apps/api, apps/publishing-worker, packages/publishing-core           |
+| Status          | Not started                                                          |
 
 **Goal:** Securely connect YouTube, Instagram and TikTok accounts.
 

@@ -1,5 +1,3 @@
-# packages/eslint-config
+# @uvs/eslint-config
 
-Shared ESLint (+ Prettier) configuration.
-
-> Placeholder — implemented in the phase noted in docs/features/README.md.
+Flat ESLint configs: `@uvs/eslint-config/base`, `/node` (packages, API, workers), `/next` (web). Type-aware, `any` forbidden, Prettier-compatible.

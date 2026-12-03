@@ -1,14 +1,14 @@
 # Phase 2 — Generic projects and content items
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-02-projects-content-items` |
-| Priority | P0 |
-| Epic | US-EPIC-02 Workspace & Projects |
-| Depends on | [Phase 1](phase-01-auth-workspace.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §2, §3, §12 Project/ContentItem, §13 Projects |
-| Main code areas | apps/web, apps/api, packages/database |
-| Status | Not started |
+| Field           | Value                                                                       |
+| --------------- | --------------------------------------------------------------------------- |
+| Branch          | `feature/phase-02-projects-content-items`                                   |
+| Priority        | P0                                                                          |
+| Epic            | US-EPIC-02 Workspace & Projects                                             |
+| Depends on      | [Phase 1](phase-01-auth-workspace.md)                                       |
+| PRD reference   | [PRD](../requirements/PRD.md) §2, §3, §12 Project/ContentItem, §13 Projects |
+| Main code areas | apps/web, apps/api, packages/database                                       |
+| Status          | Not started                                                                 |
 
 **Goal:** Replace motorcycle-first projects with topic-independent project and content-item entities.
 

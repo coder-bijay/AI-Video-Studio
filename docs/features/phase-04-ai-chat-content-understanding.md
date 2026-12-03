@@ -1,14 +1,14 @@
 # Phase 4 — AI chat and content understanding
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-04-ai-chat-content-understanding` |
-| Priority | P0 |
-| Epic | US-EPIC-04 AI Content Understanding |
-| Depends on | [Phase 2](phase-02-projects-content-items.md), [Phase 3](phase-03-rules-audience-profiles.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §4 steps 1-3, §5.1, §13 Chat |
-| Main code areas | apps/web, apps/api, apps/content-worker, packages/ai-core |
-| Status | Not started |
+| Field           | Value                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Branch          | `feature/phase-04-ai-chat-content-understanding`                                              |
+| Priority        | P0                                                                                            |
+| Epic            | US-EPIC-04 AI Content Understanding                                                           |
+| Depends on      | [Phase 2](phase-02-projects-content-items.md), [Phase 3](phase-03-rules-audience-profiles.md) |
+| PRD reference   | [PRD](../requirements/PRD.md) §4 steps 1-3, §5.1, §13 Chat                                    |
+| Main code areas | apps/web, apps/api, apps/content-worker, packages/ai-core                                     |
+| Status          | Not started                                                                                   |
 
 **Goal:** Convert any natural-language request into a structured content request.
 

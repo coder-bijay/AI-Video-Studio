@@ -1,0 +1,31 @@
+{
+  "name": "universal-ai-video-studio",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "build:affected": "turbo run build --filter=...[origin/develop]",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:affected": "turbo run test --filter=...[origin/develop]",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @uvs/database db:generate",
+    "db:migrate": "pnpm --filter @uvs/database db:migrate",
+    "db:deploy": "pnpm --filter @uvs/database db:deploy",
+    "db:seed": "pnpm --filter @uvs/database db:seed",
+    "infra:up": "docker compose up -d postgres redis minio",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.3"
+  }
+}

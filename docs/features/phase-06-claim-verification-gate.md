@@ -1,14 +1,14 @@
 # Phase 6 — Claim verification and mandatory gate
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-06-claim-verification-gate` |
-| Priority | P0 |
-| Epic | US-EPIC-05 Research & Verification |
-| Depends on | [Phase 5](phase-05-research-sources.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §5.2, §5.4, §12 FactClaim/ClaimEvidence/VerificationReview |
-| Main code areas | apps/verification-worker, packages/verification-core, apps/api |
-| Status | Not started |
+| Field           | Value                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| Branch          | `feature/phase-06-claim-verification-gate`                                               |
+| Priority        | P0                                                                                       |
+| Epic            | US-EPIC-05 Research & Verification                                                       |
+| Depends on      | [Phase 5](phase-05-research-sources.md)                                                  |
+| PRD reference   | [PRD](../requirements/PRD.md) §5.2, §5.4, §12 FactClaim/ClaimEvidence/VerificationReview |
+| Main code areas | apps/verification-worker, packages/verification-core, apps/api                           |
+| Status          | Not started                                                                              |
 
 **Goal:** Make claim-level verification a server-enforced dependency for factual scripts.
 

@@ -1,14 +1,14 @@
 # Phase 1 — Authentication and workspace shell
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-01-auth-workspace` |
-| Priority | P0 |
-| Epic | US-EPIC-02 Workspace & Projects |
-| Depends on | [Phase 0](phase-00-monorepo-foundation.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §3, §11 Auth/Users, §13 Auth, §15 |
-| Main code areas | apps/web, apps/api, packages/database |
-| Status | Not started |
+| Field           | Value                                                           |
+| --------------- | --------------------------------------------------------------- |
+| Branch          | `feature/phase-01-auth-workspace`                               |
+| Priority        | P0                                                              |
+| Epic            | US-EPIC-02 Workspace & Projects                                 |
+| Depends on      | [Phase 0](phase-00-monorepo-foundation.md)                      |
+| PRD reference   | [PRD](../requirements/PRD.md) §3, §11 Auth/Users, §13 Auth, §15 |
+| Main code areas | apps/web, apps/api, packages/database                           |
+| Status          | Not started                                                     |
 
 **Goal:** Secure access to a single personal workspace while enforcing owner scope.
 

@@ -1,14 +1,14 @@
 # Phase 9 — Video composition and rendering
 
-| Field | Value |
-|---|---|
-| Branch | `feature/phase-09-video-rendering` |
-| Priority | P0 |
-| Epic | US-EPIC-08 Video Production |
-| Depends on | [Phase 8](phase-08-voice-image-assets.md) |
-| PRD reference | [PRD](../requirements/PRD.md) §7, §12 Video/VideoScene |
-| Main code areas | apps/video-worker, packages/video-core |
-| Status | Not started |
+| Field           | Value                                                  |
+| --------------- | ------------------------------------------------------ |
+| Branch          | `feature/phase-09-video-rendering`                     |
+| Priority        | P0                                                     |
+| Epic            | US-EPIC-08 Video Production                            |
+| Depends on      | [Phase 8](phase-08-voice-image-assets.md)              |
+| PRD reference   | [PRD](../requirements/PRD.md) §7, §12 Video/VideoScene |
+| Main code areas | apps/video-worker, packages/video-core                 |
+| Status          | Not started                                            |
 
 **Goal:** Render vertical videos using AI animation, template motion or hybrid composition.
 
