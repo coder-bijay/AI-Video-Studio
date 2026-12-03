@@ -1,0 +1,177 @@
+import { ClaimStatus, ClaimType, ContentCategory, ContentType, EvidenceRelation, RiskLevel, SourceType } from '@avs/shared-types';
+
+export const POLICY_VERSION = '2026.1';
+
+/** Statuses that let a claim be used in a script (spec §5.2). */
+export const ALLOWED_STATUSES: ReadonlySet<ClaimStatus> = new Set([ClaimStatus.VERIFIED, ClaimStatus.NOT_APPLICABLE]);
+
+export interface GateClaim {
+  id: string;
+  text: string;
+  type: ClaimType;
+  status: ClaimStatus;
+  mandatory: boolean;
+  /** Claim was explicitly removed/reworded out of the script. */
+  removed: boolean;
+  riskLevel: RiskLevel;
+  /** Whether a human decision is recorded for this claim. */
+  hasHumanDecision: boolean;
+}
+
+export interface GateInput {
+  contentType: ContentType;
+  reportFinalized: boolean;
+  snapshotId: string | null;
+  claims: GateClaim[];
+  /** Fictional/creative content must pass safety/originality/rights checks. */
+  safetyChecksPassed: boolean;
+}
+
+export interface GateBlocker {
+  claimId?: string;
+  reason: string;
+}
+
+export interface GateResult {
+  allowed: boolean;
+  blockers: GateBlocker[];
+  policyVersion: string;
+}
+
+const needsFactualSupport = (t: ContentType) => t !== ContentType.FICTIONAL;
+
+/**
+ * Hard verification gate (spec §5.4). Enforced in the API service layer
+ * before any script-generation job is enqueued, never only in the UI.
+ */
+export function evaluateScriptGate(input: GateInput): GateResult {
+  const blockers: GateBlocker[] = [];
+
+  if (!input.safetyChecksPassed) {
+    blockers.push({ reason: 'Safety, age-appropriateness, originality and rights checks have not passed.' });
+  }
+
+  if (needsFactualSupport(input.contentType)) {
+    if (!input.reportFinalized || !input.snapshotId) {
+      blockers.push({ reason: 'A finalized research report with an immutable verification snapshot is required.' });
+    }
+
+    for (const c of input.claims) {
+      if (c.removed) continue;
+      if (c.type === ClaimType.CREATIVE) {
+        if (c.status !== ClaimStatus.NOT_APPLICABLE && c.status !== ClaimStatus.VERIFIED) {
+          blockers.push({ claimId: c.id, reason: `Creative element "${truncate(c.text)}" must be marked NOT_APPLICABLE.` });
+        }
+        continue;
+      }
+      if (c.status === ClaimStatus.NEEDS_HUMAN_REVIEW && !c.hasHumanDecision) {
+        blockers.push({ claimId: c.id, reason: `Claim "${truncate(c.text)}" needs a recorded human review decision.` });
+        continue;
+      }
+      if (c.mandatory && !ALLOWED_STATUSES.has(c.status)) {
+        blockers.push({
+          claimId: c.id,
+          reason: `Mandatory claim "${truncate(c.text)}" is ${c.status}; verify, reword or remove it.`,
+        });
+      }
+    }
+  }
+
+  return { allowed: blockers.length === 0, blockers, policyVersion: POLICY_VERSION };
+}
+
+/** Source-count/diversity/freshness thresholds by risk & category (spec §5.3). */
+export interface EvidenceThreshold {
+  minSupportingSources: number;
+  minIndependentPublishers: number;
+  maxSourceAgeDays: number | null;
+  requireHumanReview: boolean;
+}
+
+export function thresholdFor(risk: RiskLevel, category: ContentCategory, timeSensitive: boolean): EvidenceThreshold {
+  const base: Record<RiskLevel, EvidenceThreshold> = {
+    LOW: { minSupportingSources: 1, minIndependentPublishers: 1, maxSourceAgeDays: null, requireHumanReview: false },
+    MEDIUM: { minSupportingSources: 2, minIndependentPublishers: 2, maxSourceAgeDays: null, requireHumanReview: false },
+    HIGH: { minSupportingSources: 2, minIndependentPublishers: 2, maxSourceAgeDays: null, requireHumanReview: true },
+  };
+  const t = { ...base[risk] };
+  if (category === ContentCategory.CHILDRENS_EDUCATION) {
+    t.minIndependentPublishers = Math.max(t.minIndependentPublishers, 2);
+  }
+  if (timeSensitive || category === ContentCategory.PRODUCTS) {
+    t.maxSourceAgeDays = risk === RiskLevel.HIGH ? 90 : 365;
+  }
+  return t;
+}
+
+export interface EvidenceItem {
+  relation: EvidenceRelation;
+  sourceType: SourceType;
+  publisher: string;
+  publishedAt: Date | null;
+  accessible: boolean;
+}
+
+const CREDIBLE_TYPES: ReadonlySet<SourceType> = new Set([
+  SourceType.PRIMARY,
+  SourceType.OFFICIAL_DOCUMENTATION,
+  SourceType.PEER_REVIEWED,
+  SourceType.INSTITUTION,
+  SourceType.REFERENCE,
+  SourceType.NEWS,
+]);
+
+/**
+ * Deterministic status decision from linked evidence. An AI confidence score
+ * is deliberately not an input: confidence alone is not proof (spec §5).
+ */
+export function decideClaimStatus(claimType: ClaimType, evidence: EvidenceItem[], threshold: EvidenceThreshold, now: Date = new Date()): ClaimStatus {
+  if (claimType === ClaimType.CREATIVE) return ClaimStatus.NOT_APPLICABLE;
+
+  const usable = evidence.filter((e) => e.accessible && CREDIBLE_TYPES.has(e.sourceType));
+  const contradicting = usable.filter((e) => e.relation === EvidenceRelation.CONTRADICTS);
+  const supporting = usable.filter((e) => e.relation === EvidenceRelation.SUPPORTS);
+
+  if (contradicting.length > 0 && supporting.length > 0) return ClaimStatus.NEEDS_HUMAN_REVIEW;
+  if (contradicting.length > 0) return ClaimStatus.CONTRADICTED;
+  if (supporting.length === 0) return ClaimStatus.UNVERIFIED;
+
+  if (threshold.maxSourceAgeDays !== null) {
+    const cutoff = now.getTime() - threshold.maxSourceAgeDays * 86_400_000;
+    const fresh = supporting.filter((e) => e.publishedAt && e.publishedAt.getTime() >= cutoff);
+    if (fresh.length === 0) return ClaimStatus.OUTDATED;
+  }
+
+  const publishers = new Set(supporting.map((e) => e.publisher.trim().toLowerCase()));
+  if (supporting.length < threshold.minSupportingSources || publishers.size < threshold.minIndependentPublishers) {
+    return ClaimStatus.PARTIALLY_VERIFIED;
+  }
+  if (threshold.requireHumanReview) return ClaimStatus.NEEDS_HUMAN_REVIEW;
+  return ClaimStatus.VERIFIED;
+}
+
+/** Approval never transfers between revisions (spec §8). */
+export function isPublishable(
+  video: { revision: number; checksum: string | null },
+  approval: { revision: number; checksum: string; decision: 'APPROVED' | 'REJECTED' } | null,
+): { ok: boolean; reason?: string } {
+  if (!video.checksum) return { ok: false, reason: 'Video has not finished rendering.' };
+  if (!approval || approval.decision !== 'APPROVED') return { ok: false, reason: 'This revision is not approved.' };
+  if (approval.revision !== video.revision || approval.checksum !== video.checksum) {
+    return { ok: false, reason: 'Approval belongs to a different revision or media checksum.' };
+  }
+  return { ok: true };
+}
+
+/** Normalize claim text for dedupe / change detection. */
+export function normalizeClaim(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function truncate(s: string, n = 60) {
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+}

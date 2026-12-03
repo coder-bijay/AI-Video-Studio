@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { decideClaimStatus, evaluateScriptGate, isPublishable, thresholdFor, type GateClaim } from './index';
+
+const claim = (over: Partial<GateClaim> = {}): GateClaim => ({
+  id: 'c1',
+  text: 'Cats sleep 12-16 hours a day',
+  type: 'FACTUAL',
+  status: 'VERIFIED',
+  mandatory: true,
+  removed: false,
+  riskLevel: 'LOW',
+  hasHumanDecision: false,
+  ...over,
+});
+
+const gate = (claims: GateClaim[], over = {}) =>
+  evaluateScriptGate({
+    contentType: 'FACTUAL',
+    reportFinalized: true,
+    snapshotId: 'snap1',
+    claims,
+    safetyChecksPassed: true,
+    ...over,
+  });
+
+test('factual gate passes when all mandatory claims are verified', () => {
+  assert.equal(gate([claim()]).allowed, true);
+});
+
+test('factual gate blocks unverified mandatory claims', () => {
+  const r = gate([claim({ status: 'UNVERIFIED' })]);
+  assert.equal(r.allowed, false);
+  assert.equal(r.blockers[0]?.claimId, 'c1');
+});
+
+test('removed claims no longer block', () => {
+  assert.equal(gate([claim({ status: 'CONTRADICTED', removed: true })]).allowed, true);
+});
+
+test('needs-human-review blocks until a decision is recorded', () => {
+  assert.equal(gate([claim({ status: 'NEEDS_HUMAN_REVIEW' })]).allowed, false);
+});
+
+test('factual gate requires a finalized report snapshot', () => {
+  assert.equal(gate([claim()], { reportFinalized: false, snapshotId: null }).allowed, false);
+});
+
+test('fictional content bypasses sourcing but not safety checks', () => {
+  assert.equal(gate([], { contentType: 'FICTIONAL', reportFinalized: false, snapshotId: null }).allowed, true);
+  assert.equal(gate([], { contentType: 'FICTIONAL', safetyChecksPassed: false }).allowed, false);
+});
+
+test('evidence decisions', () => {
+  const t = thresholdFor('MEDIUM', 'ANIMALS_NATURE', false);
+  const sup = (publisher: string) => ({
+    relation: 'SUPPORTS' as const,
+    sourceType: 'INSTITUTION' as const,
+    publisher,
+    publishedAt: new Date(),
+    accessible: true,
+  });
+  assert.equal(decideClaimStatus('FACTUAL', [], t), 'UNVERIFIED');
+  assert.equal(decideClaimStatus('FACTUAL', [sup('A')], t), 'PARTIALLY_VERIFIED');
+  assert.equal(decideClaimStatus('FACTUAL', [sup('A'), sup('B')], t), 'VERIFIED');
+  assert.equal(decideClaimStatus('FACTUAL', [sup('A'), { ...sup('B'), relation: 'CONTRADICTS' }], t), 'NEEDS_HUMAN_REVIEW');
+  assert.equal(decideClaimStatus('CREATIVE', [], t), 'NOT_APPLICABLE');
+  const old = { ...sup('A'), publishedAt: new Date('2015-01-01') };
+  assert.equal(decideClaimStatus('FACTUAL', [old, { ...old, publisher: 'B' }], thresholdFor('LOW', 'PRODUCTS', true)), 'OUTDATED');
+});
+
+test('approval does not transfer between revisions', () => {
+  const approval = { revision: 1, checksum: 'abc', decision: 'APPROVED' as const };
+  assert.equal(isPublishable({ revision: 1, checksum: 'abc' }, approval).ok, true);
+  assert.equal(isPublishable({ revision: 2, checksum: 'def' }, approval).ok, false);
+});
