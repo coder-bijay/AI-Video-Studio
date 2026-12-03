@@ -11,3 +11,4 @@ coverage/
 /tmp/
 *.tsbuildinfo
 dist-test/
+next-env.d.ts

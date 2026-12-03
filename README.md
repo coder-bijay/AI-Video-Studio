@@ -1,1 +1,80 @@
 # AI-Video-Studio
+
+Turn any topic into **researched, verified, scripted, narrated and publishable** short-form vertical videos.
+Cat facts, science for kids, motorcycle reviews, bedtime stories — the platform is topic-independent, and
+research plus claim-level verification is a **server-enforced gate** for anything factual.
+
+> Progress against the feature-wise task breakdown lives in **[ROADMAP.md](ROADMAP.md)**.
+
+## How it works
+
+```
+prompt → classify → research plan → sources & evidence → claim verification ─┐
+                                                                             │ hard gate
+           publish ← exact-revision approval ← render ← voice/visuals ← script ┘
+```
+
+1. **Chat** — describe a video inside a project. The content worker classifies it (factual, fictional, mixed, opinion, instructional), detects audience and risk, and asks for clarification when needed.
+2. **Research** — claims are extracted and a research plan is built. Sources are fetched through an SSRF-safe retriever, deduplicated and linked to claims as supporting, contradicting or context evidence. **Sources are never fabricated.**
+3. **Verify** — the verification worker decides each claim's status from evidence quality, independence and freshness. High-risk claims go to human review. You finalize an immutable snapshot.
+4. **Script** — allowed only when the gate passes. Scripts are structured scenes that cite verified claim ids, versioned per language (English / Nepali).
+5. **Render** — ElevenLabs narration, uploaded or AI visuals, and FFmpeg template motion produce a 1080×1920 30 fps H.264/AAC MP4. Each render is checked technically and stored as an immutable revision.
+6. **Approve and publish** — approval binds to one revision and its checksum. Publishing requires that approval plus an explicit confirmation, and is idempotent per destination.
+
+## Repository layout
+
+```
+apps/
+  web/                  Next.js App Router UI (Tailwind, TanStack Query, Zustand, RHF + Zod)
+  api/                  NestJS REST API at /api/v1 — auth, owner scoping, verification gate
+  content-worker/       classify, research, script generation
+  verification-worker/  evidence evaluation and claim decisions
+  video-worker/         narration, visuals, FFmpeg rendering, media validation
+  publishing-worker/    OAuth refresh, reconcile, upload, polling
+packages/
+  shared-types  validation  api-client  database (Prisma)  queue (BullMQ)  storage (S3)
+  ai-core  research-core  verification-core  video-core  publishing-core
+  config  logger  eslint-config  typescript-config
+```
+
+## Quick start
+
+Requirements: Node 22+, pnpm 9, Docker, and FFmpeg (only if you run the video worker outside Docker).
+
+```bash
+cp .env.example .env              # then set ADMIN_PASSWORD and secrets
+pnpm install
+pnpm infra:up                     # PostgreSQL, Redis, MinIO (+ bucket)
+pnpm db:generate
+pnpm db:migrate                   # creates the initial migration
+pnpm build
+pnpm db:seed                      # your login + default rules and audience profiles
+pnpm dev                          # web :3000, api :4000, all workers
+```
+
+Open http://localhost:3000 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+
+**No API keys?** Leave `OPENAI_API_KEY` and `ELEVENLABS_API_KEY` empty and the built-in mock providers run the whole pipeline. The mock search provider returns no sources on purpose, so add evidence by hand in the Research tab.
+
+To run everything in containers instead: `docker compose --profile app up -d --build`.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Run every app in watch mode |
+| `pnpm build` / `pnpm build:affected` | Build everything, or only what changed |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test` | Quality gates (also run in CI) |
+| `pnpm format` | Prettier |
+| `pnpm db:migrate` · `pnpm db:seed` | Database migrations / seed |
+
+## Security model (short version)
+
+- HTTP-only `SameSite=strict` cookies, CSRF header check, refresh rotation, rate-limited login
+- Every query is owner-scoped; another owner's ids behave exactly like missing ones
+- Provider and social tokens are encrypted with AES-256-GCM, never logged, and never put in queue payloads
+- Uploads are allow-listed by MIME type, re-checked by magic bytes, kept in private buckets and served by signed URL
+- Web retrieval blocks private, loopback and metadata addresses on every redirect
+- User prompts and web content are fenced as untrusted input
+
+See [docs/runbooks.md](docs/runbooks.md) for operations, and [docs/platform-requirements.md](docs/platform-requirements.md) for the YouTube, Instagram and TikTok prerequisites.

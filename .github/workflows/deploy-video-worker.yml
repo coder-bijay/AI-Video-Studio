@@ -1,0 +1,16 @@
+name: deploy-video-worker
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/video-worker/**
+      - packages/**
+      - pnpm-lock.yaml
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      service: video-worker
+    secrets: inherit

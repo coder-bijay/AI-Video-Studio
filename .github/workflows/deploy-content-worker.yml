@@ -1,0 +1,16 @@
+name: deploy-content-worker
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/content-worker/**
+      - packages/**
+      - pnpm-lock.yaml
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      service: content-worker
+    secrets: inherit

@@ -1,0 +1,16 @@
+name: deploy-publishing-worker
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/publishing-worker/**
+      - packages/**
+      - pnpm-lock.yaml
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      service: publishing-worker
+    secrets: inherit

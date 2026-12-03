@@ -1,0 +1,16 @@
+name: deploy-verification-worker
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/verification-worker/**
+      - packages/**
+      - pnpm-lock.yaml
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      service: verification-worker
+    secrets: inherit

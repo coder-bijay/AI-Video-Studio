@@ -1,0 +1,17 @@
+name: deploy-web
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - packages/**
+      - pnpm-lock.yaml
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      service: web
+      health-url: ${{ vars.WEB_HEALTH_URL }}
+    secrets: inherit

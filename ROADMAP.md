@@ -1,0 +1,248 @@
+# Roadmap — feature-wise task breakdown
+
+This file tracks the project against the _Universal AI Video Studio — Feature-wise Development Plan_.
+Each phase maps the plan's tasks to the code that implements them.
+
+**Legend:** ✅ done · 🟡 partial / scaffolded · ⬜ not started · 🔒 blocked on an external decision (spec §20)
+
+| Phase | Feature                         | Priority | Status |
+| ----- | ------------------------------- | -------- | ------ |
+| 0     | Monorepo foundation             | P0       | ✅     |
+| 1     | Authentication / workspace      | P0       | ✅     |
+| 2     | Generic projects / content items| P0       | ✅     |
+| 3     | Global rules / audience         | P0       | ✅     |
+| 4     | AI chat / content understanding | P0       | ✅     |
+| 5     | Research / source management    | P0       | 🟡 search provider 🔒 |
+| 6     | Claim verification / gate       | P0       | ✅     |
+| 7     | Script studio                   | P0       | ✅     |
+| 8     | Voice / image / assets          | P0       | 🟡 image provider 🔒 |
+| 9     | Video rendering                 | P0       | 🟡 Remotion templates, AI image-to-video 🔒 |
+| 10    | Review / approval               | P0       | ✅     |
+| 11    | Social connections              | P1       | 🟡 YouTube done; Instagram/TikTok 🔒 app review |
+| 12    | Publishing                      | P1       | ✅ (YouTube adapter) |
+| 13    | Dashboard / operations          | P1       | ✅     |
+| 14    | Production hardening            | P0       | 🟡 pipelines + runbooks; infra provisioning is environment-specific |
+
+---
+
+## Phase 0 — Monorepo and infrastructure foundation
+
+| Task | Status | Where |
+| --- | --- | --- |
+| pnpm workspace + Turborepo | ✅ | `pnpm-workspace.yaml`, `turbo.json` |
+| apps: web, api, content/verification/video/publishing workers | ✅ | `apps/*` |
+| Shared packages: types, validation, API client, database, queue, storage, AI/research/verification/video/publishing core, logger, config | ✅ | `packages/*` |
+| Shared TypeScript, ESLint, Prettier, package boundaries | ✅ | `packages/typescript-config`, `packages/eslint-config` (`no-restricted-imports` blocks app→app imports), `.prettierrc.json` |
+| Root scripts: dev, build, lint, typecheck, test, affected builds | ✅ | root `package.json` (`build:affected`) |
+| Docker Compose: PostgreSQL, Redis, MinIO with health checks + volumes | ✅ | `docker-compose.yml` |
+| Independent Dockerfiles per service | ✅ | `apps/*/Dockerfile` (turbo prune) |
+| Video-worker image with FFmpeg, Chromium/Remotion deps, fonts | ✅ | `apps/video-worker/Dockerfile` (Noto incl. Devanagari) |
+| Env var docs + local setup | ✅ | `.env.example`, `README.md` |
+| CI: frozen install, lint, typecheck, build | ✅ | `.github/workflows/ci.yml` |
+| Unit/integration test conventions + test DB | ✅ | `node:test` per package; CI Postgres service + `prisma db push` |
+
+## Phase 1 — Authentication and workspace shell
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Login, session loading, logout, protected routes | ✅ | `apps/web/app/login`, `apps/web/app/(app)/layout.tsx` |
+| Responsive shell, navigation, loading/empty/error states | ✅ | `apps/web/app/(app)/layout.tsx`, `components/ui.tsx` |
+| AuthModule + UsersModule | ✅ | `apps/api/src/auth/*` |
+| login / refresh / logout / me | ✅ | `auth.controller.ts` |
+| Auth guard + owner identity context | ✅ | `common/common.ts` (`AuthGuard`, `@CurrentUser`) |
+| ownerId filtering on every resource | ✅ | `common/ownership.ts` |
+| HTTP-only secure cookies, CSRF, rotation | ✅ | SameSite=strict cookies, `x-requested-with` header check, refresh rotates both tokens; single-flight refresh in `api-client` |
+| Tests: cross-owner access denied | ✅ | `apps/api/src/gate-bypass.test.ts` |
+| Tests: expired sessions / refresh races against a live DB | ⬜ | needs integration harness |
+
+## Phase 2 — Generic projects and content items
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Project list/create/edit/archive/detail UI | ✅ | `apps/web/app/(app)/projects/*` |
+| Category, description, audience, language, visual style | ✅ | project form |
+| Content-item list/create inside a project | ✅ | project detail page |
+| Samples: Cat Facts, Science for Kids, Motorcycle Reviews | ✅ | one-click samples in the new-project form |
+| Project + ContentItem models | ✅ | `packages/database/prisma/schema.prisma` |
+| CRUD APIs, validation, cursor pagination | ✅ | `projects.controller.ts`, `content.controller.ts`, `common/pagination.ts` |
+| Motorcycle data as optional extension | ✅ | `Motorcycle`, `MotorcycleSpecification` + `PUT /content-items/:id/motorcycle` |
+| Initial SQL migration | ⬜ | run `pnpm db:migrate` locally to create it |
+
+## Phase 3 — Global settings, rules and audience profiles
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Global settings screen | ✅ | `apps/web/app/(app)/settings` |
+| Versioned content rules editor + activation | ✅ | edit writes version N+1, deactivates N |
+| Audience profile CRUD | ✅ | settings page + `/audience-profiles` |
+| Inherited vs overridden project settings | ✅ | `GET /projects/:id/resolved-settings`, shown on project page |
+| ContentRuleSet, ProjectRuleOverride, AudienceProfile APIs | ✅ | `settings.controller.ts`, `PUT /projects/:id/rule-overrides` |
+| Deterministic precedence + resolved-context snapshots | ✅ | `packages/ai-core/src/context.ts` (`assembleContext`, hashed snapshot) |
+| Overrides cannot weaken safety/verification | ✅ | allow-list + `NEVER_WEAKEN` keys, tested in `context.test.ts` |
+
+## Phase 4 — AI chat and content understanding
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Project chat + history | ✅ | `components/workspace/chat.tsx` |
+| Prompt, attachments, language, duration preferences | ✅ | `CreateContentItemSchema` (attachments as asset ids) |
+| Show topic, type, audience, risk, clarification | ✅ | “Detected intent” panel |
+| Job progress via SSE / polling | ✅ | `GET /jobs/:id/events`, `useJob` |
+| Conversation + Message APIs | ✅ | `content.controller.ts` |
+| OpenAI adapter + Zod output schemas | ✅ | `packages/ai-core` |
+| Classify factual/fictional/mixed/opinion/instructional | ✅ | content-worker `classify` |
+| Critical ambiguity → clarification | ✅ | `needsClarification` → assistant asks; follow-up re-classifies |
+| User/retrieved text treated as untrusted | ✅ | fenced `<untrusted_input>` + platform safety rule |
+
+## Phase 5 — Research and source management
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Research Studio report + progress | ✅ | `components/workspace/research.tsx` |
+| Sources with publisher, dates, URLs, evidence summaries | ✅ | same |
+| Source exclusion/flagging with audit trail | ✅ | `POST /research-reports/:id/sources/:sourceId/exclude`, `AuditEvent` |
+| ResearchReport + Source models | ✅ | schema |
+| Search adapter + retrieval pipeline | 🟡 | `SearchProvider` interface; **mock returns no results** (never fabricates). Real provider 🔒 spec §20 |
+| Research plan from topic/category/risk/freshness | ✅ | `planResearch` |
+| Metadata, retrieval date, URL fingerprint | ✅ | `research-core` `fingerprint`, `canonicalUrl` |
+| Dedupe; record stale/inaccessible | ✅ | `dedupeSources`; `accessible` flag via `safeFetch` |
+| SSRF protection | ✅ | `assertPublicUrl` (every redirect hop), tested |
+| Immutable research snapshots | ✅ | `finalize` writes `snapshot` + `snapshotId` |
+| Category-specific preferences + risk thresholds | ✅ | `SOURCE_PREFERENCES`, `thresholdFor` |
+| Manual source entry | ✅ | “Add a source as evidence” |
+
+## Phase 6 — Claim verification and mandatory gate
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Verification Studio: claims, evidence, source links, all statuses | ✅ | `components/workspace/verification.tsx` |
+| Human review with rationale | ✅ | approve / reject / reword / remove |
+| Blocked status + exact blockers | ✅ | gate card |
+| FactClaim, ClaimEvidence, VerificationReview | ✅ | schema |
+| Evaluate support/contradiction/quality/freshness | ✅ | `decideClaimStatus` (confidence scores deliberately ignored) |
+| Category/risk policy | ✅ | `thresholdFor` (high risk ⇒ human review) |
+| Gate enforced in API **and** worker | ✅ | `GateService` + re-check in content-worker `script` |
+| Re-verify edited claims, reject stale snapshots | ✅ | text change resets to `UNVERIFIED`; worker rejects stale report id |
+| Tests: direct API calls can't bypass the gate | ✅ | `gate-bypass.test.ts` |
+| Tests: fictional bypasses sourcing only, still safety-checked | ✅ | `gate.test.ts` |
+| Tests: audit history / policy version | ✅ | stored on every `VerificationReview` |
+
+## Phase 7 — Script Studio and versioning
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Scene-based script editor | ✅ | `components/workspace/script.tsx` |
+| Hook, narration, text, timing, visual/motion prompts | ✅ | same |
+| English/Nepali variants + version comparison | ✅ | language tabs + “compare with” |
+| Claim links on factual segments | ✅ | green claim chips per scene |
+| Script + ScriptVersion (immutable, per language) | ✅ | `@@unique([scriptId, language, version])`; edits create N+1 |
+| Deterministic context assembly | ✅ | `assembleContext` snapshot stored in `generationContext` |
+| Schema-validated output, claim ids filtered to snapshot | ✅ | `StructuredScriptSchema`; worker drops unverified ids |
+| Titles, descriptions, captions, hashtags, thumbnail text | ✅ | `metadata` block |
+
+## Phase 8 — Voice, image and asset generation
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Media Library: upload, preview, tags, reuse | ✅ | `apps/web/app/(app)/media` |
+| Voice selection/pronunciation controls | 🟡 | `voiceId` project setting / override; `VoiceSettingsSchema` ready, no UI picker yet |
+| Asset model + signed upload/confirm | ✅ | `assets.controller.ts` |
+| ElevenLabs adapter | ✅ | `ElevenLabsVoiceProvider`, used by video-worker |
+| Image / image-to-video adapters | 🔒 | interface only (`ImageProvider`); provider choice per spec §20 |
+| Provenance metadata | ✅ | provider, model, prompt, license, `generation` JSON |
+| Timed subtitles | ✅ | `buildVtt`, stored as SUBTITLE asset |
+| Retries + reuse of successful assets | ✅ | narration reused by text+voice+language key |
+| MIME / signature / size validation, private storage, signed URLs | ✅ | allow-list + `sniffMime` re-check in worker |
+| Nepali pronunciation evaluation | 🔒 | needs listening tests |
+
+## Phase 9 — Video composition and rendering
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Scene timeline UI, render modes, progress, preview | ✅ | `components/workspace/video.tsx` |
+| Video + VideoScene immutable revisions | ✅ | `@@unique([scriptVersionId, revision])` |
+| AI image-to-video | 🔒 | provider pending |
+| Remotion templates | 🟡 | FFmpeg template motion implemented (title cards, pan/zoom, safe-area text); Remotion compositions next |
+| FFmpeg composition, encoding, audio, optional subtitle burn-in | ✅ | `video-core` `renderScenes` (`BURN_SUBTITLES=true`) |
+| 9:16 1080×1920 30fps H.264/AAC | ✅ | verified with a real render |
+| Validate integrity, duration, dimensions, audio, subtitle timing | ✅ | `validateOutput`, `validateVtt` |
+| Temp cleanup + resumable | ✅ | `finally rm`; idempotent re-delivery |
+
+## Phase 10 — Review, editing and exact-revision approval
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Preview/review page, scene edits, regeneration | ✅ | video panel + `/videos/:id` |
+| Revision history | ✅ | revision buttons |
+| Approve/reject with comments | ✅ | `POST /videos/:id/revisions/:rev/approve|reject` |
+| Approval bound to revision + checksum | ✅ | `isPublishable` |
+| New render invalidates approval | ✅ | approvals never transfer |
+| Tests: approve N, render N+1 ⇒ N+1 not approved | ✅ | `gate.test.ts`, `gate-bypass.test.ts` |
+
+## Phase 11 — Social account integrations
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Account list, status, connect/callback/disconnect UI | ✅ | `apps/web/app/(app)/integrations` |
+| Capabilities + permission requirements | ✅ | `GET /platforms`, missing-scope warning |
+| OAuth state validation (+PKCE, single-use, 10 min) | ✅ | `OAuthState` model, `publishing.controller.ts` |
+| YouTube OAuth + token refresh | ✅ | `YouTubeAdapter` |
+| Instagram / TikTok | 🔒 | `ReviewGatedAdapter` until app review is complete |
+| Tokens encrypted at rest | ✅ | AES-256-GCM with key ids for rotation (`config/crypto.ts`) |
+
+## Phase 12 — Publishing and scheduling
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Platform selector + metadata review | ✅ | `components/workspace/publish.tsx` |
+| Per-platform title/caption/description/hashtags/privacy | ✅ | with live length limits (`PLATFORM_LIMITS`) |
+| Publish now + schedule with final confirmation | ✅ | `ConfirmDialog`; API requires `confirm: true` |
+| History, status, retry, cancel | ✅ | workspace + `/publishing` |
+| PublishJob + PublishLog | ✅ | schema |
+| Exact-revision approval required (API **and** worker) | ✅ | `isPublishable` in both |
+| Idempotency keys, remote ids/urls | ✅ | `idempotencyKey()` unique per revision/platform/account |
+| Upload, processing polling, scheduling, retries, reconciliation | ✅ | publishing-worker (`reconcile` before every upload) |
+| Partial success across destinations | ✅ | one PublishJob per destination |
+| Thumbnail upload | ⬜ | |
+
+## Phase 13 — Dashboard, notifications, monitoring and costs
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Recent projects/content, pending verification/approval/publishing | ✅ | dashboard |
+| Job-failure, review, publish notifications | ✅ | `GET /notifications` |
+| Provider usage + estimated cost | ✅ | `UsageEvent`, `GET /usage` (cost per project & job) |
+| Structured logs + correlation ids | ✅ | `@avs/logger` (redacts secrets), `x-request-id`, `correlationId` in payloads |
+| Queue depth, failures, durations | ✅ | `GET /ops/queues` |
+| Cancellation, dead-letter inspection, controlled retry | ✅ | `POST /jobs/:id/cancel`, `GET /ops/dead-letters`, retry endpoint |
+| Metrics/traces export (Prometheus/OTel) | ⬜ | |
+
+## Phase 14 — Production hardening and rollout
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Separate CI/CD per service | ✅ | `.github/workflows/deploy-*.yml` → `_deploy-service.yml` |
+| Managed Postgres/Redis/S3, TLS, private networking, secrets | 🟡 | env-driven; provisioning documented in `docs/runbooks.md` |
+| Backups + tested restore | 🟡 | procedure in runbooks |
+| Health checks, rollback, migration sequencing | ✅ | `/health`, `/ready`; migrations run before API deploy; images tagged by SHA |
+| Dependency, container, secret scans | ✅ | `pnpm audit`, Trivy, gitleaks |
+| Rate limits, upload checks, prompt-injection defenses | ✅ | `rate-limit.ts`, upload validation, untrusted-input fencing |
+| Retention / temp-media cleanup | 🟡 | temp render dirs always removed; retention policy TBD |
+| End-to-end prompt→publish tests | ⬜ | needs running stack |
+| Incident / outage runbooks | ✅ | `docs/runbooks.md` |
+
+---
+
+## Critical end-to-end scenarios (§3)
+
+| Scenario | Covered by |
+| --- | --- |
+| Unsupported claim blocks the gate | unit + API test |
+| Contradicted claim cannot be used | `decideClaimStatus` test, gate |
+| Fictional bedtime story | gate test (fiction path) |
+| Mixed content verifies factual parts only | CREATIVE claims → NOT_APPLICABLE |
+| Script edit changes factual meaning | claim edit resets status; scene narration edits on claim-linked scenes refused |
+| Revision N approved, N+1 rendered | unit + API test |
+| Multi-platform partial success | independent PublishJobs |
+| Cross-owner access by guessed id | API test |
+| Full E2E on a live stack | ⬜ |
