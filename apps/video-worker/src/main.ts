@@ -1,0 +1,193 @@
+/**
+ * Video worker — Phases 8 and 9.
+ * Per scene: narration (ElevenLabs, reused if already generated), visuals
+ * (user asset / AI image / template motion), then FFmpeg composition,
+ * subtitles, technical validation, upload and checksum. Each render is an
+ * immutable revision; temp files are always cleaned up.
+ */
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { ElevenLabsVoiceProvider, type VoiceProvider } from '@avs/ai-core';
+import { loadConfig } from '@avs/config';
+import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
+import { createLogger } from '@avs/logger';
+import { createRedis, createWorker, QUEUES, type Job } from '@avs/queue';
+import type { OutputSettings, RenderPayload } from '@avs/shared-types';
+import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
+import { buildVtt, probe, renderScenes, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
+
+const cfg = loadConfig();
+const log = createLogger('video-worker');
+const db = getPrisma();
+const storage = new ObjectStorage({
+  endpoint: cfg.S3_ENDPOINT,
+  region: cfg.S3_REGION,
+  bucket: cfg.S3_BUCKET,
+  accessKeyId: cfg.S3_ACCESS_KEY,
+  secretAccessKey: cfg.S3_SECRET_KEY,
+});
+const voice: VoiceProvider | null = cfg.ELEVENLABS_API_KEY ? new ElevenLabsVoiceProvider(cfg.ELEVENLABS_API_KEY, cfg.ELEVENLABS_MODEL) : null;
+const FONT = process.env.FONT_FILE ?? '/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf'; // covers English + Nepali
+
+async function render(p: RenderPayload, ctx: JobContext) {
+  const video = await db.video.findUniqueOrThrow({
+    where: { id: p.videoId },
+    include: { scenes: { orderBy: { order: 'asc' }, include: { asset: true } }, scriptVersion: { include: { script: { include: { contentItem: true } } } } },
+  });
+  if (video.renderStatus === 'READY') return; // idempotent re-delivery
+  const item = video.scriptVersion.script.contentItem;
+  const lang = video.scriptVersion.language as 'en' | 'ne';
+  const voiceSettings = (await db.project.findUnique({ where: { id: item.projectId }, select: { settings: true } }))?.settings as { voiceId?: string } | null;
+  await mkdir(cfg.TEMP_STORAGE_PATH, { recursive: true });
+  const work = await mkdtemp(join(cfg.TEMP_STORAGE_PATH, 'render-'));
+
+  try {
+    await db.video.update({ where: { id: video.id }, data: { renderStatus: 'GENERATING_ASSETS', error: null } });
+    const inputs: SceneRenderInput[] = [];
+
+    for (const [i, s] of video.scenes.entries()) {
+      await ctx.progress((60 * i) / video.scenes.length, `Preparing scene ${s.order}`);
+      const input: SceneRenderInput = { order: s.order, durationSec: s.durationSec, onScreenText: s.onScreenText };
+
+      // Visual: user/AI asset if attached (re-sniffed by magic bytes), else template motion.
+      if (s.asset) {
+        const buf = await storage.getBuffer(s.asset.storageKey);
+        const mime = sniffMime(buf.subarray(0, 16));
+        if (mime !== s.asset.mimeType) throw new Error(`Asset ${s.asset.id} content does not match its declared type`);
+        const path = join(work, `asset-${s.order}`);
+        await writeFile(path, buf);
+        if (mime.startsWith('image/')) input.imagePath = path;
+        else if (mime === 'video/mp4') input.videoPath = path;
+      }
+
+      // Narration: reuse a successful earlier generation for identical text + voice.
+      if (voice && s.narration.trim()) {
+        const voiceId = voiceSettings?.voiceId ?? 'EXAVITQu4vr4xnSDxMaL';
+        const prompt = `${lang}|${voiceId}|${s.narration}`;
+        const existing = await db.asset.findFirst({ where: { ownerId: p.ownerId, type: 'AUDIO', provider: voice.name, prompt, confirmed: true } });
+        let audio: Buffer;
+        if (existing) audio = await storage.getBuffer(existing.storageKey);
+        else {
+          audio = await timed(
+            ctx,
+            {
+              provider: voice.name,
+              model: cfg.ELEVENLABS_MODEL,
+              operation: 'tts',
+              units: s.narration.length,
+              unitType: 'characters',
+              projectId: item.projectId,
+            },
+            () => voice.synthesize(s.narration, { voiceId, language: lang }),
+          );
+          const key = storage.keyFor(p.ownerId, item.projectId, 'mp3');
+          const put = await storage.put(key, audio, 'audio/mpeg');
+          await db.asset.create({
+            data: {
+              ownerId: p.ownerId,
+              projectId: item.projectId,
+              type: 'AUDIO',
+              storageKey: key,
+              mimeType: 'audio/mpeg',
+              size: put.size,
+              checksum: put.checksum,
+              confirmed: true,
+              provider: voice.name,
+              model: cfg.ELEVENLABS_MODEL,
+              prompt,
+              license: 'provider-generated',
+              generation: { jobId: p.jobId, videoId: video.id, scene: s.order },
+            },
+          });
+        }
+        input.audioPath = join(work, `voice-${s.order}.mp3`);
+        await writeFile(input.audioPath, audio);
+      }
+      inputs.push(input);
+    }
+
+    // Subtitles (timed from scene durations), stored as their own asset.
+    const vtt = buildVtt(video.scenes);
+    const vttPath = join(work, 'subs.vtt');
+    await writeFile(vttPath, vtt);
+
+    await db.video.update({ where: { id: video.id }, data: { renderStatus: 'RENDERING' } });
+    const output = video.outputSettings as unknown as OutputSettings;
+    const outPath = await renderScenes(inputs, work, {
+      ffmpeg: cfg.FFMPEG_PATH,
+      output,
+      fontFile: FONT,
+      subtitlesPath: process.env.BURN_SUBTITLES === 'true' ? vttPath : undefined,
+      onScene: (i) => ctx.progress(60 + (30 * i) / inputs.length, `Rendering scene ${i + 1}`),
+    });
+
+    await db.video.update({ where: { id: video.id }, data: { renderStatus: 'VALIDATING' } });
+    const info = await probe(outPath, cfg.FFMPEG_PATH.replace(/ffmpeg$/, 'ffprobe'));
+    const issues = [...validateOutput(info, output), ...validateVtt(vtt, info.durationSec)];
+
+    const buf = await readFile(outPath);
+    const key = storage.keyFor(p.ownerId, item.projectId, 'mp4');
+    const put = await storage.put(key, buf, 'video/mp4');
+    const subKey = storage.keyFor(p.ownerId, item.projectId, 'vtt');
+    const sub = await storage.put(subKey, Buffer.from(vtt), 'text/vtt');
+    await db.asset.createMany({
+      data: [
+        {
+          ownerId: p.ownerId,
+          projectId: item.projectId,
+          type: 'VIDEO',
+          storageKey: key,
+          mimeType: 'video/mp4',
+          size: put.size,
+          checksum: put.checksum,
+          confirmed: true,
+          provider: 'ffmpeg',
+          generation: { videoId: video.id, revision: video.revision },
+        },
+        {
+          ownerId: p.ownerId,
+          projectId: item.projectId,
+          type: 'SUBTITLE',
+          storageKey: subKey,
+          mimeType: 'text/vtt',
+          size: sub.size,
+          checksum: sub.checksum,
+          confirmed: true,
+          provider: 'avs',
+          tags: [lang],
+          generation: { videoId: video.id, revision: video.revision },
+        },
+      ],
+    });
+
+    await db.video.update({
+      where: { id: video.id },
+      data: {
+        storageKey: key,
+        checksum: sha256(buf),
+        durationSec: info.durationSec,
+        validation: JSON.parse(JSON.stringify(issues)),
+        renderStatus: issues.length ? 'FAILED' : 'READY',
+        error: issues.length ? `Validation failed: ${issues.map((i) => i.message).join('; ')}` : null,
+      },
+    });
+    if (!issues.length) await db.contentItem.update({ where: { id: item.id }, data: { status: 'IN_REVIEW' } });
+  } catch (e) {
+    await db.video.update({ where: { id: video.id }, data: { renderStatus: 'FAILED', error: e instanceof Error ? e.message.slice(0, 500) : 'Render failed' } });
+    throw e;
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+createWorker(
+  QUEUES.VIDEO,
+  async (job: Job) => {
+    const p = job.data as RenderPayload;
+    log.info('render started', { jobId: p.jobId, videoId: p.videoId, correlationId: p.correlationId });
+    await trackJob(db, p.jobId, p.ownerId, (ctx) => render(p, ctx));
+  },
+  createRedis(cfg.REDIS_URL),
+  cfg.VIDEO_WORKER_CONCURRENCY,
+);
+log.info('video worker ready', { concurrency: cfg.VIDEO_WORKER_CONCURRENCY, voice: voice?.name ?? 'none (silent narration)' });
