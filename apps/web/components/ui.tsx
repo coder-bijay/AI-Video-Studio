@@ -1,0 +1,214 @@
+'use client';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useUI } from '@/lib/store';
+import type { JobState } from '@/lib/api';
+
+export function Button({
+  variant = 'primary',
+  loading,
+  className = '',
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; loading?: boolean }) {
+  const styles = {
+    primary: 'bg-brand text-white hover:bg-indigo-700',
+    secondary: 'border border-line bg-white text-ink hover:bg-slate-50',
+    danger: 'bg-rose-600 text-white hover:bg-rose-700',
+    ghost: 'text-muted hover:bg-slate-100',
+  }[variant];
+  return (
+    <button
+      {...rest}
+      disabled={rest.disabled || loading}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
+    >
+      {loading && <Spinner small />}
+      {children}
+    </button>
+  );
+}
+
+export function Card({ title, actions, children, className = '' }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-xl border border-line bg-white p-5 shadow-sm ${className}`}>
+      {(title || actions) && (
+        <header className="mb-4 flex items-center justify-between gap-3">
+          {title && <h2 className="text-base font-semibold">{title}</h2>}
+          {actions}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function Spinner({ small }: { small?: boolean }) {
+  return (
+    <span
+      role="status"
+      aria-label="Loading"
+      className={`inline-block animate-spin rounded-full border-2 border-current border-t-transparent ${small ? 'h-3.5 w-3.5' : 'h-6 w-6 text-brand'}`}
+    />
+  );
+}
+
+export function Loading() {
+  return (
+    <div className="flex justify-center py-16">
+      <Spinner />
+    </div>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-dashed border-line px-6 py-12 text-center">
+      <p className="font-medium">{title}</p>
+      {children && <div className="mt-2 text-sm text-muted">{children}</div>}
+    </div>
+  );
+}
+
+export function ErrorBox({ error }: { error: unknown }) {
+  return (
+    <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      {error instanceof Error ? error.message : 'Something went wrong'}
+    </div>
+  );
+}
+
+const TONES: Record<string, string> = {
+  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  amber: 'bg-amber-50 text-amber-800 ring-amber-200',
+  red: 'bg-rose-50 text-rose-700 ring-rose-200',
+  blue: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+  gray: 'bg-slate-100 text-slate-600 ring-slate-200',
+};
+const STATUS_TONE: Record<string, keyof typeof TONES> = {
+  VERIFIED: 'green',
+  NOT_APPLICABLE: 'gray',
+  PARTIALLY_VERIFIED: 'amber',
+  UNVERIFIED: 'amber',
+  OUTDATED: 'amber',
+  NEEDS_HUMAN_REVIEW: 'blue',
+  CONTRADICTED: 'red',
+  COMPLETED: 'green',
+  READY: 'green',
+  PUBLISHED: 'green',
+  APPROVED: 'green',
+  FINALIZED: 'green',
+  CONNECTED: 'green',
+  SCHEDULED: 'blue',
+  FAILED: 'red',
+  REJECTED: 'red',
+  REVOKED: 'red',
+  EXPIRED: 'amber',
+  CANCELLED: 'gray',
+  RUNNING: 'blue',
+  QUEUED: 'gray',
+  PENDING: 'gray',
+  RENDERING: 'blue',
+  GENERATING_ASSETS: 'blue',
+  VALIDATING: 'blue',
+  UPLOADING: 'blue',
+  AWAITING_REVIEW: 'amber',
+  HIGH: 'red',
+  MEDIUM: 'amber',
+  LOW: 'green',
+};
+export function Badge({ children, tone }: { children: ReactNode; tone?: keyof typeof TONES }) {
+  const t = tone ?? STATUS_TONE[String(children)] ?? 'gray';
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[t]}`}>
+      {String(children).replaceAll('_', ' ')}
+    </span>
+  );
+}
+
+export function Progress({ job }: { job: JobState | null }) {
+  if (!job) return null;
+  return (
+    <div className="space-y-1" aria-live="polite">
+      <div className="flex justify-between text-xs text-muted">
+        <span>{job.message ?? job.status}</span>
+        <Badge>{job.status}</Badge>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+        <div className={`h-full transition-all ${job.status === 'FAILED' ? 'bg-rose-500' : 'bg-brand'}`} style={{ width: `${job.progress}%` }} />
+      </div>
+      {job.error && <p className="text-xs text-rose-600">{job.error}</p>}
+    </div>
+  );
+}
+
+export function Toasts() {
+  const { toasts, dismiss } = useUI();
+  return (
+    <div className="fixed bottom-4 right-4 z-50 space-y-2" aria-live="assertive">
+      {toasts.map((t) => (
+        <button
+          key={t.id}
+          onClick={() => dismiss(t.id)}
+          className={`block max-w-sm rounded-lg px-4 py-3 text-left text-sm text-white shadow-lg ${t.kind === 'error' ? 'bg-rose-600' : t.kind === 'success' ? 'bg-emerald-600' : 'bg-slate-800'}`}
+        >
+          {t.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="label">{label}</span>
+      {children}
+      {error && <span className="mt-1 block text-xs text-rose-600">{error}</span>}
+    </label>
+  );
+}
+
+/** Accessible confirmation dialog (native <dialog>). */
+export function ConfirmDialog({
+  open,
+  title,
+  children,
+  confirmLabel,
+  onConfirm,
+  onClose,
+  loading,
+}: {
+  open: boolean;
+  title: string;
+  children: ReactNode;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onClose: () => void;
+  loading?: boolean;
+}) {
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+    >
+      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+        <h3 id="confirm-title" className="text-lg font-semibold">
+          {title}
+        </h3>
+        <div className="mt-3 text-sm text-muted">{children}</div>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose} autoFocus>
+            Cancel
+          </Button>
+          <Button onClick={onConfirm} loading={loading}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

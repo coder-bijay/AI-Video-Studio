@@ -1,0 +1,30 @@
+{
+  "name": "@avs/publishing-worker",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput & node --watch dist/main.js",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@avs/config": "workspace:*",
+    "@avs/database": "workspace:*",
+    "@avs/logger": "workspace:*",
+    "@avs/queue": "workspace:*",
+    "@avs/shared-types": "workspace:*",
+    "@avs/publishing-core": "workspace:*",
+    "@avs/storage": "workspace:*",
+    "@avs/verification-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@avs/eslint-config": "workspace:*",
+    "@avs/typescript-config": "workspace:*",
+    "@types/node": "^22.10.2",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2"
+  }
+}

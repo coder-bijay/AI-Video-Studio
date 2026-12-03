@@ -1,0 +1,48 @@
+{
+  "name": "@avs/api",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput & node --watch dist/main.js",
+    "start": "node dist/main.js",
+    "lint": "eslint src",
+    "test": "tsc -p tsconfig.test.json && node --test 'dist-test/**/*.test.js'"
+  },
+  "dependencies": {
+    "@avs/ai-core": "workspace:*",
+    "@avs/config": "workspace:*",
+    "@avs/database": "workspace:*",
+    "@avs/logger": "workspace:*",
+    "@avs/publishing-core": "workspace:*",
+    "@avs/queue": "workspace:*",
+    "@avs/research-core": "workspace:*",
+    "@avs/shared-types": "workspace:*",
+    "@avs/storage": "workspace:*",
+    "@avs/validation": "workspace:*",
+    "@avs/verification-core": "workspace:*",
+    "@nestjs/common": "^11.0.1",
+    "@nestjs/core": "^11.0.1",
+    "@nestjs/platform-express": "^11.0.1",
+    "bcryptjs": "^2.4.3",
+    "bullmq": "^5.34.0",
+    "cookie-parser": "^1.4.7",
+    "jsonwebtoken": "^9.0.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@avs/typescript-config": "workspace:*",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "@avs/eslint-config": "workspace:*",
+    "eslint": "^9.17.0"
+  }
+}

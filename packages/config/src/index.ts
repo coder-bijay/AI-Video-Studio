@@ -1,0 +1,52 @@
+import { z } from 'zod';
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().default(4000),
+  DATABASE_URL: z.string().default('postgresql://postgres:postgres@localhost:5432/universal_video'),
+  REDIS_URL: z.string().default('redis://localhost:6379'),
+  WEB_URL: z.string().default('http://localhost:3000'),
+  ADMIN_EMAIL: z.string().email().default('admin@example.com'),
+  ADMIN_PASSWORD: z.string().default('change-me'),
+  JWT_ACCESS_SECRET: z.string().min(8).default('dev-access-secret-change-me'),
+  JWT_REFRESH_SECRET: z.string().min(8).default('dev-refresh-secret-change-me'),
+  ENCRYPTION_KEY: z.string().optional().default(''),
+  S3_ENDPOINT: z.string().default('http://localhost:9000'),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_BUCKET: z.string().default('universal-video-assets'),
+  S3_ACCESS_KEY: z.string().default('minioadmin'),
+  S3_SECRET_KEY: z.string().default('minioadmin'),
+  OPENAI_API_KEY: z.string().optional().default(''),
+  OPENAI_MODEL: z.string().default('gpt-4o-mini'),
+  ELEVENLABS_API_KEY: z.string().optional().default(''),
+  ELEVENLABS_MODEL: z.string().default('eleven_multilingual_v2'),
+  CONTENT_WORKER_CONCURRENCY: z.coerce.number().default(2),
+  VERIFICATION_WORKER_CONCURRENCY: z.coerce.number().default(2),
+  VIDEO_WORKER_CONCURRENCY: z.coerce.number().default(1),
+  PUBLISH_WORKER_CONCURRENCY: z.coerce.number().default(2),
+  FFMPEG_PATH: z.string().default('ffmpeg'),
+  TEMP_STORAGE_PATH: z.string().default('/tmp/universal-video'),
+});
+
+export type AppConfig = z.infer<typeof EnvSchema>;
+
+let cached: AppConfig | null = null;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  if (cached) return cached;
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    // Only print field names, never values (could be secrets).
+    const fields = parsed.error.issues.map((i) => i.path.join('.')).join(', ');
+    throw new Error(`Invalid environment configuration: ${fields}`);
+  }
+  if (parsed.data.NODE_ENV === 'production') {
+    for (const k of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'ADMIN_PASSWORD'] as const) {
+      if (parsed.data[k].includes('change-me')) throw new Error(`${k} must be set in production`);
+    }
+    if (!parsed.data.ENCRYPTION_KEY) throw new Error('ENCRYPTION_KEY must be set in production');
+  }
+  cached = parsed.data;
+  return cached;
+}
+export * from './crypto';

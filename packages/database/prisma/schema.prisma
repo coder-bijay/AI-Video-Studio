@@ -1,0 +1,726 @@
+// Universal AI Video Studio — data model (spec §12).
+// Every user-facing record is owner-scoped. Media binaries live in object storage.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContentType {
+  FACTUAL
+  FICTIONAL
+  MIXED
+  OPINION
+  INSTRUCTIONAL
+}
+
+enum ContentCategory {
+  PRODUCTS
+  ANIMALS_NATURE
+  CHILDRENS_EDUCATION
+  SCIENCE_TECHNOLOGY
+  HISTORY_CULTURE
+  ENTERTAINMENT_LIFESTYLE
+  FICTION_STORYTELLING
+  OTHER
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum ContentItemStatus {
+  DRAFT
+  CLASSIFIED
+  RESEARCHING
+  VERIFYING
+  READY_FOR_SCRIPT
+  SCRIPTED
+  PRODUCING
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum RuleScope {
+  GLOBAL
+  PROJECT
+}
+
+enum ResearchStatus {
+  PENDING
+  RUNNING
+  AWAITING_REVIEW
+  FINALIZED
+  FAILED
+}
+
+enum SourceType {
+  PRIMARY
+  OFFICIAL_DOCUMENTATION
+  PEER_REVIEWED
+  INSTITUTION
+  NEWS
+  REFERENCE
+  BLOG
+  OTHER
+}
+
+enum ClaimType {
+  FACTUAL
+  CREATIVE
+  OPINION
+  INSTRUCTIONAL
+}
+
+enum ClaimStatus {
+  VERIFIED
+  PARTIALLY_VERIFIED
+  UNVERIFIED
+  CONTRADICTED
+  OUTDATED
+  NEEDS_HUMAN_REVIEW
+  NOT_APPLICABLE
+}
+
+enum EvidenceRelation {
+  SUPPORTS
+  CONTRADICTS
+  CONTEXT
+}
+
+enum ReviewerType {
+  HUMAN
+  SYSTEM
+}
+
+enum ReviewDecision {
+  APPROVE
+  REJECT
+  REWORD
+  REMOVE
+}
+
+enum ScriptStatus {
+  DRAFT
+  FINAL
+  SUPERSEDED
+}
+
+enum AssetType {
+  IMAGE
+  AUDIO
+  VIDEO
+  SUBTITLE
+  THUMBNAIL
+}
+
+enum SceneMode {
+  AI_IMAGE
+  AI_ANIMATION
+  TEMPLATE_MOTION
+  USER_ASSET
+}
+
+enum RenderStatus {
+  QUEUED
+  GENERATING_ASSETS
+  RENDERING
+  VALIDATING
+  READY
+  FAILED
+}
+
+enum ApprovalDecision {
+  APPROVED
+  REJECTED
+}
+
+enum Platform {
+  YOUTUBE
+  INSTAGRAM
+  TIKTOK
+}
+
+enum SocialAccountStatus {
+  CONNECTED
+  EXPIRED
+  REVOKED
+}
+
+enum PublishStatus {
+  PENDING
+  SCHEDULED
+  UPLOADING
+  PUBLISHED
+  FAILED
+  CANCELLED
+}
+
+enum JobType {
+  CLASSIFY
+  RESEARCH
+  VERIFY
+  SCRIPT
+  RENDER
+  PUBLISH
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  projects         Project[]
+  ruleSets         ContentRuleSet[]
+  audienceProfiles AudienceProfile[]
+  assets           Asset[]
+  socialAccounts   SocialAccount[]
+  jobs             GenerationJob[]
+  approvals        Approval[]
+  reviews          VerificationReview[]
+  providerCreds    ProviderCredential[]
+  auditEvents      AuditEvent[]
+  oauthStates      OAuthState[]
+  usageEvents      UsageEvent[]
+}
+
+model AudienceProfile {
+  id             String   @id @default(cuid())
+  ownerId        String
+  name           String
+  ageMin         Int?
+  ageMax         Int?
+  readingLevel   String?
+  tone           String?
+  visualGuidance String?
+  safetyRules    Json     @default("[]")
+  version        Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projects Project[]
+
+  @@index([ownerId])
+}
+
+model Project {
+  id                String          @id @default(cuid())
+  ownerId           String
+  name              String
+  description       String?
+  category          ContentCategory @default(OTHER)
+  audienceProfileId String?
+  defaultLanguage   String          @default("en")
+  languages         String[]        @default(["en"])
+  tone              String?
+  visualStyle       String?
+  status            ProjectStatus   @default(ACTIVE)
+  settings          Json            @default("{}")
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  owner           User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  audienceProfile AudienceProfile?      @relation(fields: [audienceProfileId], references: [id])
+  contentItems    ContentItem[]
+  conversations   Conversation[]
+  ruleOverrides   ProjectRuleOverride[]
+  assets          Asset[]
+
+  @@index([ownerId, status])
+  @@index([ownerId, createdAt])
+}
+
+model ContentItem {
+  id            String            @id @default(cuid())
+  projectId     String
+  prompt        String
+  topic         String?
+  contentType   ContentType?
+  category      ContentCategory?
+  riskLevel     RiskLevel?
+  timeSensitive Boolean           @default(false)
+  audience      String?
+  languages     String[]          @default(["en"])
+  safetyChecked Boolean           @default(false)
+  status        ContentItemStatus @default(DRAFT)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  conversations   Conversation[]
+  researchReports ResearchReport[]
+  scripts         Script[]
+  motorcycle      Motorcycle?
+
+  @@index([projectId, status])
+}
+
+model Conversation {
+  id            String   @id @default(cuid())
+  projectId     String
+  contentItemId String?
+  title         String?
+  createdAt     DateTime @default(now())
+
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contentItem ContentItem? @relation(fields: [contentItemId], references: [id], onDelete: SetNull)
+  messages    Message[]
+
+  @@index([projectId])
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  role           MessageRole
+  content        String
+  attachments    Json        @default("[]")
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model ContentRuleSet {
+  id        String    @id @default(cuid())
+  ownerId   String
+  name      String
+  scope     RuleScope @default(GLOBAL)
+  version   Int       @default(1)
+  rules     Json
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  owner     User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  overrides ProjectRuleOverride[]
+
+  @@unique([ownerId, name, version])
+  @@index([ownerId, active])
+}
+
+model ProjectRuleOverride {
+  id        String   @id @default(cuid())
+  projectId String
+  ruleSetId String
+  override  Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+
+  project Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  ruleSet ContentRuleSet @relation(fields: [ruleSetId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, ruleSetId, version])
+}
+
+model ResearchReport {
+  id            String         @id @default(cuid())
+  contentItemId String
+  status        ResearchStatus @default(PENDING)
+  researchPlan  Json           @default("[]")
+  /// Immutable snapshot written on finalize; scripts reference it.
+  snapshot      Json?
+  snapshotId    String?        @unique
+  policyVersion String?
+  completedAt   DateTime?
+  createdAt     DateTime       @default(now())
+
+  contentItem    ContentItem     @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  claims         FactClaim[]
+  scriptVersions ScriptVersion[]
+
+  @@index([contentItemId, status])
+}
+
+model Source {
+  id          String     @id @default(cuid())
+  ownerId     String
+  url         String
+  title       String
+  publisher   String?
+  author      String?
+  publishedAt DateTime?
+  retrievedAt DateTime   @default(now())
+  type        SourceType @default(OTHER)
+  fingerprint String
+  accessible  Boolean    @default(true)
+  metadata    Json       @default("{}")
+
+  evidence ClaimEvidence[]
+
+  @@unique([ownerId, fingerprint])
+  @@index([ownerId])
+}
+
+model FactClaim {
+  id             String      @id @default(cuid())
+  reportId       String
+  text           String
+  normalizedText String
+  type           ClaimType   @default(FACTUAL)
+  status         ClaimStatus @default(UNVERIFIED)
+  mandatory      Boolean     @default(true)
+  removed        Boolean     @default(false)
+  riskLevel      RiskLevel   @default(LOW)
+  timeSensitive  Boolean     @default(false)
+  checkedAt      DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  report   ResearchReport       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  evidence ClaimEvidence[]
+  reviews  VerificationReview[]
+
+  @@index([reportId, status])
+}
+
+model ClaimEvidence {
+  id        String           @id @default(cuid())
+  claimId   String
+  sourceId  String
+  relation  EvidenceRelation
+  summary   String
+  locator   String?
+  /// Excluded/flagged by a reviewer; ignored by verification. Audit in AuditEvent.
+  excluded      Boolean  @default(false)
+  excludeReason String?
+  createdAt DateTime         @default(now())
+
+  claim  FactClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  source Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([claimId, sourceId])
+}
+
+model VerificationReview {
+  id               String         @id @default(cuid())
+  claimId          String
+  reviewerType     ReviewerType
+  reviewerId       String?
+  decision         ReviewDecision
+  resultingStatus  ClaimStatus
+  rationale        String
+  policyVersion    String
+  sourcesConsidered String[]      @default([])
+  createdAt        DateTime       @default(now())
+
+  claim    FactClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  reviewer User?     @relation(fields: [reviewerId], references: [id])
+
+  @@index([claimId, createdAt])
+}
+
+model Script {
+  id            String   @id @default(cuid())
+  contentItemId String
+  createdAt     DateTime @default(now())
+
+  contentItem ContentItem     @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  versions    ScriptVersion[]
+}
+
+model ScriptVersion {
+  id               String       @id @default(cuid())
+  scriptId         String
+  version          Int
+  language         String       @default("en")
+  content          Json
+  researchReportId String?
+  /// Snapshot of rules/audience/model/prompt used for this generation (spec §14).
+  generationContext Json        @default("{}")
+  status           ScriptStatus @default(DRAFT)
+  createdAt        DateTime     @default(now())
+
+  script         Script          @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  researchReport ResearchReport? @relation(fields: [researchReportId], references: [id])
+  videos         Video[]
+
+  @@unique([scriptId, language, version])
+}
+
+model Asset {
+  id         String    @id @default(cuid())
+  ownerId    String
+  projectId  String?
+  type       AssetType
+  storageKey String    @unique
+  mimeType   String
+  size       Int
+  checksum   String
+  confirmed  Boolean   @default(false)
+  provider   String?
+  model      String?
+  prompt     String?
+  license    String?
+  sourceUrl  String?
+  tags       String[]  @default([])
+  /// Generation provenance: job id, scene, voice id, etc.
+  generation Json      @default("{}")
+  createdAt  DateTime  @default(now())
+
+  owner   User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  project Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  scenes  VideoScene[]
+
+  @@index([ownerId, type])
+}
+
+model Video {
+  id              String       @id @default(cuid())
+  scriptVersionId String
+  revision        Int          @default(1)
+  renderStatus    RenderStatus @default(QUEUED)
+  outputSettings  Json
+  storageKey      String?
+  checksum        String?
+  durationSec     Float?
+  validation      Json         @default("[]")
+  error           String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  scriptVersion ScriptVersion @relation(fields: [scriptVersionId], references: [id], onDelete: Cascade)
+  scenes        VideoScene[]
+  approvals     Approval[]
+  publishJobs   PublishJob[]
+
+  @@unique([scriptVersionId, revision])
+}
+
+model VideoScene {
+  id           String    @id @default(cuid())
+  videoId      String
+  order        Int
+  durationSec  Float
+  narration    String
+  onScreenText String?
+  visualPrompt String?
+  motionPrompt String?
+  transition   String?
+  mode         SceneMode @default(TEMPLATE_MOTION)
+  claimIds     String[]  @default([])
+  assetId      String?
+
+  video Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  asset Asset? @relation(fields: [assetId], references: [id])
+
+  @@unique([videoId, order])
+}
+
+model Approval {
+  id         String           @id @default(cuid())
+  videoId    String
+  revision   Int
+  checksum   String
+  decision   ApprovalDecision
+  notes      String?
+  reviewerId String
+  createdAt  DateTime         @default(now())
+
+  video    Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  reviewer User  @relation(fields: [reviewerId], references: [id])
+
+  @@index([videoId, revision])
+}
+
+model SocialAccount {
+  id              String              @id @default(cuid())
+  ownerId         String
+  platform        Platform
+  remoteAccountId String
+  displayName     String
+  /// AES-256-GCM encrypted; never logged or put in queue payloads.
+  accessTokenEnc  String
+  refreshTokenEnc String?
+  expiresAt       DateTime?
+  scopes          String[]            @default([])
+  status          SocialAccountStatus @default(CONNECTED)
+  createdAt       DateTime            @default(now())
+
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  publishJobs PublishJob[]
+
+  @@unique([platform, remoteAccountId])
+  @@index([ownerId])
+}
+
+model ProviderCredential {
+  id        String   @id @default(cuid())
+  ownerId   String
+  provider  String
+  secretEnc String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, provider])
+}
+
+model PublishJob {
+  id              String        @id @default(cuid())
+  videoId         String
+  revision        Int
+  platform        Platform
+  socialAccountId String
+  idempotencyKey  String        @unique
+  title           String
+  description     String
+  hashtags        String[]      @default([])
+  privacy         String        @default("private")
+  scheduledAt     DateTime?
+  status          PublishStatus @default(PENDING)
+  remoteId        String?
+  remoteUrl       String?
+  attempts        Int           @default(0)
+  lastError       String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  video         Video         @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  socialAccount SocialAccount @relation(fields: [socialAccountId], references: [id])
+  logs          PublishLog[]
+
+  @@index([status, scheduledAt])
+}
+
+model PublishLog {
+  id           String   @id @default(cuid())
+  publishJobId String
+  event        String
+  detail       Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  publishJob PublishJob @relation(fields: [publishJobId], references: [id], onDelete: Cascade)
+}
+
+model GenerationJob {
+  id            String    @id @default(cuid())
+  ownerId       String
+  type          JobType
+  entityType    String
+  entityId      String
+  status        JobStatus @default(QUEUED)
+  progress      Int       @default(0)
+  message       String?
+  attempts      Int       @default(0)
+  provider      String?
+  model         String?
+  correlationId String
+  error         String?
+  costUsd       Float?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, status])
+  @@index([entityType, entityId])
+}
+
+/* ---------- Optional specialised extension (Phase 2): never required ---------- */
+
+model Motorcycle {
+  id            String   @id @default(cuid())
+  contentItemId String   @unique
+  make          String
+  model         String
+  year          Int?
+  createdAt     DateTime @default(now())
+
+  contentItem    ContentItem               @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  specifications MotorcycleSpecification[]
+}
+
+model MotorcycleSpecification {
+  id           String  @id @default(cuid())
+  motorcycleId String
+  key          String
+  value        String
+  unit         String?
+  /// Optional link to the FactClaim that verifies this spec.
+  claimId      String?
+
+  motorcycle Motorcycle @relation(fields: [motorcycleId], references: [id], onDelete: Cascade)
+
+  @@unique([motorcycleId, key])
+}
+
+/* ---------- Audit, OAuth, usage (Phases 5, 11, 13) ---------- */
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  ownerId    String
+  entityType String
+  entityId   String
+  action     String
+  detail     Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, entityType, entityId])
+}
+
+model OAuthState {
+  id           String   @id @default(cuid())
+  ownerId      String
+  platform     Platform
+  state        String   @unique
+  codeVerifier String
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+}
+
+model UsageEvent {
+  id         String   @id @default(cuid())
+  ownerId    String
+  projectId  String?
+  jobId      String?
+  provider   String
+  model      String?
+  operation  String
+  units      Float    @default(0)
+  unitType   String   @default("request")
+  costUsd    Float    @default(0)
+  latencyMs  Int?
+  success    Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt])
+  @@index([projectId])
+}

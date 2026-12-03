@@ -1,0 +1,169 @@
+/**
+ * Runtime validation shared by web forms (React Hook Form + Zod) and the API.
+ * One schema per request body so client and server can never drift.
+ */
+import { z } from 'zod';
+import { ContentCategory, EvidenceRelation, Platform, SourceType } from '@avs/shared-types';
+
+export const Lang = z.enum(['en', 'ne']);
+
+export const LoginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+
+export const PageQuery = z.object({
+  cursor: z.string().optional(),
+  take: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type PageQuery = z.infer<typeof PageQuery>;
+
+/* Phase 2 */
+export const ProjectSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  description: z.string().max(2000).optional(),
+  category: z.nativeEnum(ContentCategory).default('OTHER'),
+  audienceProfileId: z.string().optional().nullable(),
+  defaultLanguage: Lang.default('en'),
+  languages: z.array(Lang).min(1).default(['en']),
+  tone: z.string().max(200).optional(),
+  visualStyle: z.string().max(500).optional(),
+  settings: z.record(z.unknown()).default({}),
+});
+export const ProjectPatchSchema = ProjectSchema.partial().extend({ status: z.enum(['ACTIVE', 'ARCHIVED']).optional() });
+
+export const MotorcycleSchema = z.object({
+  make: z.string().min(1).max(80),
+  model: z.string().min(1).max(80),
+  year: z.number().int().min(1885).max(2100).optional(),
+  specifications: z.array(z.object({ key: z.string().min(1).max(80), value: z.string().min(1).max(200), unit: z.string().max(20).optional() })).default([]),
+});
+
+/* Phase 3 */
+export const RuleSetSchema = z.object({
+  name: z.string().min(1).max(120),
+  rules: z.array(z.string().min(1).max(500)).min(1),
+  active: z.boolean().default(true),
+});
+export const RuleOverrideSchema = z.object({
+  ruleSetId: z.string(),
+  override: z.record(z.unknown()),
+});
+export const AudienceSchema = z
+  .object({
+    name: z.string().min(1).max(120),
+    ageMin: z.number().int().min(0).max(120).optional(),
+    ageMax: z.number().int().min(0).max(120).optional(),
+    readingLevel: z.string().max(60).optional(),
+    tone: z.string().max(200).optional(),
+    visualGuidance: z.string().max(1000).optional(),
+    safetyRules: z.array(z.string().max(300)).default([]),
+  })
+  .refine((a) => a.ageMin === undefined || a.ageMax === undefined || a.ageMin <= a.ageMax, 'ageMin must be ≤ ageMax');
+
+/* Phase 4 */
+export const CreateContentItemSchema = z.object({
+  prompt: z.string().trim().min(3).max(4000),
+  languages: z.array(Lang).min(1).optional(),
+  targetDurationSec: z.number().int().min(10).max(600).optional(),
+  attachmentAssetIds: z.array(z.string()).max(10).default([]),
+});
+export const PatchContentItemSchema = z.object({
+  topic: z.string().max(200).optional(),
+  languages: z.array(Lang).min(1).optional(),
+  safetyChecked: z.boolean().optional(),
+});
+export const MessageSchema = z.object({ content: z.string().trim().min(1).max(4000) });
+
+/* Phase 5 */
+export const AddEvidenceSchema = z.object({
+  claimId: z.string(),
+  url: z
+    .string()
+    .url()
+    .refine((u) => /^https?:\/\//i.test(u), 'Only http(s) URLs'),
+  title: z.string().min(1).max(300),
+  publisher: z.string().min(1).max(200),
+  author: z.string().max(200).optional(),
+  publishedAt: z.coerce.date().optional(),
+  type: z.nativeEnum(SourceType),
+  relation: z.nativeEnum(EvidenceRelation),
+  summary: z.string().min(1).max(1000),
+  locator: z.string().max(200).optional(),
+});
+export const ExcludeSourceSchema = z.object({ reason: z.string().trim().min(3).max(500), excluded: z.boolean().default(true) });
+
+/* Phase 6 */
+export const PatchClaimSchema = z.object({ text: z.string().min(3).max(500).optional(), mandatory: z.boolean().optional() });
+export const ReviewSchema = z.discriminatedUnion('decision', [
+  z.object({ decision: z.literal('APPROVE'), rationale: z.string().trim().min(3) }),
+  z.object({ decision: z.literal('REJECT'), rationale: z.string().trim().min(3) }),
+  z.object({ decision: z.literal('REMOVE'), rationale: z.string().trim().min(3) }),
+  z.object({ decision: z.literal('REWORD'), rationale: z.string().trim().min(3), newText: z.string().min(3).max(500) }),
+]);
+
+/* Phase 7 */
+export const GenerateScriptSchema = z.object({ language: Lang.default('en') });
+
+/* Phase 8 */
+export const UploadUrlSchema = z.object({
+  projectId: z.string(),
+  mimeType: z.string(),
+  size: z.number().int().positive(),
+  license: z.string().max(200).optional(),
+  sourceUrl: z.string().url().optional(),
+  tags: z.array(z.string().max(40)).max(20).default([]),
+});
+export const ConfirmUploadSchema = z.object({ assetId: z.string(), checksum: z.string().regex(/^[a-f0-9]{64}$/) });
+export const VoiceSettingsSchema = z.object({
+  voiceId: z.string().min(1).max(100),
+  pace: z.number().min(0.5).max(2).default(1),
+  pronunciation: z.record(z.string().max(100)).default({}),
+});
+
+/* Phase 9/10 */
+export const SceneEditSchema = z.object({
+  scenes: z
+    .array(
+      z.object({
+        order: z.number().int().min(1),
+        durationSec: z.number().positive().max(120).optional(),
+        narration: z.string().max(1000).optional(),
+        onScreenText: z.string().max(200).optional(),
+        visualPrompt: z.string().max(1000).optional(),
+        motionPrompt: z.string().max(1000).optional(),
+        transition: z.string().max(50).optional(),
+        mode: z.enum(['AI_IMAGE', 'AI_ANIMATION', 'TEMPLATE_MOTION', 'USER_ASSET']).optional(),
+        assetId: z.string().nullable().optional(),
+      }),
+    )
+    .min(1),
+});
+export const DecisionSchema = z.object({ notes: z.string().max(2000).optional() });
+
+/* Phase 12 */
+export const PublishSchema = z.object({
+  platform: z.nativeEnum(Platform),
+  socialAccountId: z.string(),
+  title: z.string().min(1).max(100),
+  description: z.string().max(5000).default(''),
+  hashtags: z.array(z.string().max(60)).max(30).default([]),
+  privacy: z.enum(['public', 'unlisted', 'private']).default('private'),
+  /** Explicit final confirmation is required for every publish/schedule action. */
+  confirm: z.literal(true),
+});
+export const ScheduleSchema = PublishSchema.extend({
+  scheduledAt: z.coerce.date().refine((d) => d.getTime() > Date.now(), 'Must be in the future'),
+});
+
+/** Per-platform metadata limits, checked before a publish job is accepted. */
+export const PLATFORM_LIMITS: Record<Platform, { title: number; description: number; hashtags: number }> = {
+  YOUTUBE: { title: 100, description: 5000, hashtags: 15 },
+  INSTAGRAM: { title: 0, description: 2200, hashtags: 30 },
+  TIKTOK: { title: 0, description: 2200, hashtags: 30 },
+};
+export function checkPlatformMetadata(p: Platform, m: { title: string; description: string; hashtags: string[] }): string[] {
+  const l = PLATFORM_LIMITS[p];
+  const issues: string[] = [];
+  if (l.title && m.title.length > l.title) issues.push(`Title exceeds ${l.title} characters`);
+  if (m.description.length > l.description) issues.push(`Description exceeds ${l.description} characters`);
+  if (m.hashtags.length > l.hashtags) issues.push(`More than ${l.hashtags} hashtags`);
+  return issues;
+}

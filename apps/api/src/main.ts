@@ -1,0 +1,33 @@
+import 'reflect-metadata';
+import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
+import { randomUUID } from 'node:crypto';
+import type { NextFunction, Request, Response } from 'express';
+import { AppModule } from './app.module';
+import { config, logger } from './common/common';
+import { rateLimit } from './common/rate-limit';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  app.setGlobalPrefix('api/v1');
+  app.enableCors({ origin: config.WEB_URL, credentials: true });
+  app.use(cookieParser());
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  app.use('/api/v1/auth/login', rateLimit({ prefix: 'login', windowMs: 15 * 60_000, max: 10 }));
+  app.use('/api/v1', rateLimit({ prefix: 'api', windowMs: 60_000, max: 300 }));
+
+  // Correlation id + structured access log (no bodies, no cookies).
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const requestId = req.get('x-request-id') ?? randomUUID();
+    res.setHeader('x-request-id', requestId);
+    const start = Date.now();
+    res.on('finish', () => logger.info('request', { requestId, method: req.method, path: req.path, status: res.statusCode, ms: Date.now() - start }));
+    next();
+  });
+
+  app.enableShutdownHooks();
+  await app.listen(config.PORT);
+  logger.info('api listening', { port: config.PORT });
+}
+
+void bootstrap();
