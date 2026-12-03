@@ -1,0 +1,134 @@
+import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Patch } from '@nestjs/common';
+import type { z } from 'zod';
+import { DecisionSchema as Decision, SceneEditSchema as SceneEdit } from '@avs/validation';
+import { DEFAULT_OUTPUT, type StructuredScript } from '@avs/shared-types';
+import { CurrentUser, Db, JobsService, Storage, ZodPipe, type AuthUser } from '../common/common';
+import { ownedScriptVersion, ownedVideo } from '../common/ownership';
+
+@Controller()
+export class VideosController {
+  constructor(
+    private readonly db: Db,
+    private readonly jobs: JobsService,
+    private readonly storage: Storage,
+  ) {}
+
+  @Post('script-versions/:id/generate-video')
+  @HttpCode(202)
+  async generate(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const v = await ownedScriptVersion(this.db.client, u.id, id);
+    const script = v.content as unknown as StructuredScript;
+    const last = await this.db.client.video.findFirst({ where: { scriptVersionId: id }, orderBy: { revision: 'desc' } });
+    const video = await this.db.client.video.create({
+      data: {
+        scriptVersionId: id,
+        revision: (last?.revision ?? 0) + 1,
+        outputSettings: { ...DEFAULT_OUTPUT, targetDurationSec: script.scenes.reduce((s, x) => s + x.durationSec, 0) },
+        scenes: {
+          create: script.scenes.map((s) => ({
+            order: s.order,
+            durationSec: s.durationSec,
+            narration: s.narration,
+            onScreenText: s.onScreenText,
+            visualPrompt: s.visualPrompt,
+            motionPrompt: s.motionPrompt,
+            transition: s.transition,
+            mode: s.mode,
+            claimIds: s.claimIds,
+          })),
+        },
+      },
+    });
+    await this.db.client.contentItem.update({ where: { id: v.script.contentItemId }, data: { status: 'PRODUCING' } });
+    const job = await this.jobs.start(u.id, 'RENDER', 'render', { type: 'Video', id: video.id }, { videoId: video.id });
+    return { videoId: video.id, revision: video.revision, ...job };
+  }
+
+  @Get('script-versions/:id/videos')
+  async listForScript(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    await ownedScriptVersion(this.db.client, u.id, id);
+    return this.db.client.video.findMany({ where: { scriptVersionId: id }, orderBy: { revision: 'desc' }, include: { approvals: true } });
+  }
+
+  @Get('videos/:id')
+  get(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    return ownedVideo(this.db.client, u.id, id);
+  }
+
+  @Get('videos/:id/download')
+  async download(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const v = await ownedVideo(this.db.client, u.id, id);
+    if (!v.storageKey) throw new ConflictException('Video has not finished rendering');
+    return { url: await this.storage.client.downloadUrl(v.storageKey) };
+  }
+
+  /**
+   * Scene edits never mutate a rendered revision: they create revision N+1,
+   * which needs its own render and its own approval.
+   * Changing narration of a scene linked to claims is refused — factual meaning
+   * must change through the script, where claim checks run.
+   */
+  @Patch('videos/:id/scenes')
+  @HttpCode(202)
+  async editScenes(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(SceneEdit)) b: z.infer<typeof SceneEdit>) {
+    const v = await ownedVideo(this.db.client, u.id, id);
+    const edits = new Map(b.scenes.map((s) => [s.order, s]));
+    for (const [order, e] of edits) {
+      const scene = v.scenes.find((s) => s.order === order);
+      if (!scene) throw new BadRequestException(`Scene ${order} does not exist`);
+      if (e.narration !== undefined && e.narration !== scene.narration && scene.claimIds.length > 0) {
+        throw new ConflictException(`Scene ${order} narrates verified claims; edit it through the script instead`);
+      }
+    }
+    const last = await this.db.client.video.findFirst({ where: { scriptVersionId: v.scriptVersionId }, orderBy: { revision: 'desc' } });
+    const next = await this.db.client.video.create({
+      data: {
+        scriptVersionId: v.scriptVersionId,
+        revision: (last?.revision ?? v.revision) + 1,
+        outputSettings: v.outputSettings as object,
+        scenes: {
+          create: v.scenes.map(({ id: _id, videoId: _v, ...s }) => {
+            const e = edits.get(s.order) ?? {};
+            return { ...s, ...Object.fromEntries(Object.entries(e).filter(([, val]) => val !== undefined)) };
+          }),
+        },
+      },
+    });
+    const job = await this.jobs.start(u.id, 'RENDER', 'render', { type: 'Video', id: next.id }, { videoId: next.id });
+    return { videoId: next.id, revision: next.revision, ...job };
+  }
+
+  @Post('videos/:id/revisions/:revision/approve')
+  approve(
+    @CurrentUser() u: AuthUser,
+    @Param('id') id: string,
+    @Param('revision', ParseIntPipe) revision: number,
+    @Body(new ZodPipe(Decision)) b: z.infer<typeof Decision>,
+  ) {
+    return this.decide(u, id, revision, 'APPROVED', b.notes);
+  }
+
+  @Post('videos/:id/revisions/:revision/reject')
+  reject(
+    @CurrentUser() u: AuthUser,
+    @Param('id') id: string,
+    @Param('revision', ParseIntPipe) revision: number,
+    @Body(new ZodPipe(Decision)) b: z.infer<typeof Decision>,
+  ) {
+    return this.decide(u, id, revision, 'REJECTED', b.notes);
+  }
+
+  private async decide(u: AuthUser, id: string, revision: number, decision: 'APPROVED' | 'REJECTED', notes?: string) {
+    const v = await ownedVideo(this.db.client, u.id, id);
+    if (v.revision !== revision) throw new ConflictException('Revision mismatch — reload and review the current revision');
+    if (v.renderStatus !== 'READY' || !v.checksum) throw new ConflictException('Only a rendered, validated revision can be reviewed');
+    const approval = await this.db.client.approval.create({
+      data: { videoId: id, revision, checksum: v.checksum, decision, notes, reviewerId: u.id },
+    });
+    if (decision === 'APPROVED') {
+      const sv = await this.db.client.scriptVersion.findUniqueOrThrow({ where: { id: v.scriptVersionId }, include: { script: true } });
+      await this.db.client.contentItem.update({ where: { id: sv.script.contentItemId }, data: { status: 'APPROVED' } });
+    }
+    return approval;
+  }
+}
