@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma, PrismaClient, Project } from '@uvs/database';
 import type { Paginated } from '@uvs/shared-types';
 import type { CreateProject, ListProjectsQuery, UpdateProject } from '@uvs/validation';
+import { AudiencesService } from '../audiences/audiences.service.js';
 import { conflict } from '../common/errors.js';
 import { assertFound, ownedById } from '../common/owner-scope.js';
 import { pageArgs, paginated } from '../common/pagination.js';
@@ -47,7 +48,10 @@ const withCount = { _count: { select: { contentItems: true } } } as const;
 
 @Injectable()
 export class ProjectsService {
-  constructor(@Inject(PRISMA) private readonly prisma: PrismaClient) {}
+  constructor(
+    @Inject(PRISMA) private readonly prisma: PrismaClient,
+    private readonly audiences: AudiencesService,
+  ) {}
 
   async list(ownerId: string, q: ListProjectsQuery): Promise<Paginated<ProjectView>> {
     const where: Prisma.ProjectWhereInput = {
@@ -75,7 +79,9 @@ export class ProjectsService {
     );
   }
 
-  create(ownerId: string, input: CreateProject): Promise<ProjectWithCount> {
+  async create(ownerId: string, input: CreateProject): Promise<ProjectWithCount> {
+    if (input.audienceProfileId)
+      await this.audiences.assertSelectable(ownerId, input.audienceProfileId);
     return this.prisma.project.create({
       data: { ...input, settings: input.settings, ownerId },
       include: withCount,
@@ -84,6 +90,9 @@ export class ProjectsService {
 
   async update(ownerId: string, id: string, input: UpdateProject): Promise<ProjectWithCount> {
     const current = await this.get(ownerId, id);
+    if (input.audienceProfileId && input.audienceProfileId !== current.audienceProfileId) {
+      await this.audiences.assertSelectable(ownerId, input.audienceProfileId);
+    }
     const languages = input.languages ?? current.languages;
     const defaultLanguage = input.defaultLanguage ?? current.defaultLanguage;
     if (!languages.includes(defaultLanguage)) {

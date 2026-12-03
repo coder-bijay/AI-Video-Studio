@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { SelectField, TextareaField } from '@/components/ui/select';
 import { CATEGORY_LABELS, LANGUAGE_LABELS } from '@/lib/labels';
+import { useAudiences } from '@/features/rules/api';
 import type { Project, ProjectInput } from './api';
 
 const formSchema = z
@@ -20,6 +21,7 @@ const formSchema = z
     languages: z.array(z.enum(LANGUAGES)).min(1, 'Pick at least one language'),
     defaultLanguage: z.enum(LANGUAGES),
     visualStyle: z.string().trim().max(1000),
+    audienceProfileId: z.string(),
     targetDurationSec: z
       .string()
       .trim()
@@ -44,6 +46,7 @@ export function ProjectForm({
   onSubmit: (input: ProjectInput) => Promise<unknown>;
 }) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const audiences = useAudiences(true);
   const {
     register,
     handleSubmit,
@@ -57,6 +60,7 @@ export function ProjectForm({
       languages: initial?.languages ?? ['en'],
       defaultLanguage: initial?.defaultLanguage ?? 'en',
       visualStyle: initial?.visualStyle ?? '',
+      audienceProfileId: initial?.audienceProfileId ?? '',
       targetDurationSec: initial?.settings.targetDurationSec?.toString() ?? '',
     },
   });
@@ -74,6 +78,7 @@ export function ProjectForm({
         languages: v.languages,
         defaultLanguage: v.defaultLanguage,
         visualStyle: v.visualStyle,
+        audienceProfileId: v.audienceProfileId || null,
         settings,
       });
     } catch (err) {
@@ -145,12 +150,27 @@ export function ProjectForm({
         ))}
       </SelectField>
       <SelectField
+        // Remount once options exist so the saved selection is shown, not the first option.
+        key={audiences.isSuccess ? 'loaded' : 'loading'}
         label="Audience profile"
-        disabled
-        hint="Audience profiles arrive in Phase 3."
-        defaultValue=""
+        hint={
+          audiences.isError
+            ? 'Could not load audience profiles.'
+            : 'Child audiences add stricter safety rules automatically.'
+        }
+        disabled={audiences.isPending}
+        error={errors.audienceProfileId?.message}
+        {...register('audienceProfileId')}
       >
-        <option value="">Workspace default</option>
+        <option value="">None (workspace defaults)</option>
+        {audiences.data
+          ?.filter((a) => !a.archived || a.id === initial?.audienceProfileId)
+          .map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+              {a.archived ? ' (archived)' : ''}
+            </option>
+          ))}
       </SelectField>
       <TextareaField
         label="Visual style"

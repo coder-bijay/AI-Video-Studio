@@ -17,6 +17,7 @@ const DEFAULT_CODES: Partial<Record<number, string>> = {
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
   409: 'CONFLICT',
+  422: 'UNPROCESSABLE_ENTITY',
   429: 'RATE_LIMITED',
 };
 

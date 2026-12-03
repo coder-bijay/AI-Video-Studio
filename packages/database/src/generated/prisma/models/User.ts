@@ -195,6 +195,11 @@ export type UserWhereInput = {
   projects?: Prisma.ProjectListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
   motorcycles?: Prisma.MotorcycleListRelationFilter
+  workspaceSettings?: Prisma.XOR<Prisma.WorkspaceSettingsNullableScalarRelationFilter, Prisma.WorkspaceSettingsWhereInput> | null
+  contentRuleSets?: Prisma.ContentRuleSetListRelationFilter
+  audienceProfiles?: Prisma.AudienceProfileListRelationFilter
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideListRelationFilter
+  contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -209,6 +214,11 @@ export type UserOrderByWithRelationInput = {
   projects?: Prisma.ProjectOrderByRelationAggregateInput
   contentItems?: Prisma.ContentItemOrderByRelationAggregateInput
   motorcycles?: Prisma.MotorcycleOrderByRelationAggregateInput
+  workspaceSettings?: Prisma.WorkspaceSettingsOrderByWithRelationInput
+  contentRuleSets?: Prisma.ContentRuleSetOrderByRelationAggregateInput
+  audienceProfiles?: Prisma.AudienceProfileOrderByRelationAggregateInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideOrderByRelationAggregateInput
+  contextSnapshots?: Prisma.ContextSnapshotOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -226,6 +236,11 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   projects?: Prisma.ProjectListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
   motorcycles?: Prisma.MotorcycleListRelationFilter
+  workspaceSettings?: Prisma.XOR<Prisma.WorkspaceSettingsNullableScalarRelationFilter, Prisma.WorkspaceSettingsWhereInput> | null
+  contentRuleSets?: Prisma.ContentRuleSetListRelationFilter
+  audienceProfiles?: Prisma.AudienceProfileListRelationFilter
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideListRelationFilter
+  contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -264,6 +279,11 @@ export type UserCreateInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -278,6 +298,11 @@ export type UserUncheckedCreateInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUpdateInput = {
@@ -292,6 +317,11 @@ export type UserUpdateInput = {
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -306,6 +336,11 @@ export type UserUncheckedUpdateInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -445,6 +480,76 @@ export type UserUpdateOneRequiredWithoutMotorcyclesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutMotorcyclesInput, Prisma.UserUpdateWithoutMotorcyclesInput>, Prisma.UserUncheckedUpdateWithoutMotorcyclesInput>
 }
 
+export type UserCreateNestedOneWithoutWorkspaceSettingsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutWorkspaceSettingsInput, Prisma.UserUncheckedCreateWithoutWorkspaceSettingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWorkspaceSettingsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutWorkspaceSettingsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutWorkspaceSettingsInput, Prisma.UserUncheckedCreateWithoutWorkspaceSettingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWorkspaceSettingsInput
+  upsert?: Prisma.UserUpsertWithoutWorkspaceSettingsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutWorkspaceSettingsInput, Prisma.UserUpdateWithoutWorkspaceSettingsInput>, Prisma.UserUncheckedUpdateWithoutWorkspaceSettingsInput>
+}
+
+export type UserCreateNestedOneWithoutContentRuleSetsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutContentRuleSetsInput, Prisma.UserUncheckedCreateWithoutContentRuleSetsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutContentRuleSetsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutContentRuleSetsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutContentRuleSetsInput, Prisma.UserUncheckedCreateWithoutContentRuleSetsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutContentRuleSetsInput
+  upsert?: Prisma.UserUpsertWithoutContentRuleSetsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutContentRuleSetsInput, Prisma.UserUpdateWithoutContentRuleSetsInput>, Prisma.UserUncheckedUpdateWithoutContentRuleSetsInput>
+}
+
+export type UserCreateNestedOneWithoutAudienceProfilesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAudienceProfilesInput, Prisma.UserUncheckedCreateWithoutAudienceProfilesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAudienceProfilesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutAudienceProfilesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAudienceProfilesInput, Prisma.UserUncheckedCreateWithoutAudienceProfilesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAudienceProfilesInput
+  upsert?: Prisma.UserUpsertWithoutAudienceProfilesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAudienceProfilesInput, Prisma.UserUpdateWithoutAudienceProfilesInput>, Prisma.UserUncheckedUpdateWithoutAudienceProfilesInput>
+}
+
+export type UserCreateNestedOneWithoutProjectRuleOverridesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProjectRuleOverridesInput, Prisma.UserUncheckedCreateWithoutProjectRuleOverridesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProjectRuleOverridesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutProjectRuleOverridesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProjectRuleOverridesInput, Prisma.UserUncheckedCreateWithoutProjectRuleOverridesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProjectRuleOverridesInput
+  upsert?: Prisma.UserUpsertWithoutProjectRuleOverridesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutProjectRuleOverridesInput, Prisma.UserUpdateWithoutProjectRuleOverridesInput>, Prisma.UserUncheckedUpdateWithoutProjectRuleOverridesInput>
+}
+
+export type UserCreateNestedOneWithoutContextSnapshotsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutContextSnapshotsInput, Prisma.UserUncheckedCreateWithoutContextSnapshotsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutContextSnapshotsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutContextSnapshotsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutContextSnapshotsInput, Prisma.UserUncheckedCreateWithoutContextSnapshotsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutContextSnapshotsInput
+  upsert?: Prisma.UserUpsertWithoutContextSnapshotsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutContextSnapshotsInput, Prisma.UserUpdateWithoutContextSnapshotsInput>, Prisma.UserUncheckedUpdateWithoutContextSnapshotsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   email: string
@@ -456,6 +561,11 @@ export type UserCreateWithoutSessionsInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -469,6 +579,11 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -498,6 +613,11 @@ export type UserUpdateWithoutSessionsInput = {
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -511,6 +631,11 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutGenerationJobsInput = {
@@ -524,6 +649,11 @@ export type UserCreateWithoutGenerationJobsInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutGenerationJobsInput = {
@@ -537,6 +667,11 @@ export type UserUncheckedCreateWithoutGenerationJobsInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutGenerationJobsInput = {
@@ -566,6 +701,11 @@ export type UserUpdateWithoutGenerationJobsInput = {
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGenerationJobsInput = {
@@ -579,6 +719,11 @@ export type UserUncheckedUpdateWithoutGenerationJobsInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutProjectsInput = {
@@ -592,6 +737,11 @@ export type UserCreateWithoutProjectsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutProjectsInput = {
@@ -605,6 +755,11 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutProjectsInput = {
@@ -634,6 +789,11 @@ export type UserUpdateWithoutProjectsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectsInput = {
@@ -647,6 +807,11 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContentItemsInput = {
@@ -660,6 +825,11 @@ export type UserCreateWithoutContentItemsInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContentItemsInput = {
@@ -673,6 +843,11 @@ export type UserUncheckedCreateWithoutContentItemsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
   motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContentItemsInput = {
@@ -702,6 +877,11 @@ export type UserUpdateWithoutContentItemsInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContentItemsInput = {
@@ -715,6 +895,11 @@ export type UserUncheckedUpdateWithoutContentItemsInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
   motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMotorcyclesInput = {
@@ -728,6 +913,11 @@ export type UserCreateWithoutMotorcyclesInput = {
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMotorcyclesInput = {
@@ -741,6 +931,11 @@ export type UserUncheckedCreateWithoutMotorcyclesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMotorcyclesInput = {
@@ -770,6 +965,11 @@ export type UserUpdateWithoutMotorcyclesInput = {
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMotorcyclesInput = {
@@ -783,6 +983,451 @@ export type UserUncheckedUpdateWithoutMotorcyclesInput = {
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutWorkspaceSettingsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutWorkspaceSettingsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutWorkspaceSettingsInput, Prisma.UserUncheckedCreateWithoutWorkspaceSettingsInput>
+}
+
+export type UserUpsertWithoutWorkspaceSettingsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutWorkspaceSettingsInput, Prisma.UserUncheckedUpdateWithoutWorkspaceSettingsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutWorkspaceSettingsInput, Prisma.UserUncheckedCreateWithoutWorkspaceSettingsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutWorkspaceSettingsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutWorkspaceSettingsInput, Prisma.UserUncheckedUpdateWithoutWorkspaceSettingsInput>
+}
+
+export type UserUpdateWithoutWorkspaceSettingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutContentRuleSetsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutContentRuleSetsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutContentRuleSetsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutContentRuleSetsInput, Prisma.UserUncheckedCreateWithoutContentRuleSetsInput>
+}
+
+export type UserUpsertWithoutContentRuleSetsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutContentRuleSetsInput, Prisma.UserUncheckedUpdateWithoutContentRuleSetsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutContentRuleSetsInput, Prisma.UserUncheckedCreateWithoutContentRuleSetsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutContentRuleSetsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutContentRuleSetsInput, Prisma.UserUncheckedUpdateWithoutContentRuleSetsInput>
+}
+
+export type UserUpdateWithoutContentRuleSetsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutAudienceProfilesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutAudienceProfilesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutAudienceProfilesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAudienceProfilesInput, Prisma.UserUncheckedCreateWithoutAudienceProfilesInput>
+}
+
+export type UserUpsertWithoutAudienceProfilesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAudienceProfilesInput, Prisma.UserUncheckedUpdateWithoutAudienceProfilesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAudienceProfilesInput, Prisma.UserUncheckedCreateWithoutAudienceProfilesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAudienceProfilesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAudienceProfilesInput, Prisma.UserUncheckedUpdateWithoutAudienceProfilesInput>
+}
+
+export type UserUpdateWithoutAudienceProfilesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutProjectRuleOverridesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutProjectRuleOverridesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutProjectRuleOverridesInput, Prisma.UserUncheckedCreateWithoutProjectRuleOverridesInput>
+}
+
+export type UserUpsertWithoutProjectRuleOverridesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutProjectRuleOverridesInput, Prisma.UserUncheckedUpdateWithoutProjectRuleOverridesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutProjectRuleOverridesInput, Prisma.UserUncheckedCreateWithoutProjectRuleOverridesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutProjectRuleOverridesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutProjectRuleOverridesInput, Prisma.UserUncheckedUpdateWithoutProjectRuleOverridesInput>
+}
+
+export type UserUpdateWithoutProjectRuleOverridesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutContextSnapshotsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutContextSnapshotsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutContextSnapshotsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutContextSnapshotsInput, Prisma.UserUncheckedCreateWithoutContextSnapshotsInput>
+}
+
+export type UserUpsertWithoutContextSnapshotsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutContextSnapshotsInput, Prisma.UserUncheckedUpdateWithoutContextSnapshotsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutContextSnapshotsInput, Prisma.UserUncheckedCreateWithoutContextSnapshotsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutContextSnapshotsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutContextSnapshotsInput, Prisma.UserUncheckedUpdateWithoutContextSnapshotsInput>
+}
+
+export type UserUpdateWithoutContextSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 
@@ -796,6 +1441,10 @@ export type UserCountOutputType = {
   projects: number
   contentItems: number
   motorcycles: number
+  contentRuleSets: number
+  audienceProfiles: number
+  projectRuleOverrides: number
+  contextSnapshots: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -804,6 +1453,10 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   projects?: boolean | UserCountOutputTypeCountProjectsArgs
   contentItems?: boolean | UserCountOutputTypeCountContentItemsArgs
   motorcycles?: boolean | UserCountOutputTypeCountMotorcyclesArgs
+  contentRuleSets?: boolean | UserCountOutputTypeCountContentRuleSetsArgs
+  audienceProfiles?: boolean | UserCountOutputTypeCountAudienceProfilesArgs
+  projectRuleOverrides?: boolean | UserCountOutputTypeCountProjectRuleOverridesArgs
+  contextSnapshots?: boolean | UserCountOutputTypeCountContextSnapshotsArgs
 }
 
 /**
@@ -851,6 +1504,34 @@ export type UserCountOutputTypeCountMotorcyclesArgs<ExtArgs extends runtime.Type
   where?: Prisma.MotorcycleWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountContentRuleSetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ContentRuleSetWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAudienceProfilesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AudienceProfileWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountProjectRuleOverridesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectRuleOverrideWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountContextSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ContextSnapshotWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -864,6 +1545,11 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   projects?: boolean | Prisma.User$projectsArgs<ExtArgs>
   contentItems?: boolean | Prisma.User$contentItemsArgs<ExtArgs>
   motorcycles?: boolean | Prisma.User$motorcyclesArgs<ExtArgs>
+  workspaceSettings?: boolean | Prisma.User$workspaceSettingsArgs<ExtArgs>
+  contentRuleSets?: boolean | Prisma.User$contentRuleSetsArgs<ExtArgs>
+  audienceProfiles?: boolean | Prisma.User$audienceProfilesArgs<ExtArgs>
+  projectRuleOverrides?: boolean | Prisma.User$projectRuleOverridesArgs<ExtArgs>
+  contextSnapshots?: boolean | Prisma.User$contextSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -901,6 +1587,11 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   projects?: boolean | Prisma.User$projectsArgs<ExtArgs>
   contentItems?: boolean | Prisma.User$contentItemsArgs<ExtArgs>
   motorcycles?: boolean | Prisma.User$motorcyclesArgs<ExtArgs>
+  workspaceSettings?: boolean | Prisma.User$workspaceSettingsArgs<ExtArgs>
+  contentRuleSets?: boolean | Prisma.User$contentRuleSetsArgs<ExtArgs>
+  audienceProfiles?: boolean | Prisma.User$audienceProfilesArgs<ExtArgs>
+  projectRuleOverrides?: boolean | Prisma.User$projectRuleOverridesArgs<ExtArgs>
+  contextSnapshots?: boolean | Prisma.User$contextSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -914,6 +1605,11 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     projects: Prisma.$ProjectPayload<ExtArgs>[]
     contentItems: Prisma.$ContentItemPayload<ExtArgs>[]
     motorcycles: Prisma.$MotorcyclePayload<ExtArgs>[]
+    workspaceSettings: Prisma.$WorkspaceSettingsPayload<ExtArgs> | null
+    contentRuleSets: Prisma.$ContentRuleSetPayload<ExtArgs>[]
+    audienceProfiles: Prisma.$AudienceProfilePayload<ExtArgs>[]
+    projectRuleOverrides: Prisma.$ProjectRuleOverridePayload<ExtArgs>[]
+    contextSnapshots: Prisma.$ContextSnapshotPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1321,6 +2017,11 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   projects<T extends Prisma.User$projectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$projectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   contentItems<T extends Prisma.User$contentItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$contentItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContentItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   motorcycles<T extends Prisma.User$motorcyclesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$motorcyclesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MotorcyclePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  workspaceSettings<T extends Prisma.User$workspaceSettingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$workspaceSettingsArgs<ExtArgs>>): Prisma.Prisma__WorkspaceSettingsClient<runtime.Types.Result.GetResult<Prisma.$WorkspaceSettingsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  contentRuleSets<T extends Prisma.User$contentRuleSetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$contentRuleSetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContentRuleSetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  audienceProfiles<T extends Prisma.User$audienceProfilesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$audienceProfilesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AudienceProfilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  projectRuleOverrides<T extends Prisma.User$projectRuleOverridesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$projectRuleOverridesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectRuleOverridePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  contextSnapshots<T extends Prisma.User$contextSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$contextSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContextSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1866,6 +2567,121 @@ export type User$motorcyclesArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.MotorcycleScalarFieldEnum | Prisma.MotorcycleScalarFieldEnum[]
+}
+
+/**
+ * User.workspaceSettings
+ */
+export type User$workspaceSettingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WorkspaceSettings
+   */
+  select?: Prisma.WorkspaceSettingsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WorkspaceSettings
+   */
+  omit?: Prisma.WorkspaceSettingsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WorkspaceSettingsInclude<ExtArgs> | null
+  where?: Prisma.WorkspaceSettingsWhereInput
+}
+
+/**
+ * User.contentRuleSets
+ */
+export type User$contentRuleSetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ContentRuleSet
+   */
+  select?: Prisma.ContentRuleSetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ContentRuleSet
+   */
+  omit?: Prisma.ContentRuleSetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContentRuleSetInclude<ExtArgs> | null
+  where?: Prisma.ContentRuleSetWhereInput
+  orderBy?: Prisma.ContentRuleSetOrderByWithRelationInput | Prisma.ContentRuleSetOrderByWithRelationInput[]
+  cursor?: Prisma.ContentRuleSetWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ContentRuleSetScalarFieldEnum | Prisma.ContentRuleSetScalarFieldEnum[]
+}
+
+/**
+ * User.audienceProfiles
+ */
+export type User$audienceProfilesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AudienceProfile
+   */
+  select?: Prisma.AudienceProfileSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AudienceProfile
+   */
+  omit?: Prisma.AudienceProfileOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AudienceProfileInclude<ExtArgs> | null
+  where?: Prisma.AudienceProfileWhereInput
+  orderBy?: Prisma.AudienceProfileOrderByWithRelationInput | Prisma.AudienceProfileOrderByWithRelationInput[]
+  cursor?: Prisma.AudienceProfileWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AudienceProfileScalarFieldEnum | Prisma.AudienceProfileScalarFieldEnum[]
+}
+
+/**
+ * User.projectRuleOverrides
+ */
+export type User$projectRuleOverridesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectRuleOverride
+   */
+  select?: Prisma.ProjectRuleOverrideSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectRuleOverride
+   */
+  omit?: Prisma.ProjectRuleOverrideOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectRuleOverrideInclude<ExtArgs> | null
+  where?: Prisma.ProjectRuleOverrideWhereInput
+  orderBy?: Prisma.ProjectRuleOverrideOrderByWithRelationInput | Prisma.ProjectRuleOverrideOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectRuleOverrideWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectRuleOverrideScalarFieldEnum | Prisma.ProjectRuleOverrideScalarFieldEnum[]
+}
+
+/**
+ * User.contextSnapshots
+ */
+export type User$contextSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ContextSnapshot
+   */
+  select?: Prisma.ContextSnapshotSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ContextSnapshot
+   */
+  omit?: Prisma.ContextSnapshotOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContextSnapshotInclude<ExtArgs> | null
+  where?: Prisma.ContextSnapshotWhereInput
+  orderBy?: Prisma.ContextSnapshotOrderByWithRelationInput | Prisma.ContextSnapshotOrderByWithRelationInput[]
+  cursor?: Prisma.ContextSnapshotWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ContextSnapshotScalarFieldEnum | Prisma.ContextSnapshotScalarFieldEnum[]
 }
 
 /**

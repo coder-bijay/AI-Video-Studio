@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { CONTENT_CATEGORIES, type ContentCategory } from '@uvs/shared-types';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { type ProjectListQuery, useProjects } from '@/features/projects/api';
 import { CATEGORY_LABELS, formatDate } from '@/lib/labels';
@@ -33,8 +33,8 @@ export default function ProjectsPage() {
         title="Projects"
         description="Channels, topics and series. Any subject works: facts, stories, reviews, lessons."
         actions={
-          <Link href="/projects/new">
-            <Button>New project</Button>
+          <Link href="/projects/new" className={buttonClass()}>
+            New project
           </Link>
         }
       />

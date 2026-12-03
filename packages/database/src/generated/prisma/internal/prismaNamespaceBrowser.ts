@@ -59,7 +59,14 @@ export const ModelName = {
   ContentItem: 'ContentItem',
   Motorcycle: 'Motorcycle',
   MotorcycleSpecification: 'MotorcycleSpecification',
-  ContentItemMotorcycle: 'ContentItemMotorcycle'
+  ContentItemMotorcycle: 'ContentItemMotorcycle',
+  WorkspaceSettings: 'WorkspaceSettings',
+  ContentRuleSet: 'ContentRuleSet',
+  ContentRuleSetVersion: 'ContentRuleSetVersion',
+  AudienceProfile: 'AudienceProfile',
+  AudienceProfileVersion: 'AudienceProfileVersion',
+  ProjectRuleOverride: 'ProjectRuleOverride',
+  ContextSnapshot: 'ContextSnapshot'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -213,6 +220,106 @@ export const ContentItemMotorcycleScalarFieldEnum = {
 } as const
 
 export type ContentItemMotorcycleScalarFieldEnum = (typeof ContentItemMotorcycleScalarFieldEnum)[keyof typeof ContentItemMotorcycleScalarFieldEnum]
+
+
+export const WorkspaceSettingsScalarFieldEnum = {
+  ownerId: 'ownerId',
+  channelName: 'channelName',
+  channelDescription: 'channelDescription',
+  defaultLanguage: 'defaultLanguage',
+  defaultDurationSec: 'defaultDurationSec',
+  defaultVisualStyle: 'defaultVisualStyle',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WorkspaceSettingsScalarFieldEnum = (typeof WorkspaceSettingsScalarFieldEnum)[keyof typeof WorkspaceSettingsScalarFieldEnum]
+
+
+export const ContentRuleSetScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  name: 'name',
+  description: 'description',
+  active: 'active',
+  activeVersion: 'activeVersion',
+  latestVersion: 'latestVersion',
+  activatedAt: 'activatedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ContentRuleSetScalarFieldEnum = (typeof ContentRuleSetScalarFieldEnum)[keyof typeof ContentRuleSetScalarFieldEnum]
+
+
+export const ContentRuleSetVersionScalarFieldEnum = {
+  id: 'id',
+  ruleSetId: 'ruleSetId',
+  version: 'version',
+  rules: 'rules',
+  note: 'note',
+  createdAt: 'createdAt'
+} as const
+
+export type ContentRuleSetVersionScalarFieldEnum = (typeof ContentRuleSetVersionScalarFieldEnum)[keyof typeof ContentRuleSetVersionScalarFieldEnum]
+
+
+export const AudienceProfileScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  name: 'name',
+  latestVersion: 'latestVersion',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AudienceProfileScalarFieldEnum = (typeof AudienceProfileScalarFieldEnum)[keyof typeof AudienceProfileScalarFieldEnum]
+
+
+export const AudienceProfileVersionScalarFieldEnum = {
+  id: 'id',
+  profileId: 'profileId',
+  version: 'version',
+  ageMin: 'ageMin',
+  ageMax: 'ageMax',
+  readingLevel: 'readingLevel',
+  tone: 'tone',
+  visualGuidance: 'visualGuidance',
+  safetyNotes: 'safetyNotes',
+  rules: 'rules',
+  createdAt: 'createdAt'
+} as const
+
+export type AudienceProfileVersionScalarFieldEnum = (typeof AudienceProfileVersionScalarFieldEnum)[keyof typeof AudienceProfileVersionScalarFieldEnum]
+
+
+export const ProjectRuleOverrideScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  version: 'version',
+  override: 'override',
+  note: 'note',
+  createdAt: 'createdAt'
+} as const
+
+export type ProjectRuleOverrideScalarFieldEnum = (typeof ProjectRuleOverrideScalarFieldEnum)[keyof typeof ProjectRuleOverrideScalarFieldEnum]
+
+
+export const ContextSnapshotScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  contentItemId: 'contentItemId',
+  purpose: 'purpose',
+  platformVersion: 'platformVersion',
+  layers: 'layers',
+  context: 'context',
+  hash: 'hash',
+  createdAt: 'createdAt'
+} as const
+
+export type ContextSnapshotScalarFieldEnum = (typeof ContextSnapshotScalarFieldEnum)[keyof typeof ContextSnapshotScalarFieldEnum]
 
 
 export const SortOrder = {

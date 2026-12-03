@@ -86,3 +86,38 @@ export type MotorcycleSpecification = Prisma.MotorcycleSpecificationModel
  * 
  */
 export type ContentItemMotorcycle = Prisma.ContentItemMotorcycleModel
+/**
+ * Model WorkspaceSettings
+ * Channel identity and workspace defaults. One row per owner.
+ */
+export type WorkspaceSettings = Prisma.WorkspaceSettingsModel
+/**
+ * Model ContentRuleSet
+ * A named global rule set. Content lives in immutable versions; one version may be active.
+ */
+export type ContentRuleSet = Prisma.ContentRuleSetModel
+/**
+ * Model ContentRuleSetVersion
+ * 
+ */
+export type ContentRuleSetVersion = Prisma.ContentRuleSetVersionModel
+/**
+ * Model AudienceProfile
+ * 
+ */
+export type AudienceProfile = Prisma.AudienceProfileModel
+/**
+ * Model AudienceProfileVersion
+ * Immutable audience definition. Edits create a new version.
+ */
+export type AudienceProfileVersion = Prisma.AudienceProfileVersionModel
+/**
+ * Model ProjectRuleOverride
+ * Project-level refinements. Latest version is current; older versions are kept for audit.
+ */
+export type ProjectRuleOverride = Prisma.ProjectRuleOverrideModel
+/**
+ * Model ContextSnapshot
+ * Immutable record of the exact resolved context a generation ran with (PRD §14).
+ */
+export type ContextSnapshot = Prisma.ContextSnapshotModel
