@@ -8,8 +8,9 @@ WORKDIR /repo
 
 FROM base AS build
 # Public, non-secret build-time config only.
-ARG NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+# Rewrites are resolved at build time: the internal API address the web server proxies /api/v1 to.
+ARG API_INTERNAL_URL=http://api:4000
+ENV API_INTERNAL_URL=${API_INTERNAL_URL}
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 RUN pnpm turbo run build --filter=@uvs/web...

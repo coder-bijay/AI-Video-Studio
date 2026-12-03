@@ -12,8 +12,31 @@ pnpm install
 cp .env.example .env        # fill in secrets locally; never commit .env
 pnpm infra:up               # postgres :5432, redis :6379, minio :9000 (console :9001)
 pnpm db:migrate             # apply Prisma migrations to the dev database
+pnpm build                  # builds packages + the create-user CLI
+pnpm --filter @uvs/api user:create -- --email you@example.com --name "Your Name"
 pnpm dev                    # web :3000, api :4000, workers (health ports 4101-4104)
 ```
+
+There is no public sign-up. `user:create` creates the workspace user, or resets the password
+(and ends all sessions) if the user exists. It prompts for the password, or reads `UVS_PASSWORD`.
+
+## Authentication model (Phase 1)
+
+- The browser only talks to the web origin; Next.js rewrites `/api/v1/*` to the API
+  (`API_INTERNAL_URL`), so auth cookies are first-party.
+- **Access token:** HS256 JWT, 15 min, `HttpOnly` cookie `uvs_at`. Every request also checks
+  that its session is still active, so logout and revocation take effect immediately.
+- **Refresh token:** opaque random value, `HttpOnly` cookie `uvs_rt`, stored only as an
+  HMAC hash. It rotates on every refresh. Replaying an already-used token after the grace
+  window (`REFRESH_REUSE_GRACE_SEC`) revokes the whole session. Inside the window (two tabs
+  refreshing at once) both succeed.
+- **CSRF:** double-submit token. `GET /auth/csrf` sets the readable `uvs_csrf` cookie and every
+  POST/PATCH/PUT/DELETE must echo it in `X-CSRF-Token`. Login is covered too.
+- On HTTPS (`COOKIE_SECURE`, default in production) cookies are `Secure` with the `__Host-` prefix.
+- Login is rate-limited per IP (`AUTH_RATE_LIMIT_PER_MIN`) and gives the same error for
+  unknown emails and wrong passwords.
+- **Owner scoping:** controllers take the owner from `@CurrentUser()` and services filter every
+  query by `ownerId`. Another owner's record returns 404, never 403.
 
 Health checks:
 

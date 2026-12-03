@@ -18,7 +18,22 @@ export { Prisma }
 export * as $Enums from './enums.js'
 export * from './enums.js';
 /**
- * Model SchemaMeta
- * Placeholder so the client generates before Phase 1 adds real models.
+ * Model User
+ * Ownership root. Single personal workspace today; every record stays owner-scoped.
  */
-export type SchemaMeta = Prisma.SchemaMetaModel
+export type User = Prisma.UserModel
+/**
+ * Model Session
+ * One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
+ */
+export type Session = Prisma.SessionModel
+/**
+ * Model RefreshToken
+ * Only a SHA-256 hash of the opaque refresh token is stored.
+ */
+export type RefreshToken = Prisma.RefreshTokenModel
+/**
+ * Model GenerationJob
+ * Tracks every long-running task returned to clients as 202 + jobId (PRD §13).
+ */
+export type GenerationJob = Prisma.GenerationJobModel

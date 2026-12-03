@@ -14,27 +14,27 @@
 
 ## Frontend
 
-- [ ] `P01-FE-01` Build login, session loading, logout and protected routes.
-- [ ] `P01-FE-02` Create responsive dashboard shell, navigation, loading/empty/error states.
+- [x] `P01-FE-01` Build login, session loading, logout and protected routes.
+- [x] `P01-FE-02` Create responsive dashboard shell, navigation, loading/empty/error states.
 
 ## Backend
 
-- [ ] `P01-BE-01` Implement AuthModule and UsersModule.
-- [ ] `P01-BE-02` Implement login, refresh, logout and current-user APIs.
-- [ ] `P01-BE-03` Add authentication guards and owner identity context.
-- [ ] `P01-BE-04` Apply ownerId filtering to every resource service.
+- [x] `P01-BE-01` Implement AuthModule and UsersModule.
+- [x] `P01-BE-02` Implement login, refresh, logout and current-user APIs.
+- [x] `P01-BE-03` Add authentication guards and owner identity context.
+- [x] `P01-BE-04` Apply ownerId filtering to every resource service. _(Helpers in `apps/api/src/common/owner-scope.ts`, applied to Jobs; every later resource service must use them.)_
 
 ## Security and QA
 
-- [ ] `P01-QA-01` Use HTTP-only secure cookies, CSRF protection and safe rotation.
-- [ ] `P01-QA-02` Test expired sessions, refresh races, logout and unauthorized access.
-- [ ] `P01-QA-03` Test cross-owner ID access denial.
+- [x] `P01-QA-01` Use HTTP-only secure cookies, CSRF protection and safe rotation.
+- [x] `P01-QA-02` Test expired sessions, refresh races, logout and unauthorized access.
+- [x] `P01-QA-03` Test cross-owner ID access denial.
 
 ## Acceptance criteria
 
-- [ ] AC-01.1: User can sign in/out and refresh session safely.
-- [ ] AC-01.2: Protected APIs require authentication.
-- [ ] AC-01.3: All resources are owner-scoped.
+- [x] AC-01.1: User can sign in/out and refresh session safely.
+- [x] AC-01.2: Protected APIs require authentication.
+- [x] AC-01.3: All resources are owner-scoped.
 
 ## Definition of done
 
