@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "user:create": "node --env-file-if-exists=../../.env dist/cli/create-user.js"
+    "user:create": "node --env-file-if-exists=../../.env dist/cli/create-user.js",
+    "samples:seed": "node --env-file-if-exists=../../.env dist/cli/seed-samples.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

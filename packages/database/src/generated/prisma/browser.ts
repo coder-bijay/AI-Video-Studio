@@ -37,3 +37,28 @@ export type RefreshToken = Prisma.RefreshTokenModel
  * Tracks every long-running task returned to clients as 202 + jobId (PRD §13).
  */
 export type GenerationJob = Prisma.GenerationJobModel
+/**
+ * Model Project
+ * A channel, topic, series or repeatable content area (e.g. Cat Facts). Topic-independent.
+ */
+export type Project = Prisma.ProjectModel
+/**
+ * Model ContentItem
+ * One video idea/subject inside a project.
+ */
+export type ContentItem = Prisma.ContentItemModel
+/**
+ * Model Motorcycle
+ * 
+ */
+export type Motorcycle = Prisma.MotorcycleModel
+/**
+ * Model MotorcycleSpecification
+ * 
+ */
+export type MotorcycleSpecification = Prisma.MotorcycleSpecificationModel
+/**
+ * Model ContentItemMotorcycle
+ * 
+ */
+export type ContentItemMotorcycle = Prisma.ContentItemMotorcycleModel

@@ -25,6 +25,9 @@ model User {
 
   sessions       Session[]
   generationJobs GenerationJob[]
+  projects       Project[]
+  contentItems   ContentItem[]
+  motorcycles    Motorcycle[]
 }
 
 /// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
@@ -90,4 +93,153 @@ model GenerationJob {
   @@index([ownerId, status])
   @@index([ownerId, createdAt])
   @@index([entityType, entityId])
+}
+
+// ─── Projects & content items (Phase 2) ─────────────────────────────────────
+
+enum ContentCategory {
+  AUTOMOTIVE_PRODUCTS
+  ANIMALS_NATURE
+  CHILDRENS_EDUCATION
+  SCIENCE_TECHNOLOGY
+  HISTORY_CULTURE
+  ENTERTAINMENT_LIFESTYLE
+  FICTION_STORYTELLING
+  OTHER
+}
+
+enum ContentType {
+  FACTUAL
+  FICTIONAL
+  MIXED
+  OPINION
+  INSTRUCTIONAL
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum ContentItemStatus {
+  DRAFT
+  CLASSIFYING
+  NEEDS_CLARIFICATION
+  RESEARCHING
+  VERIFYING
+  SCRIPTING
+  PRODUCING
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+/// A channel, topic, series or repeatable content area (e.g. Cat Facts). Topic-independent.
+model Project {
+  id                String          @id @default(uuid()) @db.Uuid
+  ownerId           String          @db.Uuid
+  owner             User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name              String
+  description       String          @default("")
+  category          ContentCategory
+  /// Linked to AudienceProfile in Phase 3.
+  audienceProfileId String?         @db.Uuid
+  defaultLanguage   String          @default("en")
+  languages         String[]        @default(["en"])
+  visualStyle       String          @default("")
+  status            ProjectStatus   @default(ACTIVE)
+  /// Free-form project defaults (duration, tone, etc.). Validated by the API.
+  settings          Json            @default("{}")
+  archivedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  contentItems ContentItem[]
+  motorcycles  Motorcycle[]
+
+  @@index([ownerId, status, updatedAt])
+  @@index([ownerId, category])
+}
+
+/// One video idea/subject inside a project.
+model ContentItem {
+  id          String            @id @default(uuid()) @db.Uuid
+  /// Denormalized from the project so every query can filter by owner directly.
+  ownerId     String            @db.Uuid
+  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId   String            @db.Uuid
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  prompt      String            @default("")
+  topic       String?
+  /// Set by classification (Phase 4).
+  contentType ContentType?
+  /// Defaults to the project's category; classification may refine it.
+  category    ContentCategory
+  riskLevel   RiskLevel?
+  languages   String[]          @default(["en"])
+  status      ContentItemStatus @default(DRAFT)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  motorcycles ContentItemMotorcycle[]
+
+  @@index([ownerId, projectId, updatedAt])
+  @@index([ownerId, status])
+}
+
+// ─── Optional specialised extension: motorcycles ─────────────────────────────
+// Never required by the generic flow; a ContentItem may link to zero or more.
+
+model Motorcycle {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId String?  @db.Uuid
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  make      String
+  model     String
+  year      Int
+  variant   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  specifications MotorcycleSpecification[]
+  contentItems   ContentItemMotorcycle[]
+
+  @@unique([ownerId, make, model, year, variant])
+  @@index([ownerId, projectId])
+}
+
+model MotorcycleSpecification {
+  id           String     @id @default(uuid()) @db.Uuid
+  motorcycleId String     @db.Uuid
+  motorcycle   Motorcycle @relation(fields: [motorcycleId], references: [id], onDelete: Cascade)
+  key          String
+  value        String
+  unit         String     @default("")
+  /// Official source for the figure; verification happens in Phases 5-6.
+  sourceUrl    String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([motorcycleId, key])
+}
+
+model ContentItemMotorcycle {
+  contentItemId String      @db.Uuid
+  contentItem   ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  motorcycleId  String      @db.Uuid
+  motorcycle    Motorcycle  @relation(fields: [motorcycleId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@id([contentItemId, motorcycleId])
 }

@@ -18,3 +18,63 @@ export const JobStatus = {
 } as const
 
 export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus]
+
+
+export const ContentCategory = {
+  AUTOMOTIVE_PRODUCTS: 'AUTOMOTIVE_PRODUCTS',
+  ANIMALS_NATURE: 'ANIMALS_NATURE',
+  CHILDRENS_EDUCATION: 'CHILDRENS_EDUCATION',
+  SCIENCE_TECHNOLOGY: 'SCIENCE_TECHNOLOGY',
+  HISTORY_CULTURE: 'HISTORY_CULTURE',
+  ENTERTAINMENT_LIFESTYLE: 'ENTERTAINMENT_LIFESTYLE',
+  FICTION_STORYTELLING: 'FICTION_STORYTELLING',
+  OTHER: 'OTHER'
+} as const
+
+export type ContentCategory = (typeof ContentCategory)[keyof typeof ContentCategory]
+
+
+export const ContentType = {
+  FACTUAL: 'FACTUAL',
+  FICTIONAL: 'FICTIONAL',
+  MIXED: 'MIXED',
+  OPINION: 'OPINION',
+  INSTRUCTIONAL: 'INSTRUCTIONAL'
+} as const
+
+export type ContentType = (typeof ContentType)[keyof typeof ContentType]
+
+
+export const RiskLevel = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+  CRITICAL: 'CRITICAL'
+} as const
+
+export type RiskLevel = (typeof RiskLevel)[keyof typeof RiskLevel]
+
+
+export const ProjectStatus = {
+  ACTIVE: 'ACTIVE',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type ProjectStatus = (typeof ProjectStatus)[keyof typeof ProjectStatus]
+
+
+export const ContentItemStatus = {
+  DRAFT: 'DRAFT',
+  CLASSIFYING: 'CLASSIFYING',
+  NEEDS_CLARIFICATION: 'NEEDS_CLARIFICATION',
+  RESEARCHING: 'RESEARCHING',
+  VERIFYING: 'VERIFYING',
+  SCRIPTING: 'SCRIPTING',
+  PRODUCING: 'PRODUCING',
+  IN_REVIEW: 'IN_REVIEW',
+  APPROVED: 'APPROVED',
+  PUBLISHED: 'PUBLISHED',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type ContentItemStatus = (typeof ContentItemStatus)[keyof typeof ContentItemStatus]

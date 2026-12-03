@@ -14,6 +14,7 @@ pnpm infra:up               # postgres :5432, redis :6379, minio :9000 (console 
 pnpm db:migrate             # apply Prisma migrations to the dev database
 pnpm build                  # builds packages + the create-user CLI
 pnpm --filter @uvs/api user:create -- --email you@example.com --name "Your Name"
+pnpm db:seed -- --email you@example.com   # optional: sample projects (idempotent)
 pnpm dev                    # web :3000, api :4000, workers (health ports 4101-4104)
 ```
 

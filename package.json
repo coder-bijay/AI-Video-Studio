@@ -19,7 +19,7 @@
     "db:generate": "pnpm --filter @uvs/database db:generate",
     "db:migrate": "pnpm --filter @uvs/database db:migrate",
     "db:deploy": "pnpm --filter @uvs/database db:deploy",
-    "db:seed": "pnpm --filter @uvs/database db:seed",
+    "db:seed": "pnpm --filter @uvs/api samples:seed",
     "infra:up": "docker compose up -d postgres redis minio",
     "infra:down": "docker compose down"
   },
