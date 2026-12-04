@@ -34,8 +34,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className={`${open ? 'block' : 'hidden'} border-b border-line bg-white md:block md:min-h-screen md:w-60 md:border-b-0 md:border-r`}>
-        <div className="px-5 py-5 text-lg font-semibold">🎬 Video Studio</div>
+      <a href="#main" className="skip-link">
+        Skip to main content
+      </a>
+      <aside id="app-nav" className={`${open ? 'block' : 'hidden'} border-b border-line bg-white md:block md:min-h-screen md:w-60 md:border-b-0 md:border-r`}>
+        <div className="px-5 py-5 text-lg font-semibold">
+          <span aria-hidden="true">🎬 </span>Video Studio
+        </div>
         <nav className="space-y-1 px-3" aria-label="Main">
           {NAV.map((n) => {
             const active = n.href === '/' ? path === '/' : path.startsWith(n.href);
@@ -61,12 +66,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </aside>
       <div className="flex-1">
         <div className="flex items-center justify-between border-b border-line bg-white px-4 py-3 md:hidden">
-          <span className="font-semibold">🎬 Video Studio</span>
-          <Button variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <span className="font-semibold">
+            <span aria-hidden="true">🎬 </span>Video Studio
+          </span>
+          <Button variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="app-nav">
             Menu
           </Button>
         </div>
-        <main className="mx-auto max-w-6xl p-4 md:p-8">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl p-4 outline-none md:p-8">
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -65,6 +65,30 @@ export class VideosController {
   }
 
   /**
+   * The captions rendered with this revision (WebVTT), for the preview player's <track>.
+   * Returned as text so the browser can use it without cross-origin storage access.
+   */
+  @Get('videos/:id/captions')
+  async captions(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const v = await ownedVideo(this.db.client, u.id, id);
+    if (v.mediaPurgedAt || !v.storageKey) throw new NotFoundException('No captions for this revision');
+    const sub = await this.db.client.asset.findFirst({
+      where: {
+        ownerId: u.id,
+        type: 'SUBTITLE',
+        confirmed: true,
+        AND: [{ generation: { path: ['videoId'], equals: v.id } }, { generation: { path: ['revision'], equals: v.revision } }],
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { storageKey: true, tags: true },
+    });
+    if (!sub) throw new NotFoundException('No captions for this revision');
+    const vtt = (await this.storage.client.getBuffer(sub.storageKey)).toString('utf8');
+    if (!vtt.startsWith('WEBVTT')) throw new NotFoundException('No captions for this revision');
+    return { language: sub.tags[0] ?? 'en', vtt };
+  }
+
+  /**
    * Scene edits never mutate a rendered revision: they create revision N+1,
    * which needs its own render and its own approval.
    * Changing narration of a scene linked to claims is refused — factual meaning

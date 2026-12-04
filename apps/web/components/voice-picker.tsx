@@ -263,6 +263,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
                 </select>
               )}
               <input
+                aria-label="Sample text for the preview"
                 className="input flex-1"
                 placeholder="Optional sample text (up to 300 characters)"
                 maxLength={300}

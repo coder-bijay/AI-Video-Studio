@@ -50,6 +50,20 @@ export function VideoPanel({
     queryFn: () => api.get<{ url: string }>(`/videos/${videoId}/download`),
     enabled: !!video.data?.checksum && !video.data.mediaPurgedAt,
   });
+  const captions = useQuery({
+    queryKey: ['captions', videoId, video.data?.checksum],
+    queryFn: () => api.get<{ language: string; vtt: string }>(`/videos/${videoId}/captions`),
+    enabled: !!video.data?.checksum && !video.data.mediaPurgedAt,
+    retry: false,
+  });
+  // A blob: URL keeps the track same-origin (no storage CORS needed); revoked when it changes.
+  const [trackUrl, setTrackUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!captions.data) return setTrackUrl(null);
+    const url = URL.createObjectURL(new Blob([captions.data.vtt], { type: 'text/vtt' }));
+    setTrackUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [captions.data]);
   const assets = useQuery({ queryKey: ['assets', projectId], queryFn: () => api.get<Asset[]>(`/assets?projectId=${projectId}`) });
 
   const [edits, setEdits] = useState<Record<number, Partial<Scene>>>({});
@@ -105,7 +119,24 @@ export function VideoPanel({
         <div className="grid gap-6 lg:grid-cols-5">
           <Card title={`Revision ${v.revision}`} className="lg:col-span-2" actions={<Badge>{v.renderStatus}</Badge>}>
             {preview.data ? (
-              <video key={preview.data.url} src={preview.data.url} controls className="mx-auto aspect-[9/16] max-h-[560px] rounded-lg bg-black" />
+              <video
+                key={preview.data.url}
+                src={preview.data.url}
+                controls
+                aria-label={`Preview of revision ${v.revision}`}
+                className="mx-auto aspect-[9/16] max-h-[560px] rounded-lg bg-black"
+              >
+                {trackUrl && captions.data && (
+                  <track
+                    key={trackUrl}
+                    kind="captions"
+                    src={trackUrl}
+                    srcLang={captions.data.language}
+                    label={`Captions (${captions.data.language})`}
+                    default
+                  />
+                )}
+              </video>
             ) : (
               <div className="flex aspect-[9/16] max-h-[560px] items-center justify-center rounded-lg bg-slate-100 text-sm text-muted">
                 {v.mediaPurgedAt
@@ -148,7 +179,7 @@ export function VideoPanel({
                 </p>
               ) : v.renderStatus === 'READY' ? (
                 <div className="space-y-2">
-                  <input className="input" placeholder="Comments" value={notes} onChange={(e) => setNotes(e.target.value)} />
+                  <input className="input" aria-label="Review comments" placeholder="Comments" value={notes} onChange={(e) => setNotes(e.target.value)} />
                   <div className="flex gap-2">
                     <Button loading={decide.isPending && decide.variables === 'approve'} onClick={() => decide.mutate('approve')}>
                       Approve revision {v.revision}

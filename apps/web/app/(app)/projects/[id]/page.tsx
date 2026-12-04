@@ -105,6 +105,7 @@ export default function ProjectPage() {
           }}
         >
           <textarea
+            aria-label="What should the video be about?"
             className="input min-h-24"
             placeholder="e.g. 5 surprising facts about how cats see at night"
             value={prompt}

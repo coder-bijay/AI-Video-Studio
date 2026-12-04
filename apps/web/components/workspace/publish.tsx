@@ -208,7 +208,7 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
                   <p className="text-sm text-muted">Loading images…</p>
                 ) : (
                   <div className="space-y-2">
-                    <select className="input" value={thumbnailId} onChange={(e) => setThumbnailId(e.target.value)}>
+                    <select className="input" aria-label="Thumbnail" value={thumbnailId} onChange={(e) => setThumbnailId(e.target.value)}>
                       <option value="">Platform default (a frame from the video)</option>
                       {eligible.map((a) => (
                         <option key={a.id} value={a.id}>

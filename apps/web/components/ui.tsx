@@ -1,5 +1,15 @@
 'use client';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  useRef,
+  type ButtonHTMLAttributes,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { useUI } from '@/lib/store';
 import type { JobState } from '@/lib/api';
 
@@ -128,47 +138,78 @@ export function Badge({ children, tone }: { children: ReactNode; tone?: keyof ty
 export function Progress({ job }: { job: JobState | null }) {
   if (!job) return null;
   return (
-    <div className="space-y-1" aria-live="polite">
-      <div className="flex justify-between text-xs text-muted">
+    <div className="space-y-1">
+      <div className="flex justify-between text-xs text-muted" aria-live="polite">
         <span>{job.message ?? job.status}</span>
         <Badge>{job.status}</Badge>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+      <div
+        className="h-1.5 overflow-hidden rounded-full bg-slate-100"
+        role="progressbar"
+        aria-label={job.message ?? 'Progress'}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(job.progress)}
+      >
         <div className={`h-full transition-all ${job.status === 'FAILED' ? 'bg-rose-500' : 'bg-brand'}`} style={{ width: `${job.progress}%` }} />
       </div>
-      {job.error && <p className="text-xs text-rose-600">{job.error}</p>}
+      {job.error && (
+        <p role="alert" className="text-xs text-rose-700">
+          {job.error}
+        </p>
+      )}
     </div>
   );
 }
 
 export function Toasts() {
   const { toasts, dismiss } = useUI();
+  const toast = (t: (typeof toasts)[number]) => (
+    <button
+      key={t.id}
+      onClick={() => dismiss(t.id)}
+      aria-label={`${t.text} (dismiss)`}
+      className={`block max-w-sm rounded-lg px-4 py-3 text-left text-sm text-white shadow-lg ${t.kind === 'error' ? 'bg-rose-700' : t.kind === 'success' ? 'bg-emerald-700' : 'bg-slate-800'}`}
+    >
+      {t.text}
+    </button>
+  );
+  // Errors interrupt a screen reader; everything else waits for a pause. Both regions always exist so announcements are not lost.
   return (
-    <div className="fixed bottom-4 right-4 z-50 space-y-2" aria-live="assertive">
-      {toasts.map((t) => (
-        <button
-          key={t.id}
-          onClick={() => dismiss(t.id)}
-          className={`block max-w-sm rounded-lg px-4 py-3 text-left text-sm text-white shadow-lg ${t.kind === 'error' ? 'bg-rose-600' : t.kind === 'success' ? 'bg-emerald-600' : 'bg-slate-800'}`}
-        >
-          {t.text}
-        </button>
-      ))}
+    <div className="fixed bottom-4 right-4 z-50 space-y-2">
+      <div role="alert" aria-live="assertive" className="space-y-2">
+        {toasts.filter((t) => t.kind === 'error').map(toast)}
+      </div>
+      <div role="status" aria-live="polite" className="space-y-2">
+        {toasts.filter((t) => t.kind !== 'error').map(toast)}
+      </div>
     </div>
   );
 }
 
+/** A labelled control. An error is announced and tied to the control (aria-invalid + aria-describedby). */
 export function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  const errorId = useId();
+  const control =
+    error && isValidElement(children)
+      ? cloneElement(children as ReactElement<Record<string, unknown>>, { 'aria-invalid': true, 'aria-describedby': errorId })
+      : children;
   return (
     <label className="block">
       <span className="label">{label}</span>
-      {children}
-      {error && <span className="mt-1 block text-xs text-rose-600">{error}</span>}
+      {control}
+      {error && (
+        <span id={errorId} role="alert" className="mt-1 block text-xs text-rose-700">
+          {error}
+        </span>
+      )}
     </label>
   );
 }
 
-/** Accessible confirmation dialog (native <dialog>). */
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Accessible confirmation dialog: modal, focus starts on Cancel, Tab stays inside, Escape closes, focus returns to the opener. */
 export function ConfirmDialog({
   open,
   title,
@@ -186,20 +227,50 @@ export function ConfirmDialog({
   onClose: () => void;
   loading?: boolean;
 }) {
+  const titleId = useId();
+  const bodyId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => opener?.focus();
+  }, [open]);
   if (!open) return null;
+  const trap = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    if (e.key !== 'Tab' || !panel.current) return;
+    const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    if (!items.length) return;
+    const first = items[0]!;
+    const last = items[items.length - 1]!;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="confirm-title"
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+      aria-labelledby={titleId}
+      aria-describedby={bodyId}
+      onKeyDown={trap}
     >
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-        <h3 id="confirm-title" className="text-lg font-semibold">
+      <div ref={panel} className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+        <h3 id={titleId} className="text-lg font-semibold">
           {title}
         </h3>
-        <div className="mt-3 text-sm text-muted">{children}</div>
+        <div id={bodyId} className="mt-3 text-sm text-muted">
+          {children}
+        </div>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose} autoFocus>
             Cancel

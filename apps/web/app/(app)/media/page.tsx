@@ -142,7 +142,7 @@ export default function MediaPage() {
           <option>VIDEO</option>
           <option>SUBTITLE</option>
         </select>
-        <input className="input w-48" placeholder="Filter by tag" value={tag} onChange={(e) => setTag(e.target.value)} />
+        <input className="input w-48" aria-label="Filter by tag" placeholder="Filter by tag" value={tag} onChange={(e) => setTag(e.target.value)} />
       </div>
 
       {assets.isLoading ? (
