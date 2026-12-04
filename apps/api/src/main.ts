@@ -6,6 +6,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { config, logger } from './common/common';
 import { rateLimit } from './common/rate-limit';
+import { httpMetrics } from './ops/metrics';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
@@ -17,6 +18,8 @@ async function bootstrap() {
   // Previews are billed provider calls, so they get a much tighter budget.
   app.use('/api/v1/voices/preview', rateLimit({ prefix: 'voice-preview', windowMs: 60_000, max: 10 }));
   app.use('/api/v1', rateLimit({ prefix: 'api', windowMs: 60_000, max: 300 }));
+
+  app.use(httpMetrics);
 
   // Correlation id + structured access log (no bodies, no cookies).
   app.use((req: Request, res: Response, next: NextFunction) => {

@@ -219,7 +219,8 @@ Each phase maps the plan's tasks to the code that implements them.
 | Structured logs + correlation ids | ✅ | `@avs/logger` (redacts secrets), `x-request-id`, `correlationId` in payloads |
 | Queue depth, failures, durations | ✅ | `GET /ops/queues` |
 | Cancellation, dead-letter inspection, controlled retry | ✅ | `POST /jobs/:id/cancel`, `GET /ops/dead-letters`, retry endpoint |
-| Metrics/traces export (Prometheus/OTel) | ⬜ | |
+| Metrics export (Prometheus) | ✅ | `GET /api/v1/ops/metrics` (bearer `METRICS_TOKEN`, 404 when unset): HTTP counters/histograms by route template, BullMQ queue depth, job/provider/render/publish aggregates; dependency-free registry in `@avs/logger` (`metrics.ts`) with per-collector timeouts; scrape config + alerts in `docs/runbooks.md` |
+| Distributed traces (OTel) | ⬜ | |
 
 ## Phase 14 — Production hardening and rollout
 

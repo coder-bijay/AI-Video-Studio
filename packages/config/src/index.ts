@@ -26,6 +26,8 @@ const EnvSchema = z.object({
   PUBLISH_WORKER_CONCURRENCY: z.coerce.number().default(2),
   FFMPEG_PATH: z.string().default('ffmpeg'),
   TEMP_STORAGE_PATH: z.string().default('/tmp/universal-video'),
+  /** Bearer token for GET /api/v1/ops/metrics. Unset = endpoint disabled (404). */
+  METRICS_TOKEN: z.string().optional().default(''),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;
@@ -45,6 +47,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       if (parsed.data[k].includes('change-me')) throw new Error(`${k} must be set in production`);
     }
     if (!parsed.data.ENCRYPTION_KEY) throw new Error('ENCRYPTION_KEY must be set in production');
+    if (parsed.data.METRICS_TOKEN && parsed.data.METRICS_TOKEN.length < 24) throw new Error('METRICS_TOKEN must be at least 24 characters in production');
   }
   cached = parsed.data;
   return cached;

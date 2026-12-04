@@ -7,6 +7,7 @@ import { AuthGuard, CoreModule } from './common/common';
 import { ContentController } from './content/content.controller';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { JobsController } from './jobs/jobs.controller';
+import { MetricsController } from './ops/metrics.controller';
 import { ProjectsController } from './projects/projects.controller';
 import { PublishingController } from './publishing/publishing.controller';
 import { ResearchController } from './research/research.controller';
@@ -32,6 +33,7 @@ import { VoicesController } from './voices/voices.controller';
     PublishingController, // Phase 11–12
     JobsController, // Phase 13
     DashboardController,
+    MetricsController,
   ],
   providers: [GateService, { provide: APP_GUARD, useClass: AuthGuard }],
 })

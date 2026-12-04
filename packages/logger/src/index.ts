@@ -40,3 +40,4 @@ export function createLogger(service: string, bindings: Record<string, unknown> 
     child: (b) => createLogger(service, { ...bindings, ...b }),
   };
 }
+export * from './metrics';
