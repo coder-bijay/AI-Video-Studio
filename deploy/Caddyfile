@@ -1,0 +1,37 @@
+# Public entry point: TLS for the app and for signed media URLs. Nothing else is exposed.
+# CADDY_TLS: "internal" (Caddy's local CA, for testing) or an email address (Let's Encrypt / ACME).
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+		-X-Powered-By
+	}
+}
+
+{$APP_DOMAIN} {
+	tls {$CADDY_TLS}
+	import security_headers
+	# Next.js already sends it for pages; "?" only fills it in where missing, so it is never sent twice.
+	header ?X-Frame-Options "DENY"
+	encode zstd gzip
+
+	# Prometheus scrapes api:4000 on the private network; never through the public site.
+	@internal path /api/v1/ops/metrics /api/v1/ops/metrics/*
+	respond @internal 404
+
+	reverse_proxy web:3000
+}
+
+# Signed upload/download URLs (S3_PUBLIC_ENDPOINT). The Host header is passed through
+# unchanged, which the S3 signature covers.
+{$FILES_DOMAIN} {
+	tls {$CADDY_TLS}
+	import security_headers
+	request_body {
+		max_size 520MB
+	}
+	reverse_proxy minio:9000
+}

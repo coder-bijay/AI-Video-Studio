@@ -14,7 +14,8 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1');
   app.enableCors({ origin: config.WEB_URL, credentials: true });
   app.use(cookieParser());
-  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  // Self-hosted: Caddy → Next (rewrite) → API is 2 hops; behind one load balancer it is 1.
+  app.getHttpAdapter().getInstance().set('trust proxy', config.TRUST_PROXY_HOPS);
   app.use('/api/v1/auth/login', rateLimit({ prefix: 'login', windowMs: 15 * 60_000, max: 10 }));
   // Previews are billed provider calls, so they get a much tighter budget.
   app.use('/api/v1/voices/preview', rateLimit({ prefix: 'voice-preview', windowMs: 60_000, max: 10 }));

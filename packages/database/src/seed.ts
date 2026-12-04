@@ -1,11 +1,15 @@
 import bcrypt from 'bcryptjs';
 import { getPrisma } from './index';
+import { seedCredentialsProblem } from './seed-guard';
 
 /** Seeds the single personal workspace user, default rules and audience profiles. */
 async function main() {
   const prisma = getPrisma();
   const email = process.env.ADMIN_EMAIL ?? 'admin@example.com';
   const password = process.env.ADMIN_PASSWORD ?? 'change-me';
+  // Production must never create the owner with a default or weak password.
+  const problem = seedCredentialsProblem(process.env);
+  if (problem) throw new Error(problem);
 
   const user = await prisma.user.upsert({
     where: { email },

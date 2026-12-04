@@ -54,6 +54,7 @@ export class Storage {
     bucket: config.S3_BUCKET,
     accessKeyId: config.S3_ACCESS_KEY,
     secretAccessKey: config.S3_SECRET_KEY,
+    publicEndpoint: config.S3_PUBLIC_ENDPOINT || undefined,
   });
 }
 

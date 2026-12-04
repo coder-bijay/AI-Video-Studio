@@ -11,7 +11,8 @@
     "migrate": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "seed": "node dist/seed.js",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "prisma generate && tsc -p tsconfig.test.json && node --test 'dist-test/**/*.test.js'"
   },
   "dependencies": {
     "@prisma/client": "^6.1.0",

@@ -12,6 +12,8 @@ const EnvSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(8).default('dev-refresh-secret-change-me'),
   ENCRYPTION_KEY: z.string().optional().default(''),
   S3_ENDPOINT: z.string().default('http://localhost:9000'),
+  /** Endpoint in signed URLs handed to browsers, when S3_ENDPOINT is private. Empty = S3_ENDPOINT. */
+  S3_PUBLIC_ENDPOINT: z.string().optional().default(''),
   S3_REGION: z.string().default('us-east-1'),
   S3_BUCKET: z.string().default('universal-video-assets'),
   S3_ACCESS_KEY: z.string().default('minioadmin'),
@@ -39,6 +41,8 @@ const EnvSchema = z.object({
   RETENTION_USAGE_EVENT_DAYS: z.coerce.number().min(90).default(400),
   /** Bearer token for GET /api/v1/ops/metrics. Unset = endpoint disabled (404). */
   METRICS_TOKEN: z.string().optional().default(''),
+  /** Reverse proxies in front of the API (Express "trust proxy"); sets which X-Forwarded-For entry is the client. */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;

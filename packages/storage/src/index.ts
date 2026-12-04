@@ -8,6 +8,11 @@ export interface StorageConfig {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
+  /**
+   * Endpoint browsers use for signed URLs (e.g. https://files.example.com) when the service
+   * endpoint is only reachable inside a private network. Defaults to `endpoint`.
+   */
+  publicEndpoint?: string;
 }
 
 export const ALLOWED_UPLOAD_MIME = new Set(['image/png', 'image/jpeg', 'image/webp', 'audio/mpeg', 'audio/wav', 'video/mp4', 'text/vtt']);
@@ -32,24 +37,36 @@ export const sha256 = (buf: Buffer) => createHash('sha256').update(buf).digest('
 
 export class ObjectStorage {
   private s3: S3Client;
+  /** Signs browser-facing URLs against the public endpoint; never used for requests. */
+  private signer: S3Client;
   constructor(private readonly cfg: StorageConfig) {
-    this.s3 = new S3Client({
-      endpoint: cfg.endpoint,
-      region: cfg.region,
-      forcePathStyle: true,
-      credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
-    });
+    const client = (endpoint: string) =>
+      new S3Client({
+        endpoint,
+        region: cfg.region,
+        forcePathStyle: true,
+        credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
+      });
+    this.s3 = client(cfg.endpoint);
+    this.signer = cfg.publicEndpoint && cfg.publicEndpoint !== cfg.endpoint ? client(cfg.publicEndpoint) : this.s3;
   }
 
   keyFor(ownerId: string, projectId: string, ext: string) {
     return `${ownerId}/${projectId}/${randomUUID()}.${ext.replace(/[^a-z0-9]/gi, '')}`;
   }
 
+  /** Signed PUT for a browser upload (public endpoint). */
   uploadUrl(key: string, contentType: string, expiresIn = 900) {
-    return getSignedUrl(this.s3, new PutObjectCommand({ Bucket: this.cfg.bucket, Key: key, ContentType: contentType }), { expiresIn });
+    return getSignedUrl(this.signer, new PutObjectCommand({ Bucket: this.cfg.bucket, Key: key, ContentType: contentType }), { expiresIn });
   }
 
+  /** Signed GET for a browser (public endpoint). */
   downloadUrl(key: string, expiresIn = 900) {
+    return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key }), { expiresIn });
+  }
+
+  /** Signed GET for a service inside the private network (service endpoint). */
+  internalDownloadUrl(key: string, expiresIn = 900) {
     return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key }), { expiresIn });
   }
 

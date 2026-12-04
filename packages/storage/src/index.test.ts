@@ -47,3 +47,19 @@ test('an empty prefix deletes nothing; per-object errors fail the call', async (
   );
   await assert.rejects(s.deleteOwnerPrefix(OWNER), /Could not delete 1 object/);
 });
+
+test('browser URLs are signed for the public endpoint; internal URLs use the service endpoint', async () => {
+  const s = new ObjectStorage({
+    endpoint: 'http://minio:9000',
+    publicEndpoint: 'https://files.example.com',
+    region: 'us-east-1',
+    bucket: 'b',
+    accessKeyId: 'k',
+    secretAccessKey: 's',
+  });
+  assert.equal(new URL(await s.uploadUrl('o/p/x.png', 'image/png')).origin, 'https://files.example.com');
+  assert.equal(new URL(await s.downloadUrl('o/p/x.png')).origin, 'https://files.example.com');
+  assert.equal(new URL(await s.internalDownloadUrl('o/p/x.png')).origin, 'http://minio:9000');
+  const same = new ObjectStorage({ endpoint: 'http://localhost:9000', region: 'us-east-1', bucket: 'b', accessKeyId: 'k', secretAccessKey: 's' });
+  assert.equal(new URL(await same.downloadUrl('o/p/x.png')).origin, 'http://localhost:9000');
+});

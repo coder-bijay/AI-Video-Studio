@@ -17,7 +17,11 @@ COPY --from=pruner /repo/out/json/ .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY --from=pruner /repo/out/full/ .
 RUN pnpm turbo run build --filter=@avs/verification-worker... \
- && pnpm --filter @avs/verification-worker deploy --prod /app
+ && pnpm --filter @avs/verification-worker deploy --prod /app \
+ && for d in /app/node_modules/.pnpm/@prisma+client@*/node_modules; do \
+      cp -R /repo/node_modules/.pnpm/@prisma+client@*/node_modules/.prisma "$d/"; done
+# ↑ `pnpm deploy` installs @prisma/client without the client `prisma generate` built above
+#   (engine included, for this platform); without it every service crashes on start.
 
 FROM base AS runner
 WORKDIR /app

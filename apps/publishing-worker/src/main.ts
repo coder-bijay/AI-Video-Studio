@@ -126,7 +126,8 @@ async function publish(p: PublishPayload, ctx: JobContext) {
     await logEvent(pj.id, 'reconciled', { remoteId: result.remoteId });
   } else {
     await ctx.progress(30, 'Uploading');
-    const videoUrl = await storage.downloadUrl(pj.video.storageKey!, 3600);
+    // The adapter fetches the bytes from inside the private network, not the browser endpoint.
+    const videoUrl = await storage.internalDownloadUrl(pj.video.storageKey!, 3600);
     result = await timed(
       ctx,
       { provider: pj.platform.toLowerCase(), operation: 'publish', projectId: pj.video.scriptVersion.script.contentItem.projectId },

@@ -24,6 +24,7 @@ prompt → classify → research plan → sources & evidence → claim verificat
 ## Repository layout
 
 ```
+deploy/                 self-hosted production compose + Caddyfile
 apps/
   web/                  Next.js App Router UI (Tailwind, TanStack Query, Zustand, RHF + Zod)
   api/                  NestJS REST API at /api/v1 — auth, owner scoping, verification gate
@@ -57,6 +58,8 @@ Open http://localhost:3000 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 **No API keys?** Leave `OPENAI_API_KEY` and `ELEVENLABS_API_KEY` empty and the built-in mock providers run the whole pipeline. Search is off until you set `WIKIPEDIA_USER_AGENT` (an app name plus a contact URL or email, as Wikimedia requires); then the free Wikipedia provider finds sources. With search off, no sources are returned, never invented, so add evidence by hand in the Research tab.
 
 To run everything in containers instead: `docker compose --profile app up -d --build`.
+
+**Self-hosting on one server:** `deploy/compose.prod.yml` runs the whole stack behind Caddy (automatic HTTPS, private networks, private bucket via signed URLs). Copy `deploy/.env.prod.example` to `deploy/.env.prod`, fill it in, then follow [Self-hosted deployment](docs/runbooks.md#self-hosted-deployment-docker-compose-free-tools).
 
 ## Scripts
 

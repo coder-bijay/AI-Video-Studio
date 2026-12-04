@@ -8,6 +8,40 @@
 
 **Rollback:** redeploy the previous image tag (images are tagged by commit SHA). Never roll back a migration that dropped data; ship a forward fix instead.
 
+## Self-hosted deployment (Docker Compose, free tools)
+
+`deploy/compose.prod.yml` runs everything on one server, with Caddy terminating TLS. Two public names point at the server:
+
+- `APP_DOMAIN`: the web app, which also proxies `/api/v1` to the API.
+- `FILES_DOMAIN`: signed upload and download URLs, proxied to MinIO.
+
+```bash
+cp deploy/.env.prod.example deploy/.env.prod   # fill in; gitignored, read at runtime, never baked into images
+docker compose -f deploy/compose.prod.yml --env-file deploy/.env.prod up -d --build
+```
+
+What it sets up:
+
+- **TLS:** with `CADDY_TLS` set to an email, Caddy gets and renews Let's Encrypt certificates (`internal` uses Caddy's local CA, for testing). HTTP redirects to HTTPS. Responses carry HSTS, `nosniff` and `X-Frame-Options: DENY`; `Server` and `X-Powered-By` are removed.
+- **Private networking:** only Caddy publishes ports.
+  - Postgres, Redis and MinIO sit on an internal network with no internet route and no host ports.
+  - Web reaches the API on another internal network.
+  - The API and workers also join an egress network for provider calls.
+  - Redis requires a password; MinIO's console is off and its bucket is private.
+- **Order:** the one-shot `migrate` service (`packages/database/Dockerfile`) runs `prisma migrate deploy` and then the idempotent seed. The API and workers start only after it exits successfully. In production the seed refuses a missing `ADMIN_EMAIL` or an `ADMIN_PASSWORD` shorter than 12 characters.
+- **Hardening:** app containers run as non-root with a read-only root filesystem (writable tmpfs only for `/tmp`), `no-new-privileges` and every Linux capability dropped.
+- **Media URLs:** the API signs browser-facing URLs for `S3_PUBLIC_ENDPOINT` and reads objects on the private endpoint. The publishing worker fetches renders on the private endpoint (`internalDownloadUrl`). MinIO accepts browser uploads only from the app origin (CORS).
+- **Client IPs:** the API runs with `TRUST_PROXY_HOPS=2` (Caddy, then Next). Caddy discards any `X-Forwarded-For` a client sends, so rate limits apply per real client and can't be dodged by spoofing the header.
+- **Metrics:** `/api/v1/ops/metrics` returns 404 on the public site. Scrape `api:4000` from inside the network.
+
+**Backups:** run the restore drill (below) against this stack, with `docker exec` into the `postgres` service for `pg_dump`/`pg_restore`.
+
+**Managed services instead:** remove `postgres`, `redis` or `minio` from the file and point `DATABASE_URL`, `REDIS_URL` or `S3_*` at the managed service.
+
+**Updating:** `git pull` and run the same `up -d --build`. Migrations run first, and they must stay backwards-compatible (see "Deploy order").
+
+The default MinIO image (`bitnamilegacy/minio`) no longer receives updates. For a long-lived install, prefer a managed S3 or another maintained S3-compatible image (`MINIO_IMAGE`).
+
 ## Production environment checklist
 
 - Managed PostgreSQL (PITR enabled), managed Redis (`noeviction`, persistence on), S3 bucket with public access blocked
