@@ -90,7 +90,7 @@ export class PublishingController {
 
     if (b.thumbnailAssetId) {
       // Owner-scoped: another owner's asset id behaves exactly like a missing one.
-      const thumb = await this.db.client.asset.findFirst({ where: { id: b.thumbnailAssetId, ownerId: u.id } });
+      const thumb = await this.db.client.asset.findFirst({ where: { id: b.thumbnailAssetId, ownerId: u.id, confirmed: true } });
       if (!thumb) throw new NotFoundException('Thumbnail image not found');
       const problems = checkThumbnail(adapters[b.platform].capabilities().thumbnail, thumb);
       if (problems.length) throw new BadRequestException({ message: 'Thumbnail does not meet platform requirements', issues: problems });

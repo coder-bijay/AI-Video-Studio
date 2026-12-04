@@ -72,9 +72,9 @@ function setup(pjOver: Record<string, unknown> = {}, sceneAssets: (string | null
     video: { findFirst: async () => video },
     socialAccount: { findFirst: async ({ where }: { where: { ownerId: string } }) => (where.ownerId === 'u1' ? { id: 'acc1', status: 'CONNECTED' } : null) },
     asset: {
-      findFirst: async ({ where }: { where: { id: string; ownerId: string } }) => {
+      findFirst: async ({ where }: { where: { id: string; ownerId: string; confirmed?: boolean } }) => {
         const a = assets[where.id];
-        return a && a.ownerId === where.ownerId ? a : null;
+        return a && a.ownerId === where.ownerId && (where.confirmed === undefined || a.confirmed === where.confirmed) ? a : null;
       },
       findMany: async ({ where }: { where: { id: { in: string[] }; ownerId: string } }) =>
         Object.values(assets).filter((a) => where.id.in.includes(a.id) && a.ownerId === where.ownerId),
@@ -195,4 +195,11 @@ test('credits that push the description over the platform limit are refused, not
   });
   assert.equal(created.length, 0);
   assert.equal(started.length, 0);
+});
+
+test('an upload that was never confirmed cannot be a thumbnail', async () => {
+  const Ctrl = await load();
+  const { db, jobs, created } = setup();
+  await assert.rejects(new Ctrl(db, jobs).publish(OWNER, 'v1', body('unconfirmed')), NotFoundException);
+  assert.equal(created.length, 0);
 });

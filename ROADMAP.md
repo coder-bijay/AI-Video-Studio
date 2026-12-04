@@ -185,6 +185,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Approval bound to revision + checksum | ✅ | `isPublishable` |
 | New render invalidates approval | ✅ | approvals never transfer |
 | Tests: approve N, render N+1 ⇒ N+1 not approved | ✅ | `gate.test.ts`, `gate-bypass.test.ts` |
+| Scene visuals owner-scoped (fixed 2026-12-04) | ✅ | Scene edits accepted any `assetId`, so another owner's image could be rendered into a video. Now only the owner's own confirmed IMAGE/VIDEO assets; anything else is a 404 like a missing asset (`scene-assets.test.ts`). The render worker refuses a foreign or unconfirmed asset too, and a publish thumbnail must be a confirmed upload. Verified live |
 
 ## Phase 11 — Social account integrations
 
@@ -258,7 +259,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Script edit changes factual meaning | claim edit resets status; scene narration edits on claim-linked scenes refused |
 | Revision N approved, N+1 rendered | unit + API test |
 | Multi-platform partial success | independent PublishJobs |
-| Cross-owner access by guessed id | API test |
+| Cross-owner access by guessed id | API tests (incl. scene assets and thumbnails); scene-asset case verified live |
 | Full E2E on a live stack | ✅ `apps/e2e` (`pnpm e2e`, 15 checks, ~85 s): fiction → render → approve → publish, and the factual path (`factual.e2e.ts`) |
 | Factual video end-to-end (verified claims → script → render) | ✅ live E2E: research → gate blocked → contradicted → human review (audited, not overridden) → verified → finalize → script cites only verified claims → render |
 | Children's educational content | ✅ live E2E: one publisher → `PARTIALLY_VERIFIED`, a second independent publisher → `VERIFIED` |

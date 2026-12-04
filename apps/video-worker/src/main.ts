@@ -76,6 +76,8 @@ async function render(p: RenderPayload, ctx: JobContext) {
 
       // Visual: user/AI asset if attached (re-sniffed by magic bytes), else template motion.
       if (s.asset) {
+        // Defence in depth: the API already checks this when the scene is edited.
+        if (s.asset.ownerId !== p.ownerId || !s.asset.confirmed) throw new Error(`Scene ${s.order} uses an asset that is not available to this owner`);
         const buf = await storage.getBuffer(s.asset.storageKey);
         const mime = sniffMime(buf.subarray(0, 16));
         if (mime !== s.asset.mimeType) throw new Error(`Asset ${s.asset.id} content does not match its declared type`);

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Patch } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Post, Patch } from '@nestjs/common';
 import type { z } from 'zod';
 import { DecisionSchema as Decision, RenderOptionsSchema, SceneEditSchema as SceneEdit } from '@avs/validation';
 import { DEFAULT_OUTPUT, type StructuredScript } from '@avs/shared-types';
@@ -82,6 +82,10 @@ export class VideosController {
         throw new ConflictException(`Scene ${order} narrates verified claims; edit it through the script instead`);
       }
     }
+    await this.assertSceneAssets(
+      u.id,
+      b.scenes.map((s) => s.assetId),
+    );
     const last = await this.db.client.video.findFirst({ where: { scriptVersionId: v.scriptVersionId }, orderBy: { revision: 'desc' } });
     const next = await this.db.client.video.create({
       data: {
@@ -134,5 +138,21 @@ export class VideosController {
       await this.db.client.contentItem.update({ where: { id: sv.script.contentItemId }, data: { status: 'APPROVED' } });
     }
     return approval;
+  }
+
+  /**
+   * A scene visual must be the owner's own confirmed image or video. Another owner's id, an
+   * unconfirmed (or not yet scanned) upload, or audio/subtitles all behave like a missing asset.
+   */
+  private async assertSceneAssets(ownerId: string, ids: (string | null | undefined)[]) {
+    const wanted = [...new Set(ids.filter((x): x is string => !!x))];
+    if (!wanted.length) return;
+    const found = await this.db.client.asset.findMany({
+      where: { id: { in: wanted }, ownerId, confirmed: true, type: { in: ['IMAGE', 'VIDEO'] } },
+      select: { id: true },
+    });
+    const ok = new Set(found.map((a) => a.id));
+    const missing = wanted.find((id) => !ok.has(id));
+    if (missing) throw new NotFoundException('Scene image or video not found');
   }
 }
