@@ -241,7 +241,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Retention / temp-media cleanup | ✅ | `apps/video-worker/src/retention.ts` on the `maintenance` queue (scheduled, replica-safe): unconfirmed uploads, media of unapproved superseded revisions (`Video.mediaPurgedAt`), expired OAuth states, dead sessions, stale temp dirs. Dry run until `RETENTION_ENABLED=true`; policy in `docs/runbooks.md` |
 | Asset delete removes the stored object | ✅ | `assets.controller.ts` (object first, then row) |
 | Account deletion / usage-event pruning | ✅ | `DELETE /users/me` (password + typed phrase, 202) → `account-deletion` job on `maintenance` (`apps/video-worker/src/account-deletion.ts`): objects under `<userId>/`, sources, user row (cascade). Login blocked and all sessions revoked at once. Usage events pruned after `RETENTION_USAGE_EVENT_DAYS` (400). Settings → Delete account. Cascade verified on live Postgres |
-| End-to-end prompt→publish tests | ✅ | `apps/e2e` (`pnpm e2e`): factual item blocked by the gate → fiction item (safety check required) → script → real FFmpeg render → download checksum → wrong-revision approval refused → approve → OAuth (PKCE) connect → publish without confirm refused → publish (idempotent) → the platform received exactly the approved bytes once → an edited re-render needs its own approval. Real YouTube adapter against a local fake Google (`YOUTUBE_FAKE_BASE_URL`, loopback only, refused in production). 7/7 pass locally in ~55 s; no tokens in logs or traces |
+| End-to-end prompt→publish tests | ✅ | `apps/e2e` (`pnpm e2e`, plus the verified factual path in `factual.e2e.ts`; 15/15 locally): factual item blocked by the gate → fiction item (safety check required) → script → real FFmpeg render → download checksum → wrong-revision approval refused → approve → OAuth (PKCE) connect → publish without confirm refused → publish (idempotent) → the platform received exactly the approved bytes once → an edited re-render needs its own approval. Real YouTube adapter against a local fake Google (`YOUTUBE_FAKE_BASE_URL`, loopback only, refused in production). 7/7 pass locally in ~55 s; no tokens in logs or traces |
 | Local browser smoke test (2026-12-04) | ✅ | login, project create, project + item voice picker, voice API validation/authz, asset upload → signed URL → delete (object gone), refresh rotation, sign-out revokes session, metrics endpoint. `turbo dev` now passes env through (`passThroughEnv`) so `METRICS_TOKEN` etc. reach the apps. Not covered: render (no host FFmpeg), ElevenLabs, YouTube |
 | Incident / outage runbooks | ✅ | `docs/runbooks.md` |
 
@@ -251,12 +251,15 @@ Each phase maps the plan's tasks to the code that implements them.
 
 | Scenario | Covered by |
 | --- | --- |
-| Unsupported claim blocks the gate | unit + API test |
-| Contradicted claim cannot be used | `decideClaimStatus` test, gate |
+| Unsupported claim blocks the gate | unit + API test + live E2E |
+| Contradicted claim cannot be used | `decideClaimStatus` test, gate, live E2E |
 | Fictional bedtime story | gate test (fiction path) |
 | Mixed content verifies factual parts only | CREATIVE claims → NOT_APPLICABLE |
 | Script edit changes factual meaning | claim edit resets status; scene narration edits on claim-linked scenes refused |
 | Revision N approved, N+1 rendered | unit + API test |
 | Multi-platform partial success | independent PublishJobs |
 | Cross-owner access by guessed id | API test |
-| Full E2E on a live stack | ✅ |
+| Full E2E on a live stack | ✅ `apps/e2e` (`pnpm e2e`, 15 checks, ~85 s): fiction → render → approve → publish, and the factual path (`factual.e2e.ts`) |
+| Factual video end-to-end (verified claims → script → render) | ✅ live E2E: research → gate blocked → contradicted → human review (audited, not overridden) → verified → finalize → script cites only verified claims → render |
+| Children's educational content | ✅ live E2E: one publisher → `PARTIALLY_VERIFIED`, a second independent publisher → `VERIFIED` |
+| Product / motorcycle review (time-sensitive) | ✅ live E2E: old source → `OUTDATED`, recent source → `VERIFIED` |

@@ -135,7 +135,16 @@ CI sets `TEST_DATABASE_URL` to its throwaway Postgres service.
 - The platform receives exactly the approved bytes, once.
 - An edited re-render carries no approval and cannot be published.
 
-Publishing uses the real YouTube adapter against a fake Google that the test starts on `127.0.0.1:4599`. The fake checks PKCE, the client secret and bearer tokens. Point the adapter at it with `YOUTUBE_FAKE_BASE_URL`, which only accepts loopback URLs and is refused when `NODE_ENV=production`. The text provider is the mock and there is no search provider, which is why the publish path uses fiction.
+`factual.e2e.ts` (also in `pnpm e2e`) proves the verified factual path, adding evidence the way a person does in the Research tab:
+
+- Research with no search provider invents no sources; every factual claim starts `UNVERIFIED` and the gate blocks scripts.
+- Contradicting evidence → `CONTRADICTED`; one credible supporting source verifies a low-risk claim.
+- Supporting and contradicting evidence together → `NEEDS_HUMAN_REVIEW`. A review needs a rationale, is audited, and automated re-verification does not override it.
+- Scripts are refused until the report is finalized. After finalizing, claim edits and new evidence are refused (immutable snapshot).
+- The script references the finalized report and only its claims; it renders to a checksummed revision.
+- Children's content stays `PARTIALLY_VERIFIED` with one publisher until a second independent one is added. A time-sensitive claim with only an old source is `OUTDATED` until a recent one is added.
+
+Publishing uses the real YouTube adapter against a fake Google that the test starts on `127.0.0.1:4599`. The fake checks PKCE, the client secret and bearer tokens. Point the adapter at it with `YOUTUBE_FAKE_BASE_URL`, which only accepts loopback URLs and is refused when `NODE_ENV=production`. The text provider is the mock and there is no search provider, which is why the publish path uses fiction and the factual path adds evidence by hand.
 
 Start the stack with these extra settings, then run the test as a local test user:
 
