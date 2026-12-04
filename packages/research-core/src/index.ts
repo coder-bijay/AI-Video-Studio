@@ -1,31 +1,20 @@
 import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { isPublicAddress, safeFetch as netFetch } from '@avs/net';
 import type { ContentCategory, SourceType } from '@avs/shared-types';
 
 /* --------------------------- SSRF protection -------------------------- */
 
-const PRIVATE_V4: [number, number][] = [
-  [0x0a000000, 8], // 10/8
-  [0x7f000000, 8], // 127/8
-  [0xa9fe0000, 16], // 169.254/16 (cloud metadata)
-  [0xac100000, 12], // 172.16/12
-  [0xc0a80000, 16], // 192.168/16
-  [0x64400000, 10], // 100.64/10
-  [0x00000000, 8], // 0/8
-];
-
+/**
+ * One address policy for every outbound fetch (`@avs/net`): private, loopback, link-local,
+ * metadata, multicast, reserved and IPv4-mapped forms are all refused.
+ */
 export function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 4) {
-    const n = ip.split('.').reduce((a, o) => (a << 8) + Number(o), 0) >>> 0;
-    return PRIVATE_V4.some(([base, bits]) => n >>> (32 - bits) === base >>> (32 - bits));
-  }
-  const v6 = ip.toLowerCase();
-  if (v6.startsWith('::ffff:')) return isPrivateAddress(v6.slice(7));
-  return v6 === '::1' || v6 === '::' || v6.startsWith('fc') || v6.startsWith('fd') || v6.startsWith('fe80');
+  return !isPublicAddress(ip);
 }
 
-/** Validates a URL before the worker fetches it: http(s) only, public hosts only. */
+/** Early, readable rejection before any work is queued. The fetch itself re-checks at connect time. */
 export async function assertPublicUrl(raw: string, resolve: (h: string) => Promise<string[]> = defaultResolve): Promise<URL> {
   let url: URL;
   try {
@@ -54,21 +43,26 @@ export interface FetchedPage {
   text: string;
 }
 
-/** Fetch with SSRF checks on every redirect hop, a timeout and a size cap. */
+/**
+ * Retrieves a source page. The address is checked when the socket connects (no DNS-rebinding
+ * window between check and fetch) and on every redirect hop; the body is cut at maxBytes while
+ * streaming, so a huge page never sits in memory. Non-200 pages are returned as inaccessible.
+ */
 export async function safeFetch(raw: string, opts: { timeoutMs?: number; maxBytes?: number; maxRedirects?: number } = {}): Promise<FetchedPage> {
   const { timeoutMs = 10_000, maxBytes = 2_000_000, maxRedirects = 3 } = opts;
-  let current = raw;
-  for (let hop = 0; hop <= maxRedirects; hop++) {
-    const url = await assertPublicUrl(current);
-    const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs), headers: { 'user-agent': 'AI-Video-Studio-Research/0.1' } });
-    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
-      current = new URL(res.headers.get('location')!, url).toString();
-      continue;
-    }
-    const buf = Buffer.from(await res.arrayBuffer()).subarray(0, maxBytes);
-    return { url: url.toString(), status: res.status, accessible: res.ok, contentType: res.headers.get('content-type'), text: buf.toString('utf8') };
-  }
-  throw new Error('Too many redirects');
+  await assertPublicUrl(raw);
+  const r = await netFetch(raw, {
+    protocols: ['http:', 'https:'],
+    maxBytes,
+    maxRedirects,
+    timeoutMs,
+    acceptAnyStatus: true,
+    truncate: true,
+    userAgent: 'AI-Video-Studio-Research/0.1',
+    accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5',
+  });
+  const ok = r.status >= 200 && r.status < 300;
+  return { url: r.finalUrl, status: r.status, accessible: ok, contentType: r.contentType, text: r.body.toString('utf8') };
 }
 
 /* --------------------------- Source handling -------------------------- */

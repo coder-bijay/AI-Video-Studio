@@ -1,9 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assertPublicUrl, canonicalUrl, dedupeSources, isPrivateAddress, rankSources } from './index';
+import { assertPublicUrl, canonicalUrl, dedupeSources, isPrivateAddress, rankSources, safeFetch } from './index';
 
 test('private addresses are detected', () => {
-  for (const ip of ['10.0.0.1', '127.0.0.1', '169.254.169.254', '172.16.5.4', '192.168.1.1', '::1', 'fd00::1', '::ffff:10.0.0.1']) {
+  // Includes forms the old hand-written check missed: multicast, reserved, hex IPv4-mapped, NAT64.
+  for (const ip of [
+    '10.0.0.1',
+    '127.0.0.1',
+    '169.254.169.254',
+    '172.16.5.4',
+    '192.168.1.1',
+    '::1',
+    'fd00::1',
+    '::ffff:10.0.0.1',
+    '224.0.0.1',
+    '240.0.0.1',
+    '::ffff:7f00:1',
+    '64:ff9b::a00:1',
+    '198.18.0.1',
+  ]) {
     assert.equal(isPrivateAddress(ip), true, ip);
   }
   for (const ip of ['8.8.8.8', '1.1.1.1', '2606:4700::1111']) assert.equal(isPrivateAddress(ip), false, ip);
@@ -27,4 +42,9 @@ test('canonical URLs dedupe tracking variants', () => {
 test('sources rank by category preference', () => {
   const ranked = rankSources([{ type: 'BLOG' as const }, { type: 'PEER_REVIEWED' as const }], 'SCIENCE_TECHNOLOGY');
   assert.equal(ranked[0]?.type, 'PEER_REVIEWED');
+});
+
+test('page retrieval refuses private targets before any request', async () => {
+  for (const u of ['http://127.0.0.1:4000/api/v1/ops/metrics', 'http://169.254.169.254/latest/meta-data/', 'http://[::1]/', 'gopher://example.com/'])
+    await assert.rejects(safeFetch(u), u);
 });

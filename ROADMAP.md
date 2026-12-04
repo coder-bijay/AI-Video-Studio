@@ -110,7 +110,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Research plan from topic/category/risk/freshness | ✅ | `planResearch` |
 | Metadata, retrieval date, URL fingerprint | ✅ | `research-core` `fingerprint`, `canonicalUrl` |
 | Dedupe; record stale/inaccessible | ✅ | `dedupeSources`; `accessible` flag via `safeFetch` |
-| SSRF protection | ✅ | `assertPublicUrl` (every redirect hop), tested |
+| SSRF protection | ✅ | One shared fetcher, `@avs/net` (`safeFetch`), for research pages and stock downloads: the address is checked when the socket connects (no DNS-rebinding window) and on every redirect hop; private, loopback, link-local/metadata, multicast, reserved, NAT64 and IPv4-mapped (incl. hex) addresses refused; body capped while streaming (research pages truncated at 2 MB instead of read whole); overall deadline. `assertPublicUrl` still gives an early, readable refusal |
 | Immutable research snapshots | ✅ | `finalize` writes `snapshot` + `snapshotId` |
 | Category-specific preferences + risk thresholds | ✅ | `SOURCE_PREFERENCES`, `thresholdFor` |
 | Manual source entry | ✅ | “Add a source as evidence” |
@@ -154,7 +154,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | One voice resolver for preview and render | ✅ | `ai-core/src/voice.ts` (`resolveVoiceSettings`: item → rule override → project → default; `applyPronunciation` is Unicode/Devanagari-aware and changes speech only, not subtitles) |
 | Asset model + signed upload/confirm | ✅ | `assets.controller.ts` |
 | ElevenLabs adapter | ✅ | `ElevenLabsVoiceProvider` (synthesis with pace, voice list, timeouts), used by API preview and video-worker |
-| Free stock images (Openverse, no key) | ✅ | `ai-core/src/stock.ts` (`OpenverseProvider`: CC0 / PDM / CC BY / CC BY-SA only, mature excluded, Zod-validated) → `GET /stock-images`, `POST /stock-images/import` (202, `IMPORT_ASSET` job) → `video-worker/src/stock-import.ts` (lookup by id, SSRF-safe download `storage/src/safe-fetch.ts`, magic-byte check, provenance + credit line on the asset, idempotent). Media Library search grid; CC BY/BY-SA credits appended to the publish description (`publishing-core/src/credits.ts`, preview in the publish form; refused rather than cut if over the limit). Verified live: search → import → checksum-matched object |
+| Free stock images (Openverse, no key) | ✅ | `ai-core/src/stock.ts` (`OpenverseProvider`: CC0 / PDM / CC BY / CC BY-SA only, mature excluded, Zod-validated) → `GET /stock-images`, `POST /stock-images/import` (202, `IMPORT_ASSET` job) → `video-worker/src/stock-import.ts` (lookup by id, SSRF-safe download `net/src/safe-fetch.ts`, magic-byte check, provenance + credit line on the asset, idempotent). Media Library search grid; CC BY/BY-SA credits appended to the publish description (`publishing-core/src/credits.ts`, preview in the publish form; refused rather than cut if over the limit). Verified live: search → import → checksum-matched object |
 | AI image / image-to-video generation | 🔒 | interface only (`ImageProvider`); provider choice per spec §20 (stock images cover visuals meanwhile) |
 | Provenance metadata | ✅ | provider, model, prompt, license, `generation` JSON |
 | Timed subtitles | ✅ | `buildVtt`, stored as SUBTITLE asset |

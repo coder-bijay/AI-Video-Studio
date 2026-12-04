@@ -315,6 +315,9 @@ importers:
       '@avs/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      '@avs/net':
+        specifier: workspace:*
+        version: link:../../packages/net
       '@avs/queue':
         specifier: workspace:*
         version: link:../../packages/queue
@@ -539,6 +542,24 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  packages/net:
+    devDependencies:
+      '@avs/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@avs/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.7
+      eslint:
+        specifier: ^9.17.0
+        version: 9.39.5(jiti@2.7.0)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   packages/publishing-core:
     dependencies:
       '@avs/shared-types':
@@ -603,6 +624,9 @@ importers:
 
   packages/research-core:
     dependencies:
+      '@avs/net':
+        specifier: workspace:*
+        version: link:../net
       '@avs/shared-types':
         specifier: workspace:*
         version: link:../shared-types

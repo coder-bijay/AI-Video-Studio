@@ -11,6 +11,7 @@
     "lint": "eslint src"
   },
   "dependencies": {
+    "@avs/net": "workspace:*",
     "@avs/shared-types": "workspace:*"
   },
   "devDependencies": {

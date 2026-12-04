@@ -88,6 +88,15 @@ test('size is capped while streaming and by Content-Length', async () => {
   await assert.rejects(safeFetch(`${base}/declared-big`, local), DownloadTooLargeError);
 });
 
+test('research mode: non-200 pages come back with their status, long pages are truncated', async () => {
+  const missing = await safeFetch(`${base}/missing`, { ...local, acceptAnyStatus: true });
+  assert.equal(missing.status, 404);
+  const big = await safeFetch(`${base}/big`, { ...local, truncate: true, maxBytes: 250 });
+  assert.equal(big.status, 200);
+  assert.equal(big.body.length, 250);
+  assert.equal(big.truncated, true);
+});
+
 test('redirect loops, error statuses and slow servers fail', async () => {
   await assert.rejects(safeFetch(`${base}/loop`, local), /Too many redirects/);
   await assert.rejects(safeFetch(`${base}/missing`, local), /status 404/);

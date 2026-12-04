@@ -1,0 +1,5 @@
+{
+  "extends": "@avs/typescript-config/node.json",
+  "compilerOptions": { "outDir": "dist-test", "rootDir": "src", "declaration": false },
+  "include": ["src"]
+}

@@ -8,6 +8,8 @@
  * - Redirects are followed by hand, at most 3, and each hop is checked again.
  * - Size is capped while streaming (Content-Length is not trusted) and the whole download has a
  *   deadline. No cookies or credentials are ever sent.
+ * - Used for stock image downloads (strict: 200 only, too large = error) and research page
+ *   retrieval (`acceptAnyStatus` + `truncate`: a 404 is recorded, a long page is cut).
  */
 import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
 import http from 'node:http';
@@ -72,10 +74,17 @@ export interface SafeFetchOptions {
   addressAllowed?: (ip: string) => boolean;
   userAgent?: string;
   accept?: string;
+  /** Return non-200 responses (with their status) instead of throwing. */
+  acceptAnyStatus?: boolean;
+  /** Stop reading at maxBytes and return what was read instead of throwing. */
+  truncate?: boolean;
 }
 
 export interface SafeFetchResult {
+  status: number;
   body: Buffer;
+  /** True when the body was cut at maxBytes (only with `truncate`). */
+  truncated: boolean;
   contentType: string | null;
   /** URL of the final hop (after redirects). */
   finalUrl: string;
@@ -121,7 +130,7 @@ export async function safeFetch(url: string, opts: SafeFetchOptions): Promise<Sa
       current = new URL(res.redirect, u).toString();
       continue;
     }
-    return { body: res.body!, contentType: res.contentType ?? null, finalUrl: u.toString() };
+    return { status: res.status!, body: res.body!, truncated: res.truncated ?? false, contentType: res.contentType ?? null, finalUrl: u.toString() };
   }
   throw new UnsafeUrlError('Too many redirects');
 }
@@ -131,7 +140,7 @@ function requestOnce(
   opts: SafeFetchOptions,
   allowed: (ip: string) => boolean,
   deadline: number,
-): Promise<{ redirect?: string; body?: Buffer; contentType?: string }> {
+): Promise<{ redirect?: string; status?: number; body?: Buffer; truncated?: boolean; contentType?: string }> {
   const remaining = deadline - Date.now();
   if (remaining <= 0) return Promise.reject(new Error('Download timed out'));
   const mod = u.protocol === 'https:' ? https : http;
@@ -150,27 +159,34 @@ function requestOnce(
           res.resume();
           return resolve({ redirect: res.headers.location });
         }
-        if (status !== 200) {
+        if (status !== 200 && !opts.acceptAnyStatus) {
           res.resume();
           return reject(new Error(`Download failed with status ${status}`));
         }
         const declared = Number(res.headers['content-length']);
-        if (Number.isFinite(declared) && declared > opts.maxBytes) {
+        if (!opts.truncate && Number.isFinite(declared) && declared > opts.maxBytes) {
           res.destroy();
           return reject(new DownloadTooLargeError(`File is larger than ${opts.maxBytes} bytes`));
         }
         const chunks: Buffer[] = [];
         let size = 0;
+        const contentType = res.headers['content-type'] ?? undefined;
         res.on('data', (c: Buffer) => {
-          size += c.length;
-          if (size > opts.maxBytes) {
+          if (size + c.length > opts.maxBytes) {
+            if (opts.truncate) {
+              chunks.push(c.subarray(0, opts.maxBytes - size));
+              res.destroy();
+              resolve({ status, body: Buffer.concat(chunks), truncated: true, contentType });
+              return;
+            }
             res.destroy();
             reject(new DownloadTooLargeError(`File is larger than ${opts.maxBytes} bytes`));
             return;
           }
+          size += c.length;
           chunks.push(c);
         });
-        res.on('end', () => resolve({ body: Buffer.concat(chunks), contentType: res.headers['content-type'] ?? undefined }));
+        res.on('end', () => resolve({ status, body: Buffer.concat(chunks), truncated: false, contentType }));
         res.on('error', reject);
       },
     );
