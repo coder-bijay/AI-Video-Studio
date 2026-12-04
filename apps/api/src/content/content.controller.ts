@@ -29,6 +29,11 @@ export class ContentController {
   @HttpCode(202)
   async create(@CurrentUser() u: AuthUser, @Param('id') projectId: string, @Body(new ZodPipe(CreateItem)) body: z.infer<typeof CreateItem>) {
     const project = await ownedProject(this.db.client, u.id, projectId);
+    // Attachments must be the owner's own confirmed media; anything else is a 404 like a missing asset.
+    const attach = [...new Set(body.attachmentAssetIds)];
+    if (attach.length && (await this.db.client.asset.count({ where: { id: { in: attach }, ownerId: u.id, confirmed: true } })) !== attach.length) {
+      throw new NotFoundException('Attached media not found');
+    }
     const item = await this.db.client.contentItem.create({
       data: {
         projectId,
@@ -42,7 +47,7 @@ export class ContentController {
               create: {
                 role: 'USER',
                 content: body.prompt,
-                attachments: { assetIds: body.attachmentAssetIds, targetDurationSec: body.targetDurationSec ?? null },
+                attachments: { assetIds: attach, targetDurationSec: body.targetDurationSec ?? null },
               },
             },
           },

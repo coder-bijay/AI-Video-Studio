@@ -185,7 +185,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Approval bound to revision + checksum | ✅ | `isPublishable` |
 | New render invalidates approval | ✅ | approvals never transfer |
 | Tests: approve N, render N+1 ⇒ N+1 not approved | ✅ | `gate.test.ts`, `gate-bypass.test.ts` |
-| Scene visuals owner-scoped (fixed 2026-12-04) | ✅ | Scene edits accepted any `assetId`, so another owner's image could be rendered into a video. Now only the owner's own confirmed IMAGE/VIDEO assets; anything else is a 404 like a missing asset (`scene-assets.test.ts`). The render worker refuses a foreign or unconfirmed asset too, and a publish thumbnail must be a confirmed upload. Verified live |
+| Scene visuals owner-scoped (fixed 2026-12-04) | ✅ | Scene edits accepted any `assetId`, so another owner's image could be rendered into a video. Now only the owner's own confirmed IMAGE/VIDEO assets; anything else is a 404 like a missing asset (`scene-assets.test.ts`). The render worker refuses a foreign or unconfirmed asset too, a publish thumbnail must be a confirmed upload, and chat attachments (`attachmentAssetIds`) are checked the same way. Verified live |
 
 ## Phase 11 — Social account integrations
 
