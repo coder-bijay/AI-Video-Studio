@@ -54,7 +54,7 @@ pnpm dev                          # web :3000, api :4000, all workers
 
 Open http://localhost:3000 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 
-**No API keys?** Leave `OPENAI_API_KEY` and `ELEVENLABS_API_KEY` empty and the built-in mock providers run the whole pipeline. The mock search provider returns no sources on purpose, so add evidence by hand in the Research tab.
+**No API keys?** Leave `OPENAI_API_KEY` and `ELEVENLABS_API_KEY` empty and the built-in mock providers run the whole pipeline. Search is off until you set `WIKIPEDIA_USER_AGENT` (an app name plus a contact URL or email, as Wikimedia requires); then the free Wikipedia provider finds sources. With search off, no sources are returned, never invented, so add evidence by hand in the Research tab.
 
 To run everything in containers instead: `docker compose --profile app up -d --build`.
 

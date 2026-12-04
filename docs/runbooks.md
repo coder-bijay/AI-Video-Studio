@@ -165,6 +165,10 @@ The tool covers Postgres and object storage. Redis holds only queues and rate-li
 - **Text AI:** classify, research and script jobs fail with backoff (3 attempts), then go to dead letters. Nothing downstream proceeds without them.
 - **Voice:** rendering fails rather than shipping a silent video when a voice is configured. Already-generated narration is reused on retry.
 - **Search:** no sources means claims stay `UNVERIFIED`. The gate blocks, so no factual content goes out unverified.
+  - Wikipedia search (`SEARCH_PROVIDER=wikipedia`, on by default once `WIKIPEDIA_USER_AGENT` is set) is free and keyless.
+  - Wikimedia throttles API clients that send no contact, so set `WIKIPEDIA_USER_AGENT` to an app name plus a contact URL or email. Requests from each worker are spaced at least 1 s apart.
+  - A 429 fails the research job with the `Retry-After` value and the fix; the job's backoff retries it. Don't raise concurrency or rotate user agents to get around a rate limit.
+  - Sources are revision permalinks, so evidence stays pinned to the text that was judged. Wikipedia counts as one publisher, so claims that need two independent publishers still need another source.
 - **Social platforms:** destinations are independent; one failing doesn't block the others.
 
 ## Data retention

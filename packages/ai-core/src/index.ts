@@ -33,6 +33,8 @@ export interface FoundSource {
   publishedAt?: string;
   type: SourceType;
   excerpt: string;
+  /** The provider's excerpt is already clean article text: keep it rather than scraping the page. */
+  excerptComplete?: boolean;
 }
 
 export interface EvidenceJudgement {
@@ -326,4 +328,5 @@ export function createTextProvider(env: { OPENAI_API_KEY?: string; OPENAI_MODEL?
   return env.OPENAI_API_KEY ? new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL ?? 'gpt-4o-mini') : new MockTextProvider();
 }
 export * from './context';
+export * from './search';
 export * from './voice';

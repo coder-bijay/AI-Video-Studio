@@ -12,7 +12,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | 2     | Generic projects / content items| P0       | ✅     |
 | 3     | Global rules / audience         | P0       | ✅     |
 | 4     | AI chat / content understanding | P0       | ✅     |
-| 5     | Research / source management    | P0       | 🟡 search provider 🔒 |
+| 5     | Research / source management    | P0       | ✅ (Wikipedia search; more providers optional) |
 | 6     | Claim verification / gate       | P0       | ✅     |
 | 7     | Script studio                   | P0       | ✅     |
 | 8     | Voice / image / assets          | P0       | 🟡 image provider 🔒 |
@@ -105,7 +105,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Sources with publisher, dates, URLs, evidence summaries | ✅ | same |
 | Source exclusion/flagging with audit trail | ✅ | `POST /research-reports/:id/sources/:sourceId/exclude`, `AuditEvent` |
 | ResearchReport + Source models | ✅ | schema |
-| Search adapter + retrieval pipeline | 🟡 | `SearchProvider` interface; **mock returns no results** (never fabricates). Real provider 🔒 spec §20 |
+| Search adapter + retrieval pipeline | ✅ | `WikipediaSearchProvider` (`ai-core/src/search.ts`), free and keyless, on when `WIKIPEDIA_USER_AGENT` names an operator contact (Wikimedia throttles anonymous clients; local test without one got 429, now reported with Retry-After). Revision permalinks (`oldid`), type REFERENCE, one publisher (so never enough alone for ≥2 independent publishers), disambiguation pages skipped, requests ≥1 s apart. `none` returns nothing; nothing is ever fabricated. Paid web search stays optional |
 | Research plan from topic/category/risk/freshness | ✅ | `planResearch` |
 | Metadata, retrieval date, URL fingerprint | ✅ | `research-core` `fingerprint`, `canonicalUrl` |
 | Dedupe; record stale/inaccessible | ✅ | `dedupeSources`; `accessible` flag via `safeFetch` |

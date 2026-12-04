@@ -6,7 +6,7 @@
  */
 import './tracing';
 import { randomUUID } from 'node:crypto';
-import { assembleContext, createTextProvider, MockSearchProvider, type SearchProvider } from '@avs/ai-core';
+import { assembleContext, createSearchProvider, createTextProvider, type SearchProvider } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -19,7 +19,9 @@ const cfg = loadConfig();
 const log = createLogger('content-worker');
 const db = getPrisma();
 const ai = createTextProvider(cfg);
-const search: SearchProvider = new MockSearchProvider(); // swap for a real search adapter (spec §20)
+// Wikipedia (free, no key) once WIKIPEDIA_USER_AGENT names an operator contact; otherwise none.
+// Neither ever fabricates sources: with none, evidence is added by hand.
+const search: SearchProvider = createSearchProvider(process.env);
 const redis = createRedis(cfg.REDIS_URL);
 const queue = new QueueClient(createRedis(cfg.REDIS_URL));
 
@@ -130,7 +132,7 @@ async function research(p: ResearchPayload, ctx: JobContext) {
         try {
           const page = await safeFetch(src.url);
           accessible = page.accessible;
-          if (page.accessible && page.contentType?.includes('html')) excerpt = extractText(page.text) || excerpt;
+          if (page.accessible && !src.excerptComplete && page.contentType?.includes('html')) excerpt = extractText(page.text) || excerpt;
         } catch {
           accessible = false;
         }
@@ -294,4 +296,4 @@ createWorker(
   redis,
   cfg.CONTENT_WORKER_CONCURRENCY,
 );
-log.info('content worker ready', { concurrency: cfg.CONTENT_WORKER_CONCURRENCY });
+log.info('content worker ready', { concurrency: cfg.CONTENT_WORKER_CONCURRENCY, search: search.name });
