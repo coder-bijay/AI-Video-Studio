@@ -1,0 +1,9 @@
+{
+  "extends": "@avs/typescript-config/node.json",
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.e2e.ts"],
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src"
+  }
+}

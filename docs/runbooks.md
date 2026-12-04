@@ -87,6 +87,32 @@ TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/universal_video_
 
 CI sets `TEST_DATABASE_URL` to its throwaway Postgres service.
 
+## End-to-end test (live stack)
+
+`pnpm e2e` (package `apps/e2e`) drives the whole product over HTTP against a running stack:
+
+- A factual prompt is blocked by the verification gate.
+- A story prompt is refused until the safety check is set.
+- Then: script → real FFmpeg render → the downloaded MP4 matches the revision checksum.
+- Approving a wrong revision is refused; approving the right one binds to the checksum.
+- OAuth connect (PKCE), publish without `confirm` refused, publish twice → one job.
+- The platform receives exactly the approved bytes, once.
+- An edited re-render carries no approval and cannot be published.
+
+Publishing uses the real YouTube adapter against a fake Google that the test starts on `127.0.0.1:4599`. The fake checks PKCE, the client secret and bearer tokens. Point the adapter at it with `YOUTUBE_FAKE_BASE_URL`, which only accepts loopback URLs and is refused when `NODE_ENV=production`. The text provider is the mock and there is no search provider, which is why the publish path uses fiction.
+
+Start the stack with these extra settings, then run the test as a local test user:
+
+```bash
+set -a; . ./.env; set +a
+export GOOGLE_CLIENT_ID=e2e-client GOOGLE_CLIENT_SECRET=e2e-secret YOUTUBE_FAKE_BASE_URL=http://127.0.0.1:4599
+export FFMPEG_PATH=/path/to/ffmpeg   # FFmpeg with Noto fonts; the worker image has both
+pnpm dev
+E2E_EMAIL=… E2E_PASSWORD=… pnpm e2e
+```
+
+Without a host FFmpeg, `FFMPEG_PATH` can be a wrapper script that runs FFmpeg in Docker. The wrapper must mount `TEMP_STORAGE_PATH` at the same path inside the container. The test archives its project and disconnects the fake account when it finishes.
+
 ## Backups and restore drill (monthly)
 
 `@avs/ops` automates backups and the drill. Build it first with `pnpm --filter @avs/ops build`.

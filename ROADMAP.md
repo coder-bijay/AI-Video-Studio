@@ -237,7 +237,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Retention / temp-media cleanup | ✅ | `apps/video-worker/src/retention.ts` on the `maintenance` queue (scheduled, replica-safe): unconfirmed uploads, media of unapproved superseded revisions (`Video.mediaPurgedAt`), expired OAuth states, dead sessions, stale temp dirs. Dry run until `RETENTION_ENABLED=true`; policy in `docs/runbooks.md` |
 | Asset delete removes the stored object | ✅ | `assets.controller.ts` (object first, then row) |
 | Account deletion / usage-event pruning | ✅ | `DELETE /users/me` (password + typed phrase, 202) → `account-deletion` job on `maintenance` (`apps/video-worker/src/account-deletion.ts`): objects under `<userId>/`, sources, user row (cascade). Login blocked and all sessions revoked at once. Usage events pruned after `RETENTION_USAGE_EVENT_DAYS` (400). Settings → Delete account. Cascade verified on live Postgres |
-| End-to-end prompt→publish tests | ⬜ | needs running stack |
+| End-to-end prompt→publish tests | ✅ | `apps/e2e` (`pnpm e2e`): factual item blocked by the gate → fiction item (safety check required) → script → real FFmpeg render → download checksum → wrong-revision approval refused → approve → OAuth (PKCE) connect → publish without confirm refused → publish (idempotent) → the platform received exactly the approved bytes once → an edited re-render needs its own approval. Real YouTube adapter against a local fake Google (`YOUTUBE_FAKE_BASE_URL`, loopback only, refused in production). 7/7 pass locally in ~55 s; no tokens in logs or traces |
 | Local browser smoke test (2026-12-04) | ✅ | login, project create, project + item voice picker, voice API validation/authz, asset upload → signed URL → delete (object gone), refresh rotation, sign-out revokes session, metrics endpoint. `turbo dev` now passes env through (`passThroughEnv`) so `METRICS_TOKEN` etc. reach the apps. Not covered: render (no host FFmpeg), ElevenLabs, YouTube |
 | Incident / outage runbooks | ✅ | `docs/runbooks.md` |
 
@@ -255,4 +255,4 @@ Each phase maps the plan's tasks to the code that implements them.
 | Revision N approved, N+1 rendered | unit + API test |
 | Multi-platform partial success | independent PublishJobs |
 | Cross-owner access by guessed id | API test |
-| Full E2E on a live stack | ⬜ |
+| Full E2E on a live stack | ✅ |

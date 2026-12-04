@@ -21,7 +21,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "build:affected": "turbo run build --affected",
-    "ops:drill": "pnpm --filter @avs/ops drill"
+    "ops:drill": "pnpm --filter @avs/ops drill",
+    "e2e": "pnpm --filter @avs/e2e e2e"
   },
   "devDependencies": {
     "turbo": "^2.3.3",

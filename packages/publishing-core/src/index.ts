@@ -107,11 +107,46 @@ export function explainYouTubeThumbnailError(status: number, body: string): stri
 
 const YT_SCOPES = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'];
 
+/** Google hosts the YouTube adapter talks to. */
+export interface GoogleEndpoints {
+  accounts: string;
+  oauth: string;
+  api: string;
+}
+export const GOOGLE_ENDPOINTS: GoogleEndpoints = {
+  accounts: 'https://accounts.google.com',
+  oauth: 'https://oauth2.googleapis.com',
+  api: 'https://www.googleapis.com',
+};
+
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * Local end-to-end tests point the real adapter at a fake Google on this machine
+ * (YOUTUBE_FAKE_BASE_URL). Tokens are sent wherever this points, so it is refused in
+ * production and accepted only for a loopback http(s) URL.
+ */
+export function googleEndpoints(env: Record<string, string | undefined>): GoogleEndpoints {
+  const raw = env.YOUTUBE_FAKE_BASE_URL;
+  if (!raw) return GOOGLE_ENDPOINTS;
+  if (env.NODE_ENV === 'production') throw new Error('YOUTUBE_FAKE_BASE_URL must not be set in production');
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    throw new Error('YOUTUBE_FAKE_BASE_URL is not a valid URL');
+  }
+  if (!/^https?:$/.test(u.protocol) || !LOOPBACK.has(u.hostname)) throw new Error('YOUTUBE_FAKE_BASE_URL must be a loopback http(s) URL');
+  const base = u.origin;
+  return { accounts: base, oauth: base, api: base };
+}
+
 export class YouTubeAdapter implements PlatformAdapter {
   readonly platform = 'YOUTUBE' as const;
   constructor(
     private readonly clientId = '',
     private readonly clientSecret = '',
+    private readonly hosts: GoogleEndpoints = GOOGLE_ENDPOINTS,
   ) {}
 
   capabilities(): PlatformCapabilities {
@@ -146,11 +181,11 @@ export class YouTubeAdapter implements PlatformAdapter {
       code_challenge: challenge,
       code_challenge_method: 'S256',
     });
-    return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
+    return `${this.hosts.accounts}/o/oauth2/v2/auth?${q}`;
   }
 
   private async token(body: Record<string, string>) {
-    const res = await fetch('https://oauth2.googleapis.com/token', {
+    const res = await fetch(`${this.hosts.oauth}/token`, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ client_id: this.clientId, client_secret: this.clientSecret, ...body }),
@@ -161,7 +196,7 @@ export class YouTubeAdapter implements PlatformAdapter {
 
   async exchangeCode(code: string, verifier: string, redirectUri: string): Promise<TokenSet> {
     const t = await this.token({ code, code_verifier: verifier, redirect_uri: redirectUri, grant_type: 'authorization_code' });
-    const me = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: { authorization: `Bearer ${t.access_token}` } });
+    const me = await fetch(`${this.hosts.api}/youtube/v3/channels?part=snippet&mine=true`, { headers: { authorization: `Bearer ${t.access_token}` } });
     const data = (await me.json()) as { items?: { id: string; snippet: { title: string } }[] };
     const ch = data.items?.[0];
     if (!ch) throw new Error('No YouTube channel found for this Google account');
@@ -182,7 +217,7 @@ export class YouTubeAdapter implements PlatformAdapter {
 
   async reconcile(accessToken: string, key: string): Promise<PublishResult | null> {
     // We tag uploads with the idempotency key; search our own recent uploads for it.
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&forMine=true&type=video&maxResults=25&q=${encodeURIComponent(key)}`, {
+    const res = await fetch(`${this.hosts.api}/youtube/v3/search?part=snippet&forMine=true&type=video&maxResults=25&q=${encodeURIComponent(key)}`, {
       headers: { authorization: `Bearer ${accessToken}` },
     });
     if (!res.ok) return null;
@@ -202,7 +237,7 @@ export class YouTubeAdapter implements PlatformAdapter {
         selfDeclaredMadeForKids: false,
       },
     };
-    const init = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+    const init = await fetch(`${this.hosts.api}/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`, {
       method: 'POST',
       headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json', 'x-upload-content-type': 'video/mp4' },
       body: JSON.stringify(meta),
@@ -216,7 +251,7 @@ export class YouTubeAdapter implements PlatformAdapter {
   }
 
   async status(accessToken: string, remoteId: string): Promise<PublishResult> {
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=status,processingDetails&id=${remoteId}`, {
+    const res = await fetch(`${this.hosts.api}/youtube/v3/videos?part=status,processingDetails&id=${remoteId}`, {
       headers: { authorization: `Bearer ${accessToken}` },
     });
     const data = (await res.json()) as { items?: { status: { uploadStatus: string } }[] };
@@ -225,7 +260,7 @@ export class YouTubeAdapter implements PlatformAdapter {
   }
 
   async setThumbnail(accessToken: string, remoteId: string, image: { data: Buffer; mimeType: string }) {
-    const res = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=${encodeURIComponent(remoteId)}`, {
+    const res = await fetch(`${this.hosts.api}/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=${encodeURIComponent(remoteId)}`, {
       method: 'POST',
       headers: { authorization: `Bearer ${accessToken}`, 'content-type': image.mimeType },
       body: new Uint8Array(image.data),
@@ -279,7 +314,7 @@ class ReviewGatedAdapter implements PlatformAdapter {
 
 export function createAdapters(env: Record<string, string | undefined>): Record<Platform, PlatformAdapter> {
   return {
-    YOUTUBE: new YouTubeAdapter(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
+    YOUTUBE: new YouTubeAdapter(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, googleEndpoints(env)),
     INSTAGRAM: new ReviewGatedAdapter(
       'INSTAGRAM',
       Boolean(env.INSTAGRAM_CLIENT_ID),

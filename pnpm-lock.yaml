@@ -166,6 +166,27 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  apps/e2e:
+    devDependencies:
+      '@avs/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@avs/publishing-core':
+        specifier: workspace:*
+        version: link:../../packages/publishing-core
+      '@avs/typescript-config':
+        specifier: workspace:*
+        version: link:../../packages/typescript-config
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.7
+      eslint:
+        specifier: ^9.17.0
+        version: 9.39.5(jiti@2.7.0)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   apps/ops:
     dependencies:
       '@avs/database':
