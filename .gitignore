@@ -12,3 +12,6 @@ coverage/
 *.tsbuildinfo
 dist-test/
 next-env.d.ts
+
+# Local backups made by @avs/ops (contain user data)
+backups/

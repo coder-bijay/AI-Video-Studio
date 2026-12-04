@@ -161,6 +161,34 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  apps/ops:
+    dependencies:
+      '@avs/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@avs/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      '@aws-sdk/client-s3':
+        specifier: ^3.716.0
+        version: 3.1184.0
+    devDependencies:
+      '@avs/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@avs/typescript-config':
+        specifier: workspace:*
+        version: link:../../packages/typescript-config
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.7
+      eslint:
+        specifier: ^9.17.0
+        version: 9.39.5(jiti@2.7.0)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   apps/publishing-worker:
     dependencies:
       '@avs/config':

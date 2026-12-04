@@ -20,7 +20,8 @@
     "infra:down": "docker compose down",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:affected": "turbo run build --affected"
+    "build:affected": "turbo run build --affected",
+    "ops:drill": "pnpm --filter @avs/ops drill"
   },
   "devDependencies": {
     "turbo": "^2.3.3",

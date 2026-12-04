@@ -229,7 +229,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | --- | --- | --- |
 | Separate CI/CD per service | ✅ | `.github/workflows/deploy-*.yml` → `_deploy-service.yml` |
 | Managed Postgres/Redis/S3, TLS, private networking, secrets | 🟡 | env-driven; provisioning documented in `docs/runbooks.md` |
-| Backups + tested restore | 🟡 | procedure in runbooks |
+| Backups + tested restore | ✅ | `apps/ops` (`pnpm ops:drill`): pg_dump + bucket mirror with manifest → scratch-only restore (name guards) → verify migrations, approved-video and asset checksums, timed. Drill run locally: passes; a tampered object fails with exit 1. Provisioning of scheduled production backups stays environment-specific |
 | Health checks, rollback, migration sequencing | ✅ | `/health`, `/ready`; migrations run before API deploy; images tagged by SHA |
 | Dependency, container, secret scans | ✅ | `pnpm audit`, Trivy, gitleaks |
 | Rate limits, upload checks, prompt-injection defenses | ✅ | `rate-limit.ts`, upload validation, untrusted-input fencing |

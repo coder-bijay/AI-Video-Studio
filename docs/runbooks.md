@@ -89,10 +89,39 @@ CI sets `TEST_DATABASE_URL` to its throwaway Postgres service.
 
 ## Backups and restore drill (monthly)
 
-1. Restore the latest snapshot into a scratch database.
-2. Point a staging API at it and check `/api/v1/ready`.
-3. Open a finalized research report and an approved video, and confirm the checksum matches its object in storage.
-4. Record how long the restore took, and compare it against the RTO target.
+`@avs/ops` automates backups and the drill. Build it first with `pnpm --filter @avs/ops build`.
+
+| Command | Does |
+| --- | --- |
+| `node apps/ops/dist/main.js backup` | `pg_dump` (custom format) plus every object in `S3_BUCKET`, into `BACKUP_DIR/<timestamp>/` with a `manifest.json` (key, size, sha256) |
+| `node apps/ops/dist/main.js restore <dir>` | recreates the scratch database and bucket and restores into them; a backup copy that no longer matches its manifest is refused |
+| `node apps/ops/dist/main.js verify` | checks the scratch copy (see below) and exits 1 on any problem |
+| `pnpm ops:drill` | backup, restore and verify, timed, then drops the scratch copy (`KEEP_SCRATCH=true` keeps it) |
+
+Settings: `DATABASE_URL`, `S3_*` (source), `RESTORE_DATABASE_URL` (scratch), `RESTORE_S3_BUCKET` (default `<S3_BUCKET>-restore-drill`), `BACKUP_DIR` (default `./backups`, gitignored), `PG_DUMP_CMD` / `PG_RESTORE_CMD` (default `pg_dump` / `pg_restore`; use the server's major version), `RESTORE_ADMIN_DATABASE_URL` (a role allowed to drop and create the scratch database; defaults to `DATABASE_URL`) and `VERIFY_ASSET_SAMPLE` (200).
+
+**Safety:** the scratch database and bucket names must contain `restore`, `drill` or `scratch` and must differ from the source, or the tool refuses to run. The database password goes in `PGPASSWORD`, never on the command line. Object keys that could escape the backup folder are rejected.
+
+**Verify checks:**
+- every migration in the repo is applied,
+- every approved video's object exists and matches the checksum its approval is bound to,
+- a random sample of confirmed assets match their checksums.
+
+It also reports row counts.
+
+**Locally**, Postgres runs in Docker:
+
+```bash
+set -a; . ./.env; set +a
+RESTORE_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/universal_video_restore_drill \
+PG_DUMP_CMD="docker exec -i -e PGPASSWORD ai-video-studio-postgres-1 pg_dump" \
+PG_RESTORE_CMD="docker exec -i -e PGPASSWORD ai-video-studio-postgres-1 pg_restore" \
+pnpm ops:drill
+```
+
+**Monthly:** run the drill against a fresh production backup in an isolated environment. Record `seconds.restoreToVerified` from the output against the restore-time target, and keep the JSON summary with the incident records. If the drill fails, treat it as an incident: a backup you cannot restore is not a backup.
+
+The tool covers Postgres and object storage. Redis holds only queues and rate-limit counters, which rebuild themselves, so it is not backed up.
 
 ## Incidents
 
