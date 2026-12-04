@@ -40,6 +40,8 @@ What it sets up:
 
 **Updating:** `git pull` and run the same `up -d --build`. Migrations run first, and they must stay backwards-compatible (see "Deploy order").
 
+**Smoke test (CI and local):** `pnpm selfhost:smoke` builds every image, starts this compose file as a separate project (`avs-smoke`, so it never touches a real `avs-prod` stack) with throwaway secrets on ports 8080/8443, and runs `deploy/smoke/verify.sh`. That checks: every container healthy and migrate exited 0, only Caddy publishes ports, `data`/`app` networks internal, TLS with Caddy's CA, HTTP→HTTPS redirect, HSTS/nosniff/frame headers (each sent once), no `Server` header, `/ops/metrics` 404 publicly but reachable inside, owner login with Secure + HttpOnly cookies, signed upload on the files host, CORS limited to the app origin, tampered signature 403, download returns the same bytes, bucket not public, and rate limits per real client (a spoofed `X-Forwarded-For` is ignored; another client keeps its own budget). It then removes the stack and its volumes. `KEEP=1` leaves the stack up for a look around; `SKIP_BUILD=1` reuses built images. The `Self-host smoke` workflow runs it on PRs that touch apps, packages or `deploy/`. To check an existing deployment, run `COMPOSE_PROJECT_NAME=<project> bash deploy/smoke/verify.sh <env-file>`. It creates one project and one asset in the owner's account, and uses up the login rate limit for the machine it runs from.
+
 The default MinIO image (`bitnamilegacy/minio`) no longer receives updates. For a long-lived install, prefer a managed S3 or another maintained S3-compatible image (`MINIO_IMAGE`).
 
 ## Production environment checklist

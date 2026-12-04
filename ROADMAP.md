@@ -21,7 +21,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | 11    | Social connections              | P1       | 🟡 YouTube done; Instagram/TikTok 🔒 app review |
 | 12    | Publishing                      | P1       | ✅ (YouTube adapter) |
 | 13    | Dashboard / operations          | P1       | ✅     |
-| 14    | Production hardening            | P0       | 🟡 pipelines + runbooks; infra provisioning is environment-specific |
+| 14    | Production hardening            | P0       | ✅ self-hosted stack (Compose + Caddy) smoke-tested in CI; managed cloud provisioning stays environment-specific |
 
 ---
 
@@ -230,6 +230,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | --- | --- | --- |
 | Separate CI/CD per service | ✅ | `.github/workflows/deploy-*.yml` → `_deploy-service.yml` |
 | Managed Postgres/Redis/S3, TLS, private networking, secrets | ✅ (self-host) | `deploy/compose.prod.yml` + `deploy/Caddyfile` (free tools only): Caddy is the only service with published ports (automatic HTTPS, HSTS, security headers, `/ops/metrics` not public); Postgres/Redis on an internal `data` network, web↔API on an internal `app` network; Redis password; private MinIO bucket reached only through signed URLs on a files subdomain (`S3_PUBLIC_ENDPOINT` signs for the public host, workers read over the internal one), CORS limited to the app origin; read-only, non-root, `cap_drop: ALL` containers; one-shot migrate (+ optional owner seed, refused in production with a default/weak password). `TRUST_PROXY_HOPS` makes per-client rate limits work behind Caddy + Next. Verified locally: 35/35 checks (TLS, headers, exposure, Secure cookies, signed upload/download, tampered signature 403, bucket not public, spoofed `X-Forwarded-For` ignored). Managed cloud services remain env-swappable |
+| Self-host smoke test in CI | ✅ | `pnpm selfhost:smoke` / `.github/workflows/selfhost-smoke.yml`: builds all images, starts `deploy/compose.prod.yml` as its own `avs-smoke` project with throwaway secrets, runs `deploy/smoke/verify.sh` (35 checks: health, exposure, TLS + headers, cookies, signed media, private bucket, per-client limits), then removes the stack and its volumes. Catches images that build but cannot start (today's Prisma-client crash). Passes locally in about 2–3 min |
 | Service images start (2026-12-04) | ✅ | API and worker images crashed at start (`@prisma/client did not initialize`): `pnpm deploy` dropped the generated client — now copied into each image. Migrate image (`packages/database/Dockerfile`) runs without network access. Video-worker image no longer installs Chromium (Remotion dropped) |
 | Backups + tested restore | ✅ | `apps/ops` (`pnpm ops:drill`): pg_dump + bucket mirror with manifest → scratch-only restore (name guards) → verify migrations, approved-video and asset checksums, timed. Drill run locally: passes; a tampered object fails with exit 1. Provisioning of scheduled production backups stays environment-specific |
 | Health checks, rollback, migration sequencing | ✅ | `/health`, `/ready`; migrations run before API deploy; images tagged by SHA |

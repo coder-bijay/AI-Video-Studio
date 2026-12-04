@@ -22,7 +22,8 @@
     "format:check": "prettier --check .",
     "build:affected": "turbo run build --affected",
     "ops:drill": "pnpm --filter @avs/ops drill",
-    "e2e": "pnpm --filter @avs/e2e e2e"
+    "e2e": "pnpm --filter @avs/e2e e2e",
+    "selfhost:smoke": "bash deploy/smoke/run.sh"
   },
   "devDependencies": {
     "turbo": "^2.3.3",
