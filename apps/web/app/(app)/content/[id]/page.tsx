@@ -11,6 +11,7 @@ import { ScriptPanel } from '@/components/workspace/script';
 import type { ContentItem, Video } from '@/components/workspace/types';
 import { VerificationPanel } from '@/components/workspace/verification';
 import { VideoPanel } from '@/components/workspace/video';
+import { VoicePicker } from '@/components/voice-picker';
 import { api } from '@/lib/api';
 
 const TABS = ['Chat', 'Research', 'Verification', 'Script', 'Video & Review', 'Publish'] as const;
@@ -78,15 +79,18 @@ function Workspace() {
           />
         )}
         {tab === 'Video & Review' && (
-          <VideoPanel
-            scriptVersionId={latestScript?.id ?? null}
-            projectId={it.projectId}
-            initial={rendering}
-            onChange={() => {
-              refetch();
-              void videos.refetch();
-            }}
-          />
+          <div className="space-y-6">
+            <VoicePicker scope="item" id={it.id} projectId={it.projectId} languages={it.languages} />
+            <VideoPanel
+              scriptVersionId={latestScript?.id ?? null}
+              projectId={it.projectId}
+              initial={rendering}
+              onChange={() => {
+                refetch();
+                void videos.refetch();
+              }}
+            />
+          </div>
         )}
         {tab === 'Publish' && <PublishPanel video={videos.data?.[0] ?? null} script={latestScript?.content ?? null} />}
       </div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Loading } from '@/components/ui';
+import { VoicePicker } from '@/components/voice-picker';
 import { api, fmtDate } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
 
@@ -140,6 +141,8 @@ export default function ProjectPage() {
           </ul>
         )}
       </Card>
+
+      <VoicePicker scope="project" id={p.id} projectId={p.id} languages={p.languages} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Effective settings (inherited + overrides)">

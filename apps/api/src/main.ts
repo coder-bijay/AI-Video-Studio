@@ -14,6 +14,8 @@ async function bootstrap() {
   app.use(cookieParser());
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.use('/api/v1/auth/login', rateLimit({ prefix: 'login', windowMs: 15 * 60_000, max: 10 }));
+  // Previews are billed provider calls, so they get a much tighter budget.
+  app.use('/api/v1/voices/preview', rateLimit({ prefix: 'voice-preview', windowMs: 60_000, max: 10 }));
   app.use('/api/v1', rateLimit({ prefix: 'api', windowMs: 60_000, max: 300 }));
 
   // Correlation id + structured access log (no bodies, no cookies).

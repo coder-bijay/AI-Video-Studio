@@ -272,6 +272,8 @@ model ContentItem {
   audience      String?
   languages     String[]          @default(["en"])
   safetyChecked Boolean           @default(false)
+  /// Optional per-item voice override { voiceId?, pace?, pronunciation? }; null inherits the project voice.
+  voiceSettings Json?
   status        ContentItemStatus @default(DRAFT)
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt

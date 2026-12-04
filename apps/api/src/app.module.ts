@@ -14,6 +14,7 @@ import { ScriptsController } from './scripts/scripts.controller';
 import { SettingsController } from './settings/settings.controller';
 import { GateService } from './verification/gate.service';
 import { VideosController } from './videos/videos.controller';
+import { VoicesController } from './voices/voices.controller';
 
 @Module({
   imports: [CoreModule],
@@ -26,6 +27,7 @@ import { VideosController } from './videos/videos.controller';
     ResearchController, // Phase 5–6
     ScriptsController, // Phase 7
     AssetsController, // Phase 8
+    VoicesController,
     VideosController, // Phase 9–10
     PublishingController, // Phase 11–12
     JobsController, // Phase 13

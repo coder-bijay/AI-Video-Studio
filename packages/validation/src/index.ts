@@ -112,10 +112,37 @@ export const UploadUrlSchema = z.object({
   tags: z.array(z.string().max(40)).max(20).default([]),
 });
 export const ConfirmUploadSchema = z.object({ assetId: z.string(), checksum: z.string().regex(/^[a-f0-9]{64}$/) });
+/** Spoken-form replacements: "GIF" → "jif". Keys are whole words or phrases. */
+export const PronunciationSchema = z
+  .record(z.string().trim().min(1).max(60), z.string().trim().min(1).max(100))
+  .refine((m) => Object.keys(m).length <= 100, 'At most 100 pronunciation entries');
+const VoiceId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/^[A-Za-z0-9_-]+$/, 'Invalid voice id');
+/** ElevenLabs speed range. Kept in step with PACE_MIN/PACE_MAX in @avs/ai-core. */
+const Pace = z.number().min(0.7).max(1.2);
+
+/** Project default voice, stored at Project.settings.voice. */
 export const VoiceSettingsSchema = z.object({
-  voiceId: z.string().min(1).max(100),
-  pace: z.number().min(0.5).max(2).default(1),
-  pronunciation: z.record(z.string().max(100)).default({}),
+  voiceId: VoiceId,
+  pace: Pace.default(1),
+  pronunciation: PronunciationSchema.default({}),
+});
+/** Per content item: every field optional (inherit); `null` body clears the item override. */
+export const ContentItemVoiceSchema = z
+  .object({ voiceId: VoiceId.optional(), pace: Pace.optional(), pronunciation: PronunciationSchema.optional() })
+  .nullable();
+export const VoicePreviewSchema = z.object({
+  voiceId: VoiceId,
+  pace: Pace.default(1),
+  pronunciation: PronunciationSchema.default({}),
+  language: Lang.default('en'),
+  text: z.string().trim().min(1).max(300).optional(),
+  /** Attributes the (billed) preview to a project in usage tracking. */
+  projectId: z.string().optional(),
 });
 
 /* Phase 9/10 */

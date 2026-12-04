@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ClaimType, ContentCategory, ContentType, EvidenceRelation, Language, RiskLevel, SourceType, StructuredScript } from '@avs/shared-types';
+import type { VoiceOption } from './voice';
 
 /* ------------------------------------------------------------------ */
 /* Provider contracts (spec: provider adapters must be replaceable)   */
@@ -68,7 +69,9 @@ export interface SearchProvider {
 
 export interface VoiceProvider {
   readonly name: string;
+  readonly model: string;
   synthesize(text: string, opts: { voiceId: string; language: Language; pace?: number }): Promise<Buffer>;
+  listVoices(): Promise<VoiceOption[]>;
 }
 
 export interface ImageProvider {
@@ -268,20 +271,59 @@ export class ElevenLabsVoiceProvider implements VoiceProvider {
   readonly name = 'elevenlabs';
   constructor(
     private readonly apiKey: string,
-    private readonly model: string,
+    readonly model: string,
+    private readonly timeoutMs = 60_000,
   ) {}
-  async synthesize(text: string, opts: { voiceId: string; language: Language }) {
+
+  async synthesize(text: string, opts: { voiceId: string; language: Language; pace?: number }) {
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(opts.voiceId)}`, {
       method: 'POST',
       headers: { 'xi-api-key': this.apiKey, 'content-type': 'application/json', accept: 'audio/mpeg' },
-      body: JSON.stringify({ text, model_id: this.model, language_code: opts.language }),
+      body: JSON.stringify({
+        text,
+        model_id: this.model,
+        language_code: opts.language,
+        ...(opts.pace !== undefined && opts.pace !== 1 ? { voice_settings: { speed: opts.pace } } : {}),
+      }),
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!res.ok) throw new Error(`ElevenLabs request failed with status ${res.status}`);
     return Buffer.from(await res.arrayBuffer());
   }
+
+  async listVoices(): Promise<VoiceOption[]> {
+    const res = await fetch('https://api.elevenlabs.io/v1/voices', {
+      headers: { 'xi-api-key': this.apiKey, accept: 'application/json' },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) throw new Error(`ElevenLabs voice list failed with status ${res.status}`);
+    const parsed = ElevenLabsVoicesSchema.safeParse(await res.json());
+    if (!parsed.success) throw new Error('ElevenLabs voice list had an unexpected shape');
+    return parsed.data.voices
+      .map((v) => ({ id: v.voice_id, name: v.name, category: v.category ?? null, labels: v.labels ?? {}, previewUrl: v.preview_url ?? null }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+}
+
+const ElevenLabsVoicesSchema = z.object({
+  voices: z.array(
+    z.object({
+      voice_id: z.string().min(1),
+      name: z.string(),
+      category: z.string().nullish(),
+      labels: z.record(z.string()).nullish(),
+      preview_url: z.string().url().nullish(),
+    }),
+  ),
+});
+
+/** Null when no key is configured: narration is then silent and the UI says so. */
+export function createVoiceProvider(env: { ELEVENLABS_API_KEY?: string; ELEVENLABS_MODEL?: string }): VoiceProvider | null {
+  return env.ELEVENLABS_API_KEY ? new ElevenLabsVoiceProvider(env.ELEVENLABS_API_KEY, env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2') : null;
 }
 
 export function createTextProvider(env: { OPENAI_API_KEY?: string; OPENAI_MODEL?: string }): TextAIProvider {
   return env.OPENAI_API_KEY ? new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL ?? 'gpt-4o-mini') : new MockTextProvider();
 }
 export * from './context';
+export * from './voice';

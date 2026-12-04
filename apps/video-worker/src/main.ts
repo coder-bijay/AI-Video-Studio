@@ -7,7 +7,7 @@
  */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ElevenLabsVoiceProvider, type VoiceProvider } from '@avs/ai-core';
+import { applyPronunciation, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -26,7 +26,7 @@ const storage = new ObjectStorage({
   accessKeyId: cfg.S3_ACCESS_KEY,
   secretAccessKey: cfg.S3_SECRET_KEY,
 });
-const voice: VoiceProvider | null = cfg.ELEVENLABS_API_KEY ? new ElevenLabsVoiceProvider(cfg.ELEVENLABS_API_KEY, cfg.ELEVENLABS_MODEL) : null;
+const voice = createVoiceProvider(cfg);
 const FONT = process.env.FONT_FILE ?? '/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf'; // covers English + Nepali
 
 async function render(p: RenderPayload, ctx: JobContext) {
@@ -37,7 +37,16 @@ async function render(p: RenderPayload, ctx: JobContext) {
   if (video.renderStatus === 'READY') return; // idempotent re-delivery
   const item = video.scriptVersion.script.contentItem;
   const lang = video.scriptVersion.language as 'en' | 'ne';
-  const voiceSettings = (await db.project.findUnique({ where: { id: item.projectId }, select: { settings: true } }))?.settings as { voiceId?: string } | null;
+  // Same resolver as the API preview: item → rule override → project → default.
+  const [project, overrides] = await Promise.all([
+    db.project.findUniqueOrThrow({ where: { id: item.projectId }, select: { settings: true } }),
+    db.projectRuleOverride.findMany({ where: { projectId: item.projectId } }),
+  ]);
+  const voiceSettings = resolveVoiceSettings({
+    projectSettings: project.settings as Record<string, unknown>,
+    overrides: overrides.map((o) => ({ ruleSetId: o.ruleSetId, version: o.version, override: o.override as Record<string, unknown> })),
+    item: item.voiceSettings as VoiceSettingsInput | null,
+  });
   await mkdir(cfg.TEMP_STORAGE_PATH, { recursive: true });
   const work = await mkdtemp(join(cfg.TEMP_STORAGE_PATH, 'render-'));
 
@@ -62,8 +71,9 @@ async function render(p: RenderPayload, ctx: JobContext) {
 
       // Narration: reuse a successful earlier generation for identical text + voice.
       if (voice && s.narration.trim()) {
-        const voiceId = voiceSettings?.voiceId ?? 'EXAVITQu4vr4xnSDxMaL';
-        const prompt = `${lang}|${voiceId}|${s.narration}`;
+        // Pronunciation changes only what is spoken; subtitles keep the script's words.
+        const spoken = applyPronunciation(s.narration, voiceSettings.pronunciation);
+        const prompt = narrationKey(lang, voiceSettings, spoken);
         const existing = await db.asset.findFirst({ where: { ownerId: p.ownerId, type: 'AUDIO', provider: voice.name, prompt, confirmed: true } });
         let audio: Buffer;
         if (existing) audio = await storage.getBuffer(existing.storageKey);
@@ -72,13 +82,13 @@ async function render(p: RenderPayload, ctx: JobContext) {
             ctx,
             {
               provider: voice.name,
-              model: cfg.ELEVENLABS_MODEL,
+              model: voice.model,
               operation: 'tts',
-              units: s.narration.length,
+              units: spoken.length,
               unitType: 'characters',
               projectId: item.projectId,
             },
-            () => voice.synthesize(s.narration, { voiceId, language: lang }),
+            () => voice.synthesize(spoken, { voiceId: voiceSettings.voiceId, language: lang, pace: voiceSettings.pace }),
           );
           const key = storage.keyFor(p.ownerId, item.projectId, 'mp3');
           const put = await storage.put(key, audio, 'audio/mpeg');
@@ -93,10 +103,17 @@ async function render(p: RenderPayload, ctx: JobContext) {
               checksum: put.checksum,
               confirmed: true,
               provider: voice.name,
-              model: cfg.ELEVENLABS_MODEL,
+              model: voice.model,
               prompt,
               license: 'provider-generated',
-              generation: { jobId: p.jobId, videoId: video.id, scene: s.order },
+              generation: {
+                jobId: p.jobId,
+                videoId: video.id,
+                scene: s.order,
+                voiceId: voiceSettings.voiceId,
+                pace: voiceSettings.pace,
+                voiceSource: voiceSettings.source,
+              },
             },
           });
         }

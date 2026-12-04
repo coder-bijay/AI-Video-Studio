@@ -145,13 +145,14 @@ Each phase maps the plan's tasks to the code that implements them.
 | Task | Status | Where |
 | --- | --- | --- |
 | Media Library: upload, preview, tags, reuse | ✅ | `apps/web/app/(app)/media` |
-| Voice selection/pronunciation controls | 🟡 | `voiceId` project setting / override; `VoiceSettingsSchema` ready, no UI picker yet |
+| Voice selection, preview, pace, pronunciation controls | ✅ | `components/voice-picker.tsx` on the project page (default) and the Video tab (per-item override); `GET /voices`, `POST /voices/preview` (rate-limited, usage-tracked), `GET/PUT /projects/:id/voice`, `GET/PUT /content-items/:id/voice` |
+| One voice resolver for preview and render | ✅ | `ai-core/src/voice.ts` (`resolveVoiceSettings`: item → rule override → project → default; `applyPronunciation` is Unicode/Devanagari-aware and changes speech only, not subtitles) |
 | Asset model + signed upload/confirm | ✅ | `assets.controller.ts` |
-| ElevenLabs adapter | ✅ | `ElevenLabsVoiceProvider`, used by video-worker |
+| ElevenLabs adapter | ✅ | `ElevenLabsVoiceProvider` (synthesis with pace, voice list, timeouts), used by API preview and video-worker |
 | Image / image-to-video adapters | 🔒 | interface only (`ImageProvider`); provider choice per spec §20 |
 | Provenance metadata | ✅ | provider, model, prompt, license, `generation` JSON |
 | Timed subtitles | ✅ | `buildVtt`, stored as SUBTITLE asset |
-| Retries + reuse of successful assets | ✅ | narration reused by text+voice+language key |
+| Retries + reuse of successful assets | ✅ | narration reused by language + voice + pace + spoken-text key (`narrationKey`) |
 | MIME / signature / size validation, private storage, signed URLs | ✅ | allow-list + `sniffMime` re-check in worker |
 | Nepali pronunciation evaluation | 🔒 | needs listening tests |
 
