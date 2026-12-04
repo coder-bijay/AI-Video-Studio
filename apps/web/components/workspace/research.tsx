@@ -67,6 +67,13 @@ export function ResearchPanel({ reportId, onChange }: { reportId: string | null;
   return (
     <div className="space-y-6">
       <Card title="Research report" actions={<Badge>{r.status}</Badge>}>
+        {r.status === 'FAILED' && (
+          <div role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+            <p className="font-medium">Research did not finish.</p>
+            {r.error && <p className="mt-1">{r.error}</p>}
+            <p className="mt-1">Fix the cause if one is given, then use “Run research again” in the Chat tab.</p>
+          </div>
+        )}
         <p className="label">Research plan</p>
         {r.researchPlan.length ? (
           <ul className="list-disc space-y-1 pl-5 text-sm">

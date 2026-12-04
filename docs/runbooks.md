@@ -163,6 +163,7 @@ The tool covers Postgres and object storage. Redis holds only queues and rate-li
 ## Provider outage behaviour
 
 - **Text AI:** classify, research and script jobs fail with backoff (3 attempts), then go to dead letters. Nothing downstream proceeds without them.
+  - A failed or cancelled research attempt marks its report `FAILED` with the reason, shown in the Research tab, and moves the item back to `CLASSIFIED`. A retry sets it `RUNNING` again and reuses the claims the earlier attempt stored rather than duplicating them. Reports never stay `RUNNING` after their job stops.
 - **Voice:** rendering fails rather than shipping a silent video when a voice is configured. Already-generated narration is reused on retry.
 - **Search:** no sources means claims stay `UNVERIFIED`. The gate blocks, so no factual content goes out unverified.
   - Wikipedia search (`SEARCH_PROVIDER=wikipedia`, on by default once `WIKIPEDIA_USER_AGENT` is set) is free and keyless.

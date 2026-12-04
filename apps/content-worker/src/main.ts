@@ -14,6 +14,7 @@ import { createRedis, createWorker, QUEUES, QueueClient, type Job } from '@avs/q
 import { dedupeSources, extractText, fingerprint, rankSources, safeFetch } from '@avs/research-core';
 import type { ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
+import { prismaResearchReportStore, trackResearch } from './research-status';
 
 const cfg = loadConfig();
 const log = createLogger('content-worker');
@@ -22,6 +23,7 @@ const ai = createTextProvider(cfg);
 // Wikipedia (free, no key) once WIKIPEDIA_USER_AGENT names an operator contact; otherwise none.
 // Neither ever fabricates sources: with none, evidence is added by hand.
 const search: SearchProvider = createSearchProvider(process.env);
+const reports = prismaResearchReportStore(db);
 const redis = createRedis(cfg.REDIS_URL);
 const queue = new QueueClient(createRedis(cfg.REDIS_URL));
 
@@ -73,7 +75,6 @@ async function classify(p: ClassifyPayload, ctx: JobContext) {
 async function research(p: ResearchPayload, ctx: JobContext) {
   const report = await db.researchReport.findUniqueOrThrow({ where: { id: p.reportId }, include: { contentItem: true } });
   const item = report.contentItem;
-  await db.researchReport.update({ where: { id: report.id }, data: { status: 'RUNNING' } });
 
   const classification = {
     contentType: (item.contentType ?? 'FACTUAL') as ContentType,
@@ -90,12 +91,20 @@ async function research(p: ResearchPayload, ctx: JobContext) {
   const claims = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'extract_claims', projectId: item.projectId }, () =>
     ai.extractClaims(item.prompt, classification),
   );
+  // A retry reuses the claims an earlier attempt already stored (with any evidence on them)
+  // instead of adding duplicates.
+  const existing = new Map((await db.factClaim.findMany({ where: { reportId: report.id } })).map((c) => [c.normalizedText, c]));
   const seen = new Set<string>();
   const created = [];
   for (const c of claims) {
     const norm = normalizeClaim(c.text);
     if (!norm || seen.has(norm)) continue;
     seen.add(norm);
+    const prior = existing.get(norm);
+    if (prior) {
+      created.push(prior);
+      continue;
+    }
     created.push(
       await db.factClaim.create({
         data: {
@@ -167,9 +176,6 @@ async function research(p: ResearchPayload, ctx: JobContext) {
     }
   }
 
-  await db.researchReport.update({ where: { id: report.id }, data: { status: 'AWAITING_REVIEW' } });
-  await db.contentItem.update({ where: { id: item.id }, data: { status: 'VERIFYING' } });
-
   // Hand off to the verification worker.
   const vjob = await db.generationJob.create({
     data: { ownerId: p.ownerId, type: 'VERIFY', entityType: 'ResearchReport', entityId: report.id, correlationId: p.correlationId },
@@ -182,6 +188,9 @@ async function research(p: ResearchPayload, ctx: JobContext) {
     jobId: vjob.id,
     reportId: report.id,
   });
+  // Only after the hand-off: if enqueueing fails, the attempt fails and the report says so.
+  await db.researchReport.update({ where: { id: report.id }, data: { status: 'AWAITING_REVIEW' } });
+  await db.contentItem.update({ where: { id: item.id }, data: { status: 'VERIFYING' } });
 }
 
 /* -------------------------------- script -------------------------------- */
@@ -287,7 +296,7 @@ createWorker(
     l.info('job started');
     await trackJob(db, p.jobId, p.ownerId, async (ctx) => {
       if (job.name === 'classify') return classify(p, ctx);
-      if (job.name === 'research') return research(p as ResearchPayload, ctx);
+      if (job.name === 'research') return void (await trackResearch(reports, (p as ResearchPayload).reportId, () => research(p as ResearchPayload, ctx)));
       if (job.name === 'script') return script(p as ScriptPayload, ctx);
       throw new Error(`Unknown job ${job.name}`);
     });

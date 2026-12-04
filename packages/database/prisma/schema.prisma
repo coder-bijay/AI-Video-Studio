@@ -380,6 +380,8 @@ model ResearchReport {
   snapshotId    String?        @unique
   policyVersion String?
   completedAt   DateTime?
+  /// Why the last research attempt failed (shown to the owner); cleared when a run starts.
+  error         String?
   createdAt     DateTime       @default(now())
 
   contentItem    ContentItem     @relation(fields: [contentItemId], references: [id], onDelete: Cascade)

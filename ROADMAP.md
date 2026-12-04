@@ -102,6 +102,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Task | Status | Where |
 | --- | --- | --- |
 | Research Studio report + progress | ✅ | `components/workspace/research.tsx` |
+| Failed research ends cleanly (2026-12-04) | ✅ | report → `FAILED` + `error` (shown in Research tab), item → `CLASSIFIED`; retries reuse stored claims (no duplicates); `AWAITING_REVIEW` only after the verify hand-off; migration repairs reports already stuck. `content-worker/src/research-status.ts`, unit + live-Postgres tests |
 | Sources with publisher, dates, URLs, evidence summaries | ✅ | same |
 | Source exclusion/flagging with audit trail | ✅ | `POST /research-reports/:id/sources/:sourceId/exclude`, `AuditEvent` |
 | ResearchReport + Source models | ✅ | schema |

@@ -83,6 +83,8 @@ export interface Report {
   snapshotId: string | null;
   policyVersion: string | null;
   completedAt: string | null;
+  /** Why the last research attempt failed; null otherwise. */
+  error: string | null;
   claims: Claim[];
 }
 export interface Gate {
