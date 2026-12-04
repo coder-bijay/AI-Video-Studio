@@ -173,6 +173,8 @@ export const PublishSchema = z.object({
   description: z.string().max(5000).default(''),
   hashtags: z.array(z.string().max(60)).max(30).default([]),
   privacy: z.enum(['public', 'unlisted', 'private']).default('private'),
+  /** Media-library image to set as the custom thumbnail, where the platform supports it. */
+  thumbnailAssetId: z.string().min(1).max(64).optional(),
   /** Explicit final confirmation is required for every publish/schedule action. */
   confirm: z.literal(true),
 });

@@ -79,6 +79,14 @@ export class AssetsController {
     });
   }
 
+  /** Short-lived signed URL for previewing one of your own assets (private bucket). */
+  @Get(':id/url')
+  async url(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const a = await this.db.client.asset.findFirst({ where: { id, ownerId: u.id, confirmed: true } });
+    if (!a) throw new NotFoundException('Asset not found');
+    return { url: await this.storage.client.downloadUrl(a.storageKey, 600), expiresInSec: 600 };
+  }
+
   @Delete(':id')
   async remove(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     const a = await this.db.client.asset.findFirst({ where: { id, ownerId: u.id }, include: { _count: { select: { scenes: true } } } });

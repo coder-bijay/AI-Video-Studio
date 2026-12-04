@@ -407,16 +407,16 @@ model FactClaim {
 }
 
 model ClaimEvidence {
-  id        String           @id @default(cuid())
-  claimId   String
-  sourceId  String
-  relation  EvidenceRelation
-  summary   String
-  locator   String?
+  id            String           @id @default(cuid())
+  claimId       String
+  sourceId      String
+  relation      EvidenceRelation
+  summary       String
+  locator       String?
   /// Excluded/flagged by a reviewer; ignored by verification. Audit in AuditEvent.
-  excluded      Boolean  @default(false)
+  excluded      Boolean          @default(false)
   excludeReason String?
-  createdAt DateTime         @default(now())
+  createdAt     DateTime         @default(now())
 
   claim  FactClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
   source Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
@@ -425,16 +425,16 @@ model ClaimEvidence {
 }
 
 model VerificationReview {
-  id               String         @id @default(cuid())
-  claimId          String
-  reviewerType     ReviewerType
-  reviewerId       String?
-  decision         ReviewDecision
-  resultingStatus  ClaimStatus
-  rationale        String
-  policyVersion    String
-  sourcesConsidered String[]      @default([])
-  createdAt        DateTime       @default(now())
+  id                String         @id @default(cuid())
+  claimId           String
+  reviewerType      ReviewerType
+  reviewerId        String?
+  decision          ReviewDecision
+  resultingStatus   ClaimStatus
+  rationale         String
+  policyVersion     String
+  sourcesConsidered String[]       @default([])
+  createdAt         DateTime       @default(now())
 
   claim    FactClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
   reviewer User?     @relation(fields: [reviewerId], references: [id])
@@ -452,16 +452,16 @@ model Script {
 }
 
 model ScriptVersion {
-  id               String       @id @default(cuid())
-  scriptId         String
-  version          Int
-  language         String       @default("en")
-  content          Json
-  researchReportId String?
+  id                String       @id @default(cuid())
+  scriptId          String
+  version           Int
+  language          String       @default("en")
+  content           Json
+  researchReportId  String?
   /// Snapshot of rules/audience/model/prompt used for this generation (spec §14).
-  generationContext Json        @default("{}")
-  status           ScriptStatus @default(DRAFT)
-  createdAt        DateTime     @default(now())
+  generationContext Json         @default("{}")
+  status            ScriptStatus @default(DRAFT)
+  createdAt         DateTime     @default(now())
 
   script         Script          @relation(fields: [scriptId], references: [id], onDelete: Cascade)
   researchReport ResearchReport? @relation(fields: [researchReportId], references: [id])
@@ -490,9 +490,10 @@ model Asset {
   generation Json      @default("{}")
   createdAt  DateTime  @default(now())
 
-  owner   User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  project Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  scenes  VideoScene[]
+  owner        User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  scenes       VideoScene[]
+  thumbnailFor PublishJob[]
 
   @@index([ownerId, type])
 }
@@ -590,27 +591,31 @@ model ProviderCredential {
 }
 
 model PublishJob {
-  id              String        @id @default(cuid())
-  videoId         String
-  revision        Int
-  platform        Platform
-  socialAccountId String
-  idempotencyKey  String        @unique
-  title           String
-  description     String
-  hashtags        String[]      @default([])
-  privacy         String        @default("private")
-  scheduledAt     DateTime?
-  status          PublishStatus @default(PENDING)
-  remoteId        String?
-  remoteUrl       String?
-  attempts        Int           @default(0)
-  lastError       String?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id               String        @id @default(cuid())
+  videoId          String
+  revision         Int
+  platform         Platform
+  socialAccountId  String
+  idempotencyKey   String        @unique
+  title            String
+  description      String
+  hashtags         String[]      @default([])
+  privacy          String        @default("private")
+  scheduledAt      DateTime?
+  status           PublishStatus @default(PENDING)
+  remoteId         String?
+  remoteUrl        String?
+  /// Optional custom thumbnail (media-library image); thumbnailSetAt records when the platform accepted it.
+  thumbnailAssetId String?
+  thumbnailSetAt   DateTime?
+  attempts         Int           @default(0)
+  lastError        String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   video         Video         @relation(fields: [videoId], references: [id], onDelete: Cascade)
   socialAccount SocialAccount @relation(fields: [socialAccountId], references: [id])
+  thumbnail     Asset?        @relation(fields: [thumbnailAssetId], references: [id], onDelete: SetNull)
   logs          PublishLog[]
 
   @@index([status, scheduledAt])
@@ -650,7 +655,9 @@ model GenerationJob {
   @@index([entityType, entityId])
 }
 
-/* ---------- Optional specialised extension (Phase 2): never required ---------- */
+/**
+ * ---------- Optional specialised extension (Phase 2): never required ----------
+ */
 
 model Motorcycle {
   id            String   @id @default(cuid())
@@ -678,7 +685,9 @@ model MotorcycleSpecification {
   @@unique([motorcycleId, key])
 }
 
-/* ---------- Audit, OAuth, usage (Phases 5, 11, 13) ---------- */
+/**
+ * ---------- Audit, OAuth, usage (Phases 5, 11, 13) ----------
+ */
 
 model AuditEvent {
   id         String   @id @default(cuid())
@@ -707,19 +716,19 @@ model OAuthState {
 }
 
 model UsageEvent {
-  id         String   @id @default(cuid())
-  ownerId    String
-  projectId  String?
-  jobId      String?
-  provider   String
-  model      String?
-  operation  String
-  units      Float    @default(0)
-  unitType   String   @default("request")
-  costUsd    Float    @default(0)
-  latencyMs  Int?
-  success    Boolean  @default(true)
-  createdAt  DateTime @default(now())
+  id        String   @id @default(cuid())
+  ownerId   String
+  projectId String?
+  jobId     String?
+  provider  String
+  model     String?
+  operation String
+  units     Float    @default(0)
+  unitType  String   @default("request")
+  costUsd   Float    @default(0)
+  latencyMs Int?
+  success   Boolean  @default(true)
+  createdAt DateTime @default(now())
 
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 

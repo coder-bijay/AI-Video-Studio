@@ -92,7 +92,7 @@ function Workspace() {
             />
           </div>
         )}
-        {tab === 'Publish' && <PublishPanel video={videos.data?.[0] ?? null} script={latestScript?.content ?? null} />}
+        {tab === 'Publish' && <PublishPanel video={videos.data?.[0] ?? null} script={latestScript?.content ?? null} projectId={it.projectId} />}
       </div>
     </div>
   );

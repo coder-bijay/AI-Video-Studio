@@ -10,7 +10,7 @@ import { createLogger } from '@avs/logger';
 import { createAdapters } from '@avs/publishing-core';
 import { createRedis, createWorker, QUEUES, type Job } from '@avs/queue';
 import type { PublishPayload } from '@avs/shared-types';
-import { ObjectStorage } from '@avs/storage';
+import { ObjectStorage, sniffMime } from '@avs/storage';
 import { isPublishable } from '@avs/verification-core';
 
 const cfg = loadConfig();
@@ -30,17 +30,57 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const logEvent = (publishJobId: string, event: string, detail: Record<string, unknown> = {}) =>
   db.publishLog.create({ data: { publishJobId, event, detail: detail as object } });
 
-async function publish(p: PublishPayload, ctx: JobContext) {
-  const pj = await db.publishJob.findUniqueOrThrow({
-    where: { id: p.publishJobId },
-    include: { socialAccount: true, video: { include: { approvals: true, scriptVersion: { include: { script: { include: { contentItem: true } } } } } } },
+type LoadedJob = NonNullable<Awaited<ReturnType<typeof loadJob>>>;
+const loadJob = (id: string) =>
+  db.publishJob.findUniqueOrThrow({
+    where: { id },
+    include: {
+      socialAccount: true,
+      thumbnail: true,
+      video: { include: { approvals: true, scriptVersion: { include: { script: { include: { contentItem: true } } } } } },
+    },
   });
-  if (pj.status === 'CANCELLED' || pj.status === 'PUBLISHED') return;
+
+/**
+ * Sets the custom thumbnail once the post exists. A refused thumbnail never fails a
+ * successful upload: it is logged with an actionable reason and can be retried on its own.
+ */
+async function applyThumbnail(pj: LoadedJob, accessToken: string, remoteId: string) {
+  const adapter = adapters[pj.platform];
+  if (!pj.thumbnail || pj.thumbnailSetAt) return;
+  try {
+    if (!adapter.setThumbnail) throw new Error(`${pj.platform} does not accept custom thumbnails`);
+    const data = await storage.getBuffer(pj.thumbnail.storageKey);
+    const mime = sniffMime(data.subarray(0, 16));
+    if (!mime || mime !== pj.thumbnail.mimeType || !adapter.capabilities().thumbnail.mimeTypes.includes(mime)) {
+      throw new Error('Thumbnail file content does not match an accepted image type');
+    }
+    await adapter.setThumbnail(accessToken, remoteId, { data, mimeType: mime });
+    await db.publishJob.update({ where: { id: pj.id }, data: { thumbnailSetAt: new Date() } });
+    await logEvent(pj.id, 'thumbnail_set', { assetId: pj.thumbnail.id });
+  } catch (e) {
+    const reason = e instanceof Error ? e.message.slice(0, 300) : 'Thumbnail failed';
+    await logEvent(pj.id, 'thumbnail_failed', { assetId: pj.thumbnail.id, reason });
+    log.warn('thumbnail failed', { publishJobId: pj.id, reason });
+  }
+}
+
+async function publish(p: PublishPayload, ctx: JobContext) {
+  const pj = await loadJob(p.publishJobId);
+  if (pj.status === 'CANCELLED') return;
+  // Thumbnail-only retry: the post already exists, so only the thumbnail is (re)applied.
+  const thumbnailOnly = Boolean(pj.remoteId) && ['PUBLISHED', 'SCHEDULED'].includes(pj.status);
+  if (pj.status === 'PUBLISHED' && !(thumbnailOnly && pj.thumbnail && !pj.thumbnailSetAt)) return;
 
   // Approval may have changed since the request was accepted — check again.
   const approval = pj.video.approvals.filter((a) => a.revision === pj.revision).sort((a, b) => +b.createdAt - +a.createdAt)[0] ?? null;
   const check = isPublishable(pj.video, approval);
   if (pj.video.revision !== pj.revision || !check.ok) {
+    if (thumbnailOnly) {
+      // The post is already live: leave its status alone, just refuse the thumbnail change.
+      await logEvent(pj.id, 'thumbnail_failed', { reason: `Approval no longer valid for this revision: ${check.reason ?? 'revision changed'}` });
+      return;
+    }
     await db.publishJob.update({ where: { id: pj.id }, data: { status: 'FAILED', lastError: check.reason ?? 'Revision changed' } });
     await logEvent(pj.id, 'blocked', { reason: check.reason });
     return;
@@ -72,6 +112,12 @@ async function publish(p: PublishPayload, ctx: JobContext) {
     }
   }
 
+  if (thumbnailOnly && pj.remoteId) {
+    await ctx.progress(50, 'Setting thumbnail');
+    await applyThumbnail(pj, accessToken, pj.remoteId);
+    return;
+  }
+
   await db.publishJob.update({ where: { id: pj.id }, data: { status: 'UPLOADING', attempts: { increment: 1 } } });
   await ctx.progress(10, 'Checking for an existing post');
   let result = await adapter.reconcile(accessToken, pj.idempotencyKey);
@@ -97,6 +143,11 @@ async function publish(p: PublishPayload, ctx: JobContext) {
     await logEvent(pj.id, 'uploaded', { remoteId: result.remoteId });
   }
   await db.publishJob.update({ where: { id: pj.id }, data: { remoteId: result.remoteId, remoteUrl: result.url } });
+  // Right after upload/reconcile, so a crash later still leaves the thumbnail applied.
+  if (pj.thumbnail) {
+    await ctx.progress(55, 'Setting thumbnail');
+    await applyThumbnail(pj, accessToken, result.remoteId);
+  }
 
   // Poll processing (bounded); a still-processing post is not an error.
   for (let i = 0; i < 10 && result.status === 'PROCESSING'; i++) {

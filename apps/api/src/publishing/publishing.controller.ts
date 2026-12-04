@@ -15,7 +15,7 @@ import {
 import type { z } from 'zod';
 import { encryptSecret } from '@avs/config';
 import { Platform } from '@avs/shared-types';
-import { createAdapters, idempotencyKey, pkce, PlatformNotReadyError } from '@avs/publishing-core';
+import { checkThumbnail, createAdapters, idempotencyKey, pkce, PlatformNotReadyError } from '@avs/publishing-core';
 import { checkPlatformMetadata, PublishSchema, ScheduleSchema } from '@avs/validation';
 import { isPublishable } from '@avs/verification-core';
 import { config, CurrentUser, Db, JobsService, Public, ZodPipe, type AuthUser } from '../common/common';
@@ -66,6 +66,14 @@ export class PublishingController {
     if (!account) throw new NotFoundException('Social account not found for this platform');
     if (account.status !== 'CONNECTED') throw new ConflictException('Social account needs to be reconnected');
 
+    if (b.thumbnailAssetId) {
+      // Owner-scoped: another owner's asset id behaves exactly like a missing one.
+      const thumb = await this.db.client.asset.findFirst({ where: { id: b.thumbnailAssetId, ownerId: u.id } });
+      if (!thumb) throw new NotFoundException('Thumbnail image not found');
+      const problems = checkThumbnail(adapters[b.platform].capabilities().thumbnail, thumb);
+      if (problems.length) throw new BadRequestException({ message: 'Thumbnail does not meet platform requirements', issues: problems });
+    }
+
     const key = idempotencyKey(video.id, video.revision, b.platform, account.id);
     const existing = await this.db.client.publishJob.findUnique({ where: { idempotencyKey: key } });
     if (existing && existing.status !== 'CANCELLED') return { publishJobId: existing.id, status: existing.status, duplicate: true };
@@ -80,6 +88,8 @@ export class PublishingController {
       description: b.description,
       hashtags: b.hashtags,
       privacy: b.privacy,
+      thumbnailAssetId: b.thumbnailAssetId ?? null,
+      thumbnailSetAt: null,
       scheduledAt,
       status: scheduledAt ? ('SCHEDULED' as const) : ('PENDING' as const),
       attempts: 0,
@@ -102,7 +112,11 @@ export class PublishingController {
       where: { socialAccount: { ownerId: u.id }, ...(videoId ? { videoId } : {}) },
       orderBy: { createdAt: 'desc' },
       take: 100,
-      include: { logs: { orderBy: { createdAt: 'desc' }, take: 10 }, socialAccount: { select: { displayName: true, platform: true } } },
+      include: {
+        logs: { orderBy: { createdAt: 'desc' }, take: 10 },
+        socialAccount: { select: { displayName: true, platform: true } },
+        thumbnail: { select: { id: true, mimeType: true } },
+      },
     });
   }
 
@@ -113,6 +127,19 @@ export class PublishingController {
     if (pj.status !== 'FAILED') throw new ConflictException('Only failed publish jobs can be retried');
     // The worker reconciles against the platform before re-uploading.
     await this.db.client.publishJob.update({ where: { id }, data: { status: 'PENDING', logs: { create: { event: 'retry_requested' } } } });
+    return this.jobs.start(u.id, 'PUBLISH', 'publish', { type: 'PublishJob', id }, { publishJobId: id });
+  }
+
+  /** Re-applies a thumbnail that the platform refused after the video itself was uploaded. */
+  @Post('publish-jobs/:id/thumbnail/retry')
+  @HttpCode(202)
+  async retryThumbnail(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const pj = await this.owned(u, id);
+    if (!pj.thumbnailAssetId) throw new ConflictException('This publish job has no thumbnail');
+    if (pj.thumbnailSetAt) throw new ConflictException('The thumbnail was already applied');
+    if (!pj.remoteId || !['PUBLISHED', 'SCHEDULED'].includes(pj.status))
+      throw new ConflictException('The video must be uploaded before its thumbnail can be set');
+    await this.db.client.publishLog.create({ data: { publishJobId: id, event: 'thumbnail_retry_requested', detail: { by: u.id } } });
     return this.jobs.start(u.id, 'PUBLISH', 'publish', { type: 'PublishJob', id }, { publishJobId: id });
   }
 

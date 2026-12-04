@@ -145,6 +145,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Task | Status | Where |
 | --- | --- | --- |
 | Media Library: upload, preview, tags, reuse | ✅ | `apps/web/app/(app)/media` |
+| Signed preview URL per asset | ✅ | `GET /assets/:id/url` (owner-scoped, 10 min) |
 | Voice selection, preview, pace, pronunciation controls | ✅ | `components/voice-picker.tsx` on the project page (default) and the Video tab (per-item override); `GET /voices`, `POST /voices/preview` (rate-limited, usage-tracked), `GET/PUT /projects/:id/voice`, `GET/PUT /content-items/:id/voice` |
 | One voice resolver for preview and render | ✅ | `ai-core/src/voice.ts` (`resolveVoiceSettings`: item → rule override → project → default; `applyPronunciation` is Unicode/Devanagari-aware and changes speech only, not subtitles) |
 | Asset model + signed upload/confirm | ✅ | `assets.controller.ts` |
@@ -204,7 +205,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Idempotency keys, remote ids/urls | ✅ | `idempotencyKey()` unique per revision/platform/account |
 | Upload, processing polling, scheduling, retries, reconciliation | ✅ | publishing-worker (`reconcile` before every upload) |
 | Partial success across destinations | ✅ | one PublishJob per destination |
-| Thumbnail upload | ⬜ | |
+| Thumbnail upload | ✅ | Pick a media-library image per destination (`thumbnailAssetId`), checked against `capabilities().thumbnail` (`checkThumbnail`); worker sets it right after upload/reconcile via YouTube `thumbnails.set`. A refused thumbnail never fails the publish: it is logged with an actionable reason (e.g. unverified channel) and retried alone via `POST /publish-jobs/:id/thumbnail/retry`. Instagram/TikTok: not offered until app review |
 
 ## Phase 13 — Dashboard, notifications, monitoring and costs
 

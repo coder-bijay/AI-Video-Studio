@@ -28,10 +28,19 @@ export interface TokenSet {
   displayName: string;
 }
 
+/** What a platform accepts as a custom thumbnail. `supported: false` hides the picker. */
+export interface ThumbnailSpec {
+  supported: boolean;
+  mimeTypes: string[];
+  maxBytes: number;
+  notes: string[];
+}
+
 export interface PlatformCapabilities {
   platform: Platform;
   configured: boolean;
   supportsScheduling: boolean;
+  thumbnail: ThumbnailSpec;
   requiredScopes: string[];
   requirements: string[];
 }
@@ -47,6 +56,8 @@ export interface PlatformAdapter {
   publish(accessToken: string, req: PublishRequest): Promise<PublishResult>;
   /** Poll processing state of an upload. */
   status(accessToken: string, remoteId: string): Promise<PublishResult>;
+  /** Sets (or replaces) the custom thumbnail of an uploaded post. Replacing is idempotent. */
+  setThumbnail?(accessToken: string, remoteId: string, image: { data: Buffer; mimeType: string }): Promise<void>;
 }
 
 /* ------------------------------- Helpers ------------------------------- */
@@ -64,6 +75,34 @@ export function pkce() {
 
 export class PlatformNotReadyError extends Error {}
 
+const NO_THUMBNAIL: ThumbnailSpec = { supported: false, mimeTypes: [], maxBytes: 0, notes: [] };
+
+/**
+ * Checks a media-library asset against a platform's thumbnail rules before a publish
+ * job is accepted. Returns human-readable problems; empty means acceptable.
+ */
+export function checkThumbnail(spec: ThumbnailSpec, asset: { type: string; mimeType: string; size: number; confirmed: boolean }): string[] {
+  if (!spec.supported) return ['This platform does not accept custom thumbnails through its API'];
+  const issues: string[] = [];
+  if (!asset.confirmed) issues.push('The image upload was never completed');
+  if (asset.type !== 'IMAGE' && asset.type !== 'THUMBNAIL') issues.push('Thumbnail must be an image');
+  if (!spec.mimeTypes.includes(asset.mimeType))
+    issues.push(`Thumbnail must be ${spec.mimeTypes.map((m) => m.replace('image/', '').toUpperCase()).join(' or ')}`);
+  if (asset.size > spec.maxBytes) issues.push(`Thumbnail must be at most ${Math.round(spec.maxBytes / 1024 / 1024)} MB`);
+  return issues;
+}
+
+/** Turns a YouTube thumbnail error into something a user can act on. */
+export function explainYouTubeThumbnailError(status: number, body: string): string {
+  if (status === 403 && /permission|forbidden/i.test(body)) {
+    return 'YouTube refused the custom thumbnail: the channel must be verified (phone verification) to use custom thumbnails';
+  }
+  if (status === 413 || /too ?large|mediaBodyTooLarge/i.test(body)) return 'YouTube refused the thumbnail: the image is larger than 2 MB';
+  if (status === 400 && /invalidImage|image/i.test(body)) return 'YouTube refused the thumbnail: the image could not be processed';
+  if (status === 404) return 'YouTube could not find the uploaded video to attach the thumbnail to';
+  return `YouTube thumbnail upload failed (${status})`;
+}
+
 /* ---------------------------- YouTube adapter --------------------------- */
 
 const YT_SCOPES = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'];
@@ -80,6 +119,12 @@ export class YouTubeAdapter implements PlatformAdapter {
       platform: 'YOUTUBE',
       configured: Boolean(this.clientId && this.clientSecret),
       supportsScheduling: true,
+      thumbnail: {
+        supported: true,
+        mimeTypes: ['image/jpeg', 'image/png'],
+        maxBytes: 2 * 1024 * 1024,
+        notes: ['1280×720 (16:9) is recommended', 'Needs a verified channel', 'Shorts may still show a frame from the video in the Shorts feed'],
+      },
       requiredScopes: YT_SCOPES,
       requirements: [
         'Google Cloud project with YouTube Data API v3 enabled',
@@ -178,6 +223,16 @@ export class YouTubeAdapter implements PlatformAdapter {
     const s = data.items?.[0]?.status.uploadStatus;
     return { remoteId, url: `https://youtube.com/shorts/${remoteId}`, status: s === 'processed' ? 'PUBLISHED' : 'PROCESSING' };
   }
+
+  async setThumbnail(accessToken: string, remoteId: string, image: { data: Buffer; mimeType: string }) {
+    const res = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=${encodeURIComponent(remoteId)}`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${accessToken}`, 'content-type': image.mimeType },
+      body: new Uint8Array(image.data),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) throw new Error(explainYouTubeThumbnailError(res.status, await res.text().catch(() => '')));
+  }
 }
 
 /* --------------- Instagram / TikTok: gated on app review --------------- */
@@ -190,7 +245,14 @@ class ReviewGatedAdapter implements PlatformAdapter {
     private readonly scopes: string[],
   ) {}
   capabilities(): PlatformCapabilities {
-    return { platform: this.platform, configured: this.configured, supportsScheduling: false, requiredScopes: this.scopes, requirements: this.reqs };
+    return {
+      platform: this.platform,
+      configured: this.configured,
+      supportsScheduling: false,
+      thumbnail: NO_THUMBNAIL,
+      requiredScopes: this.scopes,
+      requirements: this.reqs,
+    };
   }
   private notReady(): never {
     throw new PlatformNotReadyError(`${this.platform} publishing requires completed app review before it can be enabled`);
