@@ -58,6 +58,7 @@ export class VideosController {
   @Get('videos/:id/download')
   async download(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     const v = await ownedVideo(this.db.client, u.id, id);
+    if (v.mediaPurgedAt) throw new ConflictException("This unapproved revision's media was removed by the retention policy. Request a new render.");
     if (!v.storageKey) throw new ConflictException('Video has not finished rendering');
     return { url: await this.storage.client.downloadUrl(v.storageKey) };
   }
@@ -122,6 +123,8 @@ export class VideosController {
     const v = await ownedVideo(this.db.client, u.id, id);
     if (v.revision !== revision) throw new ConflictException('Revision mismatch — reload and review the current revision');
     if (v.renderStatus !== 'READY' || !v.checksum) throw new ConflictException('Only a rendered, validated revision can be reviewed');
+    if (v.mediaPurgedAt || !v.storageKey)
+      throw new ConflictException("This revision's media was removed by the retention policy. Request a new render to review it.");
     const approval = await this.db.client.approval.create({
       data: { videoId: id, revision, checksum: v.checksum, decision, notes, reviewerId: u.id },
     });

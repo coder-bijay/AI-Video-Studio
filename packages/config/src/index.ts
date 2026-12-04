@@ -26,6 +26,15 @@ const EnvSchema = z.object({
   PUBLISH_WORKER_CONCURRENCY: z.coerce.number().default(2),
   FFMPEG_PATH: z.string().default('ffmpeg'),
   TEMP_STORAGE_PATH: z.string().default('/tmp/universal-video'),
+  /** Retention sweep. false = dry run: it only reports what it would delete. */
+  RETENTION_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  RETENTION_SWEEP_INTERVAL_HOURS: z.coerce.number().min(1).max(168).default(6),
+  RETENTION_UNCONFIRMED_UPLOAD_HOURS: z.coerce.number().min(1).default(24),
+  RETENTION_UNAPPROVED_RENDER_DAYS: z.coerce.number().min(7).default(90),
+  RETENTION_TEMP_DIR_HOURS: z.coerce.number().min(1).default(24),
   /** Bearer token for GET /api/v1/ops/metrics. Unset = endpoint disabled (404). */
   METRICS_TOKEN: z.string().optional().default(''),
 });

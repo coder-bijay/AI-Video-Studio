@@ -48,7 +48,7 @@ export function VideoPanel({
   const preview = useQuery({
     queryKey: ['preview', videoId, video.data?.checksum],
     queryFn: () => api.get<{ url: string }>(`/videos/${videoId}/download`),
-    enabled: !!video.data?.checksum,
+    enabled: !!video.data?.checksum && !video.data.mediaPurgedAt,
   });
   const assets = useQuery({ queryKey: ['assets', projectId], queryFn: () => api.get<Asset[]>(`/assets?projectId=${projectId}`) });
 
@@ -108,7 +108,11 @@ export function VideoPanel({
               <video key={preview.data.url} src={preview.data.url} controls className="mx-auto aspect-[9/16] max-h-[560px] rounded-lg bg-black" />
             ) : (
               <div className="flex aspect-[9/16] max-h-[560px] items-center justify-center rounded-lg bg-slate-100 text-sm text-muted">
-                {v.renderStatus === 'FAILED' ? 'Render failed' : 'Rendering…'}
+                {v.mediaPurgedAt
+                  ? `Media removed on ${fmtDate(v.mediaPurgedAt)} by the retention policy (unapproved, superseded revision)`
+                  : v.renderStatus === 'FAILED'
+                    ? 'Render failed'
+                    : 'Rendering…'}
               </div>
             )}
             {v.error && <p className="mt-3 text-sm text-rose-700">{v.error}</p>}
@@ -137,6 +141,10 @@ export function VideoPanel({
               {approval ? (
                 <p className="text-sm">
                   <Badge>{approval.decision}</Badge> {fmtDate(approval.createdAt)} {approval.notes && `— ${approval.notes}`}
+                </p>
+              ) : v.mediaPurgedAt ? (
+                <p className="text-sm text-muted">
+                  This revision&apos;s media was removed, so it can no longer be reviewed. Edit a scene to render a new revision.
                 </p>
               ) : v.renderStatus === 'READY' ? (
                 <div className="space-y-2">

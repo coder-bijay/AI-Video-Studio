@@ -7,6 +7,8 @@ export const QUEUES = {
   VERIFICATION: 'verification',
   VIDEO: 'video',
   PUBLISHING: 'publishing',
+  /** Housekeeping (retention sweep). Not user-facing; no GenerationJob rows. */
+  MAINTENANCE: 'maintenance',
 } as const;
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
@@ -64,16 +66,41 @@ export class QueueClient {
   }
 }
 
+const running: { worker: Worker; connection: IORedis }[] = [];
+let shutdownInstalled = false;
+
+/** Graceful shutdown waits for every worker in the process (active jobs finish) before exiting. */
 export function createWorker(queue: QueueName, processor: Processor, connection: IORedis, concurrency: number) {
   const worker = new Worker(queue, processor, { connection, concurrency });
-  const shutdown = async () => {
-    await worker.close();
-    await connection.quit();
-    process.exit(0);
-  };
-  process.once('SIGTERM', shutdown);
-  process.once('SIGINT', shutdown);
+  running.push({ worker, connection });
+  if (!shutdownInstalled) {
+    shutdownInstalled = true;
+    const shutdown = async () => {
+      await Promise.all(running.map((r) => r.worker.close()));
+      await Promise.all([...new Set(running.map((r) => r.connection))].map((c) => c.quit()));
+      process.exit(0);
+    };
+    process.once('SIGTERM', shutdown);
+    process.once('SIGINT', shutdown);
+  }
   return worker;
+}
+
+/**
+ * Registers a repeating job. Upserting by a fixed scheduler id makes this safe to call from
+ * every replica on startup: there is still only one schedule.
+ */
+export async function scheduleRepeating(queue: QueueName, schedulerId: string, jobName: string, everyMs: number, connection: IORedis) {
+  const q = new Queue(queue, { connection });
+  try {
+    await q.upsertJobScheduler(
+      schedulerId,
+      { every: everyMs },
+      { name: jobName, data: { schemaVersion: 1 }, opts: { removeOnComplete: 50, removeOnFail: 50 } },
+    );
+  } finally {
+    await q.close();
+  }
 }
 
 export type { Job };

@@ -89,7 +89,20 @@ Sessions live in the `Session` table. Refresh tokens are single-use and stored o
 - **Search:** no sources means claims stay `UNVERIFIED`. The gate blocks, so no factual content goes out unverified.
 - **Social platforms:** destinations are independent; one failing doesn't block the others.
 
-## Data retention (to finalize)
+## Data retention
 
-- Temporary render directories are removed after every job, whether it succeeds or fails.
-- Proposal: delete unconfirmed uploads after 24 hours, unapproved render revisions after 90 days, and generated assets with their project when it is deleted. Keep approved revisions and audit events.
+A sweep runs on the `maintenance` queue (video worker) every `RETENTION_SWEEP_INTERVAL_HOURS` (default 6). It is **off by default**: with `RETENTION_ENABLED=false` it only logs what it would delete ("retention dry run"). Review a few dry-run reports, then set `RETENTION_ENABLED=true`.
+
+| Data | Removed when | How |
+| --- | --- | --- |
+| Uploads never confirmed | older than `RETENTION_UNCONFIRMED_UPLOAD_HOURS` (24) and not used by a scene | row, then object |
+| Media of unapproved render revisions | older than `RETENTION_UNAPPROVED_RENDER_DAYS` (90), **not** the latest revision of its script version, never approved, never published | object removed; row kept with `mediaPurgedAt` (it can no longer be approved or downloaded) |
+| OAuth states | 1 day after expiry | rows |
+| Sessions | 30 days after revocation or expiry | rows |
+| Render temp dirs (`render-*` in `TEMP_STORAGE_PATH`) | untouched for `RETENTION_TEMP_DIR_HOURS` (24), e.g. after a crash | directory |
+
+Kept: approved or published revisions, confirmed assets, audit events, usage events. Deleting an asset in the media library removes its stored file immediately.
+
+Each run handles at most 200 uploads and 200 renders; the rest go in the next run. Rows are changed before objects are deleted, so a storage failure leaves an orphaned object (logged as `orphaned object <key>`) rather than a row pointing at nothing. Remove those keys by hand if they appear.
+
+Not automated yet: deleting a whole user account and its data, and pruning old usage events.

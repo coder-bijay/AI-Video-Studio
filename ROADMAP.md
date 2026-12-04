@@ -232,7 +232,9 @@ Each phase maps the plan's tasks to the code that implements them.
 | Health checks, rollback, migration sequencing | ✅ | `/health`, `/ready`; migrations run before API deploy; images tagged by SHA |
 | Dependency, container, secret scans | ✅ | `pnpm audit`, Trivy, gitleaks |
 | Rate limits, upload checks, prompt-injection defenses | ✅ | `rate-limit.ts`, upload validation, untrusted-input fencing |
-| Retention / temp-media cleanup | 🟡 | temp render dirs always removed; retention policy TBD |
+| Retention / temp-media cleanup | ✅ | `apps/video-worker/src/retention.ts` on the `maintenance` queue (scheduled, replica-safe): unconfirmed uploads, media of unapproved superseded revisions (`Video.mediaPurgedAt`), expired OAuth states, dead sessions, stale temp dirs. Dry run until `RETENTION_ENABLED=true`; policy in `docs/runbooks.md` |
+| Asset delete removes the stored object | ✅ | `assets.controller.ts` (object first, then row) |
+| Account deletion / usage-event pruning | ⬜ | |
 | End-to-end prompt→publish tests | ⬜ | needs running stack |
 | Incident / outage runbooks | ✅ | `docs/runbooks.md` |
 

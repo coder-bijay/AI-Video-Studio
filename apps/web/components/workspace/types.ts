@@ -122,6 +122,8 @@ export interface Video {
   durationSec: number | null;
   validation: { check: string; message: string }[];
   error: string | null;
+  /** Set when retention removed this unapproved revision's media. */
+  mediaPurgedAt?: string | null;
   createdAt: string;
   scenes: Scene[];
   approvals: Approval[];

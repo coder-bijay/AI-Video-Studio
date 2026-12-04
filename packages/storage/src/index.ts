@@ -1,4 +1,4 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -58,5 +58,10 @@ export class ObjectStorage {
   async put(key: string, body: Buffer, contentType: string) {
     await this.s3.send(new PutObjectCommand({ Bucket: this.cfg.bucket, Key: key, Body: body, ContentType: contentType }));
     return { key, checksum: sha256(body), size: body.length };
+  }
+
+  /** Idempotent: deleting a key that does not exist succeeds. */
+  async delete(key: string) {
+    await this.s3.send(new DeleteObjectCommand({ Bucket: this.cfg.bucket, Key: key }));
   }
 }

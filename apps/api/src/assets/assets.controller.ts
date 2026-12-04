@@ -92,6 +92,8 @@ export class AssetsController {
     const a = await this.db.client.asset.findFirst({ where: { id, ownerId: u.id }, include: { _count: { select: { scenes: true } } } });
     if (!a) throw new NotFoundException('Asset not found');
     if (a._count.scenes > 0) throw new BadRequestException('Asset is used by a video revision and cannot be deleted');
+    // Object first: if storage fails nothing changes and the user can retry; S3 deletes are idempotent.
+    await this.storage.client.delete(a.storageKey);
     await this.db.client.asset.delete({ where: { id } });
     return { ok: true };
   }

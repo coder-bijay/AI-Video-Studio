@@ -11,9 +11,10 @@ import { applyPronunciation, createVoiceProvider, narrationKey, resolveVoiceSett
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
-import { createRedis, createWorker, QUEUES, type Job } from '@avs/queue';
+import { createRedis, createWorker, QUEUES, scheduleRepeating, type Job } from '@avs/queue';
 import type { OutputSettings, RenderPayload } from '@avs/shared-types';
 import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
+import { prismaRetentionStore, runRetention } from './retention';
 import { buildVtt, probe, renderScenes, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
 
 const cfg = loadConfig();
@@ -208,3 +209,30 @@ createWorker(
   cfg.VIDEO_WORKER_CONCURRENCY,
 );
 log.info('video worker ready', { concurrency: cfg.VIDEO_WORKER_CONCURRENCY, voice: voice?.name ?? 'none (silent narration)' });
+
+/* ---------------------- Phase 14: data retention sweep ---------------------- */
+
+const maintenance = createRedis(cfg.REDIS_URL);
+createWorker(
+  QUEUES.MAINTENANCE,
+  async (job: Job) => {
+    if (job.name !== 'retention') return;
+    const report = await runRetention(
+      {
+        enabled: cfg.RETENTION_ENABLED,
+        unconfirmedUploadHours: cfg.RETENTION_UNCONFIRMED_UPLOAD_HOURS,
+        unapprovedRenderDays: cfg.RETENTION_UNAPPROVED_RENDER_DAYS,
+        tempDirHours: cfg.RETENTION_TEMP_DIR_HOURS,
+        tempDir: cfg.TEMP_STORAGE_PATH,
+      },
+      { store: prismaRetentionStore(db), deleteObject: (key) => storage.delete(key), now: () => new Date() },
+    );
+    (report.errors.length ? log.warn : log.info)(report.dryRun ? 'retention dry run (set RETENTION_ENABLED=true to delete)' : 'retention sweep', { ...report });
+    return report;
+  },
+  maintenance,
+  1,
+);
+void scheduleRepeating(QUEUES.MAINTENANCE, 'retention-sweep', 'retention', cfg.RETENTION_SWEEP_INTERVAL_HOURS * 3_600_000, maintenance)
+  .then(() => log.info('retention sweep scheduled', { everyHours: cfg.RETENTION_SWEEP_INTERVAL_HOURS, enabled: cfg.RETENTION_ENABLED }))
+  .catch((e: Error) => log.error('could not schedule retention sweep', { err: e.message }));

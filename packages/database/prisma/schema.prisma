@@ -532,6 +532,8 @@ model Video {
   durationSec     Float?
   validation      Json         @default("[]")
   error           String?
+  /// Set when the retention sweep removed this unapproved revision's media (the row stays for history).
+  mediaPurgedAt   DateTime?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
