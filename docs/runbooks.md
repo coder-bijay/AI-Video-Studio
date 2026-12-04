@@ -223,6 +223,32 @@ The tool covers Postgres and object storage. Redis holds only queues and rate-li
   - `STOCK_IMAGE_PROVIDER=none` hides stock search.
 - **Social platforms:** destinations are independent; one failing doesn't block the others.
 
+## Malware scanning (ClamAV, optional)
+
+Off by default (`MALWARE_SCAN=off`). To turn it on:
+
+- **Dev:** `docker compose --profile scan up -d clamav`, then start the apps with `MALWARE_SCAN=clamav` (`CLAMAV_HOST=localhost`).
+- **Self-hosted:** add `--profile scan` and set `MALWARE_SCAN=clamav` in the env file. Apps reach `clamav:3310` on the `data` network; ClamAV also joins `egress` so freshclam can update signatures.
+- ClamAV is free (GPL), needs about 1.5 GB of RAM, and downloads its signatures on first start (1–2 min). The image is `clamav/clamav-debian` because the Alpine image has no arm64 build. Its stream limit is raised to 520 MB to cover the 500 MB upload limit.
+
+How it works:
+
+- After the browser upload, `POST /assets/confirm` records the checksum and sets `scanStatus=PENDING`. The asset stays `confirmed=false`, so it can't be previewed, attached to a scene or used as a thumbnail.
+- An `asset-scan` job on the maintenance queue streams the object to clamd (INSTREAM, `@avs/net`) without buffering it.
+  - Clean → `CLEAN` and usable.
+  - Signature found → the object is deleted, the row is marked `INFECTED` with the signature name, and a `malware_detected` audit event is written. File contents are never logged.
+  - Scanner refused (size limit, error) → `FAILED`.
+- **Fails closed.** If clamd is unreachable the job retries with backoff (6 attempts, from 10 s). The asset stays unusable meanwhile and becomes `FAILED` after the last attempt; the owner can upload it again. If the queue itself is down, confirm returns 503 and can be retried.
+- Stock imports are scanned in memory before anything is stored; a flagged image is not imported.
+- The Media Library shows `SCANNING`, `BLOCKED: MALWARE` or `SCAN FAILED` (`GET /assets?include=scanning`). Every other list only returns usable assets. Retention removes rows that were never confirmed after 24 h.
+- Assets uploaded while scanning was off stay `NOT_SCANNED` and usable.
+
+Verified locally with ClamAV 1.4:
+
+- A PNG came out `CLEAN`.
+- The EICAR test file uploaded as a PNG was marked `INFECTED`, its object deleted, the deletion audited, and its signed URL returned 404.
+- With clamd stopped, a new upload stayed `PENDING` and unusable, then turned `CLEAN` on retry once clamd was back.
+
 ## Data retention
 
 A sweep runs on the `maintenance` queue (video worker) every `RETENTION_SWEEP_INTERVAL_HOURS` (default 6). It is **off by default**: with `RETENTION_ENABLED=false` it only logs what it would delete ("retention dry run"). Review a few dry-run reports, then set `RETENTION_ENABLED=true`.

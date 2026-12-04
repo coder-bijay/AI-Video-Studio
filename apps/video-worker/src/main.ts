@@ -12,11 +12,22 @@ import { applyPronunciation, createStockImageProvider, createVoiceProvider, narr
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
-import { ACCOUNT_DELETION_JOB, UnrecoverableError, createRedis, createWorker, QUEUES, RETENTION_JOB, scheduleRepeating, type Job } from '@avs/queue';
-import type { AccountDeletionPayload, ImportAssetPayload, OutputSettings, RenderPayload } from '@avs/shared-types';
-import { DownloadTooLargeError, safeFetch, UnsafeUrlError } from '@avs/net';
+import {
+  ACCOUNT_DELETION_JOB,
+  ASSET_SCAN_JOB,
+  UnrecoverableError,
+  createRedis,
+  createWorker,
+  QUEUES,
+  RETENTION_JOB,
+  scheduleRepeating,
+  type Job,
+} from '@avs/queue';
+import type { AccountDeletionPayload, AssetScanPayload, ImportAssetPayload, OutputSettings, RenderPayload } from '@avs/shared-types';
+import { DownloadTooLargeError, safeFetch, ScanRefusedError, scanStream, UnsafeUrlError } from '@avs/net';
 import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
 import { prismaAccountDeletionStore, runAccountDeletion } from './account-deletion';
+import { prismaAssetScanStore, runAssetScan } from './asset-scan';
 import { prismaRetentionStore, runRetention } from './retention';
 import { importStockImage, prismaStockImportStore, STOCK_MAX_BYTES, StockImportError } from './stock-import';
 import { buildVtt, probe, renderScenes, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
@@ -34,6 +45,9 @@ const storage = new ObjectStorage({
 const voice = createVoiceProvider(cfg);
 const stock = createStockImageProvider(cfg);
 const stockStore = prismaStockImportStore(db);
+/** Null when MALWARE_SCAN=off. */
+const scanner =
+  cfg.MALWARE_SCAN === 'clamav' ? (data: AsyncIterable<Uint8Array> | Uint8Array) => scanStream(data, { host: cfg.CLAMAV_HOST, port: cfg.CLAMAV_PORT }) : null;
 // drawtext fonts per script: Noto Sans has no Devanagari and Noto Sans Devanagari has no Latin letters.
 const FONTS = {
   latin: process.env.FONT_FILE ?? '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
@@ -231,11 +245,14 @@ createWorker(
           put: async (key, body, type) => {
             await storage.put(key, body, type);
           },
+          // Scanned in memory before anything is stored.
+          scan: scanner ?? undefined,
           store: stockStore,
           progress: (pct, msg) => ctx.progress(pct, msg),
         }).catch((e: unknown) => {
           // Retrying cannot fix these; network errors and 429s are retried with backoff.
-          if (e instanceof StockImportError || e instanceof UnsafeUrlError || e instanceof DownloadTooLargeError) throw new UnrecoverableError(e.message);
+          if (e instanceof StockImportError || e instanceof UnsafeUrlError || e instanceof DownloadTooLargeError || e instanceof ScanRefusedError)
+            throw new UnrecoverableError(e.message);
           throw e;
         });
         if (!r.reused) await ctx.usage({ provider: 'openverse', operation: 'stock-import', projectId: p.projectId, latencyMs: Date.now() - started });
@@ -258,6 +275,20 @@ const maintenance = createRedis(cfg.REDIS_URL);
 createWorker(
   QUEUES.MAINTENANCE,
   async (job: Job) => {
+    if (job.name === ASSET_SCAN_JOB) {
+      const p = job.data as AssetScanPayload;
+      if (p.schemaVersion !== 1 || typeof p.assetId !== 'string') throw new UnrecoverableError('Unsupported asset-scan payload');
+      if (!scanner) throw new UnrecoverableError('MALWARE_SCAN is off on this worker but a scan was requested');
+      const outcome = await runAssetScan(p.assetId, {
+        store: prismaAssetScanStore(db),
+        open: (key) => storage.getStream(key),
+        deleteObject: (key) => storage.delete(key),
+        scan: scanner,
+        lastAttempt: job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
+      });
+      log.info('asset scan', { correlationId: p.correlationId, assetId: p.assetId, outcome });
+      return outcome;
+    }
     if (job.name === ACCOUNT_DELETION_JOB) {
       const p = job.data as AccountDeletionPayload;
       if (p.schemaVersion !== 1 || typeof p.userId !== 'string') throw new Error('Unsupported account-deletion payload');

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ConflictException } from '@nestjs/common';
 import { AssetsController } from './assets/assets.controller';
-import type { Db, JobsService, Storage } from './common/common';
+import type { Db, JobsService, Queues, Storage } from './common/common';
 import { VideosController } from './videos/videos.controller';
 
 const OWNER = { id: 'u1', email: 'a@b.c' };
@@ -20,7 +20,7 @@ test('deleting an asset removes the stored file before the row', async () => {
     },
   } as unknown as Db;
   const storage = { client: { delete: async (k: string) => void order.push(`object:${k}`) } } as unknown as Storage;
-  await new AssetsController(db, storage).remove(OWNER, 'a1');
+  await new AssetsController(db, storage, {} as Queues).remove(OWNER, 'a1');
   assert.deepEqual(order, ['object:u1/p1/a.png', 'row']);
 });
 
@@ -35,7 +35,7 @@ test('if the file delete fails, the row is kept so the user can retry', async ()
     },
   } as unknown as Db;
   const storage = { client: { delete: async () => Promise.reject(new Error('S3 down')) } } as unknown as Storage;
-  await assert.rejects(new AssetsController(db, storage).remove(OWNER, 'a1'), /S3 down/);
+  await assert.rejects(new AssetsController(db, storage, {} as Queues).remove(OWNER, 'a1'), /S3 down/);
   assert.equal(rowDeleted, false);
 });
 

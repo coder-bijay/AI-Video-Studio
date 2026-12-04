@@ -193,14 +193,14 @@ enum JobStatus {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String?
-  passwordHash String
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  name                String?
+  passwordHash        String
   /// Set when the owner asks to delete the account: login stops at once, a worker erases the data.
   deletionRequestedAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   projects         Project[]
   ruleSets         ContentRuleSet[]
@@ -498,25 +498,37 @@ model ScriptVersion {
   @@unique([scriptId, language, version])
 }
 
+enum ScanStatus {
+  NOT_SCANNED
+  PENDING
+  CLEAN
+  INFECTED
+  FAILED
+}
+
 model Asset {
-  id         String    @id @default(cuid())
+  id         String     @id @default(cuid())
   ownerId    String
   projectId  String?
   type       AssetType
-  storageKey String    @unique
+  storageKey String     @unique
   mimeType   String
   size       Int
   checksum   String
-  confirmed  Boolean   @default(false)
+  confirmed  Boolean    @default(false)
+  /// Malware scan (Phase 14, MALWARE_SCAN=clamav). Uploads stay unconfirmed until CLEAN.
+  scanStatus ScanStatus @default(NOT_SCANNED)
+  /// Signature name or scanner error; never file contents.
+  scanResult String?
   provider   String?
   model      String?
   prompt     String?
   license    String?
   sourceUrl  String?
-  tags       String[]  @default([])
+  tags       String[]   @default([])
   /// Generation provenance: job id, scene, voice id, etc.
-  generation Json      @default("{}")
-  createdAt  DateTime  @default(now())
+  generation Json       @default("{}")
+  createdAt  DateTime   @default(now())
 
   owner        User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   project      Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)

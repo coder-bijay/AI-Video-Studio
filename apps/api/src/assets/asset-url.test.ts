@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NotFoundException } from '@nestjs/common';
-import type { Db, Storage } from '../common/common';
+import type { Db, Queues, Storage } from '../common/common';
 import { AssetsController } from './assets.controller';
 
 const asset = { id: 'a1', ownerId: 'u1', confirmed: true, storageKey: 'u1/p1/x.jpg' };
@@ -24,7 +24,7 @@ const storage = {
     },
   },
 } as unknown as Storage;
-const ctrl = new AssetsController(db, storage);
+const ctrl = new AssetsController(db, storage, {} as Queues);
 
 test('owner gets a short-lived signed URL', async () => {
   const r = await ctrl.url({ id: 'u1', email: 'a@b.c' }, 'a1');

@@ -59,6 +59,8 @@ Open http://localhost:3000 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 
 To run everything in containers instead: `docker compose --profile app up -d --build`.
 
+**Malware scanning (optional):** `docker compose --profile scan up -d clamav` and `MALWARE_SCAN=clamav`; uploads are usable only after ClamAV finds them clean.
+
 **Self-hosting on one server:** `deploy/compose.prod.yml` runs the whole stack behind Caddy (automatic HTTPS, private networks, private bucket via signed URLs). Copy `deploy/.env.prod.example` to `deploy/.env.prod`, fill it in, then follow [Self-hosted deployment](docs/runbooks.md#self-hosted-deployment-docker-compose-free-tools).
 
 ## Scripts

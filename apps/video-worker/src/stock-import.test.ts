@@ -26,7 +26,13 @@ const IMG: StockImage = {
 };
 
 function harness(over: { img?: StockImage | null; body?: Buffer; owned?: boolean; prior?: string | null } = {}) {
-  const calls = { get: [] as string[], download: [] as string[], put: [] as string[], rows: [] as StockAssetRow[], confirmed: [] as [string, string][] };
+  const calls = {
+    get: [] as string[],
+    download: [] as string[],
+    put: [] as string[],
+    rows: [] as (StockAssetRow & { scanStatus: string })[],
+    confirmed: [] as [string, string][],
+  };
   const provider: StockImageProvider = {
     name: 'openverse',
     search: async () => ({ results: [], page: 1, pageCount: 0, total: 0 }),
@@ -115,4 +121,18 @@ test('if storing fails the row stays unconfirmed (retention removes it)', async 
   await assert.rejects(importStockImage(P, deps), /S3 down/);
   assert.equal(calls.rows.length, 1);
   assert.equal(calls.confirmed.length, 0);
+});
+
+test('with scanning on, a flagged image is refused before anything is stored; a clean one is recorded as CLEAN', async () => {
+  const bad = harness();
+  bad.deps.scan = async () => ({ clean: false, signature: 'Test.Sig' });
+  await assert.rejects(importStockImage(P, bad.deps), /flagged by the malware scanner \(Test.Sig\)/);
+  assert.equal(bad.calls.rows.length + bad.calls.put.length, 0);
+  const good = harness();
+  good.deps.scan = async () => ({ clean: true });
+  await importStockImage(P, good.deps);
+  assert.equal(good.calls.rows[0]!.scanStatus, 'CLEAN');
+  const off = harness();
+  await importStockImage(P, off.deps);
+  assert.equal(off.calls.rows[0]!.scanStatus, 'NOT_SCANNED');
 });

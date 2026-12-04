@@ -74,6 +74,25 @@ services:
     ports: ['16686:16686', '4318:4318']
     profiles: [tracing]
 
+  # Optional malware scanner (ClamAV, GPL, free). Set MALWARE_SCAN=clamav (CLAMAV_HOST=localhost,
+  # or clamav for the app profile). First start downloads signatures (~1-2 min, ~1.5 GB RAM).
+  clamav:
+    image: clamav/clamav-debian:1.4
+    ports: ['127.0.0.1:3310:3310']
+    environment:
+      # Accept files up to the 500 MB upload limit; the default is 25 MB.
+      CLAMD_CONF_StreamMaxLength: 520M
+      CLAMD_CONF_MaxFileSize: 520M
+      CLAMD_CONF_MaxScanSize: 1000M
+    volumes: [clamdb:/var/lib/clamav]
+    healthcheck:
+      test: ['CMD-SHELL', 'clamdscan --ping 1']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    profiles: [scan]
+
   api:
     <<: *app-env
     build: { context: ., dockerfile: apps/api/Dockerfile }
@@ -105,3 +124,4 @@ volumes:
   pgdata:
   redisdata:
   miniodata:
+  clamdb:

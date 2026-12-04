@@ -6,6 +6,7 @@ import IORedis from 'ioredis';
 import { producerSpan, tracedProcessor } from './tracing';
 import type {
   AccountDeletionPayload,
+  AssetScanPayload,
   ClassifyPayload,
   ImportAssetPayload,
   PublishPayload,
@@ -40,6 +41,7 @@ export type JobName = keyof JobMap;
 /** Maintenance job names (no GenerationJob rows). */
 export const RETENTION_JOB = 'retention';
 export const ACCOUNT_DELETION_JOB = 'account-deletion';
+export const ASSET_SCAN_JOB = 'asset-scan';
 
 export const JOB_QUEUE: Record<JobName, QueueName> = {
   classify: QUEUES.CONTENT,
@@ -82,6 +84,19 @@ export class QueueClient {
         jobId: `account-deletion-${payload.userId}`,
         attempts: 5,
         backoff: { type: 'exponential', delay: 30_000 },
+        removeOnComplete: { age: 24 * 3600 },
+        removeOnFail: false,
+      }),
+    );
+  }
+
+  /** One scan per asset; retried with backoff while the scanner is unreachable. */
+  async enqueueAssetScan(payload: AssetScanPayload) {
+    return producerSpan(QUEUES.MAINTENANCE, ASSET_SCAN_JOB, payload, (p) =>
+      this.queue(QUEUES.MAINTENANCE).add(ASSET_SCAN_JOB, p, {
+        jobId: `asset-scan-${payload.assetId}`,
+        attempts: 6,
+        backoff: { type: 'exponential', delay: 10_000 },
         removeOnComplete: { age: 24 * 3600 },
         removeOnFail: false,
       }),

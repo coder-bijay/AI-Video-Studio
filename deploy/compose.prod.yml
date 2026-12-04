@@ -21,6 +21,7 @@ x-app: &app
     S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
     S3_BUCKET: ${S3_BUCKET:-universal-video-assets}
     WEB_URL: https://${APP_DOMAIN:?set APP_DOMAIN}${PUBLIC_PORT_SUFFIX:-}
+    CLAMAV_HOST: clamav
   networks: [data, egress]
   restart: unless-stopped
   read_only: true
@@ -126,6 +127,25 @@ services:
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
 
+  # Optional malware scanner (ClamAV, free): `--profile scan` and MALWARE_SCAN=clamav in the env file.
+  # It needs egress for signature updates (freshclam); workers reach it on the data network.
+  clamav:
+    image: ${CLAMAV_IMAGE:-clamav/clamav-debian:1.4}
+    environment:
+      CLAMD_CONF_StreamMaxLength: 520M
+      CLAMD_CONF_MaxFileSize: 520M
+      CLAMD_CONF_MaxScanSize: 1000M
+    volumes: [clamdb:/var/lib/clamav]
+    networks: [data, egress]
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'clamdscan --ping 1']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 180s
+    profiles: [scan]
+
   minio:
     # Any S3-compatible image works; to use a managed S3 instead, remove this service and set S3_*.
     image: ${MINIO_IMAGE:-bitnamilegacy/minio:2025.5.24}
@@ -155,5 +175,6 @@ volumes:
   pgdata:
   redisdata:
   miniodata:
+  clamdb:
   caddy-data:
   caddy-config:

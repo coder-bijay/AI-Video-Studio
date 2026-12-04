@@ -25,6 +25,10 @@ const EnvSchema = z.object({
   /** Phase 8 — free stock images (Openverse, no key). none hides the stock search. */
   STOCK_IMAGE_PROVIDER: z.enum(['openverse', 'none']).default('openverse'),
   OPENVERSE_USER_AGENT: z.string().optional().default(''),
+  /** Phase 14 — malware scanning of uploads and stock imports (ClamAV, free). off | clamav. */
+  MALWARE_SCAN: z.enum(['off', 'clamav']).default('off'),
+  CLAMAV_HOST: z.string().default('localhost'),
+  CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   CONTENT_WORKER_CONCURRENCY: z.coerce.number().default(2),
   VERIFICATION_WORKER_CONCURRENCY: z.coerce.number().default(2),
   VIDEO_WORKER_CONCURRENCY: z.coerce.number().default(1),

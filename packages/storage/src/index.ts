@@ -75,6 +75,13 @@ export class ObjectStorage {
     return Buffer.from(await r.Body!.transformToByteArray());
   }
 
+  /** Streams an object (internal endpoint), e.g. to the malware scanner, without buffering it whole. */
+  async getStream(key: string): Promise<AsyncIterable<Uint8Array>> {
+    const r = await this.s3.send(new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key }));
+    if (!r.Body) throw new Error('Object has no body');
+    return r.Body as unknown as AsyncIterable<Uint8Array>;
+  }
+
   async put(key: string, body: Buffer, contentType: string) {
     await this.s3.send(new PutObjectCommand({ Bucket: this.cfg.bucket, Key: key, Body: body, ContentType: contentType }));
     return { key, checksum: sha256(body), size: body.length };

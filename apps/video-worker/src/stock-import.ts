@@ -12,6 +12,7 @@
 import { licenseLabel, type StockImage, type StockImageProvider } from '@avs/ai-core';
 import type { Prisma, PrismaClient } from '@avs/database';
 import type { ImportAssetPayload } from '@avs/shared-types';
+import type { ScanVerdict } from '@avs/net';
 import { sha256, sniffMime } from '@avs/storage';
 
 export const STOCK_MAX_BYTES = 25 * 1024 * 1024;
@@ -33,7 +34,7 @@ export interface StockImportStore {
   projectOwned(ownerId: string, projectId: string): Promise<boolean>;
   /** A confirmed asset already imported from this work into this project. */
   existing(ownerId: string, projectId: string, externalId: string): Promise<string | null>;
-  createPending(row: StockAssetRow): Promise<string>;
+  createPending(row: StockAssetRow & { scanStatus: 'NOT_SCANNED' | 'CLEAN' }): Promise<string>;
   confirm(assetId: string, checksum: string): Promise<void>;
 }
 
@@ -42,6 +43,8 @@ export interface StockImportDeps {
   download(url: string): Promise<Buffer>;
   keyFor(ownerId: string, projectId: string, ext: string): string;
   put(key: string, body: Buffer, contentType: string): Promise<void>;
+  /** Malware scan (MALWARE_SCAN=clamav); omitted when scanning is off. */
+  scan?(body: Uint8Array): Promise<ScanVerdict>;
   store: StockImportStore;
   progress?(pct: number, message: string): Promise<void>;
 }
@@ -84,6 +87,11 @@ export async function importStockImage(
   const mime = sniffMime(body.subarray(0, 16));
   const ext = mime ? IMAGE_MIME[mime] : undefined;
   if (!mime || !ext) throw new StockImportError('The downloaded file is not a JPEG, PNG or WebP image');
+  if (deps.scan) {
+    await deps.progress?.(50, 'Scanning for malware');
+    const verdict = await deps.scan(body);
+    if (!verdict.clean) throw new StockImportError(`The image was flagged by the malware scanner (${verdict.signature}) and was not imported`);
+  }
 
   const key = deps.keyFor(p.ownerId, p.projectId, ext);
   const assetId = await deps.store.createPending({
@@ -96,6 +104,7 @@ export async function importStockImage(
     sourceUrl: img.landingUrl ?? img.url,
     tags: ['stock', ...img.tags].slice(0, 20),
     generation: provenance(img),
+    scanStatus: deps.scan ? 'CLEAN' : 'NOT_SCANNED',
   });
   await deps.progress?.(70, 'Saving to your library');
   await deps.put(key, body, mime);

@@ -1,8 +1,9 @@
-import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Post, Query, ServiceUnavailableException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { ALLOWED_UPLOAD_MIME, MAX_UPLOAD_BYTES } from '@avs/storage';
 import { ConfirmUploadSchema as Confirm, UploadUrlSchema } from '@avs/validation';
-import { CurrentUser, Db, Storage, ZodPipe, type AuthUser } from '../common/common';
+import { config, CurrentUser, Db, logger, Queues, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedProject } from '../common/ownership';
 
 const EXT: Record<string, string> = {
@@ -26,9 +27,13 @@ const TYPE: Record<string, 'IMAGE' | 'AUDIO' | 'VIDEO' | 'SUBTITLE'> = {
 
 @Controller('assets')
 export class AssetsController {
+  /** off | clamav (MALWARE_SCAN). A property so tests can switch it. */
+  scanMode: 'off' | 'clamav' = config.MALWARE_SCAN;
+
   constructor(
     private readonly db: Db,
     private readonly storage: Storage,
+    private readonly queues: Queues,
   ) {}
 
   /** Signed upload to a private bucket. The video worker re-sniffs magic bytes before use. */
@@ -60,16 +65,34 @@ export class AssetsController {
   async confirm(@CurrentUser() u: AuthUser, @Body(new ZodPipe(Confirm)) b: z.infer<typeof Confirm>) {
     const a = await this.db.client.asset.findFirst({ where: { id: b.assetId, ownerId: u.id } });
     if (!a) throw new NotFoundException('Asset not found');
-    if (a.confirmed) throw new BadRequestException('Asset already confirmed');
-    return this.db.client.asset.update({ where: { id: a.id }, data: { confirmed: true, checksum: b.checksum } });
+    if (a.confirmed || a.scanStatus !== 'NOT_SCANNED') throw new BadRequestException('Asset already confirmed');
+    if (this.scanMode === 'off') return this.db.client.asset.update({ where: { id: a.id }, data: { confirmed: true, checksum: b.checksum } });
+
+    // Malware scan first: the asset stays unusable (confirmed=false) until the worker finds it clean.
+    const pending = await this.db.client.asset.update({ where: { id: a.id }, data: { checksum: b.checksum, scanStatus: 'PENDING' } });
+    try {
+      await this.queues.client.enqueueAssetScan({ schemaVersion: 1, correlationId: randomUUID(), ownerId: u.id, assetId: a.id });
+    } catch (e) {
+      logger.error('asset scan enqueue failed', { assetId: a.id, err: (e as Error).message });
+      await this.db.client.asset.update({ where: { id: a.id }, data: { scanStatus: 'NOT_SCANNED' } });
+      throw new ServiceUnavailableException('The malware scan could not be queued. Try confirming again shortly.');
+    }
+    return pending;
   }
 
   @Get()
-  list(@CurrentUser() u: AuthUser, @Query('projectId') projectId?: string, @Query('type') type?: string, @Query('tag') tag?: string) {
+  list(
+    @CurrentUser() u: AuthUser,
+    @Query('projectId') projectId?: string,
+    @Query('type') type?: string,
+    @Query('tag') tag?: string,
+    @Query('include') include?: string,
+  ) {
     return this.db.client.asset.findMany({
       where: {
         ownerId: u.id,
-        confirmed: true,
+        // Usable assets only, unless the Media Library asks to also see uploads being scanned or refused.
+        ...(include === 'scanning' ? { OR: [{ confirmed: true }, { scanStatus: { in: ['PENDING', 'INFECTED', 'FAILED'] } }] } : { confirmed: true }),
         ...(projectId ? { projectId } : {}),
         ...(type ? { type: type as 'IMAGE' } : {}),
         ...(tag ? { tags: { has: tag } } : {}),

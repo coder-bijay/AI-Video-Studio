@@ -219,6 +219,16 @@ export type PublishPayload = QueuePayloadBase & { publishJobId: string };
 /** Import a stock image by provider id; the worker looks the URL up itself (never from the client). */
 export type ImportAssetPayload = QueuePayloadBase & { projectId: string; provider: 'openverse'; externalId: string };
 
+/** Maintenance queue: scan one uploaded asset for malware. Carries only ids. */
+export interface AssetScanPayload {
+  schemaVersion: 1;
+  correlationId: string;
+  ownerId: string;
+  assetId: string;
+  traceparent?: string;
+  tracestate?: string;
+}
+
 /** Maintenance queue: erase an account the owner asked to delete. Carries only ids. */
 export interface AccountDeletionPayload {
   schemaVersion: 1;

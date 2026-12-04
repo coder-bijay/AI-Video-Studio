@@ -17,6 +17,9 @@ interface Asset {
   license: string | null;
   sourceUrl: string | null;
   tags: string[];
+  confirmed: boolean;
+  scanStatus: 'NOT_SCANNED' | 'PENDING' | 'CLEAN' | 'INFECTED' | 'FAILED';
+  scanResult: string | null;
   generation: { stock?: { attribution?: string; creator?: string | null; landingUrl?: string | null; attributionRequired?: boolean } } | null;
   createdAt: string;
   projectId: string | null;
@@ -39,7 +42,9 @@ export default function MediaPage() {
   const projects = useQuery({ queryKey: ['projects-all'], queryFn: () => api.get<{ items: Project[] }>('/projects?take=100') });
   const assets = useQuery({
     queryKey: ['assets', type, tag],
-    queryFn: () => api.get<Asset[]>(`/assets?${new URLSearchParams({ ...(type && { type }), ...(tag && { tag }) })}`),
+    queryFn: () => api.get<Asset[]>(`/assets?${new URLSearchParams({ include: 'scanning', ...(type && { type }), ...(tag && { tag }) })}`),
+    // Uploads being scanned for malware turn usable (or are refused) shortly; keep the list fresh meanwhile.
+    refetchInterval: (q) => (q.state.data?.some((a) => a.scanStatus === 'PENDING') ? 4000 : false),
   });
   const [form, setForm] = useState<{ projectId: string; file: File | null; license: string; tags: string }>({
     projectId: '',
@@ -63,10 +68,10 @@ export default function MediaPage() {
       });
       const put = await fetch(uploadUrl, { method: 'PUT', body: f, headers: { 'content-type': f.type } });
       if (!put.ok) throw new Error('Upload to storage failed');
-      return api.post('/assets/confirm', { assetId, checksum: await sha256Hex(f) });
+      return api.post<Asset>('/assets/confirm', { assetId, checksum: await sha256Hex(f) });
     },
-    onSuccess: () => {
-      toast('success', 'Uploaded');
+    onSuccess: (a) => {
+      toast('success', a.scanStatus === 'PENDING' ? 'Uploaded — checking it for malware before it can be used' : 'Uploaded');
       setForm({ ...form, file: null });
       void assets.refetch();
     },
@@ -165,6 +170,16 @@ export default function MediaPage() {
                 <tr key={a.id} className="border-t border-line">
                   <td className="p-3">
                     <Badge tone="gray">{a.type}</Badge>
+                    {a.scanStatus === 'PENDING' && (
+                      <span className="mt-1 block">
+                        <Badge tone="blue">SCANNING</Badge>
+                      </span>
+                    )}
+                    {(a.scanStatus === 'INFECTED' || a.scanStatus === 'FAILED') && (
+                      <span className="mt-1 block" title={a.scanResult ?? undefined}>
+                        <Badge tone="red">{a.scanStatus === 'INFECTED' ? 'BLOCKED: MALWARE' : 'SCAN FAILED'}</Badge>
+                      </span>
+                    )}
                   </td>
                   <td className="max-w-xs truncate" title={a.generation?.stock?.attribution ?? a.prompt ?? ''}>
                     {a.provider ?? '—'}
