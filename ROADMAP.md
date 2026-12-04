@@ -66,7 +66,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Project + ContentItem models | ✅ | `packages/database/prisma/schema.prisma` |
 | CRUD APIs, validation, cursor pagination | ✅ | `projects.controller.ts`, `content.controller.ts`, `common/pagination.ts` |
 | Motorcycle data as optional extension | ✅ | `Motorcycle`, `MotorcycleSpecification` + `PUT /content-items/:id/motorcycle` |
-| Initial SQL migration | ⬜ | run `pnpm db:migrate` locally to create it |
+| Initial SQL migration | ✅ | `packages/database/prisma/migrations/20261204012359_init` (verified: no drift against `schema.prisma`) |
 
 ## Phase 3 — Global settings, rules and audience profiles
 

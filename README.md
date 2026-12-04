@@ -46,7 +46,7 @@ cp .env.example .env              # then set ADMIN_PASSWORD and secrets
 pnpm install
 pnpm infra:up                     # PostgreSQL, Redis, MinIO (+ bucket)
 pnpm db:generate
-pnpm db:migrate                   # creates the initial migration
+pnpm db:migrate                   # applies committed migrations
 pnpm build
 pnpm db:seed                      # your login + default rules and audience profiles
 pnpm dev                          # web :3000, api :4000, all workers
