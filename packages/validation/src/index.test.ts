@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AudienceSchema, checkPlatformMetadata, ProjectPatchSchema, ProjectSchema, PublishSchema, ReviewSchema } from './index';
+import { AudienceSchema, checkPlatformMetadata, ProjectPatchSchema, ProjectSchema, PublishSchema, RenderOptionsSchema, ReviewSchema } from './index';
 
 test('publish requires explicit confirmation', () => {
   const base = { platform: 'YOUTUBE', socialAccountId: 'a', title: 't' };
@@ -25,4 +25,10 @@ test('project audience "None" (empty string) means no profile', () => {
   assert.equal(ProjectPatchSchema.parse({ audienceProfileId: '' }).audienceProfileId, null);
   assert.equal(ProjectSchema.parse({ name: 'x', audienceProfileId: 'ck123' }).audienceProfileId, 'ck123');
   assert.equal(ProjectSchema.parse({ name: 'x' }).audienceProfileId, undefined);
+});
+
+test('render options default to the clean template with captions and a title strip', () => {
+  assert.deepEqual(RenderOptionsSchema.parse({}), { template: 'clean', captions: true, titleCard: true });
+  assert.equal(RenderOptionsSchema.safeParse({ template: 'remotion' }).success, false);
+  assert.equal(RenderOptionsSchema.safeParse({ template: 'kids', width: 4000 }).success, false, 'output size cannot be set from the request');
 });

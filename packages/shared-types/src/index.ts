@@ -148,6 +148,10 @@ export const DEFAULT_OUTPUT = {
   audioCodec: 'aac',
   targetDurationSec: 60,
 } as const;
+/** Render templates (FFmpeg, Phase 9). Styles live in @avs/video-core. */
+export const TEMPLATE_IDS = ['clean', 'bold', 'kids'] as const;
+export type TemplateId = (typeof TEMPLATE_IDS)[number];
+
 export type OutputSettings = {
   width: number;
   height: number;
@@ -156,6 +160,12 @@ export type OutputSettings = {
   videoCodec: string;
   audioCodec: string;
   targetDurationSec: number;
+  /** Absent on revisions rendered before templates existed: they use the default. */
+  template?: TemplateId;
+  /** Burn captions into the picture. Absent → the worker's BURN_SUBTITLES default. */
+  captions?: boolean;
+  /** Title strip (project name + video title) over the first scene. */
+  titleCard?: boolean;
 };
 
 /** Structured script (spec §6). */

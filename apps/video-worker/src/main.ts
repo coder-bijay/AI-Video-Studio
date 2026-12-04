@@ -30,7 +30,11 @@ const storage = new ObjectStorage({
   secretAccessKey: cfg.S3_SECRET_KEY,
 });
 const voice = createVoiceProvider(cfg);
-const FONT = process.env.FONT_FILE ?? '/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf'; // covers English + Nepali
+// drawtext fonts per script: Noto Sans has no Devanagari and Noto Sans Devanagari has no Latin letters.
+const FONTS = {
+  latin: process.env.FONT_FILE ?? '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
+  devanagari: process.env.FONT_FILE_DEVANAGARI ?? '/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf',
+};
 
 async function render(p: RenderPayload, ctx: JobContext) {
   const video = await db.video.findUniqueOrThrow({
@@ -42,7 +46,7 @@ async function render(p: RenderPayload, ctx: JobContext) {
   const lang = video.scriptVersion.language as 'en' | 'ne';
   // Same resolver as the API preview: item → rule override → project → default.
   const [project, overrides] = await Promise.all([
-    db.project.findUniqueOrThrow({ where: { id: item.projectId }, select: { settings: true } }),
+    db.project.findUniqueOrThrow({ where: { id: item.projectId }, select: { settings: true, name: true } }),
     db.projectRuleOverride.findMany({ where: { projectId: item.projectId } }),
   ]);
   const voiceSettings = resolveVoiceSettings({
@@ -56,10 +60,15 @@ async function render(p: RenderPayload, ctx: JobContext) {
   try {
     await db.video.update({ where: { id: video.id }, data: { renderStatus: 'GENERATING_ASSETS', error: null } });
     const inputs: SceneRenderInput[] = [];
+    const output = video.outputSettings as unknown as OutputSettings;
 
     for (const [i, s] of video.scenes.entries()) {
       await ctx.progress((60 * i) / video.scenes.length, `Preparing scene ${s.order}`);
-      const input: SceneRenderInput = { order: s.order, durationSec: s.durationSec, onScreenText: s.onScreenText };
+      const input: SceneRenderInput = { order: s.order, durationSec: s.durationSec, onScreenText: s.onScreenText, transition: s.transition };
+      if (i === 0 && output.titleCard !== false) {
+        const title = (video.scriptVersion.content as unknown as { title?: string }).title;
+        input.lowerThird = { title: project.name, subtitle: title ?? null };
+      }
 
       // Visual: user/AI asset if attached (re-sniffed by magic bytes), else template motion.
       if (s.asset) {
@@ -132,12 +141,12 @@ async function render(p: RenderPayload, ctx: JobContext) {
     await writeFile(vttPath, vtt);
 
     await db.video.update({ where: { id: video.id }, data: { renderStatus: 'RENDERING' } });
-    const output = video.outputSettings as unknown as OutputSettings;
     const outPath = await renderScenes(inputs, work, {
       ffmpeg: cfg.FFMPEG_PATH,
       output,
-      fontFile: FONT,
-      subtitlesPath: process.env.BURN_SUBTITLES === 'true' ? vttPath : undefined,
+      fonts: FONTS,
+      template: output.template,
+      subtitlesPath: (output.captions ?? process.env.BURN_SUBTITLES === 'true') ? vttPath : undefined,
       onScene: (i) => ctx.progress(60 + (30 * i) / inputs.length, `Rendering scene ${i + 1}`),
     });
 

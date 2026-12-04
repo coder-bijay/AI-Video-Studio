@@ -1,6 +1,6 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Patch } from '@nestjs/common';
 import type { z } from 'zod';
-import { DecisionSchema as Decision, SceneEditSchema as SceneEdit } from '@avs/validation';
+import { DecisionSchema as Decision, RenderOptionsSchema, SceneEditSchema as SceneEdit } from '@avs/validation';
 import { DEFAULT_OUTPUT, type StructuredScript } from '@avs/shared-types';
 import { CurrentUser, Db, JobsService, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedScriptVersion, ownedVideo } from '../common/ownership';
@@ -15,7 +15,7 @@ export class VideosController {
 
   @Post('script-versions/:id/generate-video')
   @HttpCode(202)
-  async generate(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+  async generate(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(RenderOptionsSchema)) opts: z.infer<typeof RenderOptionsSchema>) {
     const v = await ownedScriptVersion(this.db.client, u.id, id);
     const script = v.content as unknown as StructuredScript;
     const last = await this.db.client.video.findFirst({ where: { scriptVersionId: id }, orderBy: { revision: 'desc' } });
@@ -23,7 +23,8 @@ export class VideosController {
       data: {
         scriptVersionId: id,
         revision: (last?.revision ?? 0) + 1,
-        outputSettings: { ...DEFAULT_OUTPUT, targetDurationSec: script.scenes.reduce((s, x) => s + x.durationSec, 0) },
+        // Stored on the revision: re-renders from scene edits keep the same look.
+        outputSettings: { ...DEFAULT_OUTPUT, targetDurationSec: script.scenes.reduce((s, x) => s + x.durationSec, 0), ...opts },
         scenes: {
           create: script.scenes.map((s) => ({
             order: s.order,

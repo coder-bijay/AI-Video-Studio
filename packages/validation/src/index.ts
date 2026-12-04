@@ -3,7 +3,7 @@
  * One schema per request body so client and server can never drift.
  */
 import { z } from 'zod';
-import { ContentCategory, EvidenceRelation, Platform, SourceType } from '@avs/shared-types';
+import { ContentCategory, EvidenceRelation, Platform, SourceType, TEMPLATE_IDS } from '@avs/shared-types';
 
 export const Lang = z.enum(['en', 'ne']);
 
@@ -165,6 +165,15 @@ export const SceneEditSchema = z.object({
     .min(1),
 });
 export const DecisionSchema = z.object({ notes: z.string().max(2000).optional() });
+
+/** Phase 9 — render options chosen when a script version is turned into a video. */
+export const RenderOptionsSchema = z
+  .object({
+    template: z.enum(TEMPLATE_IDS).default('clean'),
+    captions: z.boolean().default(true),
+    titleCard: z.boolean().default(true),
+  })
+  .strict();
 
 /* Phase 12 */
 export const PublishSchema = z.object({

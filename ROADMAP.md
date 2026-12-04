@@ -16,7 +16,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | 6     | Claim verification / gate       | P0       | ✅     |
 | 7     | Script studio                   | P0       | ✅     |
 | 8     | Voice / image / assets          | P0       | 🟡 image provider 🔒 |
-| 9     | Video rendering                 | P0       | 🟡 Remotion templates, AI image-to-video 🔒 |
+| 9     | Video rendering                 | P0       | ✅ FFmpeg templates; AI image-to-video 🔒 |
 | 10    | Review / approval               | P0       | ✅     |
 | 11    | Social connections              | P1       | 🟡 YouTube done; Instagram/TikTok 🔒 app review |
 | 12    | Publishing                      | P1       | ✅ (YouTube adapter) |
@@ -167,8 +167,8 @@ Each phase maps the plan's tasks to the code that implements them.
 | Scene timeline UI, render modes, progress, preview | ✅ | `components/workspace/video.tsx` |
 | Video + VideoScene immutable revisions | ✅ | `@@unique([scriptVersionId, revision])` |
 | AI image-to-video | 🔒 | provider pending |
-| Remotion templates | 🟡 | FFmpeg template motion implemented (title cards, pan/zoom, safe-area text); Remotion compositions next |
-| FFmpeg composition, encoding, audio, optional subtitle burn-in | ✅ | `video-core` `renderScenes` (`BURN_SUBTITLES=true`) |
+| Render templates (free tools only — FFmpeg, no Remotion) | ✅ | `packages/video-core/src/templates.ts`: Clean / Bold / Kids — animated background, title strip on scene 1, dip-to-black transitions that keep scene timing exact, text that wraps and shrinks to fit, scaled to output size. Chosen per render (`RenderOptionsSchema`), stored on the revision. Real-FFmpeg render test (`render.ffmpeg.test.ts`, FFmpeg 5.1 and CI) |
+| FFmpeg composition, encoding, audio, optional subtitle burn-in | ✅ | `video-core` `renderScenes`; captions are on by default per render and split into short cues. Fixed: burned captions were off-screen (libass `MarginV` is in 288-line units), Latin on-screen text drew as boxes (the only font was Noto Sans Devanagari — now one font per script), and `%` or `\` in on-screen text dropped the line (`expansion=none`) |
 | 9:16 1080×1920 30fps H.264/AAC | ✅ | verified with a real render |
 | Validate integrity, duration, dimensions, audio, subtitle timing | ✅ | `validateOutput`, `validateVtt` |
 | Temp cleanup + resumable | ✅ | `finally rm`; idempotent re-delivery |

@@ -22,6 +22,10 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_test
       # Enables the live-Postgres integration tests (*.pg.test.ts); they skip when unset.
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_test
+      # Enables the real-FFmpeg template renders in @avs/video-core (render.ffmpeg.test.ts).
+      FFMPEG_TEST_BIN: /usr/bin
+      FFMPEG_TEST_FONT_LATIN: /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf
+      FFMPEG_TEST_FONT_DEVANAGARI: /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
       TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || 'HEAD^1' }}
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +33,8 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
+      - name: Install FFmpeg and Noto fonts for render tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:generate
       - name: Apply migrations to the test database

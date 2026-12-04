@@ -29,7 +29,8 @@ WORKDIR /app
 ENV NODE_ENV=production \
     FFMPEG_PATH=/usr/bin/ffmpeg \
     REMOTION_CHROME_EXECUTABLE=/usr/bin/chromium \
-    FONT_FILE=/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf \
+    FONT_FILE=/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf \
+    FONT_FILE_DEVANAGARI=/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf \
     TEMP_STORAGE_PATH=/tmp/universal-video
 COPY --from=builder --chown=node:node /app .
 USER node

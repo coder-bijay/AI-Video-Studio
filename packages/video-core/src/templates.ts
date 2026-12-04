@@ -1,0 +1,92 @@
+/**
+ * Phase 9 — render templates on plain FFmpeg (free tools only; no Remotion).
+ *
+ * Every filter used here exists in FFmpeg 5.1 (Debian bookworm, the worker image):
+ * color, overlay, drawbox, drawtext, fade, afade, subtitles.
+ *
+ * Transitions are "dip" fades at the scene edges, so every scene keeps its exact duration:
+ * subtitles, approvals and the duration check all stay aligned (an xfade would overlap scenes
+ * and shorten the video).
+ */
+import { TEMPLATE_IDS, type TemplateId } from '@avs/shared-types';
+
+export { TEMPLATE_IDS, type TemplateId };
+export type TransitionKind = 'cut' | 'fade';
+
+export interface Template {
+  id: TemplateId;
+  label: string;
+  /** Background of scenes without an image or clip, plus a slow sliding accent band. */
+  background: { base: string; band: string; bandOpacity: number };
+  text: { fontSize: number; color: string; borderColor: string; box: boolean };
+  lowerThird: { boxColor: string; titleColor: string; subtitleColor: string };
+  transition: { kind: TransitionKind; seconds: number };
+  /**
+   * libass style for burned-in captions (colours are &HAABBGGRR). Sizes and margins are in
+   * libass script units: the frame is 288 units tall whatever the video size.
+   */
+  captions: { fontSize: number; primary: string; outline: string; borderStyle: 1 | 3; marginV: number };
+}
+
+export const TEMPLATES: Record<TemplateId, Template> = {
+  clean: {
+    id: 'clean',
+    label: 'Clean',
+    background: { base: '0x111827', band: '0x4F46E5', bandOpacity: 0.35 },
+    text: { fontSize: 64, color: 'white', borderColor: 'black@0.6', box: false },
+    lowerThird: { boxColor: 'black@0.55', titleColor: 'white', subtitleColor: '0xC7D2FE' },
+    transition: { kind: 'fade', seconds: 0.25 },
+    captions: { fontSize: 14, primary: '&H00FFFFFF', outline: '&H80000000', borderStyle: 1, marginV: 62 },
+  },
+  bold: {
+    id: 'bold',
+    label: 'Bold',
+    background: { base: '0x0B0B0B', band: '0xF59E0B', bandOpacity: 0.45 },
+    text: { fontSize: 76, color: '0xFDE68A', borderColor: 'black@0.8', box: false },
+    lowerThird: { boxColor: '0xF59E0B@0.9', titleColor: 'black', subtitleColor: '0x1F2937' },
+    transition: { kind: 'cut', seconds: 0 },
+    captions: { fontSize: 16, primary: '&H0000E6FF', outline: '&H00000000', borderStyle: 1, marginV: 62 },
+  },
+  kids: {
+    id: 'kids',
+    label: 'Kids',
+    background: { base: '0x0EA5E9', band: '0xFDE047', bandOpacity: 0.4 },
+    text: { fontSize: 70, color: 'white', borderColor: '0x1E3A8A@0.9', box: true },
+    lowerThird: { boxColor: '0x1E3A8A@0.85', titleColor: 'white', subtitleColor: '0xFDE047' },
+    transition: { kind: 'fade', seconds: 0.3 },
+    captions: { fontSize: 15, primary: '&H00FFFFFF', outline: '&H00803A1E', borderStyle: 3, marginV: 62 },
+  },
+};
+
+export const DEFAULT_TEMPLATE: TemplateId = 'clean';
+
+export function getTemplate(id: string | null | undefined): Template {
+  return TEMPLATES[(TEMPLATE_IDS as readonly string[]).includes(id ?? '') ? (id as TemplateId) : DEFAULT_TEMPLATE];
+}
+
+/**
+ * Scripts carry free-text transitions from the model ("crossfade", "quick cut", "dissolve").
+ * Map them onto what the renderer supports; unknown or empty → the template's default.
+ */
+export function normalizeTransition(raw: string | null | undefined, template: Template): TransitionKind {
+  const t = (raw ?? '').toLowerCase();
+  if (/\b(cut|none|hard|jump)\b/.test(t)) return 'cut';
+  if (/(fade|dissolve|cross|dip|blend|wipe|slide)/.test(t)) return 'fade';
+  return template.transition.kind;
+}
+
+/** libass force_style for the subtitles filter. */
+export function captionStyle(t: Template): string {
+  const c = t.captions;
+  return [
+    'Alignment=2',
+    `MarginV=${c.marginV}`,
+    `FontSize=${c.fontSize}`,
+    `PrimaryColour=${c.primary}`,
+    `OutlineColour=${c.outline}`,
+    `BackColour=${c.outline}`,
+    `BorderStyle=${c.borderStyle}`,
+    'Outline=2',
+    'Shadow=0',
+  ].join(',');
+}
