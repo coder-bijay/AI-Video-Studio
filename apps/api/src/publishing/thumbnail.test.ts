@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { Db, JobsService } from '../common/common';
 
-// Adapters read their configuration when the controller module loads.
-process.env.GOOGLE_CLIENT_ID ??= 'test-client';
-process.env.GOOGLE_CLIENT_SECRET ??= 'test-secret';
-process.env.INSTAGRAM_CLIENT_ID ??= 'test-ig';
+// Adapters read their configuration when the controller module loads. `||=` so an empty value from .env is replaced too.
+process.env.GOOGLE_CLIENT_ID ||= 'test-client';
+process.env.GOOGLE_CLIENT_SECRET ||= 'test-secret';
+process.env.INSTAGRAM_CLIENT_ID ||= 'test-ig';
 const load = async () => (await import('./publishing.controller')).PublishingController;
 
 const OWNER = { id: 'u1', email: 'a@b.c' };

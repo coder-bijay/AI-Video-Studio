@@ -55,7 +55,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Tests: cross-owner access denied | ✅ | `apps/api/src/gate-bypass.test.ts` |
 | Server-side sessions: single-use refresh tokens, reuse detection, logout revocation | ✅ | `apps/api/src/auth/sessions.ts` (`Session` model; HMAC-only storage; compare-and-swap rotation; 30 s benign-race window; 7-day idle / 30-day absolute expiry); guard rejects access tokens of revoked sessions |
 | Tests: expired sessions, refresh races, reuse, logout | ✅ | `apps/api/src/auth/sessions.test.ts` (concurrent refreshes against an interleaving, atomic in-memory store) |
-| Tests: same scenarios against a live Postgres | ⬜ | needs integration harness |
+| Tests: same scenarios against a live Postgres | ✅ | `apps/api/src/auth/sessions.pg.test.ts` (10 concurrent refreshes → one rotation, reuse revocation, ms-precision expiry, logout, purge, cascade); runs when `TEST_DATABASE_URL` is set (CI sets it) |
 
 ## Phase 2 — Generic projects and content items
 

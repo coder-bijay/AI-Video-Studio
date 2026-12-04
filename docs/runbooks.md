@@ -64,6 +64,18 @@ Sessions live in the `Session` table. Refresh tokens are single-use and stored o
 - **Rotating `JWT_REFRESH_SECRET`** invalidates every refresh token (everyone signs in again within 15 minutes). Rotating `JWT_ACCESS_SECRET` ends all access tokens immediately; refresh tokens still work.
 - Expired and long-revoked sessions are purged for a user each time they sign in.
 
+## Integration tests (live Postgres)
+
+Files named `*.pg.test.ts` run against a real database only when `TEST_DATABASE_URL` is set; otherwise they skip. Use a disposable database, never the dev or production one: the tests create and delete their own users.
+
+```bash
+docker exec ai-video-studio-postgres-1 createdb -U postgres universal_video_test
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/universal_video_test pnpm --filter @avs/database migrate:deploy
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/universal_video_test pnpm test
+```
+
+CI sets `TEST_DATABASE_URL` to its throwaway Postgres service.
+
 ## Backups and restore drill (monthly)
 
 1. Restore the latest snapshot into a scratch database.
