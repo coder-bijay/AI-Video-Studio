@@ -232,6 +232,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Backups + tested restore | ✅ | `apps/ops` (`pnpm ops:drill`): pg_dump + bucket mirror with manifest → scratch-only restore (name guards) → verify migrations, approved-video and asset checksums, timed. Drill run locally: passes; a tampered object fails with exit 1. Provisioning of scheduled production backups stays environment-specific |
 | Health checks, rollback, migration sequencing | ✅ | `/health`, `/ready`; migrations run before API deploy; images tagged by SHA |
 | Dependency, container, secret scans | ✅ | `pnpm audit`, Trivy, gitleaks |
+| Clear `pnpm audit --prod` findings (2026-12-04) | ✅ | 0 known vulnerabilities: Zod 3→4 (`z.record` key schemas; project patch rebuilt without defaults so a rename can't reset settings; friendlier messages), `@hookform/resolvers` 5, scoped overrides for postcss (via Next) and effect/deepmerge-ts (via Prisma config), OTel `sdk-trace` 3 |
 | Rate limits, upload checks, prompt-injection defenses | ✅ | `rate-limit.ts`, upload validation, untrusted-input fencing |
 | Retention / temp-media cleanup | ✅ | `apps/video-worker/src/retention.ts` on the `maintenance` queue (scheduled, replica-safe): unconfirmed uploads, media of unapproved superseded revisions (`Video.mediaPurgedAt`), expired OAuth states, dead sessions, stale temp dirs. Dry run until `RETENTION_ENABLED=true`; policy in `docs/runbooks.md` |
 | Asset delete removes the stored object | ✅ | `assets.controller.ts` (object first, then row) |

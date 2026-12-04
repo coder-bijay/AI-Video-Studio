@@ -7,7 +7,7 @@ import { ContentCategory, EvidenceRelation, Platform, SourceType, TEMPLATE_IDS }
 
 export const Lang = z.enum(['en', 'ne']);
 
-export const LoginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+export const LoginSchema = z.object({ email: z.string().email('Enter a valid email address'), password: z.string().min(1, 'Enter your password') });
 
 export const PageQuery = z.object({
   cursor: z.string().optional(),
@@ -16,19 +16,28 @@ export const PageQuery = z.object({
 export type PageQuery = z.infer<typeof PageQuery>;
 
 /* Phase 2 */
-export const ProjectSchema = z.object({
-  name: z.string().trim().min(1).max(120),
+/** Project fields without defaults. Patches build on this: under Zod 4 a default inside a
+ * partial() still fills in, so a patch built from ProjectSchema would reset category,
+ * languages and settings on every rename. */
+const ProjectFields = z.object({
+  name: z.string().trim().min(1, 'Give the project a name').max(120, 'Keep the name under 120 characters'),
   description: z.string().max(2000).optional(),
-  category: z.nativeEnum(ContentCategory).default('OTHER'),
+  category: z.nativeEnum(ContentCategory),
   /** A select's "None" option posts '' — treat it as no profile, not as an id. */
   audienceProfileId: z.preprocess((v) => (v === '' ? null : v), z.string().min(1).nullable().optional()),
-  defaultLanguage: Lang.default('en'),
-  languages: z.array(Lang).min(1).default(['en']),
+  defaultLanguage: Lang,
+  languages: z.array(Lang).min(1),
   tone: z.string().max(200).optional(),
   visualStyle: z.string().max(500).optional(),
-  settings: z.record(z.unknown()).default({}),
+  settings: z.record(z.string(), z.unknown()),
 });
-export const ProjectPatchSchema = ProjectSchema.partial().extend({ status: z.enum(['ACTIVE', 'ARCHIVED']).optional() });
+export const ProjectSchema = ProjectFields.extend({
+  category: ProjectFields.shape.category.default('OTHER'),
+  defaultLanguage: Lang.default('en'),
+  languages: ProjectFields.shape.languages.default(['en']),
+  settings: ProjectFields.shape.settings.default({}),
+});
+export const ProjectPatchSchema = ProjectFields.partial().extend({ status: z.enum(['ACTIVE', 'ARCHIVED']).optional() });
 
 export const MotorcycleSchema = z.object({
   make: z.string().min(1).max(80),
@@ -45,7 +54,7 @@ export const RuleSetSchema = z.object({
 });
 export const RuleOverrideSchema = z.object({
   ruleSetId: z.string(),
-  override: z.record(z.unknown()),
+  override: z.record(z.string(), z.unknown()),
 });
 export const AudienceSchema = z
   .object({

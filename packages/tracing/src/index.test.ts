@@ -1,7 +1,7 @@
 /** Phase 13 — tracing stays off without an endpoint and never exports secrets or query strings. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace-base';
+import type { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace';
 import { RedactingSpanProcessor, scrubAttributes, startTracing, stripQuery } from './index';
 
 test('disabled unless an OTLP endpoint is configured', async () => {

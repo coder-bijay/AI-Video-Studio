@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { context, propagation, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
-import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 import type { Job } from 'bullmq';
 import { producerSpan, tracedProcessor, withTraceContext } from './tracing';
 
@@ -19,7 +19,7 @@ test('without an SDK, payloads are unchanged and processors still run', async ()
 
 test('with an SDK: producer → payload → consumer is one trace, failures are recorded', async () => {
   const exporter = new InMemorySpanExporter();
-  const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
+  const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
   const cm = new AsyncLocalStorageContextManager().enable();
   context.setGlobalContextManager(cm);
   propagation.setGlobalPropagator(new W3CTraceContextPropagator());

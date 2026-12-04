@@ -311,7 +311,7 @@ const ElevenLabsVoicesSchema = z.object({
       voice_id: z.string().min(1),
       name: z.string(),
       category: z.string().nullish(),
-      labels: z.record(z.string()).nullish(),
+      labels: z.record(z.string(), z.string()).nullish(),
       preview_url: z.string().url().nullish(),
     }),
   ),

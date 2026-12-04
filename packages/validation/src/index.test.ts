@@ -32,3 +32,9 @@ test('render options default to the clean template with captions and a title str
   assert.equal(RenderOptionsSchema.safeParse({ template: 'remotion' }).success, false);
   assert.equal(RenderOptionsSchema.safeParse({ template: 'kids', width: 4000 }).success, false, 'output size cannot be set from the request');
 });
+
+test('a project patch only carries the fields sent (no defaults reset other fields)', () => {
+  assert.deepEqual(ProjectPatchSchema.parse({ name: 'Renamed' }), { name: 'Renamed' });
+  assert.deepEqual(ProjectPatchSchema.parse({}), {});
+  assert.deepEqual(ProjectSchema.parse({ name: 'New' }), { name: 'New', category: 'OTHER', defaultLanguage: 'en', languages: ['en'], settings: {} });
+});
