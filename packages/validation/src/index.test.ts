@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AudienceSchema, checkPlatformMetadata, PublishSchema, ReviewSchema } from './index';
+import { AudienceSchema, checkPlatformMetadata, ProjectPatchSchema, ProjectSchema, PublishSchema, ReviewSchema } from './index';
 
 test('publish requires explicit confirmation', () => {
   const base = { platform: 'YOUTUBE', socialAccountId: 'a', title: 't' };
@@ -18,4 +18,11 @@ test('audience age range must be ordered', () => {
 
 test('platform metadata limits', () => {
   assert.deepEqual(checkPlatformMetadata('YOUTUBE', { title: 'x'.repeat(101), description: '', hashtags: [] }), ['Title exceeds 100 characters']);
+});
+
+test('project audience "None" (empty string) means no profile', () => {
+  assert.equal(ProjectSchema.parse({ name: 'Cat Facts', audienceProfileId: '' }).audienceProfileId, null);
+  assert.equal(ProjectPatchSchema.parse({ audienceProfileId: '' }).audienceProfileId, null);
+  assert.equal(ProjectSchema.parse({ name: 'x', audienceProfileId: 'ck123' }).audienceProfileId, 'ck123');
+  assert.equal(ProjectSchema.parse({ name: 'x' }).audienceProfileId, undefined);
 });

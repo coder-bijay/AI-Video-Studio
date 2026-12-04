@@ -20,7 +20,8 @@ export const ProjectSchema = z.object({
   name: z.string().trim().min(1).max(120),
   description: z.string().max(2000).optional(),
   category: z.nativeEnum(ContentCategory).default('OTHER'),
-  audienceProfileId: z.string().optional().nullable(),
+  /** A select's "None" option posts '' — treat it as no profile, not as an id. */
+  audienceProfileId: z.preprocess((v) => (v === '' ? null : v), z.string().min(1).nullable().optional()),
   defaultLanguage: Lang.default('en'),
   languages: z.array(Lang).min(1).default(['en']),
   tone: z.string().max(200).optional(),

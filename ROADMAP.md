@@ -69,6 +69,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | CRUD APIs, validation, cursor pagination | ✅ | `projects.controller.ts`, `content.controller.ts`, `common/pagination.ts` |
 | Motorcycle data as optional extension | ✅ | `Motorcycle`, `MotorcycleSpecification` + `PUT /content-items/:id/motorcycle` |
 | Initial SQL migration | ✅ | `packages/database/prisma/migrations/20261204012359_init` (verified: no drift against `schema.prisma`) |
+| Create project with audience "None" | ✅ | fixed: the select posted `''`, which hit the FK and returned 500; `ProjectSchema` now maps `''` → `null` (found in local browser test) |
 
 ## Phase 3 — Global settings, rules and audience profiles
 
@@ -236,6 +237,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Asset delete removes the stored object | ✅ | `assets.controller.ts` (object first, then row) |
 | Account deletion / usage-event pruning | ⬜ | |
 | End-to-end prompt→publish tests | ⬜ | needs running stack |
+| Local browser smoke test (2026-12-04) | ✅ | login, project create, project + item voice picker, voice API validation/authz, asset upload → signed URL → delete (object gone), refresh rotation, sign-out revokes session, metrics endpoint. `turbo dev` now passes env through (`passThroughEnv`) so `METRICS_TOKEN` etc. reach the apps. Not covered: render (no host FFmpeg), ElevenLabs, YouTube |
 | Incident / outage runbooks | ✅ | `docs/runbooks.md` |
 
 ---
