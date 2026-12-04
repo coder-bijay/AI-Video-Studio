@@ -1,6 +1,6 @@
 import { Queue, Worker, type Job, type JobsOptions, type Processor } from 'bullmq';
 import IORedis from 'ioredis';
-import type { ClassifyPayload, PublishPayload, RenderPayload, ResearchPayload, ScriptPayload, VerifyPayload } from '@avs/shared-types';
+import type { AccountDeletionPayload, ClassifyPayload, PublishPayload, RenderPayload, ResearchPayload, ScriptPayload, VerifyPayload } from '@avs/shared-types';
 
 export const QUEUES = {
   CONTENT: 'content',
@@ -22,6 +22,10 @@ export interface JobMap {
   publish: PublishPayload;
 }
 export type JobName = keyof JobMap;
+
+/** Maintenance job names (no GenerationJob rows). */
+export const RETENTION_JOB = 'retention';
+export const ACCOUNT_DELETION_JOB = 'account-deletion';
 
 export const JOB_QUEUE: Record<JobName, QueueName> = {
   classify: QUEUES.CONTENT,
@@ -54,6 +58,17 @@ export class QueueClient {
       this.queues.set(name, q);
     }
     return q;
+  }
+
+  /** One deletion job per account: re-requesting while it is queued is a no-op. */
+  async enqueueAccountDeletion(payload: AccountDeletionPayload) {
+    return this.queue(QUEUES.MAINTENANCE).add(ACCOUNT_DELETION_JOB, payload, {
+      jobId: `account-deletion-${payload.userId}`,
+      attempts: 5,
+      backoff: { type: 'exponential', delay: 30_000 },
+      removeOnComplete: { age: 24 * 3600 },
+      removeOnFail: false,
+    });
   }
 
   /** jobId doubles as BullMQ id → enqueueing the same job twice is idempotent. */

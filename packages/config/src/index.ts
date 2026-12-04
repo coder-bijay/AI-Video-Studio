@@ -35,6 +35,8 @@ const EnvSchema = z.object({
   RETENTION_UNCONFIRMED_UPLOAD_HOURS: z.coerce.number().min(1).default(24),
   RETENTION_UNAPPROVED_RENDER_DAYS: z.coerce.number().min(7).default(90),
   RETENTION_TEMP_DIR_HOURS: z.coerce.number().min(1).default(24),
+  /** Provider usage events older than this are pruned (the cost dashboard reads the last 30 days). */
+  RETENTION_USAGE_EVENT_DAYS: z.coerce.number().min(90).default(400),
   /** Bearer token for GET /api/v1/ops/metrics. Unset = endpoint disabled (404). */
   METRICS_TOKEN: z.string().optional().default(''),
 });

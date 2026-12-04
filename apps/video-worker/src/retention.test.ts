@@ -10,6 +10,7 @@ const policy = (over: Partial<RetentionPolicy> = {}): RetentionPolicy => ({
   unapprovedRenderDays: 90,
   tempDirHours: 24,
   tempDir: '/tmp/avs',
+  usageEventDays: 400,
   ...over,
 });
 
@@ -46,6 +47,11 @@ function fakeStore(over: Partial<RetentionStore> = {}) {
       calls.push(`sessions:${dryRun}`);
       return 5;
     },
+    async usageEvents(before, dryRun) {
+      cutoffs.usage = before;
+      calls.push(`usage:${dryRun}`);
+      return 7;
+    },
     ...over,
   };
   return { store, calls, cutoffs };
@@ -77,7 +83,7 @@ test('enabled sweep deletes rows first, then objects, and only what the store co
   });
   const r = await runRetention(policy(), { store, now: () => NOW, fs, deleteObject: async (k) => void deleted.push(k) });
 
-  assert.deepEqual(r, { dryRun: false, unconfirmedUploads: 1, purgedRenders: 1, oauthStates: 3, sessions: 5, tempDirs: 1, errors: [] });
+  assert.deepEqual(r, { dryRun: false, unconfirmedUploads: 1, purgedRenders: 1, oauthStates: 3, sessions: 5, usageEvents: 7, tempDirs: 1, errors: [] });
   assert.deepEqual(deleted, ['k/u1', 'k/v1.mp4'], 'u2 kept its object because its row was not deleted');
   assert.ok(calls.indexOf('deleteUpload:u1') >= 0);
   assert.deepEqual(removed, ['/tmp/avs/render-abc'], 'only old render-* directories');
@@ -85,6 +91,7 @@ test('enabled sweep deletes rows first, then objects, and only what the store co
   assert.equal(cutoffs.renders!.toISOString(), '2026-09-05T12:00:00.000Z');
   assert.equal(cutoffs.oauth!.toISOString(), '2026-12-03T12:00:00.000Z');
   assert.equal(cutoffs.sessions!.toISOString(), '2026-11-04T12:00:00.000Z');
+  assert.equal(cutoffs.usage!.toISOString(), '2025-10-30T12:00:00.000Z', 'usage events keep 400 days');
 });
 
 test('dry run (the default) counts but changes nothing', async () => {
@@ -98,7 +105,7 @@ test('dry run (the default) counts but changes nothing', async () => {
   assert.equal(r.tempDirs, 1);
   assert.deepEqual(deleted, []);
   assert.deepEqual(removed, []);
-  assert.deepEqual(calls, ['oauth:true', 'sessions:true'], 'no row-level deletes, and bulk steps run in count mode');
+  assert.deepEqual(calls, ['oauth:true', 'sessions:true', 'usage:true'], 'no row-level deletes, and bulk steps run in count mode');
 });
 
 test('a failed object delete is reported with its key and does not stop the sweep', async () => {

@@ -3,7 +3,7 @@
  *
  * Removes:  unconfirmed uploads (24 h) · media of unapproved, superseded, never-published render
  *           revisions (90 d; the row stays, marked mediaPurgedAt) · expired OAuth states ·
- *           long-dead sessions · leftover render temp dirs.
+ *           long-dead sessions · provider usage events past their window · leftover render temp dirs.
  * Keeps:    approved or published revisions, the latest revision of every script version,
  *           confirmed assets, audit events.
  *
@@ -21,6 +21,7 @@ export interface RetentionPolicy {
   unapprovedRenderDays: number;
   tempDirHours: number;
   tempDir: string;
+  usageEventDays: number;
 }
 
 export interface RetentionReport {
@@ -29,6 +30,7 @@ export interface RetentionReport {
   purgedRenders: number;
   oauthStates: number;
   sessions: number;
+  usageEvents: number;
   tempDirs: number;
   errors: string[];
 }
@@ -43,6 +45,7 @@ export interface RetentionStore {
   markRenderPurged(id: string, at: Date): Promise<boolean>;
   oauthStates(before: Date, dryRun: boolean): Promise<number>;
   sessions(before: Date, dryRun: boolean): Promise<number>;
+  usageEvents(before: Date, dryRun: boolean): Promise<number>;
 }
 
 export interface RetentionDeps {
@@ -61,7 +64,7 @@ const OAUTH_GRACE_MS = DAY;
 export async function runRetention(policy: RetentionPolicy, deps: RetentionDeps): Promise<RetentionReport> {
   const now = deps.now().getTime();
   const dryRun = !policy.enabled;
-  const report: RetentionReport = { dryRun, unconfirmedUploads: 0, purgedRenders: 0, oauthStates: 0, sessions: 0, tempDirs: 0, errors: [] };
+  const report: RetentionReport = { dryRun, unconfirmedUploads: 0, purgedRenders: 0, oauthStates: 0, sessions: 0, usageEvents: 0, tempDirs: 0, errors: [] };
   const fail = (what: string, e: unknown) => report.errors.push(`${what}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
 
   const step = async (what: string, fn: () => Promise<void>) => {
@@ -101,6 +104,9 @@ export async function runRetention(policy: RetentionPolicy, deps: RetentionDeps)
   });
   await step('sessions', async () => {
     report.sessions = await deps.store.sessions(new Date(now - SESSION_GRACE_MS), dryRun);
+  });
+  await step('usage events', async () => {
+    report.usageEvents = await deps.store.usageEvents(new Date(now - policy.usageEventDays * DAY), dryRun);
   });
 
   await step('temp dirs', async () => {
@@ -163,6 +169,10 @@ export function prismaRetentionStore(db: PrismaClient): RetentionStore {
     async sessions(before, dryRun) {
       const where = { OR: [{ revokedAt: { lt: before } }, { expiresAt: { lt: before } }, { absoluteExpiresAt: { lt: before } }] };
       return dryRun ? db.session.count({ where }) : (await db.session.deleteMany({ where })).count;
+    },
+    async usageEvents(before, dryRun) {
+      const where = { createdAt: { lt: before } };
+      return dryRun ? db.usageEvent.count({ where }) : (await db.usageEvent.deleteMany({ where })).count;
     },
   };
 }

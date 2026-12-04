@@ -33,8 +33,7 @@ export class AuthController {
   }
 
   private clear(res: Response) {
-    res.clearCookie('avs_access', cookieOpts);
-    res.clearCookie('avs_refresh', refreshCookieOpts);
+    clearAuthCookies(res);
   }
 
   @Public()
@@ -42,7 +41,8 @@ export class AuthController {
   @HttpCode(200)
   async login(@Body(new ZodPipe(LoginSchema)) body: z.infer<typeof LoginSchema>, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const user = await this.db.client.user.findUnique({ where: { email: body.email } });
-    if (!user || !(await bcrypt.compare(body.password, user.passwordHash))) throw new UnauthorizedException('Invalid credentials');
+    // An account being erased cannot sign in again (same message, so it reveals nothing).
+    if (!user || user.deletionRequestedAt || !(await bcrypt.compare(body.password, user.passwordHash))) throw new UnauthorizedException('Invalid credentials');
     const { session, refreshToken } = await this.sessions.create(user.id, req.get('user-agent'));
     this.setAccess(res, user, session.id);
     this.setRefresh(res, refreshToken, session.expiresAt);
@@ -97,4 +97,9 @@ export class AuthController {
   me(@CurrentUser() user: AuthUser) {
     return this.db.client.user.findUnique({ where: { id: user.id }, select: { id: true, email: true, name: true } });
   }
+}
+
+export function clearAuthCookies(res: Response) {
+  res.clearCookie('avs_access', cookieOpts);
+  res.clearCookie('avs_refresh', refreshCookieOpts);
 }

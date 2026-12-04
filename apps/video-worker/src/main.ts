@@ -11,9 +11,10 @@ import { applyPronunciation, createVoiceProvider, narrationKey, resolveVoiceSett
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
-import { createRedis, createWorker, QUEUES, scheduleRepeating, type Job } from '@avs/queue';
-import type { OutputSettings, RenderPayload } from '@avs/shared-types';
+import { ACCOUNT_DELETION_JOB, createRedis, createWorker, QUEUES, RETENTION_JOB, scheduleRepeating, type Job } from '@avs/queue';
+import type { AccountDeletionPayload, OutputSettings, RenderPayload } from '@avs/shared-types';
 import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
+import { prismaAccountDeletionStore, runAccountDeletion } from './account-deletion';
 import { prismaRetentionStore, runRetention } from './retention';
 import { buildVtt, probe, renderScenes, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
 
@@ -210,13 +211,23 @@ createWorker(
 );
 log.info('video worker ready', { concurrency: cfg.VIDEO_WORKER_CONCURRENCY, voice: voice?.name ?? 'none (silent narration)' });
 
-/* ---------------------- Phase 14: data retention sweep ---------------------- */
+/* ------------- Phase 14: maintenance (retention sweep, account deletion) ------------- */
 
 const maintenance = createRedis(cfg.REDIS_URL);
 createWorker(
   QUEUES.MAINTENANCE,
   async (job: Job) => {
-    if (job.name !== 'retention') return;
+    if (job.name === ACCOUNT_DELETION_JOB) {
+      const p = job.data as AccountDeletionPayload;
+      if (p.schemaVersion !== 1 || typeof p.userId !== 'string') throw new Error('Unsupported account-deletion payload');
+      const result = await runAccountDeletion(p.userId, {
+        store: prismaAccountDeletionStore(db),
+        deleteOwnerObjects: (id) => storage.deleteOwnerPrefix(id),
+      });
+      log.info('account deletion', { correlationId: p.correlationId, ...result });
+      return result;
+    }
+    if (job.name !== RETENTION_JOB) return;
     const report = await runRetention(
       {
         enabled: cfg.RETENTION_ENABLED,
@@ -224,6 +235,7 @@ createWorker(
         unapprovedRenderDays: cfg.RETENTION_UNAPPROVED_RENDER_DAYS,
         tempDirHours: cfg.RETENTION_TEMP_DIR_HOURS,
         tempDir: cfg.TEMP_STORAGE_PATH,
+        usageEventDays: cfg.RETENTION_USAGE_EVENT_DAYS,
       },
       { store: prismaRetentionStore(db), deleteObject: (key) => storage.delete(key), now: () => new Date() },
     );
@@ -233,6 +245,6 @@ createWorker(
   maintenance,
   1,
 );
-void scheduleRepeating(QUEUES.MAINTENANCE, 'retention-sweep', 'retention', cfg.RETENTION_SWEEP_INTERVAL_HOURS * 3_600_000, maintenance)
+void scheduleRepeating(QUEUES.MAINTENANCE, 'retention-sweep', RETENTION_JOB, cfg.RETENTION_SWEEP_INTERVAL_HOURS * 3_600_000, maintenance)
   .then(() => log.info('retention sweep scheduled', { everyHours: cfg.RETENTION_SWEEP_INTERVAL_HOURS, enabled: cfg.RETENTION_ENABLED }))
   .catch((e: Error) => log.error('could not schedule retention sweep', { err: e.message }));

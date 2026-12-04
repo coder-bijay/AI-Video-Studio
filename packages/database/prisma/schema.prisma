@@ -196,6 +196,8 @@ model User {
   email        String   @unique
   name         String?
   passwordHash String
+  /// Set when the owner asks to delete the account: login stops at once, a worker erases the data.
+  deletionRequestedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

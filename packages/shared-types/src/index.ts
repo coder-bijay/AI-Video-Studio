@@ -202,3 +202,10 @@ export type VerifyPayload = QueuePayloadBase & { reportId: string };
 export type ScriptPayload = QueuePayloadBase & { language: Language; reportId?: string };
 export type RenderPayload = QueuePayloadBase & { videoId: string };
 export type PublishPayload = QueuePayloadBase & { publishJobId: string };
+
+/** Maintenance queue: erase an account the owner asked to delete. Carries only ids. */
+export interface AccountDeletionPayload {
+  schemaVersion: 1;
+  correlationId: string;
+  userId: string;
+}

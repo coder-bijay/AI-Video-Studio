@@ -1,6 +1,7 @@
 'use client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { DeleteAccount } from '@/components/delete-account';
 import { Badge, Button, Card, Empty, Field } from '@/components/ui';
 import { api } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
@@ -210,6 +211,8 @@ export default function SettingsPage() {
           </form>
         </Card>
       </div>
+
+      <DeleteAccount />
     </div>
   );
 }

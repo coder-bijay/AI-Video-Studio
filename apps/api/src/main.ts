@@ -17,6 +17,8 @@ async function bootstrap() {
   app.use('/api/v1/auth/login', rateLimit({ prefix: 'login', windowMs: 15 * 60_000, max: 10 }));
   // Previews are billed provider calls, so they get a much tighter budget.
   app.use('/api/v1/voices/preview', rateLimit({ prefix: 'voice-preview', windowMs: 60_000, max: 10 }));
+  const accountDeletionLimit = rateLimit({ prefix: 'account-delete', windowMs: 15 * 60_000, max: 5 });
+  app.use('/api/v1/users/me', (req: Request, res: Response, next: NextFunction) => (req.method === 'DELETE' ? accountDeletionLimit(req, res, next) : next()));
   app.use('/api/v1', rateLimit({ prefix: 'api', windowMs: 60_000, max: 300 }));
 
   app.use(httpMetrics);

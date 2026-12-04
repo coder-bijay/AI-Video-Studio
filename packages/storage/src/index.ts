@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -24,6 +24,9 @@ export function sniffMime(head: Buffer): string | null {
   if (head.subarray(0, 6).toString() === 'WEBVTT') return 'text/vtt';
   return null;
 }
+
+/** Owner ids are cuids; anything else (empty, '/', '..') is refused by deleteOwnerPrefix. */
+export const OWNER_ID_RE = /^[a-z0-9]{20,40}$/;
 
 export const sha256 = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
 
@@ -58,6 +61,29 @@ export class ObjectStorage {
   async put(key: string, body: Buffer, contentType: string) {
     await this.s3.send(new PutObjectCommand({ Bucket: this.cfg.bucket, Key: key, Body: body, ContentType: contentType }));
     return { key, checksum: sha256(body), size: body.length };
+  }
+
+  /**
+   * Deletes every object under one owner's prefix (all keys are `<ownerId>/...`, see keyFor).
+   * Only an owner prefix is accepted, so a bad argument can never empty the bucket.
+   * Idempotent; returns how many objects were deleted.
+   */
+  async deleteOwnerPrefix(ownerId: string): Promise<number> {
+    if (!OWNER_ID_RE.test(ownerId)) throw new Error('Refusing to delete: not an owner id');
+    const Prefix = `${ownerId}/`;
+    let deleted = 0;
+    let ContinuationToken: string | undefined;
+    do {
+      const page = await this.s3.send(new ListObjectsV2Command({ Bucket: this.cfg.bucket, Prefix, ContinuationToken, MaxKeys: 1000 }));
+      const keys = (page.Contents ?? []).map((o) => o.Key).filter((k): k is string => Boolean(k?.startsWith(Prefix)));
+      if (keys.length) {
+        const r = await this.s3.send(new DeleteObjectsCommand({ Bucket: this.cfg.bucket, Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true } }));
+        if (r.Errors?.length) throw new Error(`Could not delete ${r.Errors.length} object(s) under the owner prefix`);
+        deleted += keys.length;
+      }
+      ContinuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (ContinuationToken);
+    return deleted;
   }
 
   /** Idempotent: deleting a key that does not exist succeeds. */

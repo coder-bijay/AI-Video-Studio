@@ -111,10 +111,24 @@ A sweep runs on the `maintenance` queue (video worker) every `RETENTION_SWEEP_IN
 | Media of unapproved render revisions | older than `RETENTION_UNAPPROVED_RENDER_DAYS` (90), **not** the latest revision of its script version, never approved, never published | object removed; row kept with `mediaPurgedAt` (it can no longer be approved or downloaded) |
 | OAuth states | 1 day after expiry | rows |
 | Sessions | 30 days after revocation or expiry | rows |
+| Provider usage events | older than `RETENTION_USAGE_EVENT_DAYS` (400, minimum 90; the cost dashboard reads 30 days) | rows. `avs_provider_*` counters drop accordingly; Prometheus treats that as a counter reset |
 | Render temp dirs (`render-*` in `TEMP_STORAGE_PATH`) | untouched for `RETENTION_TEMP_DIR_HOURS` (24), e.g. after a crash | directory |
 
-Kept: approved or published revisions, confirmed assets, audit events, usage events. Deleting an asset in the media library removes its stored file immediately.
+Kept: approved or published revisions, confirmed assets, audit events. Deleting an asset in the media library removes its stored file immediately.
 
 Each run handles at most 200 uploads and 200 renders; the rest go in the next run. Rows are changed before objects are deleted, so a storage failure leaves an orphaned object (logged as `orphaned object <key>`) rather than a row pointing at nothing. Remove those keys by hand if they appear.
 
-Not automated yet: deleting a whole user account and its data, and pruning old usage events.
+## Account deletion
+
+Settings → Delete account (`DELETE /api/v1/users/me`) needs the current password and the typed phrase `DELETE MY ACCOUNT`. It is rate-limited to 5 requests per 15 minutes. The API then:
+
+1. sets `User.deletionRequestedAt`, which blocks login immediately (the response is the usual "Invalid credentials"),
+2. revokes every session (`revokedReason = account_deleted`), clears the cookies, and
+3. queues `account-deletion` on the `maintenance` queue (job id `account-deletion-<userId>`, ids only), answering 202.
+
+The video worker erases objects under `<userId>/` in storage, then the owner's `Source` rows, then the `User` row. That delete cascades to everything else the account owns: projects, content, claims, videos, approvals, publish jobs, encrypted social tokens, provider keys, sessions, audit and usage events. A second storage sweep catches files written by a render that was still running. Every step can safely run twice, and the job retries 5 times with backoff. It runs whatever `RETENTION_ENABLED` is set to, and it never acts on a user without `deletionRequestedAt`.
+
+If the job fails for good, it stays in the queue's failed set (`avs_queue_jobs{queue="maintenance",state="failed"}`). Fix the cause (usually storage) and retry it from the queue. While the user row exists the job can always be re-run.
+
+Not covered: videos already published to YouTube and other platforms stay there, and the platform grant is not revoked on the provider's side. Tell the user to remove the app under their Google account permissions.
+
