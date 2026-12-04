@@ -21,7 +21,7 @@ import { loadConfig } from '@avs/config';
 import { getPrisma, type JobType, type PrismaClient } from '@avs/database';
 import { createLogger } from '@avs/logger';
 import { createRedis, QueueClient, type JobMap, type JobName } from '@avs/queue';
-import { createTextProvider, createVoiceProvider } from '@avs/ai-core';
+import { createStockImageProvider, createTextProvider, createVoiceProvider } from '@avs/ai-core';
 import { ObjectStorage } from '@avs/storage';
 import { SessionStore } from '../auth/sessions';
 
@@ -63,6 +63,8 @@ export class AI {
   readonly text = createTextProvider(config);
   /** Null when ELEVENLABS_API_KEY is unset. */
   readonly voice = createVoiceProvider(config);
+  /** Null when STOCK_IMAGE_PROVIDER=none. */
+  readonly stock = createStockImageProvider(config);
 }
 
 /** Creates a GenerationJob row and enqueues it; long tasks return 202 + jobId. */

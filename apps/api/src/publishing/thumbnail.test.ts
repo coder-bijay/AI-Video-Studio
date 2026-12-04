@@ -24,13 +24,45 @@ const body = (thumbnailAssetId?: string) => ({
   ...(thumbnailAssetId ? { thumbnailAssetId } : {}),
 });
 
-function setup(pjOver: Record<string, unknown> = {}) {
-  const video = { id: 'v1', revision: 1, checksum: 'sum', approvals: [{ revision: 1, checksum: 'sum', decision: 'APPROVED', createdAt: new Date() }] };
-  const assets: Record<string, { id: string; ownerId: string; type: string; mimeType: string; size: number; confirmed: boolean }> = {
+function setup(pjOver: Record<string, unknown> = {}, sceneAssets: (string | null)[] = []) {
+  const video = {
+    id: 'v1',
+    revision: 1,
+    checksum: 'sum',
+    scenes: sceneAssets.map((assetId) => ({ assetId })),
+    approvals: [{ revision: 1, checksum: 'sum', decision: 'APPROVED', createdAt: new Date() }],
+  };
+  const assets: Record<string, { id: string; ownerId: string; type: string; mimeType: string; size: number; confirmed: boolean; generation?: unknown }> = {
     jpg: { id: 'jpg', ownerId: 'u1', type: 'IMAGE', mimeType: 'image/jpeg', size: 300_000, confirmed: true },
     webp: { id: 'webp', ownerId: 'u1', type: 'IMAGE', mimeType: 'image/webp', size: 300_000, confirmed: true },
     huge: { id: 'huge', ownerId: 'u1', type: 'IMAGE', mimeType: 'image/png', size: 5_000_000, confirmed: true },
-    theirs: { id: 'theirs', ownerId: 'u2', type: 'IMAGE', mimeType: 'image/jpeg', size: 1000, confirmed: true },
+    theirs: {
+      id: 'theirs',
+      ownerId: 'u2',
+      type: 'IMAGE',
+      mimeType: 'image/jpeg',
+      size: 1000,
+      confirmed: true,
+      generation: { stock: { attribution: 'THEIRS', attributionRequired: true } },
+    },
+    ccby: {
+      id: 'ccby',
+      ownerId: 'u1',
+      type: 'IMAGE',
+      mimeType: 'image/jpeg',
+      size: 300_000,
+      confirmed: true,
+      generation: { stock: { attribution: '“Volcano” by NASA, CC BY 2.0', attributionRequired: true } },
+    },
+    cc0: {
+      id: 'cc0',
+      ownerId: 'u1',
+      type: 'IMAGE',
+      mimeType: 'image/jpeg',
+      size: 300_000,
+      confirmed: true,
+      generation: { stock: { attribution: '“Sea”, CC0 1.0', attributionRequired: false } },
+    },
   };
   const created: Record<string, unknown>[] = [];
   const logs: Record<string, unknown>[] = [];
@@ -44,6 +76,8 @@ function setup(pjOver: Record<string, unknown> = {}) {
         const a = assets[where.id];
         return a && a.ownerId === where.ownerId ? a : null;
       },
+      findMany: async ({ where }: { where: { id: { in: string[] }; ownerId: string } }) =>
+        Object.values(assets).filter((a) => where.id.in.includes(a.id) && a.ownerId === where.ownerId),
     },
     publishJob: {
       findUnique: async () => null,
@@ -131,4 +165,34 @@ test("another owner cannot retry someone else's thumbnail", async () => {
   const Ctrl = await load();
   const { db, jobs } = setup();
   await assert.rejects(new Ctrl(db, jobs).retryThumbnail(OTHER, 'pj1'), NotFoundException);
+});
+
+/* ------------- Phase 8: credits for CC BY / BY-SA stock images ------------- */
+
+test('credits for attribution-required scene images and thumbnail are appended to the description', async () => {
+  const Ctrl = await load();
+  const { db, jobs, created } = setup({}, ['cc0', null, 'ccby', 'ccby']);
+  await new Ctrl(db, jobs).publish(OWNER, 'v1', { ...body(), description: 'All about volcanoes.' });
+  assert.equal(created[0]!.description, 'All about volcanoes.\n\nCredits:\n- “Volcano” by NASA, CC BY 2.0');
+  const preview = await new Ctrl(db, jobs).credits(OWNER, 'v1');
+  assert.deepEqual(preview, { credits: ['“Volcano” by NASA, CC BY 2.0'] });
+});
+
+test('another owner’s asset id adds no credits; no stock images means the description is unchanged', async () => {
+  const Ctrl = await load();
+  const { db, jobs, created } = setup({}, ['theirs', 'jpg']);
+  await new Ctrl(db, jobs).publish(OWNER, 'v1', { ...body(), description: 'Plain.' });
+  assert.equal(created[0]!.description, 'Plain.');
+});
+
+test('credits that push the description over the platform limit are refused, not cut', async () => {
+  const Ctrl = await load();
+  const { db, jobs, created, started } = setup({}, ['ccby']);
+  await assert.rejects(new Ctrl(db, jobs).publish(OWNER, 'v1', { ...body(), description: 'x'.repeat(4990) }), (e: unknown) => {
+    assert.ok(e instanceof BadRequestException);
+    assert.match(JSON.stringify(e.getResponse()), /required image credits/);
+    return true;
+  });
+  assert.equal(created.length, 0);
+  assert.equal(started.length, 0);
 });

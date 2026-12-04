@@ -1,6 +1,7 @@
 'use client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { StockSearch } from '@/components/stock-search';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Loading } from '@/components/ui';
 import { api, fmtDate } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
@@ -16,6 +17,7 @@ interface Asset {
   license: string | null;
   sourceUrl: string | null;
   tags: string[];
+  generation: { stock?: { attribution?: string; creator?: string | null; landingUrl?: string | null; attributionRequired?: boolean } } | null;
   createdAt: string;
   projectId: string | null;
 }
@@ -125,6 +127,8 @@ export default function MediaPage() {
         </form>
       </Card>
 
+      <StockSearch projects={projects.data?.items ?? []} onImported={() => void assets.refetch()} />
+
       <div className="flex flex-wrap gap-3">
         <select className="input w-auto" value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by type">
           <option value="">All types</option>
@@ -162,9 +166,23 @@ export default function MediaPage() {
                   <td className="p-3">
                     <Badge tone="gray">{a.type}</Badge>
                   </td>
-                  <td className="max-w-xs truncate" title={a.prompt ?? ''}>
+                  <td className="max-w-xs truncate" title={a.generation?.stock?.attribution ?? a.prompt ?? ''}>
                     {a.provider ?? '—'}
                     {a.model ? ` / ${a.model}` : ''}
+                    {a.generation?.stock && (
+                      <span className="block truncate text-xs text-muted">
+                        {a.generation.stock.creator ?? 'Unknown creator'}
+                        {a.sourceUrl && (
+                          <>
+                            {' · '}
+                            <a href={a.sourceUrl} target="_blank" rel="noreferrer noopener" className="text-brand hover:underline">
+                              source
+                            </a>
+                          </>
+                        )}
+                        {a.generation.stock.attributionRequired && ' · credit required'}
+                      </span>
+                    )}
                   </td>
                   <td>{a.license ?? '—'}</td>
                   <td>{a.tags.join(', ') || '—'}</td>

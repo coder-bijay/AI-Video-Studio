@@ -15,7 +15,7 @@ import {
 import type { z } from 'zod';
 import { encryptSecret } from '@avs/config';
 import { Platform } from '@avs/shared-types';
-import { checkThumbnail, createAdapters, idempotencyKey, pkce, PlatformNotReadyError } from '@avs/publishing-core';
+import { checkThumbnail, createAdapters, idempotencyKey, pkce, PlatformNotReadyError, requiredCredits, withCredits } from '@avs/publishing-core';
 import { checkPlatformMetadata, PublishSchema, ScheduleSchema } from '@avs/validation';
 import { isPublishable } from '@avs/verification-core';
 import { config, CurrentUser, Db, JobsService, Public, ZodPipe, type AuthUser } from '../common/common';
@@ -39,6 +39,22 @@ export class PublishingController {
 
   /* ------------------------------ Phase 12 ------------------------------ */
 
+  /** Credits the publish description will carry for this revision's stock images (CC BY / BY-SA). */
+  @Get('videos/:id/credits')
+  async credits(@CurrentUser() u: AuthUser, @Param('id') id: string, @Query('thumbnailAssetId') thumbnailAssetId?: string) {
+    const video = await ownedVideo(this.db.client, u.id, id);
+    return { credits: await this.creditsFor(u.id, video.scenes, thumbnailAssetId) };
+  }
+
+  /** Scene images in order, then the thumbnail; owner-scoped so a foreign id adds nothing. */
+  private async creditsFor(ownerId: string, scenes: { assetId: string | null }[], thumbnailAssetId?: string | null) {
+    const ids = [...scenes.map((s) => s.assetId), thumbnailAssetId].filter((x): x is string => !!x);
+    if (!ids.length) return [];
+    const assets = await this.db.client.asset.findMany({ where: { id: { in: ids }, ownerId }, select: { id: true, generation: true } });
+    const byId = new Map(assets.map((a) => [a.id, a]));
+    return requiredCredits(ids.map((i) => byId.get(i)).filter((a): a is (typeof assets)[number] => !!a));
+  }
+
   @Post('videos/:id/publish')
   @HttpCode(202)
   publish(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(PublishSchema)) b: z.infer<typeof PublishSchema>) {
@@ -58,8 +74,14 @@ export class PublishingController {
     const check = isPublishable(video, latest);
     if (!check.ok) throw new ConflictException(check.reason);
 
-    const issues = checkPlatformMetadata(b.platform, b);
-    if (issues.length) throw new BadRequestException({ message: 'Metadata does not meet platform limits', issues });
+    // Licence credits for CC BY / BY-SA stock images are added, never left to memory.
+    const credits = await this.creditsFor(u.id, video.scenes, b.thumbnailAssetId);
+    const description = withCredits(b.description, credits);
+    const issues = checkPlatformMetadata(b.platform, { ...b, description });
+    if (issues.length) {
+      const hint = description !== b.description ? ' (this includes the required image credits; shorten your description)' : '';
+      throw new BadRequestException({ message: `Metadata does not meet platform limits${hint}`, issues });
+    }
     if (!adapters[b.platform].capabilities().configured) throw new ConflictException(`${b.platform} integration is not configured`);
 
     const account = await this.db.client.socialAccount.findFirst({ where: { id: b.socialAccountId, ownerId: u.id, platform: b.platform } });
@@ -85,7 +107,7 @@ export class PublishingController {
       socialAccountId: account.id,
       idempotencyKey: key,
       title: b.title,
-      description: b.description,
+      description,
       hashtags: b.hashtags,
       privacy: b.privacy,
       thumbnailAssetId: b.thumbnailAssetId ?? null,

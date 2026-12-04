@@ -15,7 +15,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | 5     | Research / source management    | P0       | ✅ (Wikipedia search; more providers optional) |
 | 6     | Claim verification / gate       | P0       | ✅     |
 | 7     | Script studio                   | P0       | ✅     |
-| 8     | Voice / image / assets          | P0       | 🟡 image provider 🔒 |
+| 8     | Voice / image / assets          | P0       | ✅ free stock images (Openverse); AI image generation 🔒 |
 | 9     | Video rendering                 | P0       | ✅ FFmpeg templates; AI image-to-video 🔒 |
 | 10    | Review / approval               | P0       | ✅     |
 | 11    | Social connections              | P1       | 🟡 YouTube done; Instagram/TikTok 🔒 app review |
@@ -154,7 +154,8 @@ Each phase maps the plan's tasks to the code that implements them.
 | One voice resolver for preview and render | ✅ | `ai-core/src/voice.ts` (`resolveVoiceSettings`: item → rule override → project → default; `applyPronunciation` is Unicode/Devanagari-aware and changes speech only, not subtitles) |
 | Asset model + signed upload/confirm | ✅ | `assets.controller.ts` |
 | ElevenLabs adapter | ✅ | `ElevenLabsVoiceProvider` (synthesis with pace, voice list, timeouts), used by API preview and video-worker |
-| Image / image-to-video adapters | 🔒 | interface only (`ImageProvider`); provider choice per spec §20 |
+| Free stock images (Openverse, no key) | ✅ | `ai-core/src/stock.ts` (`OpenverseProvider`: CC0 / PDM / CC BY / CC BY-SA only, mature excluded, Zod-validated) → `GET /stock-images`, `POST /stock-images/import` (202, `IMPORT_ASSET` job) → `video-worker/src/stock-import.ts` (lookup by id, SSRF-safe download `storage/src/safe-fetch.ts`, magic-byte check, provenance + credit line on the asset, idempotent). Media Library search grid; CC BY/BY-SA credits appended to the publish description (`publishing-core/src/credits.ts`, preview in the publish form; refused rather than cut if over the limit). Verified live: search → import → checksum-matched object |
+| AI image / image-to-video generation | 🔒 | interface only (`ImageProvider`); provider choice per spec §20 (stock images cover visuals meanwhile) |
 | Provenance metadata | ✅ | provider, model, prompt, license, `generation` JSON |
 | Timed subtitles | ✅ | `buildVtt`, stored as SUBTITLE asset |
 | Retries + reuse of successful assets | ✅ | narration reused by language + voice + pace + spoken-text key (`narrationKey`) |

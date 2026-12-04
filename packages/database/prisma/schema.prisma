@@ -181,6 +181,7 @@ enum JobType {
   SCRIPT
   RENDER
   PUBLISH
+  IMPORT_ASSET
 }
 
 enum JobStatus {

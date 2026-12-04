@@ -8,15 +8,16 @@
 import './tracing';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { applyPronunciation, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
+import { applyPronunciation, createStockImageProvider, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
-import { ACCOUNT_DELETION_JOB, createRedis, createWorker, QUEUES, RETENTION_JOB, scheduleRepeating, type Job } from '@avs/queue';
-import type { AccountDeletionPayload, OutputSettings, RenderPayload } from '@avs/shared-types';
-import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
+import { ACCOUNT_DELETION_JOB, UnrecoverableError, createRedis, createWorker, QUEUES, RETENTION_JOB, scheduleRepeating, type Job } from '@avs/queue';
+import type { AccountDeletionPayload, ImportAssetPayload, OutputSettings, RenderPayload } from '@avs/shared-types';
+import { DownloadTooLargeError, ObjectStorage, safeFetch, sha256, sniffMime, UnsafeUrlError } from '@avs/storage';
 import { prismaAccountDeletionStore, runAccountDeletion } from './account-deletion';
 import { prismaRetentionStore, runRetention } from './retention';
+import { importStockImage, prismaStockImportStore, STOCK_MAX_BYTES, StockImportError } from './stock-import';
 import { buildVtt, probe, renderScenes, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
 
 const cfg = loadConfig();
@@ -30,6 +31,8 @@ const storage = new ObjectStorage({
   secretAccessKey: cfg.S3_SECRET_KEY,
 });
 const voice = createVoiceProvider(cfg);
+const stock = createStockImageProvider(cfg);
+const stockStore = prismaStockImportStore(db);
 // drawtext fonts per script: Noto Sans has no Devanagari and Noto Sans Devanagari has no Latin letters.
 const FONTS = {
   latin: process.env.FONT_FILE ?? '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
@@ -212,6 +215,31 @@ async function render(p: RenderPayload, ctx: JobContext) {
 createWorker(
   QUEUES.VIDEO,
   async (job: Job) => {
+    if (job.name === 'import-asset') {
+      const p = job.data as ImportAssetPayload;
+      log.info('stock import started', { jobId: p.jobId, provider: p.provider, correlationId: p.correlationId });
+      await trackJob(db, p.jobId, p.ownerId, async (ctx) => {
+        if (!stock) throw new Error('Stock images are turned off (STOCK_IMAGE_PROVIDER=none)');
+        const started = Date.now();
+        const r = await importStockImage(p, {
+          provider: stock,
+          download: async (url) => (await safeFetch(url, { maxBytes: STOCK_MAX_BYTES, timeoutMs: 30_000, accept: 'image/*' })).body,
+          keyFor: (o, pr, ext) => storage.keyFor(o, pr, ext),
+          put: async (key, body, type) => {
+            await storage.put(key, body, type);
+          },
+          store: stockStore,
+          progress: (pct, msg) => ctx.progress(pct, msg),
+        }).catch((e: unknown) => {
+          // Retrying cannot fix these; network errors and 429s are retried with backoff.
+          if (e instanceof StockImportError || e instanceof UnsafeUrlError || e instanceof DownloadTooLargeError) throw new UnrecoverableError(e.message);
+          throw e;
+        });
+        if (!r.reused) await ctx.usage({ provider: 'openverse', operation: 'stock-import', projectId: p.projectId, latencyMs: Date.now() - started });
+        await ctx.progress(100, r.reused ? 'Already in your library' : 'Added to your library');
+      });
+      return;
+    }
     const p = job.data as RenderPayload;
     log.info('render started', { jobId: p.jobId, videoId: p.videoId, correlationId: p.correlationId });
     await trackJob(db, p.jobId, p.ownerId, (ctx) => render(p, ctx));

@@ -123,6 +123,7 @@ export const JobType = {
   SCRIPT: 'SCRIPT',
   RENDER: 'RENDER',
   PUBLISH: 'PUBLISH',
+  IMPORT_ASSET: 'IMPORT_ASSET',
 } as const;
 export type JobType = (typeof JobType)[keyof typeof JobType];
 
@@ -215,6 +216,8 @@ export type VerifyPayload = QueuePayloadBase & { reportId: string };
 export type ScriptPayload = QueuePayloadBase & { language: Language; reportId?: string };
 export type RenderPayload = QueuePayloadBase & { videoId: string };
 export type PublishPayload = QueuePayloadBase & { publishJobId: string };
+/** Import a stock image by provider id; the worker looks the URL up itself (never from the client). */
+export type ImportAssetPayload = QueuePayloadBase & { projectId: string; provider: 'openverse'; externalId: string };
 
 /** Maintenance queue: erase an account the owner asked to delete. Carries only ids. */
 export interface AccountDeletionPayload {

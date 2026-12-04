@@ -108,3 +108,4 @@ export class ObjectStorage {
     await this.s3.send(new DeleteObjectCommand({ Bucket: this.cfg.bucket, Key: key }));
   }
 }
+export * from './safe-fetch';

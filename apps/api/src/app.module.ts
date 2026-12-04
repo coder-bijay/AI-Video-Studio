@@ -13,6 +13,7 @@ import { PublishingController } from './publishing/publishing.controller';
 import { ResearchController } from './research/research.controller';
 import { ScriptsController } from './scripts/scripts.controller';
 import { SettingsController } from './settings/settings.controller';
+import { StockController } from './stock/stock.controller';
 import { GateService } from './verification/gate.service';
 import { VideosController } from './videos/videos.controller';
 import { VoicesController } from './voices/voices.controller';
@@ -29,6 +30,7 @@ import { VoicesController } from './voices/voices.controller';
     ScriptsController, // Phase 7
     AssetsController, // Phase 8
     VoicesController,
+    StockController,
     VideosController, // Phase 9–10
     PublishingController, // Phase 11–12
     JobsController, // Phase 13

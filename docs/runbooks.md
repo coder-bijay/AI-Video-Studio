@@ -206,6 +206,12 @@ The tool covers Postgres and object storage. Redis holds only queues and rate-li
   - Wikimedia throttles API clients that send no contact, so set `WIKIPEDIA_USER_AGENT` to an app name plus a contact URL or email. Requests from each worker are spaced at least 1 s apart.
   - A 429 fails the research job with the `Retry-After` value and the fix; the job's backoff retries it. Don't raise concurrency or rotate user agents to get around a rate limit.
   - Sources are revision permalinks, so evidence stays pinned to the text that was judged. Wikipedia counts as one publisher, so claims that need two independent publishers still need another source.
+- **Stock images (Openverse):** search fails with 502 (or 429 with a retry hint) and nothing else is affected; imported images are already in the library.
+  - Free and keyless. Anonymous clients get a small budget, so the API limits stock searches to 20 per minute per client and pages to 20 results.
+  - Only CC0, Public Domain Mark, CC BY and CC BY-SA works are offered or imported (no NC/ND), and mature results are excluded. Each import stores the creator, licence, source link and credit line in the asset's provenance.
+  - Imports are jobs (`IMPORT_ASSET`, video queue). The worker looks the work up by id and downloads the URL Openverse returns, never one from the browser, through an SSRF-safe fetch: https only, every resolved address must be public (checked at connect time and on each redirect), 25 MB cap, 30 s deadline. It then checks magic bytes (JPEG/PNG/WebP only). A permanent failure (gone, licence no longer allowed, unsafe URL, too large) fails at once without retries.
+  - CC BY / BY-SA images used in a revision's scenes or as its thumbnail are credited in the publish description automatically (the publish form shows the lines first). If the credits don't fit the platform limit, publishing is refused rather than cut.
+  - `STOCK_IMAGE_PROVIDER=none` hides stock search.
 - **Social platforms:** destinations are independent; one failing doesn't block the others.
 
 ## Data retention

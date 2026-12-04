@@ -97,6 +97,14 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
     staleTime: 5 * 60_000,
   });
 
+  // CC BY / BY-SA stock images in this revision (and the thumbnail) must be credited; the API appends these.
+  const credits = useQuery({
+    queryKey: ['credits', video?.id, video?.revision, chosen?.id],
+    queryFn: () => api.get<{ credits: string[] }>(`/videos/${video!.id}/credits${chosen ? `?thumbnailAssetId=${chosen.id}` : ''}`),
+    enabled: !!video,
+  });
+  const missingCredits = (credits.data?.credits ?? []).filter((c) => !meta.description.includes(c));
+
   const publish = useMutation({
     mutationFn: () => {
       const body = {
@@ -167,6 +175,16 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
             <Field label={`Description / caption (${meta.description.length}/${limits?.description ?? 5000})`}>
               <textarea className="input min-h-20" value={meta.description} onChange={(e) => setMeta({ ...meta, description: e.target.value })} />
             </Field>
+            {missingCredits.length > 0 && (
+              <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900" aria-live="polite">
+                <p className="font-medium">These image credits will be added to the description (their licence requires it):</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {missingCredits.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <Field label="Hashtags (space separated)">
               <input className="input" value={meta.hashtags} onChange={(e) => setMeta({ ...meta, hashtags: e.target.value })} />
             </Field>

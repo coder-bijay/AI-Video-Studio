@@ -121,6 +121,17 @@ export const UploadUrlSchema = z.object({
   sourceUrl: z.string().url().optional(),
   tags: z.array(z.string().max(40)).max(20).default([]),
 });
+/** Phase 8 — stock image search (Openverse) and import by id (never by URL). */
+export const StockSearchSchema = z.object({
+  q: z.string().trim().min(2, 'Type at least 2 characters').max(200),
+  page: z.coerce.number().int().min(1).max(20).default(1),
+  orientation: z.enum(['tall', 'wide', 'square']).optional(),
+});
+export const StockImportSchema = z.object({
+  projectId: z.string().min(1),
+  provider: z.literal('openverse').default('openverse'),
+  externalId: z.string().uuid('Unknown image'),
+});
 export const ConfirmUploadSchema = z.object({ assetId: z.string(), checksum: z.string().regex(/^[a-f0-9]{64}$/) });
 /** Spoken-form replacements: "GIF" → "jif". Keys are whole words or phrases. */
 export const PronunciationSchema = z

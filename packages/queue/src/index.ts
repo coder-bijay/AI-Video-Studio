@@ -1,7 +1,19 @@
-import { Queue, Worker, type Job, type JobsOptions, type Processor } from 'bullmq';
+import { Queue, UnrecoverableError, Worker, type Job, type JobsOptions, type Processor } from 'bullmq';
+
+/** Throw for failures a retry cannot fix (bad input, gone upstream): BullMQ fails the job at once. */
+export { UnrecoverableError };
 import IORedis from 'ioredis';
 import { producerSpan, tracedProcessor } from './tracing';
-import type { AccountDeletionPayload, ClassifyPayload, PublishPayload, RenderPayload, ResearchPayload, ScriptPayload, VerifyPayload } from '@avs/shared-types';
+import type {
+  AccountDeletionPayload,
+  ClassifyPayload,
+  ImportAssetPayload,
+  PublishPayload,
+  RenderPayload,
+  ResearchPayload,
+  ScriptPayload,
+  VerifyPayload,
+} from '@avs/shared-types';
 
 export const QUEUES = {
   CONTENT: 'content',
@@ -21,6 +33,7 @@ export interface JobMap {
   verify: VerifyPayload;
   render: RenderPayload;
   publish: PublishPayload;
+  'import-asset': ImportAssetPayload;
 }
 export type JobName = keyof JobMap;
 
@@ -35,6 +48,7 @@ export const JOB_QUEUE: Record<JobName, QueueName> = {
   verify: QUEUES.VERIFICATION,
   render: QUEUES.VIDEO,
   publish: QUEUES.PUBLISHING,
+  'import-asset': QUEUES.VIDEO,
 };
 
 export const DEFAULT_JOB_OPTIONS: JobsOptions = {

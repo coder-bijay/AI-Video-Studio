@@ -22,6 +22,9 @@ const EnvSchema = z.object({
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
   ELEVENLABS_API_KEY: z.string().optional().default(''),
   ELEVENLABS_MODEL: z.string().default('eleven_multilingual_v2'),
+  /** Phase 8 — free stock images (Openverse, no key). none hides the stock search. */
+  STOCK_IMAGE_PROVIDER: z.enum(['openverse', 'none']).default('openverse'),
+  OPENVERSE_USER_AGENT: z.string().optional().default(''),
   CONTENT_WORKER_CONCURRENCY: z.coerce.number().default(2),
   VERIFICATION_WORKER_CONCURRENCY: z.coerce.number().default(2),
   VIDEO_WORKER_CONCURRENCY: z.coerce.number().default(1),

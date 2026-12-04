@@ -329,4 +329,5 @@ export function createTextProvider(env: { OPENAI_API_KEY?: string; OPENAI_MODEL?
 }
 export * from './context';
 export * from './search';
+export * from './stock';
 export * from './voice';
