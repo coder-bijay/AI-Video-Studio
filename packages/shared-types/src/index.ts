@@ -195,6 +195,9 @@ export interface QueuePayloadBase {
   ownerId: string;
   entityId: string;
   jobId: string;
+  /** W3C trace context added by the producer when tracing is on (optional, so still v1). */
+  traceparent?: string;
+  tracestate?: string;
 }
 export type ClassifyPayload = QueuePayloadBase;
 export type ResearchPayload = QueuePayloadBase & { reportId: string };
@@ -208,4 +211,6 @@ export interface AccountDeletionPayload {
   schemaVersion: 1;
   correlationId: string;
   userId: string;
+  traceparent?: string;
+  tracestate?: string;
 }

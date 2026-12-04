@@ -1,6 +1,7 @@
 # Local development stack.
 #   Infra only:   docker compose up -d postgres redis minio
 #   Everything:   docker compose --profile app up -d --build
+#   Traces:       docker compose --profile tracing up -d jaeger
 name: ai-video-studio
 
 x-app-env: &app-env
@@ -65,6 +66,13 @@ services:
       /bin/sh -c "mc alias set local http://minio:9000 minioadmin minioadmin &&
                   mc mb --ignore-existing local/universal-video-assets &&
                   mc anonymous set none local/universal-video-assets"
+
+  # Optional trace viewer (Apache-2.0). Set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+  # (or http://jaeger:4318 for the app profile). UI: http://localhost:16686
+  jaeger:
+    image: jaegertracing/jaeger:2.11.0
+    ports: ['16686:16686', '4318:4318']
+    profiles: [tracing]
 
   api:
     <<: *app-env

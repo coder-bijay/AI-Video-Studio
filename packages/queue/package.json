@@ -7,18 +7,23 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "tsc -p tsconfig.test.json && node --test 'dist-test/**/*.test.js'"
   },
   "dependencies": {
     "@avs/shared-types": "workspace:*",
+    "@opentelemetry/api": "^1.10.0",
     "bullmq": "^5.34.0",
     "ioredis": "^5.4.2"
   },
   "devDependencies": {
-    "@avs/typescript-config": "workspace:*",
-    "@types/node": "^22.10.2",
-    "typescript": "^5.7.2",
     "@avs/eslint-config": "workspace:*",
-    "eslint": "^9.17.0"
+    "@avs/typescript-config": "workspace:*",
+    "@opentelemetry/context-async-hooks": "^3.1.2",
+    "@opentelemetry/core": "^3.1.2",
+    "@opentelemetry/sdk-trace-base": "^2.12.0",
+    "@types/node": "^22.10.2",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2"
   }
 }

@@ -10,12 +10,14 @@
     "lint": "eslint src",
     "test": "tsc -p tsconfig.test.json && node --test 'dist-test/**/*.test.js'"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@opentelemetry/api": "^1.10.0"
+  },
   "devDependencies": {
+    "@avs/eslint-config": "workspace:*",
     "@avs/typescript-config": "workspace:*",
     "@types/node": "^22.10.2",
-    "typescript": "^5.7.2",
-    "@avs/eslint-config": "workspace:*",
-    "eslint": "^9.17.0"
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2"
   }
 }

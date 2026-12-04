@@ -1,3 +1,5 @@
+import { isSpanContextValid, trace } from '@opentelemetry/api';
+
 type Level = 'debug' | 'info' | 'warn' | 'error';
 
 const SECRET_KEYS = /(token|secret|password|apikey|api_key|authorization|cookie)/i;
@@ -21,6 +23,12 @@ export interface Logger {
   child(bindings: Record<string, unknown>): Logger;
 }
 
+/** Puts the active trace/span id on each line so logs and traces join up (empty without tracing). */
+function traceIds(): { trace_id?: string; span_id?: string } {
+  const sc = trace.getActiveSpan()?.spanContext();
+  return sc && isSpanContextValid(sc) ? { trace_id: sc.traceId, span_id: sc.spanId } : {};
+}
+
 export function createLogger(service: string, bindings: Record<string, unknown> = {}): Logger {
   const write = (level: Level, msg: string, ctx?: Record<string, unknown>) => {
     const line = JSON.stringify({
@@ -28,6 +36,7 @@ export function createLogger(service: string, bindings: Record<string, unknown> 
       level,
       service,
       msg,
+      ...traceIds(),
       ...(redact({ ...bindings, ...ctx }) as object),
     });
     (level === 'error' ? process.stderr : process.stdout).write(line + '\n');

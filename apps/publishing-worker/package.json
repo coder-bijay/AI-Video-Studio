@@ -14,10 +14,11 @@
     "@avs/config": "workspace:*",
     "@avs/database": "workspace:*",
     "@avs/logger": "workspace:*",
+    "@avs/publishing-core": "workspace:*",
     "@avs/queue": "workspace:*",
     "@avs/shared-types": "workspace:*",
-    "@avs/publishing-core": "workspace:*",
     "@avs/storage": "workspace:*",
+    "@avs/tracing": "workspace:*",
     "@avs/verification-core": "workspace:*"
   },
   "devDependencies": {

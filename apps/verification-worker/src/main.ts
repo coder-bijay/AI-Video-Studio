@@ -4,6 +4,7 @@
  * SYSTEM VerificationReview for each decision. Claims carrying a human decision made
  * after their last edit are left alone: humans always have the final word.
  */
+import './tracing';
 import { loadConfig } from '@avs/config';
 import { getPrisma, trackJob } from '@avs/database';
 import { createLogger } from '@avs/logger';

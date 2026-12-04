@@ -4,6 +4,7 @@
  *   research → research plan, source retrieval, claim extraction, evidence linking
  *   script   → gated, context-assembled, schema-validated structured scripts
  */
+import './tracing';
 import { randomUUID } from 'node:crypto';
 import { assembleContext, createTextProvider, MockSearchProvider, type SearchProvider } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';

@@ -1,5 +1,6 @@
 import { Queue, Worker, type Job, type JobsOptions, type Processor } from 'bullmq';
 import IORedis from 'ioredis';
+import { producerSpan, tracedProcessor } from './tracing';
 import type { AccountDeletionPayload, ClassifyPayload, PublishPayload, RenderPayload, ResearchPayload, ScriptPayload, VerifyPayload } from '@avs/shared-types';
 
 export const QUEUES = {
@@ -62,18 +63,20 @@ export class QueueClient {
 
   /** One deletion job per account: re-requesting while it is queued is a no-op. */
   async enqueueAccountDeletion(payload: AccountDeletionPayload) {
-    return this.queue(QUEUES.MAINTENANCE).add(ACCOUNT_DELETION_JOB, payload, {
-      jobId: `account-deletion-${payload.userId}`,
-      attempts: 5,
-      backoff: { type: 'exponential', delay: 30_000 },
-      removeOnComplete: { age: 24 * 3600 },
-      removeOnFail: false,
-    });
+    return producerSpan(QUEUES.MAINTENANCE, ACCOUNT_DELETION_JOB, payload, (p) =>
+      this.queue(QUEUES.MAINTENANCE).add(ACCOUNT_DELETION_JOB, p, {
+        jobId: `account-deletion-${payload.userId}`,
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 30_000 },
+        removeOnComplete: { age: 24 * 3600 },
+        removeOnFail: false,
+      }),
+    );
   }
 
   /** jobId doubles as BullMQ id → enqueueing the same job twice is idempotent. */
   async enqueue<N extends JobName>(name: N, payload: JobMap[N], opts: JobsOptions = {}) {
-    return this.queue(JOB_QUEUE[name]).add(name, payload, { jobId: payload.jobId, ...opts });
+    return producerSpan(JOB_QUEUE[name], name, payload, (p) => this.queue(JOB_QUEUE[name]).add(name, p, { jobId: payload.jobId, ...opts }));
   }
 
   async close() {
@@ -86,7 +89,7 @@ let shutdownInstalled = false;
 
 /** Graceful shutdown waits for every worker in the process (active jobs finish) before exiting. */
 export function createWorker(queue: QueueName, processor: Processor, connection: IORedis, concurrency: number) {
-  const worker = new Worker(queue, processor, { connection, concurrency });
+  const worker = new Worker(queue, tracedProcessor(queue, processor), { connection, concurrency });
   running.push({ worker, connection });
   if (!shutdownInstalled) {
     shutdownInstalled = true;
@@ -119,3 +122,4 @@ export async function scheduleRepeating(queue: QueueName, schedulerId: string, j
 }
 
 export type { Job };
+export { producerSpan, tracedProcessor, withTraceContext, type TraceCarrier } from './tracing';

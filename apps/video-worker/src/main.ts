@@ -5,6 +5,7 @@
  * subtitles, technical validation, upload and checksum. Each render is an
  * immutable revision; temp files are always cleaned up.
  */
+import './tracing';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { applyPronunciation, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';

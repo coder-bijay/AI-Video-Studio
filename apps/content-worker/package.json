@@ -11,13 +11,14 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@avs/ai-core": "workspace:*",
     "@avs/config": "workspace:*",
     "@avs/database": "workspace:*",
     "@avs/logger": "workspace:*",
     "@avs/queue": "workspace:*",
-    "@avs/shared-types": "workspace:*",
-    "@avs/ai-core": "workspace:*",
     "@avs/research-core": "workspace:*",
+    "@avs/shared-types": "workspace:*",
+    "@avs/tracing": "workspace:*",
     "@avs/verification-core": "workspace:*"
   },
   "devDependencies": {

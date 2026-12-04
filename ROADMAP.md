@@ -221,7 +221,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Queue depth, failures, durations | ✅ | `GET /ops/queues` |
 | Cancellation, dead-letter inspection, controlled retry | ✅ | `POST /jobs/:id/cancel`, `GET /ops/dead-letters`, retry endpoint |
 | Metrics export (Prometheus) | ✅ | `GET /api/v1/ops/metrics` (bearer `METRICS_TOKEN`, 404 when unset): HTTP counters/histograms by route template, BullMQ queue depth, job/provider/render/publish aggregates; dependency-free registry in `@avs/logger` (`metrics.ts`) with per-collector timeouts; scrape config + alerts in `docs/runbooks.md` |
-| Distributed traces (OTel) | ⬜ | |
+| Distributed traces (OTel) | ✅ | `@avs/tracing` (off unless `OTEL_EXPORTER_OTLP_ENDPOINT`): HTTP, Nest, fetch, Prisma, Redis; trace context through queue payloads (`packages/queue/src/tracing.ts`); `trace_id` in logs; query strings and secrets scrubbed. Jaeger via `--profile tracing`. Verified API → content worker in one trace locally |
 
 ## Phase 14 — Production hardening and rollout
 

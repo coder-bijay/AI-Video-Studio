@@ -4,6 +4,7 @@
  * uploading (so retries never blindly duplicate), uploads, polls processing,
  * and records every step in PublishLog. Each destination is independent.
  */
+import './tracing';
 import { decryptSecret, encryptSecret, loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';

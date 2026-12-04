@@ -55,6 +55,17 @@ Suggested alerts:
 - `increase(avs_provider_calls_total{success="false"}[30m]) > 5`: a provider is failing; see "Provider outage behaviour" below.
 - `max(avs_metrics_collector_errors) > 0` for 10 m: Redis or Postgres unreachable from the API.
 
+## Traces (OpenTelemetry)
+
+Every app (API and the four workers) exports OTLP/HTTP traces when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; unset means no SDK and no overhead. Service names are `avs-api`, `avs-content-worker`, `avs-verification-worker`, `avs-video-worker` and `avs-publishing-worker` (override with `OTEL_SERVICE_NAME`).
+
+- **What is traced:** incoming HTTP requests, Nest handlers, outgoing `fetch` calls to OpenAI, ElevenLabs and Google, Prisma queries, Redis commands, and every queue hop.
+- **Queue hops:** the API's `<queue> publish` span puts `traceparent` in the job payload. That field is optional, so payloads stay `schemaVersion: 1`. The worker's `<queue> process <job>` span continues the same trace and carries `avs.correlation_id`, `avs.generation_job_id` and the attempt number.
+- **Logs:** log lines written inside a span include `trace_id` and `span_id`, so you can jump from a log line to its trace.
+- **Privacy:** query strings are stripped from URL attributes (OAuth `code`, signed S3 URLs), credential-like attributes are redacted, Redis spans record only the command name (never job payloads), and SQL is recorded with placeholders, not values. Health, readiness and metrics requests are not traced.
+- **Sampling:** use the standard variables, e.g. `OTEL_TRACES_SAMPLER=parentbased_traceidratio` with `OTEL_TRACES_SAMPLER_ARG=0.1` in production. A worker follows the API's sampling decision because the context travels in the payload.
+- **Local viewer:** run `docker compose --profile tracing up -d jaeger`, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` (`http://jaeger:4318` inside the `app` profile), then open http://localhost:16686.
+
 ## Sessions and JWT secrets
 
 Sessions live in the `Session` table. Refresh tokens are single-use and stored only as an HMAC keyed with `JWT_REFRESH_SECRET`.
