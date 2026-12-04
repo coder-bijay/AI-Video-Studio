@@ -23,6 +23,7 @@ import { createLogger } from '@avs/logger';
 import { createRedis, QueueClient, type JobMap, type JobName } from '@avs/queue';
 import { createTextProvider, createVoiceProvider } from '@avs/ai-core';
 import { ObjectStorage } from '@avs/storage';
+import { SessionStore } from '../auth/sessions';
 
 export const config = loadConfig();
 export const logger = createLogger('api');
@@ -115,9 +116,15 @@ export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionConte
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  private readonly sessions: SessionStore;
+  constructor(
+    private readonly reflector: Reflector,
+    db: Db,
+  ) {
+    this.sessions = new SessionStore(db.client, config.JWT_REFRESH_SECRET);
+  }
 
-  canActivate(ctx: ExecutionContext): boolean {
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
     if (this.reflector.getAllAndOverride<boolean>(PUBLIC, [ctx.getHandler(), ctx.getClass()])) return true;
     const req = ctx.switchToHttp().getRequest<Request & { user?: AuthUser }>();
 
@@ -128,13 +135,16 @@ export class AuthGuard implements CanActivate {
     }
     const token = req.cookies?.['avs_access'] as string | undefined;
     if (!token) throw new UnauthorizedException();
+    let p: { sub: string; email: string; sid?: string };
     try {
-      const p = jwt.verify(token, config.JWT_ACCESS_SECRET) as { sub: string; email: string };
-      req.user = { id: p.sub, email: p.email };
-      return true;
+      p = jwt.verify(token, config.JWT_ACCESS_SECRET) as typeof p;
     } catch {
       throw new UnauthorizedException();
     }
+    // Access tokens die with their session (logout, reuse detection, expiry).
+    if (!p.sid || !(await this.sessions.isActive(p.sid, p.sub))) throw new UnauthorizedException();
+    req.user = { id: p.sub, email: p.email };
+    return true;
   }
 }
 

@@ -70,7 +70,8 @@ To run everything in containers instead: `docker compose --profile app up -d --b
 
 ## Security model (short version)
 
-- HTTP-only `SameSite=strict` cookies, CSRF header check, refresh rotation, rate-limited login
+- HTTP-only `SameSite=strict` cookies, CSRF header check, rate-limited login
+- Server-side sessions: single-use refresh tokens (only an HMAC is stored), reuse of an old token revokes the session, logout revokes server-side, and access tokens stop working with their session
 - Every query is owner-scoped; another owner's ids behave exactly like missing ones
 - Provider and social tokens are encrypted with AES-256-GCM, never logged, and never put in queue payloads
 - Uploads are allow-listed by MIME type, re-checked by magic bytes, kept in private buckets and served by signed URL

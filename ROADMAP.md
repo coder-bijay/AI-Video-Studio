@@ -51,9 +51,11 @@ Each phase maps the plan's tasks to the code that implements them.
 | login / refresh / logout / me | ✅ | `auth.controller.ts` |
 | Auth guard + owner identity context | ✅ | `common/common.ts` (`AuthGuard`, `@CurrentUser`) |
 | ownerId filtering on every resource | ✅ | `common/ownership.ts` |
-| HTTP-only secure cookies, CSRF, rotation | ✅ | SameSite=strict cookies, `x-requested-with` header check, refresh rotates both tokens; single-flight refresh in `api-client` |
+| HTTP-only secure cookies, CSRF, rotation | ✅ | SameSite=strict cookies, `x-requested-with` header check, single-use rotating refresh tokens; single-flight refresh in `api-client` |
 | Tests: cross-owner access denied | ✅ | `apps/api/src/gate-bypass.test.ts` |
-| Tests: expired sessions / refresh races against a live DB | ⬜ | needs integration harness |
+| Server-side sessions: single-use refresh tokens, reuse detection, logout revocation | ✅ | `apps/api/src/auth/sessions.ts` (`Session` model; HMAC-only storage; compare-and-swap rotation; 30 s benign-race window; 7-day idle / 30-day absolute expiry); guard rejects access tokens of revoked sessions |
+| Tests: expired sessions, refresh races, reuse, logout | ✅ | `apps/api/src/auth/sessions.test.ts` (concurrent refreshes against an interleaving, atomic in-memory store) |
+| Tests: same scenarios against a live Postgres | ⬜ | needs integration harness |
 
 ## Phase 2 — Generic projects and content items
 

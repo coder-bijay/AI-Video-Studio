@@ -24,6 +24,15 @@ Ciphertexts are prefixed with a key id (`v1:k1:…`).
 3. Re-encrypt `SocialAccount` and `ProviderCredential` rows with a one-off script.
 4. Remove `k1`.
 
+## Sessions and JWT secrets
+
+Sessions live in the `Session` table. Refresh tokens are single-use and stored only as an HMAC keyed with `JWT_REFRESH_SECRET`.
+
+- **Sign one user out everywhere:** `UPDATE "Session" SET "revokedAt" = now(), "revokedReason" = 'admin' WHERE "userId" = '<id>' AND "revokedAt" IS NULL;` Access tokens stop working on their next request.
+- **Suspected token theft:** look for `revokedReason = 'reuse'` rows and the `refresh token reuse` warning in API logs. The session is already revoked; ask the user to sign in again and change their password.
+- **Rotating `JWT_REFRESH_SECRET`** invalidates every refresh token (everyone signs in again within 15 minutes). Rotating `JWT_ACCESS_SECRET` ends all access tokens immediately; refresh tokens still work.
+- Expired and long-revoked sessions are purged for a user each time they sign in.
+
 ## Backups and restore drill (monthly)
 
 1. Restore the latest snapshot into a scratch database.

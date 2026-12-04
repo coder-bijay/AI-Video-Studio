@@ -211,6 +211,29 @@ model User {
   auditEvents      AuditEvent[]
   oauthStates      OAuthState[]
   usageEvents      UsageEvent[]
+  sessions         Session[]
+}
+
+/// Login session. The refresh token is single-use: tokenHash is swapped on every refresh.
+model Session {
+  id                String    @id @default(cuid())
+  userId            String
+  /// HMAC of the current refresh token; previousTokenHash allows a short benign-race window.
+  tokenHash         String
+  previousTokenHash String?
+  rotatedAt         DateTime  @default(now())
+  lastUsedAt        DateTime  @default(now())
+  /// Idle expiry (slides on refresh), capped by absoluteExpiresAt.
+  expiresAt         DateTime
+  absoluteExpiresAt DateTime
+  revokedAt         DateTime?
+  revokedReason     String?
+  userAgent         String?
+  createdAt         DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model AudienceProfile {
