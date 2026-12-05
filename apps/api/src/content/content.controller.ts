@@ -39,6 +39,7 @@ export class ContentController {
         projectId,
         prompt: body.prompt,
         languages: body.languages ?? project.languages,
+        targetDurationSec: body.targetDurationSec ?? null,
         conversations: {
           create: {
             projectId,

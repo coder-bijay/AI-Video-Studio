@@ -57,6 +57,11 @@ export interface ContextInput {
   template?: { id: string; version: number; body: string } | null;
   topic: string;
   userFacts?: string[];
+  /**
+   * Choices made for this one content item (layer 7). They are presentation settings only, so they
+   * beat project defaults and overrides; safety and verification rules are not settings and stay untouched.
+   */
+  item?: { targetDurationSec?: number | null };
   researchSnapshotId: string | null;
   verifiedClaims: { id: string; text: string }[];
   prompt: string;
@@ -107,6 +112,12 @@ export function assembleContext(input: ContextInput): ResolvedContext {
     }
   }
 
+  // Per-item choices (layer 7): the length the user asked for when creating this video.
+  const itemDuration = input.item?.targetDurationSec;
+  if (typeof itemDuration === 'number' && Number.isInteger(itemDuration) && itemDuration >= 10 && itemDuration <= 600) {
+    settings.targetDurationSec = itemDuration;
+  }
+
   const globalRules = [...input.globalRuleSets].sort((a, b) => a.name.localeCompare(b.name)).flatMap((r) => r.rules);
   // Mandatory rules always come first and are de-duplicated; overrides can only add.
   const rules = [...new Set([...PLATFORM_SAFETY_RULES, ...globalRules, ...(input.audience?.safetyRules ?? []), ...(settings.extraRules as string[])])];
@@ -118,7 +129,7 @@ export function assembleContext(input: ContextInput): ResolvedContext {
     { name: 'audience', content: input.audience },
     { name: 'project', content: { name: input.project.name, category: input.project.category, settings } },
     { name: 'template', content: input.template ?? null },
-    { name: 'topic', content: { topic: input.topic, userFacts: input.userFacts ?? [] } },
+    { name: 'topic', content: { topic: input.topic, userFacts: input.userFacts ?? [], item: input.item ?? null } },
     { name: 'research_snapshot', content: { id: input.researchSnapshotId, verifiedClaims: input.verifiedClaims } },
     { name: 'prompt', content: input.prompt },
     { name: 'output', content: { schema: input.outputSchemaVersion, language: input.language } },

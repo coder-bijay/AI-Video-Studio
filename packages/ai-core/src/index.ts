@@ -180,7 +180,9 @@ export class OpenAITextProvider implements TextAIProvider {
     const raw = await this.json<unknown>(
       'Write a structured short-form vertical video script as JSON {title,hook,intro,keyPoints,scenes[{order,durationSec,' +
         'narration,onScreenText,visualPrompt,motionPrompt,transition,mode,claimIds}],cta,ending,metadata{description,caption,' +
-        'hashtags,thumbnailText}}. Only assert facts from the verified claim list and cite their ids in claimIds.',
+        'hashtags,thumbnailText}}. Only assert facts from the verified claim list and cite their ids in claimIds. ' +
+        'Scene durationSec values must add up to targetDurationSec; write about 2.5 spoken words per second of narration. ' +
+        'metadata.hashtags: 8-15 relevant hashtags, each starting with #, mixing a few broad ones with specific ones for the topic.',
       JSON.stringify(req),
     );
     return StructuredScriptSchema.parse(raw);
@@ -328,6 +330,7 @@ export function createTextProvider(env: { OPENAI_API_KEY?: string; OPENAI_MODEL?
   return env.OPENAI_API_KEY ? new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL ?? 'gpt-4o-mini') : new MockTextProvider();
 }
 export * from './context';
+export * from './duration';
 export * from './search';
 export * from './stock';
 export * from './voice';

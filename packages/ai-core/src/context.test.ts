@@ -37,6 +37,28 @@ test('overrides refine allowed settings but cannot weaken policy', () => {
   assert.ok(ctx.rules.includes(PLATFORM_SAFETY_RULES[0]));
 });
 
+test("an item's requested length beats project defaults and overrides", () => {
+  const project = { id: 'p1', name: 'Cat Facts', category: 'ANIMALS_NATURE', settings: { targetDurationSec: 90 } };
+  const overrides = [{ ruleSetId: 'g1', version: 1, override: { targetDurationSec: 45 } }];
+  assert.equal(assembleContext(input({ project, overrides })).settings.targetDurationSec, 45);
+  const ctx = assembleContext(input({ project, overrides, item: { targetDurationSec: 30 } }));
+  assert.equal(ctx.settings.targetDurationSec, 30);
+  // It is recorded in the topic layer and changes the snapshot hash.
+  assert.deepEqual(ctx.layers.find((l) => l.name === 'topic')?.content, { topic: 'cats', userFacts: [], item: { targetDurationSec: 30 } });
+  assert.notEqual(ctx.snapshot.hash, assembleContext(input({ project, overrides })).snapshot.hash);
+});
+
+test('an out-of-range or missing item length falls back to the project setting', () => {
+  for (const targetDurationSec of [null, 5, 601, 12.5]) {
+    assert.equal(assembleContext(input({ item: { targetDurationSec } })).settings.targetDurationSec, 60);
+  }
+});
+
+test('item choices never touch mandatory rules', () => {
+  const ctx = assembleContext(input({ item: { targetDurationSec: 15 } }));
+  assert.deepEqual(ctx.rules.slice(0, PLATFORM_SAFETY_RULES.length), [...PLATFORM_SAFETY_RULES]);
+});
+
 test('context snapshot is deterministic and reproducible', () => {
   assert.equal(assembleContext(input()).snapshot.hash, assembleContext(input()).snapshot.hash);
   assert.notEqual(assembleContext(input()).snapshot.hash, assembleContext(input({ prompt: 'other' })).snapshot.hash);

@@ -300,6 +300,8 @@ model ContentItem {
   safetyChecked Boolean           @default(false)
   /// Optional per-item voice override { voiceId?, pace?, pronunciation? }; null inherits the project voice.
   voiceSettings Json?
+  /// Requested video length for this item (seconds); null uses the project's setting.
+  targetDurationSec Int?
   status        ContentItemStatus @default(DRAFT)
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt

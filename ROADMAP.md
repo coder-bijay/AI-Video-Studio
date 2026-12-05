@@ -89,6 +89,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | --- | --- | --- |
 | Project chat + history | ✅ | `components/workspace/chat.tsx` |
 | Prompt, attachments, language, duration preferences | ✅ | `CreateContentItemSchema` (attachments as asset ids) |
+| Requested video length is honoured per item | ✅ | `ContentItem.targetDurationSec` (migration backfills it from the first message); context layer 7 beats project defaults/overrides (`assembleContext({ item })`), never rules; `fitSceneDurations` rescales the model's scenes to the target; editable with `PATCH /content-items/:id` for the next script |
 | Show topic, type, audience, risk, clarification | ✅ | “Detected intent” panel |
 | Job progress via SSE / polling | ✅ | `GET /jobs/:id/events`, `useJob` |
 | Conversation + Message APIs | ✅ | `content.controller.ts` |

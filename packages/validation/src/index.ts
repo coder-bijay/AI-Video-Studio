@@ -79,6 +79,8 @@ export const PatchContentItemSchema = z.object({
   topic: z.string().max(200).optional(),
   languages: z.array(Lang).min(1).optional(),
   safetyChecked: z.boolean().optional(),
+  /** Length for the next script; null goes back to the project's setting. Existing scripts are unchanged. */
+  targetDurationSec: z.number().int().min(10).max(600).nullable().optional(),
 });
 export const MessageSchema = z.object({ content: z.string().trim().min(1).max(4000) });
 

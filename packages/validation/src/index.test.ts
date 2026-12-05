@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AudienceSchema, checkPlatformMetadata, ProjectPatchSchema, ProjectSchema, PublishSchema, RenderOptionsSchema, ReviewSchema } from './index';
+import {
+  AudienceSchema,
+  checkPlatformMetadata,
+  CreateContentItemSchema,
+  PatchContentItemSchema,
+  ProjectPatchSchema,
+  ProjectSchema,
+  PublishSchema,
+  RenderOptionsSchema,
+  ReviewSchema,
+} from './index';
 
 test('publish requires explicit confirmation', () => {
   const base = { platform: 'YOUTUBE', socialAccountId: 'a', title: 't' };
@@ -37,4 +47,12 @@ test('a project patch only carries the fields sent (no defaults reset other fiel
   assert.deepEqual(ProjectPatchSchema.parse({ name: 'Renamed' }), { name: 'Renamed' });
   assert.deepEqual(ProjectPatchSchema.parse({}), {});
   assert.deepEqual(ProjectSchema.parse({ name: 'New' }), { name: 'New', category: 'OTHER', defaultLanguage: 'en', languages: ['en'], settings: {} });
+});
+
+test('content items accept a requested length between 10 s and 10 min', () => {
+  assert.equal(CreateContentItemSchema.parse({ prompt: 'cats at night', targetDurationSec: 30 }).targetDurationSec, 30);
+  assert.equal(CreateContentItemSchema.safeParse({ prompt: 'cats at night', targetDurationSec: 5 }).success, false);
+  assert.equal(PatchContentItemSchema.parse({ targetDurationSec: null }).targetDurationSec, null);
+  assert.equal(PatchContentItemSchema.safeParse({ targetDurationSec: 601 }).success, false);
+  assert.equal(PatchContentItemSchema.safeParse({ targetDurationSec: 20.5 }).success, false);
 });

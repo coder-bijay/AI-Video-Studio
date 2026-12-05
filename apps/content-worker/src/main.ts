@@ -6,7 +6,7 @@
  */
 import './tracing';
 import { randomUUID } from 'node:crypto';
-import { assembleContext, createSearchProvider, createTextProvider, type SearchProvider } from '@avs/ai-core';
+import { assembleContext, createSearchProvider, fitSceneDurations, createTextProvider, type SearchProvider } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -245,6 +245,7 @@ async function script(p: ScriptPayload, ctx: JobContext) {
     },
     overrides: item.project.ruleOverrides.map((o) => ({ ruleSetId: o.ruleSetId, version: o.version, override: o.override as Record<string, unknown> })),
     topic: item.topic ?? item.prompt,
+    item: { targetDurationSec: item.targetDurationSec },
     researchSnapshotId: report?.snapshotId ?? null,
     verifiedClaims: verified,
     prompt: item.prompt,
@@ -253,6 +254,7 @@ async function script(p: ScriptPayload, ctx: JobContext) {
     provider: { name: ai.name, model: ai.model },
   });
 
+  const targetDurationSec = Number(ctxAssembled.settings.targetDurationSec) || 60;
   await ctx.progress(30, `Writing ${p.language === 'ne' ? 'Nepali' : 'English'} script`);
   const out = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'generate_script', projectId: item.projectId }, () =>
     ai.generateScript({
@@ -261,11 +263,14 @@ async function script(p: ScriptPayload, ctx: JobContext) {
       language: p.language,
       audience: aud?.name ?? item.audience ?? 'general',
       tone: String(ctxAssembled.settings.tone),
-      targetDurationSec: Number(ctxAssembled.settings.targetDurationSec) || 60,
+      targetDurationSec,
       verifiedClaims: verified,
       rules: ctxAssembled.rules,
     }),
   );
+
+  // Hold the script to the requested length whatever the model returned.
+  out.scenes = fitSceneDurations(out.scenes, targetDurationSec);
 
   // Model output may only cite verified claims from this snapshot.
   const allowed = new Set(verified.map((c) => c.id));
