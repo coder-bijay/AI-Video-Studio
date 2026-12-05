@@ -113,3 +113,18 @@ test('factory: openverse by default, none disables, unknown throws', () => {
   assert.equal(createStockImageProvider({ STOCK_IMAGE_PROVIDER: 'none' }), null);
   assert.throws(() => createStockImageProvider({ STOCK_IMAGE_PROVIDER: 'x' }), /Unknown/);
 });
+
+test('public domain only: asks for CC0 / PDM without self-labelled sources, and drops anything else it gets back', async () => {
+  const seen: string[] = [];
+  const body = {
+    result_count: 3,
+    page_count: 1,
+    page: 1,
+    results: [result({ license: 'cc0', source: 'wikimedia' }), result({ license: 'by', source: 'wikimedia' }), result({ license: 'pdm', source: 'flickr' })],
+  };
+  const r = await new OpenverseProvider({ fetch: fakeFetch(200, body, seen) }).search('volcano', { publicDomainOnly: true });
+  const u = new URL(seen[0]!);
+  assert.equal(u.searchParams.get('license'), 'cc0,pdm');
+  assert.equal(u.searchParams.get('excluded_source'), 'flickr');
+  assert.deepEqual(r.results.map((x) => [x.license, x.source]), [['cc0', 'wikimedia']]);
+});

@@ -41,9 +41,10 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
   function fakeStock(results: Record<string, string[]>, failOn?: string) {
     const queries: string[] = [];
     const deps: Pick<ProduceDeps, 'findStock' | 'importStock'> = {
-      async findStock(q, exclude) {
-        queries.push(q);
-        return (results[q] ?? []).find((id) => !exclude.has(id)) ?? null;
+      async findStock(sceneText, topic, exclude) {
+        queries.push(sceneText);
+        const free = (q: string) => (results[q] ?? []).find((id) => !exclude.has(id)) ?? null;
+        return free(sceneText) ?? free(topic);
       },
       async importStock(ownerId, projectId, externalId) {
         if (externalId === failOn) throw new Error('download failed');
@@ -65,7 +66,7 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
     const v = await db.video.findUniqueOrThrow({ where: { id: r.videoId }, include: { scenes: { orderBy: { order: 'asc' }, include: { asset: true } } } });
     assert.equal(v.scenes[0]!.assetId, media[0]!.id, 'the owner’s photo goes first');
     assert.deepEqual(v.scenes.slice(1).map((s) => s.asset?.tags[0]), ['s1', 's3', 's4'], 'no stock photo is used twice; topic fills the gap');
-    assert.deepEqual(queries, ['lion cub', 'savanna', 'nothing matches', 'nothing', 'lions'], 'keyword searches, then the topic');
+    assert.deepEqual(queries, ['lion cub', 'savanna', 'nothing matches'], 'one lookup per scene without media');
     assert.equal((await db.contentItem.findUniqueOrThrow({ where: { id: item.id } })).status, 'PRODUCING');
 
     const again = await prepareVideo({ ownerId: owner, scriptVersionId: version.id }, { db, ...deps });

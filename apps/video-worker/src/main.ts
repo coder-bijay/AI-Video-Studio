@@ -8,7 +8,7 @@
 import './tracing';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { applyPronunciation, createStockImageProvider, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
+import { applyPronunciation, createStockImageProvider, findPublicDomainPhoto, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -111,14 +111,10 @@ async function produce(p: ProducePayload, ctx: JobContext) {
   const prepared = await prepareVideo(p, {
     db,
     findStock: stock
-      ? async (query, exclude) => {
-          const r = await stock.search(query, { orientation: 'tall', pageSize: 10 });
-          const wide = r.results.length ? r : await stock.search(query, { pageSize: 10 });
-          return wide.results.find((img) => !exclude.has(img.id))?.id ?? null;
-        }
+      ? async (sceneText, topic, exclude) => (await findPublicDomainPhoto(stock, sceneText, topic, exclude))?.id ?? null
       : undefined,
     importStock: stock
-      ? async (ownerId, projectId, externalId) => (await importStockImage({ ownerId, projectId, externalId }, stockDeps(stock))).assetId
+      ? async (ownerId, projectId, externalId) => (await importStockImage({ ownerId, projectId, externalId, publicDomainOnly: true }, stockDeps(stock))).assetId
       : undefined,
     warn: (m, d) => log.warn(m, { ...d, scriptVersionId: p.scriptVersionId }),
   }).catch((e: unknown) => {

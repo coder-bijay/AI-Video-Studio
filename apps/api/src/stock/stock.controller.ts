@@ -1,7 +1,7 @@
-import { BadGatewayException, Body, Controller, Get, HttpCode, HttpException, HttpStatus, NotFoundException, Post, Query } from '@nestjs/common';
+import { BadGatewayException, Body, Controller, Get, HttpCode, HttpException, HttpStatus, NotFoundException, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import type { z } from 'zod';
-import { StockRateLimitedError, type StockImage, type StockImageProvider } from '@avs/ai-core';
-import { StockImportSchema, StockSearchSchema } from '@avs/validation';
+import { findPublicDomainPhoto, StockRateLimitedError, type StockImage, type StockImageProvider } from '@avs/ai-core';
+import { StockAutoPickSchema, StockImportSchema, StockSearchSchema } from '@avs/validation';
 import { AI, CurrentUser, Db, JobsService, logger, requireStorage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedProject } from '../common/ownership';
 
@@ -43,7 +43,7 @@ export class StockController {
   async search(@Query(new ZodPipe(StockSearchSchema)) q: z.infer<typeof StockSearchSchema>) {
     const provider = this.provider();
     try {
-      const r = await provider.search(q.q, { page: q.page, orientation: q.orientation });
+      const r = await provider.search(q.q, { page: q.page, orientation: q.orientation, publicDomainOnly: q.publicDomain === '1' });
       return { provider: provider.name, ...r, results: r.results.map(publicStockImage) };
     } catch (e) {
       stockError(e, provider.name);
@@ -61,7 +61,46 @@ export class StockController {
       'IMPORT_ASSET',
       'import-asset',
       { type: 'Project', id: b.projectId },
-      { projectId: b.projectId, provider: b.provider, externalId: b.externalId },
+      { projectId: b.projectId, provider: b.provider, externalId: b.externalId, publicDomainOnly: b.publicDomainOnly },
     );
+  }
+
+  /**
+   * Picks the public domain photo that best fits one scene (keywords from its description, then the
+   * topic) and imports it as a job, refusing anything that is not public domain on the live record.
+   */
+  @Post('auto-pick')
+  @HttpCode(202)
+  async autoPick(@CurrentUser() u: AuthUser, @Body(new ZodPipe(StockAutoPickSchema)) b: z.infer<typeof StockAutoPickSchema>) {
+    const provider = this.provider();
+    requireStorage();
+    await ownedProject(this.db.client, u.id, b.projectId);
+    let img: StockImage | null;
+    try {
+      img = await findPublicDomainPhoto(provider, b.sceneText, b.topic, new Set(b.exclude));
+    } catch (e) {
+      stockError(e, provider.name);
+    }
+    if (!img) throw new NotFoundException('No public domain photo matches this scene. Try other words in the scene, upload your own, or keep the animated background.');
+    const job = await this.jobs.start(
+      u.id,
+      'IMPORT_ASSET',
+      'import-asset',
+      { type: 'Project', id: b.projectId },
+      { projectId: b.projectId, provider: 'openverse' as const, externalId: img.id, publicDomainOnly: true },
+    );
+    return { ...job, image: publicStockImage(img) };
+  }
+
+  /** The library asset made from one imported work, once its import finished. */
+  @Get('imported/:externalId')
+  async imported(@CurrentUser() u: AuthUser, @Param('externalId', ParseUUIDPipe) externalId: string, @Query('projectId') projectId: string) {
+    await ownedProject(this.db.client, u.id, projectId);
+    const a = await this.db.client.asset.findFirst({
+      where: { ownerId: u.id, projectId, provider: 'openverse', confirmed: true, generation: { path: ['stock', 'externalId'], equals: externalId } },
+      select: { id: true, license: true, sourceUrl: true },
+    });
+    if (!a) throw new NotFoundException('Not imported yet');
+    return { assetId: a.id, license: a.license, sourceUrl: a.sourceUrl };
   }
 }

@@ -40,13 +40,18 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [orientation, setOrientation] = useState('');
+  // Public domain (CC0 / PDM, curated sources) is the safe default: no credit, nothing to claim.
+  const [publicDomain, setPublicDomain] = useState(true);
   const [projectId, setProjectId] = useState('');
   const [jobId, setJobId] = useState<string | null>(null);
   const [importingId, setImportingId] = useState<string | null>(null);
 
   const search = useQuery({
-    queryKey: ['stock', query, page, orientation],
-    queryFn: () => api.get<SearchResponse>(`/stock-images?${new URLSearchParams({ q: query, page: String(page), ...(orientation && { orientation }) })}`),
+    queryKey: ['stock', query, page, orientation, publicDomain],
+    queryFn: () =>
+      api.get<SearchResponse>(
+        `/stock-images?${new URLSearchParams({ q: query, page: String(page), publicDomain: publicDomain ? '1' : '0', ...(orientation && { orientation }) })}`,
+      ),
     enabled: query.length >= 2,
     staleTime: 5 * 60_000,
     retry: false,
@@ -61,7 +66,7 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
   });
 
   const importImage = useMutation({
-    mutationFn: (externalId: string) => api.post<{ jobId: string }>('/stock-images/import', { projectId, externalId }),
+    mutationFn: (externalId: string) => api.post<{ jobId: string }>('/stock-images/import', { projectId, externalId, publicDomainOnly: publicDomain }),
     onMutate: (externalId) => setImportingId(externalId),
     onSuccess: (r) => setJobId(r.jobId),
     onError: (e) => {
@@ -72,7 +77,7 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
 
   const busy = importingId !== null;
   return (
-    <Card title="Free stock images" actions={<span className="text-xs text-muted">Openverse · licences that allow commercial use</span>}>
+    <Card title="Free stock images" actions={<span className="text-xs text-muted">Openverse · public domain by default</span>}>
       <form
         className="grid gap-3 md:grid-cols-4"
         onSubmit={(e) => {
@@ -109,6 +114,20 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
             ))}
           </select>
         </Field>
+        <label className="flex items-center gap-2 text-sm md:col-span-4">
+          <input
+            type="checkbox"
+            checked={publicDomain}
+            onChange={(e) => {
+              setPublicDomain(e.target.checked);
+              setPage(1);
+            }}
+          />
+          <span>
+            <b>Public domain only</b> (recommended): no copyright, no credit needed, nothing YouTube, Instagram or TikTok can claim. Untick to also see CC BY / BY-SA
+            photos, which must be credited.
+          </span>
+        </label>
         <div className="flex items-end">
           <Button type="submit" loading={search.isFetching}>
             Search
@@ -125,15 +144,18 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
       <div className="mt-4">
         {!query ? (
           <p className="text-sm text-muted">
-            Search millions of openly licensed photos. Each image keeps its creator, licence and source link; CC BY and CC BY-SA images are credited in the
-            publish description.
+            Search free photos. With “Public domain only”, results are CC0 or Public Domain Mark works from curated collections (museums, Wikimedia Commons,
+            iNaturalist, StockSnap…), never self-labelled uploads. Each image keeps its source link; CC BY / BY-SA images are credited in the publish description.
           </p>
         ) : search.isLoading ? (
           <Loading />
         ) : search.error ? (
           <ErrorBox error={search.error} />
         ) : !search.data?.results.length ? (
-          <Empty title="No images found">Try other words. Only images that allow commercial use and changes are shown.</Empty>
+          <Empty title="No images found">
+            Try other words{publicDomain ? ', or untick “Public domain only” to include photos that need a credit' : ''}. Only images that allow commercial use and changes
+            are shown.
+          </Empty>
         ) : (
           <>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

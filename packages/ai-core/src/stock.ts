@@ -18,6 +18,23 @@ import { providerBaseUrl } from './provider-url';
 export const COMMERCIAL_SAFE_LICENSES = ['cc0', 'pdm', 'by', 'by-sa'] as const;
 export type StockLicense = (typeof COMMERCIAL_SAFE_LICENSES)[number];
 const LICENSE_SET: ReadonlySet<string> = new Set(COMMERCIAL_SAFE_LICENSES);
+/**
+ * No copyright left to respect: CC0 (waived) and the Public Domain Mark. Auto mode and the
+ * "public domain only" filter use just these, so nothing needs a credit and nothing can be claimed.
+ */
+export const PUBLIC_DOMAIN_LICENSES = ['cc0', 'pdm'] as const satisfies readonly StockLicense[];
+/**
+ * Sources where anyone uploading picks the licence themselves (so a wrong label is common).
+ * Public-domain-only searches leave them out and use museums, Wikimedia Commons, iNaturalist,
+ * StockSnap, rawpixel's public domain set and similar curated collections.
+ */
+export const SELF_LABELLED_SOURCES = ['flickr'] as const;
+const SELF_LABELLED: ReadonlySet<string> = new Set(SELF_LABELLED_SOURCES);
+
+/** True when a work is public domain from a curated source: safe to use with no credit and no claim. */
+export function isPublicDomainWork(img: Pick<StockImage, 'license' | 'source'>): boolean {
+  return (PUBLIC_DOMAIN_LICENSES as readonly string[]).includes(img.license) && !SELF_LABELLED.has((img.source ?? '').toLowerCase());
+}
 /** Attribution is required for these. */
 export const ATTRIBUTION_REQUIRED: ReadonlySet<StockLicense> = new Set(['by', 'by-sa']);
 
@@ -79,9 +96,17 @@ export interface StockSearchResult {
   total: number;
 }
 
+export interface StockSearchOptions {
+  page?: number;
+  pageSize?: number;
+  orientation?: 'tall' | 'wide' | 'square';
+  /** Only public domain works from curated sources (see isPublicDomainWork). */
+  publicDomainOnly?: boolean;
+}
+
 export interface StockImageProvider {
   readonly name: string;
-  search(query: string, opts?: { page?: number; pageSize?: number; orientation?: 'tall' | 'wide' | 'square' }): Promise<StockSearchResult>;
+  search(query: string, opts?: StockSearchOptions): Promise<StockSearchResult>;
   /** Looks one work up by id; null when it no longer exists or its licence is not allowed. */
   get(id: string): Promise<StockImage | null>;
 }
@@ -157,23 +182,27 @@ export class OpenverseProvider implements StockImageProvider {
     this.base = (opts.baseUrl ?? 'https://api.openverse.org').replace(/\/$/, '');
   }
 
-  async search(query: string, opts: { page?: number; pageSize?: number; orientation?: 'tall' | 'wide' | 'square' } = {}): Promise<StockSearchResult> {
+  async search(query: string, opts: StockSearchOptions = {}): Promise<StockSearchResult> {
     const q = query.trim().slice(0, 200);
     if (!q) return { results: [], page: 1, pageCount: 0, total: 0 };
     const params = new URLSearchParams({
       q,
-      license: COMMERCIAL_SAFE_LICENSES.join(','),
+      license: (opts.publicDomainOnly ? PUBLIC_DOMAIN_LICENSES : COMMERCIAL_SAFE_LICENSES).join(','),
       mature: 'false',
       page: String(Math.min(Math.max(opts.page ?? 1, 1), 20)),
       // Anonymous clients may request at most 20 per page.
       page_size: String(Math.min(Math.max(opts.pageSize ?? 20, 1), 20)),
     });
     if (opts.orientation) params.set('aspect_ratio', opts.orientation);
+    if (opts.publicDomainOnly) params.set('excluded_source', SELF_LABELLED_SOURCES.join(','));
     const body = await this.request(`/v1/images/?${params}`);
     const parsed = SearchSchema.safeParse(body);
     if (!parsed.success) throw new Error('Openverse returned an unexpected shape');
     return {
-      results: parsed.data.results.map(toStockImage).filter((x): x is StockImage => x !== null),
+      results: parsed.data.results
+        .map(toStockImage)
+        // Checked again here: the filter is the library's, the guarantee is ours.
+        .filter((x): x is StockImage => x !== null && (!opts.publicDomainOnly || isPublicDomainWork(x))),
       page: parsed.data.page,
       pageCount: parsed.data.page_count,
       total: parsed.data.result_count,
@@ -212,4 +241,95 @@ export function createStockImageProvider(env: { STOCK_IMAGE_PROVIDER?: string; O
       baseUrl: providerBaseUrl(env.OPENVERSE_BASE_URL, 'https://api.openverse.org', 'OPENVERSE_BASE_URL'),
     });
   throw new Error(`Unknown STOCK_IMAGE_PROVIDER "${env.STOCK_IMAGE_PROVIDER}" (use openverse or none)`);
+}
+
+const FILLER = new Set(
+  'a an the and or of in on at by to for with from into onto over under near across around through its it this that these those is are was were be being very some each who which while as up down out off cute little small big tiny gentle gently softly peacefully calm cozy beautiful bright glowing soft warm close closeup shot view scene showing image photo picture illustration style cinematic realistic animated cartoon edge surrounded sitting standing swimming resting walking running looking playing holding lying flying'.split(
+    ' ',
+  ),
+);
+
+/** The meaningful words of a scene description, in order, without repeats. */
+export function keywords(text: string): string[] {
+  const words = text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !FILLER.has(w));
+  return [...new Set(words)];
+}
+
+/**
+ * Photo libraries match keywords, not sentences ("a cute turtle sitting by a pond at night" finds
+ * nothing; "turtle pond night" finds hundreds). Gives the main words, then fewer, most specific first.
+ */
+export function stockQueries(text: string): string[] {
+  const k = keywords(text);
+  return [...new Set([k.slice(0, 4), k.slice(0, 2), k.slice(0, 1)].map((w) => w.join(' ')).filter(Boolean))];
+}
+
+/** A word's simple base form, so "trees" matches "tree" and "snowy" matches "snow". */
+function stem(w: string): string {
+  if (w.length > 4 && w.endsWith('ies')) return `${w.slice(0, -3)}y`;
+  if (w.length > 4 && w.endsWith('ing')) return w.slice(0, -3);
+  if (w.length > 3 && w.endsWith('es') && /(ch|sh|x|ss)es$/.test(w)) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
+  if (w.length > 4 && w.endsWith('y')) return w.slice(0, -1);
+  return w;
+}
+const stems = (text: string) => new Set(keywords(text).map(stem));
+
+/**
+ * Pictures of people. Even in a public domain photo, a recognisable person keeps rights over their
+ * likeness, so such photos are only used when the scene is about people.
+ */
+const PEOPLE = new Set(
+  'person people man men woman women boy boys girl girls child children kid kids portrait selfie face faces politician actor actress celebrity crowd family baby'.split(' ').map(stem),
+);
+const showsPeople = (words: ReadonlySet<string>) => [...words].some((w) => PEOPLE.has(w));
+
+/** How well a photo fits a scene: shared words (0 = unrelated); -1 when it must not be used. */
+export function stockScore(img: Pick<StockImage, 'title' | 'tags'>, sceneText: string): number {
+  const want = stems(sceneText);
+  const have = stems(`${img.title} ${img.tags.join(' ')}`);
+  if (showsPeople(have) && !showsPeople(want)) return -1;
+  return [...want].filter((w) => have.has(w)).length;
+}
+
+/**
+ * Picks the result that fits the scene best (most shared words, then the library's own order).
+ * Skips works already used, unrelated ones and pictures of people the scene isn't about.
+ */
+export function pickStock(results: readonly StockImage[], sceneText: string, exclude: ReadonlySet<string> = new Set()): StockImage | null {
+  return bestOf(results, sceneText, exclude)?.img ?? null;
+}
+
+function bestOf(results: readonly StockImage[], sceneText: string, exclude: ReadonlySet<string>) {
+  let best: { img: StockImage; score: number } | null = null;
+  for (const img of results) {
+    if (exclude.has(img.id)) continue;
+    const score = stockScore(img, sceneText);
+    if (score >= 1 && (!best || score > best.score)) best = { img, score };
+  }
+  return best;
+}
+
+/**
+ * The best public domain photo for a scene: keyword searches from the scene text, then the topic,
+ * tall photos first (the video is vertical). A photo sharing two or more words with the scene is
+ * taken at once; otherwise the best partial match; null (animated background) when nothing fits.
+ */
+export async function findPublicDomainPhoto(provider: StockImageProvider, sceneText: string, topic: string, exclude: ReadonlySet<string> = new Set()): Promise<StockImage | null> {
+  const fit = `${sceneText} ${topic}`;
+  const strong = Math.min(2, stems(fit).size);
+  let best: { img: StockImage; score: number } | null = null;
+  for (const q of [...new Set([...stockQueries(sceneText), ...stockQueries(topic)])]) {
+    for (const orientation of ['tall', undefined] as const) {
+      const r = await provider.search(q, { pageSize: 20, publicDomainOnly: true, ...(orientation && { orientation }) });
+      const found = bestOf(r.results, fit, exclude);
+      if (found && (!best || found.score > best.score)) best = found;
+      if (best && best.score >= strong) return best.img;
+    }
+  }
+  return best?.img ?? null;
 }

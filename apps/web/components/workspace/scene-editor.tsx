@@ -1,9 +1,9 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type DragEvent } from 'react';
 import { ASSET_DRAG_TYPE, AssetThumb } from '@/components/media-tray';
 import { Badge, Button, Card } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, useJob } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
 import { uploadAsset, visualFileProblem, VISUAL_MIME, type UploadedAsset } from '@/lib/upload';
 import type { Scene } from './types';
@@ -16,19 +16,69 @@ const TRANSITIONS = [
   { value: 'cut', label: 'Cut' },
 ];
 
-/** One scene's media slot: drop a tile or a file, upload, pick from the library, or clear. */
+/** Where a scene's picture comes from, and whether anyone else holds rights in it. */
+export function rightsOf(asset: UploadedAsset | undefined, assetId: string | null): { label: string; tone: 'green' | 'amber' | 'gray'; title: string } {
+  if (!assetId) return { label: 'Made by the app', tone: 'green', title: 'Animated background drawn by the app: no one else’s work.' };
+  if (!asset) return { label: 'Your media', tone: 'gray', title: 'From your library.' };
+  if (asset.provider === 'openverse') {
+    const pd = /^(CC0|Public Domain)/i.test(asset.license ?? '');
+    return pd
+      ? { label: 'Public domain', tone: 'green', title: `${asset.license}: free to use with no credit; no copyright to claim.` }
+      : { label: 'Credit needed', tone: 'amber', title: `${asset.license ?? 'Open licence'}: allowed, but the creator must be credited (added to the post).` };
+  }
+  return { label: 'Your upload', tone: 'gray', title: 'You confirmed you have the rights to this file.' };
+}
+
+interface AutoPick {
+  jobId: string;
+  image: { id: string; title: string };
+}
+
+/** One scene's media slot: drop a tile or a file, upload, pick from the library, let the app pick a free photo, or clear. */
 function MediaSlot({
   projectId,
   assetId,
   onSet,
   library,
+  sceneText,
+  inUse,
 }: {
   projectId: string;
   assetId: string | null;
   onSet: (id: string | null) => void;
   library: UploadedAsset[];
+  /** What the scene shows (its visual description, else its words): used to find a photo. */
+  sceneText: string;
+  /** Library works already on scenes of this video: never picked again. */
+  inUse: string[];
 }) {
   const toast = useUI((s) => s.toast);
+  const qc = useQueryClient();
+  const [tried, setTried] = useState<string[]>([]);
+  const [pick, setPick] = useState<AutoPick | null>(null);
+  const autoPick = useMutation({
+    mutationFn: () => api.post<AutoPick>('/stock-images/auto-pick', { projectId, sceneText, exclude: [...new Set([...tried, ...inUse])].slice(-100) }),
+    onSuccess: (r) => {
+      setTried((t) => [...t, r.image.id]);
+      setPick(r);
+    },
+    onError: (e) => toast('error', errorText(e)),
+  });
+  useJob(pick?.jobId, (st) => {
+    const done = pick;
+    setPick(null);
+    if (st.status !== 'COMPLETED' || !done) return toast('error', st.error ?? 'The photo could not be added');
+    void api
+      .get<{ assetId: string }>(`/stock-images/imported/${done.image.id}?projectId=${projectId}`)
+      .then((a) => {
+        onSet(a.assetId);
+        void qc.invalidateQueries({ queryKey: ['assets', projectId] });
+        toast('success', `Public domain photo: “${done.image.title}”`);
+      })
+      .catch((e: unknown) => toast('error', errorText(e)));
+  });
+  const finding = autoPick.isPending || pick !== null;
+  const rights = rightsOf(library.find((a) => a.id === assetId), assetId);
   const inputId = useId();
   const [over, setOver] = useState(false);
   const [state, setState] = useState<'idle' | 'uploading' | 'scanning'>('idle');
@@ -94,6 +144,18 @@ function MediaSlot({
           </div>
         )}
       </div>
+      <span title={rights.title}>
+        <Badge tone={rights.tone}>{rights.label}</Badge>
+      </span>
+      <button
+        type="button"
+        disabled={finding || !sceneText}
+        onClick={() => autoPick.mutate()}
+        className="w-full rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+        title="The app finds a public domain photo (no copyright, no credit needed) that matches this scene"
+      >
+        {finding ? 'Finding a photo…' : assetId ? '✨ Another free photo' : '✨ Free photo for this scene'}
+      </button>
       <div className="flex flex-wrap gap-1">
         <label htmlFor={inputId} className="cursor-pointer rounded-md border border-line bg-white px-2 py-1 text-xs hover:bg-slate-50">
           Upload
@@ -160,6 +222,10 @@ export function SceneEditor({
 
   const changed = Object.keys(edits).length;
   const merged = scenes.map((s) => ({ ...s, ...(edits[s.order] ?? {}) }));
+  // Library works shown in this video now (and before any edits), so "another photo" is really another.
+  const inUse = [...scenes, ...merged]
+    .map((s) => library.data?.find((a) => a.id === s.assetId)?.generation?.stock?.externalId)
+    .filter((x): x is string => !!x);
   const total = merged.reduce((n, s) => n + s.durationSec, 0);
   const set = (order: number, patch: Partial<Scene>) => {
     const base = scenes.find((s) => s.order === order)!;
@@ -193,7 +259,8 @@ export function SceneEditor({
         ))}
       </div>
       <p className="mb-4 text-xs text-muted">
-        {merged.length} scenes · {total.toFixed(1)} s · green = your photo/clip. Drag tiles from “Your photos & videos” onto a scene, or upload directly.
+        {merged.length} scenes · {total.toFixed(1)} s · green = a photo or clip. Drag tiles from “Your photos & videos” onto a scene, upload directly, or press “Free photo” and
+        the app picks a public domain one (no copyright, no credit needed). Each scene shows where its picture comes from.
       </p>
       <ol className="grid gap-4 md:grid-cols-2">
         {merged.map((s) => {
@@ -208,7 +275,13 @@ export function SceneEditor({
                 </div>
               </div>
               <div className="grid grid-cols-[110px_1fr] gap-3">
-                <MediaSlot projectId={projectId} assetId={s.assetId} library={library.data ?? []} onSet={(id) => set(s.order, { assetId: id, mode: id ? 'USER_ASSET' : 'TEMPLATE_MOTION' })} />
+                <MediaSlot
+                  projectId={projectId}
+                  assetId={s.assetId}
+                  library={library.data ?? []}
+                  sceneText={s.visualPrompt || s.onScreenText || s.narration}
+                  inUse={inUse}
+                  onSet={(id) => set(s.order, { assetId: id, mode: id ? 'USER_ASSET' : 'TEMPLATE_MOTION' })} />
                 <div className="min-w-0 space-y-2">
                   <label className="block text-xs text-muted">
                     Narration {locked && '(states verified facts — change it in the script)'}

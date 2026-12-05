@@ -2,9 +2,10 @@
  * Auto mode: turns a script into a video revision ready to render, without the owner placing media.
  *
  *   1. the owner's own photos/clips for this idea go on the first scenes, in order (as in manual mode);
- *   2. every other scene gets a free, openly licensed stock photo (Openverse: CC0 / CC BY / CC BY-SA
- *      with commercial use allowed) found from the scene's visual description, falling back to the
- *      topic. Licence and creator are stored, and credits are added to the post description;
+ *   2. every other scene gets a public domain photo (CC0 or Public Domain Mark, from curated
+ *      collections, never self-labelled uploads) that best matches the scene's visual description,
+ *      falling back to the topic. Nothing is copyrighted, so nothing can be claimed; the source
+ *      and licence are still stored with the photo (provenance);
  *   3. a scene with no usable photo keeps the animated template background.
  *
  * Idempotent: a re-delivered job reuses the revision it already created for this script version.
@@ -15,33 +16,16 @@ import { placeMedia } from '@avs/video-core';
 
 export interface ProduceDeps {
   db: PrismaClient;
-  /** Best stock photo for a query that is not already used; null when none (or stock is off). */
-  findStock?(query: string, exclude: ReadonlySet<string>): Promise<string | null>;
-  /** Imports one stock work into the project's library; returns the asset id. */
+  /** Best public domain photo for a scene (scene text, then topic) not already used; null when none. */
+  findStock?(sceneText: string, topic: string, exclude: ReadonlySet<string>): Promise<string | null>;
+  /** Imports one public domain work into the project's library (refusing anything else); returns the asset id. */
   importStock?(ownerId: string, projectId: string, externalId: string): Promise<string>;
   warn?(message: string, detail: Record<string, unknown>): void;
 }
 
 export class ProduceError extends Error {}
 
-const FILLER = new Set(
-  'a an the and or of in on at by to for with from into onto over under near across around through its it this that these those is are was were be being very some each who which while as up down out off cute little small big tiny gentle gently softly peacefully calm cozy beautiful bright glowing soft warm close closeup shot view scene showing image photo picture illustration style cinematic realistic animated cartoon edge surrounded sitting standing swimming resting walking running looking playing holding lying flying'.split(' '),
-);
-
-/**
- * Photo libraries match keywords, not sentences ("a cute turtle sitting by a pond at night" finds
- * nothing; "turtle pond night" finds hundreds). Gives the main words, then fewer, most specific first.
- */
-export function stockQueries(text: string): string[] {
-  const words = text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length > 2 && !FILLER.has(w));
-  const unique = [...new Set(words)];
-  const out = [unique.slice(0, 4), unique.slice(0, 2), unique.slice(0, 1)].map((w) => w.join(' ')).filter(Boolean);
-  return [...new Set(out)];
-}
+export { stockQueries } from '@avs/ai-core';
 
 export async function prepareVideo(p: { ownerId: string; scriptVersionId: string }, deps: ProduceDeps): Promise<{ videoId: string; stockScenes: number; reused: boolean }> {
   const { db } = deps;
@@ -71,11 +55,7 @@ export async function prepareVideo(p: { ownerId: string; scriptVersionId: string
     for (const s of scenes) {
       if (s.assetId) continue;
       try {
-        let externalId: string | null = null;
-        for (const q of [...stockQueries(s.visualPrompt ?? ''), ...stockQueries(topic)]) {
-          externalId = await deps.findStock(q, used);
-          if (externalId) break;
-        }
+        const externalId = await deps.findStock(s.visualPrompt ?? '', topic, used);
         if (!externalId) continue;
         used.add(externalId);
         s.assetId = await deps.importStock(p.ownerId, item.projectId, externalId);

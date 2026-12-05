@@ -152,6 +152,9 @@ importers:
       '@avs/verification-core':
         specifier: workspace:*
         version: link:../../packages/verification-core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@avs/eslint-config':
         specifier: workspace:*

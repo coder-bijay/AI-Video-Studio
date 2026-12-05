@@ -207,8 +207,9 @@ function CreateVideo() {
               {mode === 'AUTO' && (
                 <div className="mt-3 space-y-2 rounded-lg border border-line p-3 text-sm">
                   <p className="text-xs text-muted">
-                    Only facts that real sources back are used; any other fact is left out, never guessed. Scenes without your own photos get free, openly licensed stock
-                    photos (credits are added to the description). Auto mode stops at the review step: nothing is posted until you approve it.
+                    Only facts that real sources back are used, written in the app’s own words; any other fact is left out, never guessed. Scenes without your own
+                    photos get public domain photos (no copyright, no credit needed) or an animated background the app draws. Nothing comes from YouTube, TikTok or
+                    Instagram. Auto mode stops at the review step: nothing is posted until you approve it.
                   </p>
                   <label className="flex items-start gap-2">
                     <input type="checkbox" className="mt-0.5" checked={safe} onChange={(e) => setSafe(e.target.checked)} />

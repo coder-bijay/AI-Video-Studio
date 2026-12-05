@@ -324,9 +324,18 @@ guide = doc('AI Video Studio — User guide', f"""
 <p class="lead">On <b>New video</b>, choose how to make it. You can switch either way later from the banner at the top of the video.</p>
 <div class="grid">
 <div class="card"><h3>Manual</h3>You run each of the seven steps yourself: check every fact, read and edit the script, pick the voice and place your photos.</div>
-<div class="card"><h3>Auto</h3>Type your idea, tick the safety confirmation and press Start. The app understands the idea, finds sources, keeps only facts that real sources back (the rest are left out, never guessed), writes the script, records the voice, puts your photos first and free openly licensed stock photos (Openverse, credits added) on the other scenes, renders, and makes a thumbnail. Then it waits for you.</div>
+<div class="card"><h3>Auto</h3>Type your idea, tick the safety confirmation and press Start. The app understands the idea, finds sources, keeps only facts that real sources back (the rest are left out, never guessed), writes the script, records the voice, puts your photos first and public domain photos (no copyright, no credit needed) on the other scenes, renders, and makes a thumbnail. Then it waits for you.</div>
 <div class="card"><h3>If auto mode pauses</h3>The banner turns amber and says why (e.g. no fact could be backed, or the AI service was busy). Fix it in that step, or press <b>Continue automatically</b>. <b>Switch to manual</b> takes over by hand.</div>
 <div class="card"><h3>After you approve</h3><b>Post to all linked accounts</b>: one dialog lists every connected account (or one channel's), with the script's title, platform hashtags and the auto thumbnail. Untick any account, choose Everyone or Only me, confirm. Or use the Post step to pick accounts and edit details yourself.</div>
+</div></div>
+
+<div class="page"><h2>Copyright safety</h2>
+<p class="lead">Everything in a video is yours, public domain, or drawn by the app.</p>
+<div class="grid">
+<div class="card"><h3>Pictures</h3>Your uploads, public domain photos (CC0 / Public Domain Mark from curated collections; never self-labelled uploads; licence re-checked before download), or animated backgrounds. Each scene in the editor shows a badge: <b>Public domain</b>, <b>Your upload</b>, <b>Made by the app</b> or <b>Credit needed</b>. <b>✨ Free photo</b> lets the app pick a public domain photo for a scene.</div>
+<div class="card"><h3>Words</h3>Facts come from sources; the wording is the app's own. A script that repeats 10+ words in a row from a source is rewritten, and refused if it still copies.</div>
+<div class="card"><h3>Other creators</h3>YouTube, TikTok, Instagram and other social posts are never used as sources or media. Links to them are refused.</div>
+<div class="card"><h3>Sound and voice</h3>Narration only, no music. ElevenLabs allows commercial use on paid plans; the free plan is non-commercial.</div>
 </div></div>
 
 <div class="page"><h2>Setting up social posting (one time per platform)</h2>

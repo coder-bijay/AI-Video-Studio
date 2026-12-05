@@ -3,7 +3,7 @@
  * One schema per request body so client and server can never drift.
  */
 import { z } from 'zod';
-import { ContentCategory, EvidenceRelation, LANGUAGE_CODES, Platform, SourceType, TEMPLATE_IDS } from '@avs/shared-types';
+import { ContentCategory, EvidenceRelation, isCreatorPlatformUrl, LANGUAGE_CODES, Platform, SourceType, TEMPLATE_IDS } from '@avs/shared-types';
 
 export const Lang = z.enum(LANGUAGE_CODES);
 
@@ -145,12 +145,14 @@ export const RecreateContentItemSchema = z.object({
 export const MessageSchema = z.object({ content: z.string().trim().min(1).max(4000) });
 
 /* Phase 5 */
+const NOT_FROM_PLATFORMS = 'Use the original source (an encyclopedia, news site or official page), not a YouTube, TikTok, Instagram or other social post';
 export const AddEvidenceSchema = z.object({
   claimId: z.string(),
   url: z
     .string()
     .url()
-    .refine((u) => /^https?:\/\//i.test(u), 'Only http(s) URLs'),
+    .refine((u) => /^https?:\/\//i.test(u), 'Only http(s) URLs')
+    .refine((u) => !isCreatorPlatformUrl(u), NOT_FROM_PLATFORMS),
   title: z.string().min(1).max(300),
   publisher: z.string().min(1).max(200),
   author: z.string().max(200).optional(),
@@ -180,7 +182,11 @@ export const UploadUrlSchema = z.object({
   mimeType: z.string(),
   size: z.number().int().positive(),
   license: z.string().max(200).optional(),
-  sourceUrl: z.string().url().optional(),
+  sourceUrl: z
+    .string()
+    .url()
+    .refine((u) => !isCreatorPlatformUrl(u), 'Media taken from YouTube, TikTok, Instagram or other social platforms belongs to its creator and can’t be used')
+    .optional(),
   tags: z.array(z.string().max(40)).max(20).default([]),
 });
 /** Phase 8 — stock image search (Openverse) and import by id (never by URL). */
@@ -188,12 +194,26 @@ export const StockSearchSchema = z.object({
   q: z.string().trim().min(2, 'Type at least 2 characters').max(200),
   page: z.coerce.number().int().min(1).max(20).default(1),
   orientation: z.enum(['tall', 'wide', 'square']).optional(),
+  /** "1": only CC0 / Public Domain Mark works from curated sources (no credit needed, nothing to claim). */
+  publicDomain: z.enum(['0', '1']).default('1'),
 });
 export const StockImportSchema = z.object({
   projectId: z.string().min(1),
   provider: z.literal('openverse').default('openverse'),
   externalId: z.string().uuid('Unknown image'),
+  publicDomainOnly: z.boolean().default(false),
 });
+/** Let the app pick a public domain photo for one scene (scene editor's "New free photo"). */
+export const StockAutoPickSchema = z
+  .object({
+    projectId: z.string().min(1),
+    sceneText: z.string().trim().max(1000).default(''),
+    topic: z.string().trim().max(300).default(''),
+    /** Works already tried for this scene, so each press gives a different photo. */
+    exclude: z.array(z.string().uuid()).max(100).default([]),
+  })
+  .strict()
+  .refine((b) => b.sceneText.length > 0 || b.topic.length > 0, { message: 'Describe the scene first' });
 export const ConfirmUploadSchema = z.object({ assetId: z.string(), checksum: z.string().regex(/^[a-f0-9]{64}$/) });
 /** Spoken-form replacements: "GIF" → "jif". Keys are whole words or phrases. */
 export const PronunciationSchema = z

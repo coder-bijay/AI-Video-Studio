@@ -136,3 +136,13 @@ test('with scanning on, a flagged image is refused before anything is stored; a 
   await importStockImage(P, off.deps);
   assert.equal(off.calls.rows[0]!.scanStatus, 'NOT_SCANNED');
 });
+
+test('public domain only (auto mode): CC BY or a self-labelled source is refused on the live record, before downloading', async () => {
+  for (const img of [IMG, { ...IMG, license: 'cc0' as const, source: 'flickr' }]) {
+    const { deps, calls } = harness({ img });
+    await assert.rejects(importStockImage({ ...P, publicDomainOnly: true }, deps), /not public domain/);
+    assert.equal(calls.download.length, 0);
+  }
+  const { deps } = harness({ img: { ...IMG, license: 'cc0', source: 'wikimedia', attributionRequired: false } });
+  assert.equal((await importStockImage({ ...P, publicDomainOnly: true }, deps)).reused, false);
+});

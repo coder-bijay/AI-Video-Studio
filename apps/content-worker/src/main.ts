@@ -11,10 +11,11 @@ import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
 import { createRedis, createWorker, enqueueAutopilot, QUEUES, QueueClient, type Job, type JobMap } from '@avs/queue';
-import { dedupeSources, extractText, fingerprint, rankSources, safeFetch } from '@avs/research-core';
+import { dedupeSources, extractText, fingerprint, isCreatorPlatformUrl, passageHashes, rankSources, safeFetch } from '@avs/research-core';
 import type { AutopilotPayload, ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
 import { runAutopilot, stopAutopilot, type AutopilotDeps } from './autopilot';
+import { copiedFromSources, CopiedWordingError, ORIGINALITY_RULES, rewriteRule, storedPassages } from './originality';
 import { prismaResearchReportStore, trackResearch } from './research-status';
 
 const cfg = loadConfig();
@@ -26,6 +27,8 @@ const ai = createTextProvider(cfg);
 const search: SearchProvider = createSearchProvider(cfg, { ai, openPage });
 
 async function openPage(url: string) {
+  // Other creators' platforms are never sources (their videos and posts are their work).
+  if (isCreatorPlatformUrl(url)) return { accessible: false, url, title: undefined, text: '' };
   const page = await safeFetch(url);
   const html = page.contentType?.includes('html') ?? false;
   const title = html ? /<title[^>]*>([^<]{1,300})<\/title>/i.exec(page.text)?.[1]?.trim() : undefined;
@@ -140,7 +143,9 @@ async function research(p: ResearchPayload, ctx: JobContext) {
     for (const query of plan) {
       await ctx.progress(30 + (50 * done++) / Math.max(1, plan.length), `Searching: ${query.slice(0, 60)}`);
       const found = rankSources(
-        dedupeSources(await timed(ctx, { provider: search.name, operation: 'search', projectId: item.projectId }, () => search.search(query))),
+        dedupeSources(await timed(ctx, { provider: search.name, operation: 'search', projectId: item.projectId }, () => search.search(query))).filter(
+          (src) => !isCreatorPlatformUrl(src.url),
+        ),
         classification.category,
       );
       for (const src of found.slice(0, 5)) {
@@ -158,7 +163,8 @@ async function research(p: ResearchPayload, ctx: JobContext) {
         }
         const source = await db.source.upsert({
           where: { ownerId_fingerprint: { ownerId: p.ownerId, fingerprint: fingerprint(src.url) } },
-          update: { accessible, retrievedAt: new Date() },
+          // Fingerprints of the wording (not the text) so scripts can be checked for copied passages.
+          update: { accessible, retrievedAt: new Date(), metadata: { query, passages: passageHashes(excerpt ?? '') } },
           create: {
             ownerId: p.ownerId,
             url: src.url,
@@ -169,7 +175,7 @@ async function research(p: ResearchPayload, ctx: JobContext) {
             accessible,
             publishedAt: src.publishedAt ? new Date(src.publishedAt) : null,
             fingerprint: fingerprint(src.url),
-            metadata: { query },
+            metadata: { query, passages: passageHashes(excerpt ?? '') },
           },
         });
         if (!accessible) continue;
@@ -267,18 +273,33 @@ async function script(p: ScriptPayload, ctx: JobContext) {
 
   const targetDurationSec = Number(ctxAssembled.settings.targetDurationSec) || 60;
   await ctx.progress(30, `Writing ${p.language === 'ne' ? 'Nepali' : 'English'} script`);
-  const out = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'generate_script', projectId: item.projectId }, () =>
-    ai.generateScript({
-      prompt: item.prompt,
-      topic: item.topic ?? item.prompt,
-      language: p.language,
-      audience: aud?.name ?? item.audience ?? 'general',
-      tone: String(ctxAssembled.settings.tone),
-      targetDurationSec,
-      verifiedClaims: verified,
-      rules: ctxAssembled.rules,
-    }),
-  );
+  const write = (extraRules: string[]) =>
+    timed(ctx, { provider: ai.name, model: ai.model, operation: 'generate_script', projectId: item.projectId }, () =>
+      ai.generateScript({
+        prompt: item.prompt,
+        topic: item.topic ?? item.prompt,
+        language: p.language,
+        audience: aud?.name ?? item.audience ?? 'general',
+        tone: String(ctxAssembled.settings.tone),
+        targetDurationSec,
+        verifiedClaims: verified,
+        rules: [...ctxAssembled.rules, ...ORIGINALITY_RULES, ...extraRules],
+      }),
+    );
+  let out = await write([]);
+
+  // Facts are free to use; their wording is not. Rewrite once if a source is repeated word for word.
+  const sources = report
+    ? await db.source.findMany({ where: { ownerId: p.ownerId, evidence: { some: { claim: { reportId: report.id } } } }, select: { metadata: true } })
+    : [];
+  const hashes = new Set(sources.flatMap((s) => storedPassages(s.metadata)));
+  let copied = copiedFromSources(out, hashes);
+  if (copied.length) {
+    await ctx.progress(60, 'Rewriting lines that matched a source word for word');
+    out = await write([rewriteRule(copied)]);
+    copied = copiedFromSources(out, hashes);
+    if (copied.length) throw new CopiedWordingError(copied);
+  }
 
   // Hold the script to the requested length whatever the model returned.
   out.scenes = fitSceneDurations(out.scenes, targetDurationSec);

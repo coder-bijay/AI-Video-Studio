@@ -323,7 +323,13 @@ export type AutopilotPayload = QueuePayloadBase;
 /** Auto mode: build the video from a script (scene media, free-licence stock photos), then render it. */
 export type ProducePayload = QueuePayloadBase & { scriptVersionId: string };
 /** Import a stock image by provider id; the worker looks the URL up itself (never from the client). */
-export type ImportAssetPayload = QueuePayloadBase & { projectId: string; provider: 'openverse'; externalId: string };
+export type ImportAssetPayload = QueuePayloadBase & {
+  projectId: string;
+  provider: 'openverse';
+  externalId: string;
+  /** Refuse anything that is not public domain from a curated source (auto mode, "public domain only"). Optional: older payloads omit it. */
+  publicDomainOnly?: boolean;
+};
 
 /** Maintenance queue: scan one uploaded asset for malware. Carries only ids. */
 export interface AssetScanPayload {
@@ -343,3 +349,40 @@ export interface AccountDeletionPayload {
   traceparent?: string;
   tracestate?: string;
 }
+
+/* ------------------------- copyright safety ------------------------- */
+
+/**
+ * Other creators' platforms. Their videos, posts and captions are someone else's work, so they are
+ * never used as research sources or media; facts come from the open web (encyclopedias, news,
+ * official sites), and the video is written fresh.
+ */
+export const CREATOR_PLATFORM_HOSTS = [
+  'youtube.com',
+  'youtu.be',
+  'youtube-nocookie.com',
+  'tiktok.com',
+  'instagram.com',
+  'facebook.com',
+  'fb.watch',
+  'threads.net',
+  'x.com',
+  'twitter.com',
+  'snapchat.com',
+  'pinterest.com',
+  'vimeo.com',
+  'dailymotion.com',
+  'twitch.tv',
+  'reddit.com',
+] as const;
+
+export function isCreatorPlatformUrl(raw: string): boolean {
+  let host: string;
+  try {
+    host = new URL(raw).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return false;
+  }
+  return CREATOR_PLATFORM_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+}
+

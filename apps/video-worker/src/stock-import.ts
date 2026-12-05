@@ -9,7 +9,7 @@
  * existing asset. A crash between "stored" and "confirmed" leaves an unconfirmed row, which the
  * retention sweep removes together with its object.
  */
-import { licenseLabel, type StockImage, type StockImageProvider } from '@avs/ai-core';
+import { isPublicDomainWork, licenseLabel, type StockImage, type StockImageProvider } from '@avs/ai-core';
 import type { Prisma, PrismaClient } from '@avs/database';
 import type { ImportAssetPayload } from '@avs/shared-types';
 import type { ScanVerdict } from '@avs/net';
@@ -71,7 +71,7 @@ export function provenance(img: StockImage) {
 }
 
 export async function importStockImage(
-  p: Pick<ImportAssetPayload, 'ownerId' | 'projectId' | 'externalId'>,
+  p: Pick<ImportAssetPayload, 'ownerId' | 'projectId' | 'externalId' | 'publicDomainOnly'>,
   deps: StockImportDeps,
 ): Promise<{ assetId: string; reused: boolean }> {
   if (!(await deps.store.projectOwned(p.ownerId, p.projectId))) throw new StockImportError('Project not found');
@@ -81,6 +81,8 @@ export async function importStockImage(
   await deps.progress?.(10, 'Looking up the image');
   const img = await deps.provider.get(p.externalId);
   if (!img) throw new StockImportError('This image is no longer available, or its licence does not allow commercial use and changes');
+  // Checked on the live record, not the search result: a licence can change after it was found.
+  if (p.publicDomainOnly && !isPublicDomainWork(img)) throw new StockImportError('This image is not public domain from a curated source, so it was not used');
 
   await deps.progress?.(30, 'Downloading');
   const body = await deps.download(img.url);

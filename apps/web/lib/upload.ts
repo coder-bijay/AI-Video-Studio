@@ -12,6 +12,11 @@ export interface UploadedAsset {
   confirmed: boolean;
   scanStatus: 'NOT_SCANNED' | 'PENDING' | 'CLEAN' | 'INFECTED' | 'FAILED';
   scanResult?: string | null;
+  /** Stock photos: licence label (e.g. "CC0 1.0") and the page it came from. */
+  license?: string | null;
+  sourceUrl?: string | null;
+  /** Stock photos: where they came from (the library work's id). */
+  generation?: { stock?: { externalId?: string } } | null;
   createdAt: string;
 }
 

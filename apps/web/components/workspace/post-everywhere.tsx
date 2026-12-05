@@ -157,7 +157,7 @@ export function PostEverywhereDialog({ open, onClose, video, title }: { open: bo
           ) : null}
           <div className="min-w-0 text-xs text-muted">
             <p className="text-sm font-medium text-ink">{title}</p>
-            <p>Title, caption and hashtags come from the approved script; image credits are added automatically.</p>
+            <p>Title, caption and hashtags come from the approved script; any image credits are added automatically.</p>
             <p>{thumb.data?.url ? 'This thumbnail is set on YouTube (Instagram and TikTok pick their own cover).' : 'No auto thumbnail for this revision.'}</p>
           </div>
         </div>

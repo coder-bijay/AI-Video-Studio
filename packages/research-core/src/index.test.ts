@@ -48,3 +48,20 @@ test('page retrieval refuses private targets before any request', async () => {
   for (const u of ['http://127.0.0.1:4000/api/v1/ops/metrics', 'http://169.254.169.254/latest/meta-data/', 'http://[::1]/', 'gopher://example.com/'])
     await assert.rejects(safeFetch(u), u);
 });
+
+test('creator platforms are recognised, including subdomains, and nothing else', async () => {
+  const { isCreatorPlatformUrl } = await import('./index');
+  for (const u of ['https://www.youtube.com/watch?v=1', 'https://youtu.be/1', 'https://m.tiktok.com/@a/video/1', 'https://www.instagram.com/reel/x', 'https://vm.tiktok.com/x'])
+    assert.equal(isCreatorPlatformUrl(u), true, u);
+  for (const u of ['https://en.wikipedia.org/wiki/Owl', 'https://notyoutube.com/x', 'not a url']) assert.equal(isCreatorPlatformUrl(u), false, u);
+});
+
+test('copied passages: ten words in a row from a source are found and merged; rewording is not flagged', async () => {
+  const { copiedPassages, passageHashes } = await import('./index');
+  const source = 'The lion is a large cat of the genus Panthera, native to Africa and India. It has a muscular, broad-chested body.';
+  const hashes = new Set(passageHashes(source));
+  const copied = copiedPassages('Did you know? The lion is a large cat of the genus Panthera, native to Africa and India!', hashes);
+  assert.deepEqual(copied, ['the lion is a large cat of the genus panthera native to africa and india']);
+  assert.deepEqual(copiedPassages('Lions are big cats that live in Africa and a small part of India.', hashes), []);
+  assert.deepEqual(copiedPassages('short', hashes), []);
+});

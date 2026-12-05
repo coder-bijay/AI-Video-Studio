@@ -10,7 +10,7 @@ research plus claim-level verification is a **server-enforced gate** for anythin
 
 In the app: **＋ New video** → describe any topic, pick a length (15–90 s), language and project, and optionally drop your own photos/clips. The workspace then walks you through seven steps: **Idea → Fact-check → Script → Voice & media → Video & review → Export → Post**. Every video stays in **My videos**, where you can open it to edit or regenerate it, or re-create it as a new version. A project can be archived (hidden, nothing lost), restored, or deleted for good (type its name to confirm).
 
-**Manual or Auto.** Manual runs the seven steps by hand. **Auto** does facts, script, voice, scene photos (your own first, then free openly licensed Openverse photos with credits), render and thumbnail by itself and stops at review; facts that no real source backs are left out, never approved. After you approve, **Post to all linked accounts** posts to every connected account (or one channel) with the script's title, platform hashtags and the auto thumbnail, after one confirmation; or pick accounts and edit details in the Post step.
+**Manual or Auto.** Manual runs the seven steps by hand. **Auto** does facts, script, voice, scene photos (your own first, then public domain photos — CC0 / Public Domain Mark from curated collections, never Flickr's self-labelled uploads — or an animated background), render and thumbnail by itself and stops at review; facts that no real source backs are left out, never approved. After you approve, **Post to all linked accounts** posts to every connected account (or one channel) with the script's title, platform hashtags and the auto thumbnail, after one confirmation; or pick accounts and edit details in the Post step.
 
 **Pictures:** [docs/flow-diagram.pdf](docs/flow-diagram.pdf) (pipeline, architecture, posting, project lifecycle) and [docs/user-guide.pdf](docs/user-guide.pdf) (where things are, the seven steps, social setup, quick fixes).
 
@@ -27,6 +27,17 @@ prompt → classify → research plan → sources & evidence → claim verificat
 4. **Script** — allowed only when the gate passes. Scripts are structured scenes that cite verified claim ids, versioned per language (any of 90+ languages, e.g. English, Nepali, Hindi, Spanish).
 5. **Render** — ElevenLabs narration, your own photos/clips (placed on scenes in order, editable per scene) or stock visuals, and FFmpeg template motion produce a 1080×1920 30 fps H.264/AAC MP4. Each render is checked technically and stored as an immutable revision.
 6. **Approve, export and publish** — approval binds to one revision and its checksum. Export (MP4 download + ready caption with per-platform hashtag suggestions) and publishing both require that approval; publishing also needs an explicit confirmation and is idempotent per destination. Each platform is set up once from the **Social accounts** page (it shows the steps and the redirect URL, and stores your app keys encrypted). **Channels** group one brand's YouTube, Instagram and TikTok accounts (for example "motoupdates"); you can have several, and the Post step lets you pick a channel (or a single account) and posts to each of its accounts.
+
+## Copyright safety
+
+What goes into a video, and why none of it is someone else's work:
+
+- **Pictures:** your own uploads (you confirm you hold the rights), public domain photos (CC0 / Public Domain Mark only, from curated collections such as museums, Wikimedia Commons, iNaturalist and StockSnap; Flickr's self-labelled uploads are excluded and the licence is re-checked on the live record before download), or animated backgrounds the app draws itself. Auto mode and the scene editor's "Free photo" button use public domain only. Each scene in the editor shows where its picture comes from.
+- **Words:** facts are checked against sources, but the script is written fresh. Sources keep fingerprints of their wording (not the text); a script that repeats 10+ words in a row from one is rewritten once, and refused if it still copies.
+- **Other creators:** YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit and similar platforms are never used as sources or media (search results, manual evidence links and upload source links from them are refused).
+- **Sound:** narration only; no music is added.
+- **Voice:** ElevenLabs grants commercial use on its paid plans; its free plan is non-commercial and needs a credit. Check your plan before monetising.
+- **Made by the app:** thumbnails are frames of your own video; fonts are Noto (SIL Open Font License); FFmpeg renders locally.
 
 ## Repository layout
 

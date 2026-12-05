@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BadGatewayException, HttpException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { StockRateLimitedError, type StockImage, type StockImageProvider } from '@avs/ai-core';
-import { StockImportSchema, StockSearchSchema } from '@avs/validation';
+import { StockAutoPickSchema, StockImportSchema, StockSearchSchema } from '@avs/validation';
 import { requireStorage, type AI, type Db, type JobsService } from '../common/common';
 import { StockController } from './stock.controller';
 
@@ -97,7 +97,7 @@ test('import is a job scoped to the owner’s project and carries only ids', asy
     'IMPORT_ASSET',
     'import-asset',
     { type: 'Project', id: 'p1' },
-    { projectId: 'p1', provider: 'openverse', externalId: ID },
+    { projectId: 'p1', provider: 'openverse', externalId: ID, publicDomainOnly: false },
   ]);
   await assert.rejects(ctrl.import(OTHER, StockImportSchema.parse({ projectId: 'p1', externalId: ID })), NotFoundException);
   assert.equal(started.length, 1);
@@ -116,4 +116,28 @@ test('storage that was never configured is refused at once, with a plain explana
     (e: unknown) => e instanceof ServiceUnavailableException && /File storage is not set up/.test(e.message),
   );
   assert.doesNotThrow(() => requireStorage({ NODE_ENV: 'production', S3_ENDPOINT: 'https://acc.r2.cloudflarestorage.com' }));
+});
+
+test('search is public domain only unless asked otherwise', async () => {
+  const seen: unknown[] = [];
+  const { ctrl } = setup({ search: async (_q, o) => (seen.push(o), { results: [], page: 1, pageCount: 0, total: 0 }) });
+  await ctrl.search(StockSearchSchema.parse({ q: 'volcano' }));
+  await ctrl.search(StockSearchSchema.parse({ q: 'volcano', publicDomain: '0' }));
+  assert.deepEqual(seen.map((o) => (o as { publicDomainOnly: boolean }).publicDomainOnly), [true, false]);
+});
+
+test('auto-pick: finds the best public domain photo for a scene, imports it as a public-domain-only job, owner-scoped', async () => {
+  const PD = { ...IMG, license: 'cc0' as const, source: 'wikimedia', title: 'Owl in a tree', attributionRequired: false };
+  const queries: string[] = [];
+  const { ctrl, started } = setup({ search: async (q) => (queries.push(q), { results: q === 'owl tree' ? [PD] : [], page: 1, pageCount: 1, total: 1 }) });
+  const r = await ctrl.autoPick(OWNER, StockAutoPickSchema.parse({ projectId: 'p1', sceneText: 'An owl in a tree', topic: 'owls' }));
+  assert.equal(r.image.id, ID);
+  assert.equal('url' in r.image, false, 'no full-size URL to the browser');
+  assert.deepEqual(started[0]![4], { projectId: 'p1', provider: 'openverse', externalId: ID, publicDomainOnly: true });
+  assert.equal(queries[0], 'owl tree');
+
+  await assert.rejects(ctrl.autoPick(OTHER, StockAutoPickSchema.parse({ projectId: 'p1', sceneText: 'owl' })), NotFoundException);
+  const none = setup({ search: async () => ({ results: [], page: 1, pageCount: 0, total: 0 }) });
+  await assert.rejects(none.ctrl.autoPick(OWNER, StockAutoPickSchema.parse({ projectId: 'p1', sceneText: 'owl' })), /No public domain photo/);
+  assert.equal(StockAutoPickSchema.safeParse({ projectId: 'p1' }).success, false, 'needs a scene description or topic');
 });

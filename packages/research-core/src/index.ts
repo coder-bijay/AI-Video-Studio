@@ -120,3 +120,47 @@ export function extractText(html: string, max = 4000): string {
     .trim()
     .slice(0, max);
 }
+
+/* --------------------------- copyright safety --------------------------- */
+
+export { CREATOR_PLATFORM_HOSTS, isCreatorPlatformUrl } from '@avs/shared-types';
+
+/** Words in a row that count as copied wording (short common phrases are fine; this is a sentence). */
+export const COPY_RUN_WORDS = 10;
+
+const copyWords = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+const runHash = (words: string[]) => createHash('sha1').update(words.join(' ')).digest('hex').slice(0, 16);
+
+/**
+ * Fingerprints of a source's wording: one short hash per run of COPY_RUN_WORDS words. Stored with
+ * the source (not the text itself), so a script can later be checked for copied passages.
+ */
+export function passageHashes(text: string, max = 6000): string[] {
+  const w = copyWords(text);
+  const out = new Set<string>();
+  for (let i = 0; i + COPY_RUN_WORDS <= w.length && out.size < max; i++) out.add(runHash(w.slice(i, i + COPY_RUN_WORDS)));
+  return [...out];
+}
+
+/** Passages of `text` that repeat a source word for word (each merged run, lower-cased). */
+export function copiedPassages(text: string, hashes: ReadonlySet<string>): string[] {
+  const w = copyWords(text);
+  const runs: string[] = [];
+  let start = -1;
+  let end = -1;
+  for (let i = 0; i + COPY_RUN_WORDS <= w.length; i++) {
+    if (!hashes.has(runHash(w.slice(i, i + COPY_RUN_WORDS)))) continue;
+    if (start >= 0 && i <= end) end = i + COPY_RUN_WORDS;
+    else {
+      if (start >= 0) runs.push(w.slice(start, end).join(' '));
+      [start, end] = [i, i + COPY_RUN_WORDS];
+    }
+  }
+  if (start >= 0) runs.push(w.slice(start, end).join(' '));
+  return runs;
+}

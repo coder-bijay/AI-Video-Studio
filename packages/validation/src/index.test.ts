@@ -61,3 +61,13 @@ test('languages: every supported code is accepted, unknown codes are refused', (
   assert.equal(CreateContentItemSchema.parse({ prompt: 'Lions for kids', languages: ['ne', 'hi', 'yue'] }).languages?.length, 3);
   assert.equal(CreateContentItemSchema.safeParse({ prompt: 'Lions for kids', languages: ['xx'] }).success, false);
 });
+
+test('social platform links are refused as evidence or as where an upload came from', async () => {
+  const { AddEvidenceSchema, UploadUrlSchema } = await import('./index');
+  const ev = { claimId: 'c', title: 'T', publisher: 'P', type: 'OTHER', relation: 'SUPPORTS', summary: 'S' };
+  assert.equal(AddEvidenceSchema.safeParse({ ...ev, url: 'https://www.youtube.com/watch?v=1' }).success, false);
+  assert.equal(AddEvidenceSchema.safeParse({ ...ev, url: 'https://en.wikipedia.org/wiki/Owl' }).success, true);
+  const up = { projectId: 'p', mimeType: 'video/mp4', size: 1 };
+  assert.equal(UploadUrlSchema.safeParse({ ...up, sourceUrl: 'https://www.tiktok.com/@a/video/1' }).success, false);
+  assert.equal(UploadUrlSchema.safeParse(up).success, true);
+});
