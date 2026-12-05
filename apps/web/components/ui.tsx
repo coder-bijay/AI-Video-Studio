@@ -211,26 +211,25 @@ export function Field({ label, error, children }: { label: string; error?: strin
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** Accessible confirmation dialog: modal, focus starts on Cancel, Tab stays inside, Escape closes, focus returns to the opener. */
-export function ConfirmDialog({
+/** Accessible modal: Tab stays inside, Escape closes, focus returns to the opener. */
+export function Dialog({
   open,
   title,
-  children,
-  confirmLabel,
-  onConfirm,
   onClose,
-  loading,
+  children,
+  footer,
+  size = 'md',
+  describedBy,
 }: {
   open: boolean;
-  title: string;
-  children: ReactNode;
-  confirmLabel: string;
-  onConfirm: () => void;
+  title: ReactNode;
   onClose: () => void;
-  loading?: boolean;
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: 'md' | 'xl';
+  describedBy?: string;
 }) {
   const titleId = useId();
-  const bodyId = useId();
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -259,29 +258,66 @@ export function ConfirmDialog({
   };
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={bodyId}
+      aria-describedby={describedBy}
       onKeyDown={trap}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div ref={panel} className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+      <div ref={panel} className={`max-h-[92vh] w-full overflow-y-auto rounded-xl bg-white p-6 shadow-xl ${size === 'xl' ? 'max-w-4xl' : 'max-w-md'}`}>
         <h3 id={titleId} className="text-lg font-semibold">
           {title}
         </h3>
-        <div id={bodyId} className="mt-3 text-sm text-muted">
-          {children}
-        </div>
-        <div className="mt-6 flex justify-end gap-2">
+        {children}
+        {footer && <div className="mt-6 flex flex-wrap justify-end gap-2">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Accessible confirmation dialog: modal, focus starts on Cancel, Tab stays inside, Escape closes, focus returns to the opener. */
+export function ConfirmDialog({
+  open,
+  title,
+  children,
+  confirmLabel,
+  onConfirm,
+  onClose,
+  loading,
+  danger,
+}: {
+  open: boolean;
+  title: string;
+  children: ReactNode;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onClose: () => void;
+  loading?: boolean;
+  danger?: boolean;
+}) {
+  const bodyId = useId();
+  return (
+    <Dialog
+      open={open}
+      title={title}
+      onClose={onClose}
+      describedBy={bodyId}
+      footer={
+        <>
           <Button variant="secondary" onClick={onClose} autoFocus>
             Cancel
           </Button>
-          <Button onClick={onConfirm} loading={loading}>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading}>
             {confirmLabel}
           </Button>
-        </div>
+        </>
+      }
+    >
+      <div id={bodyId} className="mt-3 text-sm text-muted">
+        {children}
       </div>
-    </div>
+    </Dialog>
   );
 }
