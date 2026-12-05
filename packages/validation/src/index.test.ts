@@ -56,3 +56,8 @@ test('content items accept a requested length between 10 s and 10 min', () => {
   assert.equal(PatchContentItemSchema.safeParse({ targetDurationSec: 601 }).success, false);
   assert.equal(PatchContentItemSchema.safeParse({ targetDurationSec: 20.5 }).success, false);
 });
+
+test('languages: every supported code is accepted, unknown codes are refused', () => {
+  assert.equal(CreateContentItemSchema.parse({ prompt: 'Lions for kids', languages: ['ne', 'hi', 'yue'] }).languages?.length, 3);
+  assert.equal(CreateContentItemSchema.safeParse({ prompt: 'Lions for kids', languages: ['xx'] }).success, false);
+});

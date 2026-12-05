@@ -2,6 +2,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { LANGUAGES, type Language } from '@avs/shared-types';
+import { LanguagePicker } from '@/components/language-picker';
 import { MediaTray } from '@/components/media-tray';
 import { SetupNotice } from '@/components/setup-notice';
 import { Button, Card, Loading } from '@/components/ui';
@@ -44,7 +46,7 @@ function CreateVideo() {
   const [newProject, setNewProject] = useState('');
   const [prompt, setPrompt] = useState('');
   const [seconds, setSeconds] = useState<number>(30);
-  const [langs, setLangs] = useState<string[]>(['en']);
+  const [langs, setLangs] = useState<Language[]>(['en']);
   const [media, setMedia] = useState<string[]>([]);
   const [mediaBusy, setMediaBusy] = useState(false);
 
@@ -53,11 +55,11 @@ function CreateVideo() {
     if (!projectId && list[0]) setProjectId(list[0].id);
   }, [list, projectId]);
   const project = list.find((p) => p.id === projectId);
-  const projectLang = project?.languages[0] ?? 'en';
+  const projectLang = LANGUAGES.find((l) => l.code === project?.languages[0])?.code ?? 'en';
   useEffect(() => setLangs([projectLang]), [projectId, projectLang]);
 
   const createProject = useMutation({
-    mutationFn: () => api.post<Project>('/projects', { name: newProject.trim() || 'My videos', category: 'OTHER', languages: ['en', 'ne'] }),
+    mutationFn: () => api.post<Project>('/projects', { name: newProject.trim() || 'My videos', category: 'OTHER', languages: ['en'] }),
     onSuccess: (p) => {
       setProjectId(p.id);
       setNewProject('');
@@ -137,26 +139,7 @@ function CreateVideo() {
                   ))}
                 </div>
               </fieldset>
-              <fieldset>
-                <legend className="label">Language</legend>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    ['en', 'English'],
-                    ['ne', 'Nepali'],
-                  ].map(([l, name]) => (
-                    <button
-                      key={l}
-                      type="button"
-                      aria-pressed={langs.includes(l!)}
-                      onClick={() => setLangs(langs.includes(l!) ? langs.filter((x) => x !== l) : [...langs, l!])}
-                      className={`rounded-full px-3.5 py-1.5 text-sm ${langs.includes(l!) ? 'bg-brand text-white' : 'bg-slate-100 hover:bg-slate-200'}`}
-                    >
-                      {name}
-                    </button>
-                  ))}
-                </div>
-                {langs.length === 0 && <p className="mt-1 text-xs text-rose-700">Pick at least one language.</p>}
-              </fieldset>
+              <LanguagePicker label="Language" value={langs} onChange={setLangs} />
             </div>
 
             <div>

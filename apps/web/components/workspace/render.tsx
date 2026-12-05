@@ -1,5 +1,5 @@
 'use client';
-import { TEMPLATE_IDS, type TemplateId } from '@avs/shared-types';
+import { languageName, TEMPLATE_IDS, type TemplateId } from '@avs/shared-types';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button, Card, Empty } from '@/components/ui';
@@ -52,7 +52,7 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
                 onClick={() => setLang(l)}
                 className={`rounded-full px-3 py-1 text-sm ${lang === l ? 'bg-brand text-white' : 'bg-slate-100'}`}
               >
-                {l === 'ne' ? 'Nepali' : 'English'}
+                {languageName(l)}
               </button>
             ))}
           </div>

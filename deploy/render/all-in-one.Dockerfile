@@ -28,12 +28,10 @@ RUN pnpm turbo run build --filter=@avs/api... --filter=@avs/content-worker... --
 # ↑ `pnpm deploy` installs @prisma/client without the generated client; copy it in.
 
 FROM base AS runner
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fontconfig \
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-noto-cjk fontconfig \
  && fc-cache -f && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production \
     FFMPEG_PATH=/usr/bin/ffmpeg \
-    FONT_FILE=/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf \
-    FONT_FILE_DEVANAGARI=/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf \
     TEMP_STORAGE_PATH=/tmp/universal-video
 COPY --from=builder --chown=node:node /out /srv
 # Migration tooling (prisma CLI is a dev dependency, so keep the built database package).

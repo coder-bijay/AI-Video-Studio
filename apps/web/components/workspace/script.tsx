@@ -1,5 +1,5 @@
 'use client';
-import type { StructuredScript } from '@avs/shared-types';
+import { languageName, type StructuredScript } from '@avs/shared-types';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, Empty, Progress } from '@/components/ui';
@@ -69,7 +69,7 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
                   setSelId(null);
                 }}
               >
-                {l === 'ne' ? 'नेपाली' : 'English'}
+                {languageName(l)}
               </Button>
             ))}
           </div>

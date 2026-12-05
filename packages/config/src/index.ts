@@ -44,7 +44,8 @@ const EnvSchema = z.object({
   /** Any OpenAI-compatible API; empty = https://api.openai.com/v1 (validated by the provider factory). */
   OPENAI_BASE_URL: z.string().optional().default(''),
   ELEVENLABS_API_KEY: z.string().optional().default(''),
-  ELEVENLABS_MODEL: z.string().default('eleven_multilingual_v2'),
+  /** Empty = eleven_v4: ElevenLabs' most natural, expressive model, 90+ languages (multilingual_v2 has no Nepali). */
+  ELEVENLABS_MODEL: z.string().optional().default(''),
   ELEVENLABS_BASE_URL: z.string().optional().default(''),
   OPENVERSE_BASE_URL: z.string().optional().default(''),
   /**
@@ -77,9 +78,8 @@ const EnvSchema = z.object({
   PUBLISH_WORKER_CONCURRENCY: z.coerce.number().default(2),
   FFMPEG_PATH: z.string().default('ffmpeg'),
   TEMP_STORAGE_PATH: z.string().default('/tmp/universal-video'),
-  /** drawtext fonts per script (no single Noto file covers Latin + Devanagari). */
-  FONT_FILE: z.string().default('/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf'),
-  FONT_FILE_DEVANAGARI: z.string().default('/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf'),
+  /** One font file for on-screen text. Empty = the Noto family for each line's script, via fontconfig. */
+  FONT_FILE: z.string().optional().default(''),
   /** Default for "burn in captions" when a render does not say. */
   BURN_SUBTITLES: bool('false'),
   /** Retention sweep. false = dry run: it only reports what it would delete. */

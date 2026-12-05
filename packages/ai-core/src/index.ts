@@ -1,13 +1,14 @@
 import { ClassificationReplySchema, EvidenceReplySchema, parseClaimsReply, parseSuggestedPages } from './model-output';
 import {
   DEFAULT_ELEVENLABS_BASE_URL,
+  DEFAULT_ELEVENLABS_MODEL,
   DEFAULT_GEMINI_BASE_URL,
   DEFAULT_GEMINI_MODEL,
   DEFAULT_OPENAI_BASE_URL,
   providerBaseUrl,
 } from './provider-url';
 import { z } from 'zod';
-import { ContentCategory, type ClaimType, type ContentType, type EvidenceRelation, type Language, type RiskLevel, type SourceType, type StructuredScript } from '@avs/shared-types';
+import { ContentCategory, LANGUAGES, languageName, type ClaimType, type ContentType, type EvidenceRelation, type Language, type RiskLevel, type SourceType, type StructuredScript } from '@avs/shared-types';
 import type { VoiceOption } from './voice';
 
 /* ------------------------------------------------------------------ */
@@ -173,7 +174,7 @@ export class OpenAITextProvider implements TextAIProvider {
   async classify(prompt: string, projectContext: string): Promise<Classification> {
     const raw = await this.json<unknown>(
       'Classify the video request. Return JSON with contentType (FACTUAL|FICTIONAL|MIXED|OPINION|INSTRUCTIONAL), ' +
-        `category (${Object.keys(ContentCategory).join('|')}), audience, language (en|ne), timeSensitive (true|false), ` +
+        `category (${Object.keys(ContentCategory).join('|')}), audience, language (ISO 639-1 code of the language the video should be in, e.g. en, ne, hi, es), timeSensitive (true|false), ` +
         'riskLevel (LOW|MEDIUM|HIGH), topic (a short title), needsClarification (true|false).',
       `Project context: ${projectContext}\nRequest: ${prompt}`,
     );
@@ -227,7 +228,9 @@ export class OpenAITextProvider implements TextAIProvider {
         'cta,ending,metadata{description,caption,' +
         'hashtags,thumbnailText}}. Only assert facts from the verified claim list and cite their ids in claimIds. ' +
         'Scene durationSec values must add up to targetDurationSec; write about 2.5 spoken words per second of narration. ' +
-        'metadata.hashtags: 8-15 relevant hashtags, each starting with #, mixing a few broad ones with specific ones for the topic.',
+        'metadata.hashtags: 8-15 relevant hashtags, each starting with #, mixing a few broad ones with specific ones for the topic. ' +
+        `Write every spoken and on-screen word (title, hook, narration, onScreenText, cta, ending, metadata) in ${languageName(req.language)}, ` +
+        'natural and conversational as a native speaker would say it aloud.',
       JSON.stringify(req),
     );
     return StructuredScriptSchema.parse(raw);
@@ -250,7 +253,7 @@ export class MockTextProvider implements TextAIProvider {
       contentType: fictional ? (/(fact|real)/.test(p) ? 'MIXED' : 'FICTIONAL') : /(how to|tutorial)/.test(p) ? 'INSTRUCTIONAL' : 'FACTUAL',
       category: fictional ? 'FICTION_STORYTELLING' : kids ? 'CHILDRENS_EDUCATION' : /(cat|dog|animal)/.test(p) ? 'ANIMALS_NATURE' : 'OTHER',
       audience: kids ? 'children 6-9' : 'general',
-      language: /nepali/.test(p) ? 'ne' : 'en',
+      language: LANGUAGES.find((l) => l.code !== 'en' && new RegExp(`\\b${l.name.toLowerCase().split(' (')[0]}\\b`, 'u').test(p))?.code ?? 'en',
       timeSensitive: /(price|latest|202\d|new)/.test(p),
       riskLevel: /(health|medical|price)/.test(p) ? 'HIGH' : 'LOW',
       topic: prompt.slice(0, 80),
@@ -369,7 +372,7 @@ const ElevenLabsVoicesSchema = z.object({
 export function createVoiceProvider(env: { ELEVENLABS_API_KEY?: string; ELEVENLABS_MODEL?: string; ELEVENLABS_BASE_URL?: string }): VoiceProvider | null {
   if (!env.ELEVENLABS_API_KEY) return null;
   const base = providerBaseUrl(env.ELEVENLABS_BASE_URL, DEFAULT_ELEVENLABS_BASE_URL, 'ELEVENLABS_BASE_URL');
-  return new ElevenLabsVoiceProvider(env.ELEVENLABS_API_KEY, env.ELEVENLABS_MODEL || 'eleven_multilingual_v2', 60_000, base);
+  return new ElevenLabsVoiceProvider(env.ELEVENLABS_API_KEY, env.ELEVENLABS_MODEL || DEFAULT_ELEVENLABS_MODEL, 60_000, base);
 }
 
 /** OPENAI_BASE_URL points at any OpenAI-compatible API; without OPENAI_API_KEY the mock provider runs. */

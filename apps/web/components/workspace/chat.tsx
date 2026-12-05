@@ -1,4 +1,5 @@
 'use client';
+import { languageName } from '@avs/shared-types';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Badge, Button, Card, Progress } from '@/components/ui';
@@ -69,7 +70,7 @@ export function ChatPanel({ item, jobId, onChange }: { item: ContentItem; jobId:
             <Row k="Audience" v={item.audience} />
             <Row k="Risk" v={item.riskLevel && <Badge>{item.riskLevel}</Badge>} />
             <Row k="Changes over time" v={item.timeSensitive ? 'Yes, sources must be recent' : 'No'} />
-            <Row k="Languages" v={item.languages.map((l) => (l === 'ne' ? 'Nepali' : l === 'en' ? 'English' : l)).join(', ')} />
+            <Row k="Languages" v={item.languages.map(languageName).join(', ')} />
           </dl>
         )}
         {item.status === 'DRAFT' && item.contentType && <p className="mt-4 text-xs text-amber-700">Answer the clarification question first.</p>}

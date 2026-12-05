@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { DEFAULT_OUTPUT, type OutputSettings, type ScriptScene } from '@avs/shared-types';
-import { captionStyle, getTemplate, normalizeTransition, type Template } from './templates';
+import { getTemplate, normalizeTransition, type Template } from './templates';
 
 export * from './templates';
 
@@ -129,11 +129,16 @@ export interface SceneEdges {
  * reliably) become slashes; newlines become spaces. Emoji are dropped: the bundled Noto fonts
  * have no emoji glyphs, so they would render as empty boxes.
  */
-export function escapeDrawtext(t: string) {
+export function stripEmoji(t: string) {
   return t
-    .replace(/\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]|\uFE0F|\u200D/gu, '')
+    .replace(/\u200D(?=\p{Extended_Pictographic})|(?<=\p{Extended_Pictographic})\u200D/gu, '')
+    .replace(/\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]|\uFE0F/gu, '')
     .replace(/ {2,}/g, ' ')
-    .trim()
+    .trim();
+}
+
+export function escapeDrawtext(t: string) {
+  return stripEmoji(t)
     .replace(/\\/g, '/')
     .replace(/'/g, '\u2019')
     .replace(/:/g, '\\:')
@@ -144,27 +149,176 @@ export function escapeDrawtext(t: string) {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * drawtext takes one font file and has no glyph fallback, and no single bundled Noto file
- * covers both scripts (Noto Sans has no Devanagari, Noto Sans Devanagari has no Latin
- * letters). So each line picks the file for its script. Captions are drawn by libass, which
- * falls back through fontconfig on its own.
+ * drawtext has no glyph fallback, and no single Noto font covers every script (Noto Sans has no
+ * Devanagari, Arabic or CJK). So each line picks the Noto family for its script through
+ * fontconfig (fonts-noto-core + fonts-noto-cjk in the images); Latin, Cyrillic, Greek and
+ * Vietnamese use Noto Sans. FONT_FILE, when set, forces one file for everything. Captions are
+ * drawn by libass, which shapes text and falls back through fontconfig on its own.
  */
-export interface FontSet {
-  latin?: string;
-  devanagari?: string;
+const SCRIPT_FONTS: [RegExp, string][] = [
+  [/\p{Script=Devanagari}/u, 'Noto Sans Devanagari'],
+  [/\p{Script=Bengali}/u, 'Noto Sans Bengali'],
+  [/\p{Script=Gurmukhi}/u, 'Noto Sans Gurmukhi'],
+  [/\p{Script=Gujarati}/u, 'Noto Sans Gujarati'],
+  [/\p{Script=Oriya}/u, 'Noto Sans Oriya'],
+  [/\p{Script=Tamil}/u, 'Noto Sans Tamil'],
+  [/\p{Script=Telugu}/u, 'Noto Sans Telugu'],
+  [/\p{Script=Kannada}/u, 'Noto Sans Kannada'],
+  [/\p{Script=Malayalam}/u, 'Noto Sans Malayalam'],
+  [/\p{Script=Thai}/u, 'Noto Sans Thai'],
+  [/\p{Script=Lao}/u, 'Noto Sans Lao'],
+  [/\p{Script=Myanmar}/u, 'Noto Sans Myanmar'],
+  [/\p{Script=Georgian}/u, 'Noto Sans Georgian'],
+  [/\p{Script=Armenian}/u, 'Noto Sans Armenian'],
+  [/\p{Script=Hebrew}/u, 'Noto Sans Hebrew'],
+  [/\p{Script=Arabic}/u, 'Noto Sans Arabic'],
+  [/\p{Script=Ethiopic}/u, 'Noto Sans Ethiopic'],
+  [/\p{Script=Hiragana}|\p{Script=Katakana}/u, 'Noto Sans CJK JP'],
+  [/\p{Script=Hangul}/u, 'Noto Sans CJK KR'],
+  [/\p{Script=Han}/u, 'Noto Sans CJK SC'],
+];
+
+/** The Noto family that has the glyphs for a line's script. */
+export function fontFamily(text: string): string {
+  return SCRIPT_FONTS.find(([re]) => re.test(text))?.[1] ?? 'Noto Sans';
 }
 
-const DEVANAGARI = /\p{Script=Devanagari}/u;
-
-export function fontFor(text: string, fonts: FontSet | string | undefined): string | undefined {
-  if (typeof fonts === 'string' || fonts === undefined) return fonts;
-  return DEVANAGARI.test(text) ? (fonts.devanagari ?? fonts.latin) : (fonts.latin ?? fonts.devanagari);
+/** The drawtext font option for a line: the FONT_FILE override, else the Noto family for its script. */
+export function fontFor(text: string, fontFile?: string): string {
+  return fontFile ? `fontfile='${fontFile}':` : `font='${fontFamily(text)}':`;
 }
 
-const fontOpt = (text: string, fonts: FontSet | string | undefined) => {
-  const f = fontFor(text, fonts);
-  return f ? `fontfile='${f}':` : '';
+/**
+ * Scripts whose letters change shape or order when joined (Indic vowel signs and conjuncts,
+ * Arabic joining, right-to-left). drawtext draws them wrong, so text in these scripts goes
+ * through libass with HarfBuzz shaping (`ass=…:shaping=complex`) instead.
+ */
+const COMPLEX_SCRIPT =
+  /[\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Thai}\p{Script=Lao}\p{Script=Myanmar}\p{Script=Khmer}\p{Script=Tibetan}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}]/u;
+
+export function needsShaping(text: string): boolean {
+  return COMPLEX_SCRIPT.test(text);
+}
+
+/** An FFmpeg colour (white, black@0.6, 0x1E3A8A@0.9) as an ASS colour (&HAABBGGRR). */
+export function assColor(c: string): string {
+  const [name, a] = c.split('@');
+  const named: Record<string, string> = { white: 'FFFFFF', black: '000000' };
+  const rgb = (named[name!.toLowerCase()] ?? name!.replace(/^(0x|#)/i, '')).padStart(6, '0').slice(-6).toUpperCase();
+  const alpha = Math.round((1 - (a === undefined ? 1 : Math.min(1, Math.max(0, Number(a) || 0)))) * 255);
+  const hex = (n: number) => n.toString(16).toUpperCase().padStart(2, '0');
+  return `&H${hex(alpha)}${rgb.slice(4, 6)}${rgb.slice(2, 4)}${rgb.slice(0, 2)}`;
+}
+
+/** Text for an ASS Dialogue line: no override braces, no backslashes, emoji dropped. */
+export function escapeAss(t: string): string {
+  return stripEmoji(t).replace(/[{}]/g, '').replace(/\\/g, '/').replace(/[\r\n]+/g, ' ');
+}
+
+const assTime = (sec: number) => {
+  const cs = Math.max(0, Math.round(sec * 100));
+  const h = Math.floor(cs / 360_000),
+    m = Math.floor((cs % 360_000) / 6000),
+    s = Math.floor((cs % 6000) / 100);
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`;
 };
+
+const ASS_EM = 1.36;
+const ASS_STYLE_FORMAT =
+  'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding';
+const ASS_EVENT_FORMAT = 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text';
+
+/**
+ * A scene's on-screen text and lower-third text as an ASS script in output pixels, drawn with
+ * the same sizes, colours and positions as the drawtext path. Used when the scene has text in a
+ * complex script (see needsShaping); the lower-third box itself stays a drawbox.
+ */
+export function sceneTextAss(s: Pick<SceneRenderInput, 'durationSec' | 'onScreenText' | 'lowerThird'>, o: OutputSettings, template: Template): string {
+  const k = o.width / 1080;
+  const px = (n: number) => Math.max(1, Math.round(n * k));
+  // libass sizes a font by its full line height, drawtext by its em: Noto's line is ~1.36 em.
+  const fs = (n: number) => px(n * ASS_EM);
+  const t = template.text;
+  const lt = template.lowerThird;
+  const events: string[] = [];
+  const d = s.durationSec;
+  if (s.onScreenText) {
+    const { lines, fontSize } = fitText(s.onScreenText, t.fontSize, 1080 * 0.86);
+    const lineH = fontSize * 1.25;
+    lines.forEach((line, i) => {
+      const y = Math.round(o.height * 0.42) + px(i * lineH);
+      events.push(`Dialogue: 0,${assTime(0)},${assTime(d)},Text,,0,0,0,,{\\an8\\pos(${Math.round(o.width / 2)},${y})\\fn${fontFamily(line)}\\fs${fs(fontSize)}}${escapeAss(line)}`);
+    });
+  }
+  if (s.lowerThird?.title) {
+    const end = r2(Math.max(1, Math.min(4, d - 0.2)));
+    const title = fitText(s.lowerThird.title, 52, 1080 * 0.88, 1);
+    const sub = s.lowerThird.subtitle ? fitText(s.lowerThird.subtitle, 34, 1080 * 0.88, 1) : null;
+    const top = Math.round(o.height * 0.155);
+    const pad = px(18);
+    const x = Math.round(o.width * 0.06);
+    const line = (text: string, size: number, color: string, y: number) =>
+      `Dialogue: 1,${assTime(0.3)},${assTime(end)},Lower,,0,0,0,,{\\an7\\pos(${x},${y})\\fad(500,500)\\fn${fontFamily(text)}\\fs${fs(size)}\\c${assColor(color).replace(/^&H../, '&H')}&}${escapeAss(text)}`;
+    events.push(line(title.lines[0]!, title.fontSize, lt.titleColor, top + pad));
+    if (sub) events.push(line(sub.lines[0]!, sub.fontSize, lt.subtitleColor, top + pad + px(title.fontSize * 1.2)));
+  }
+  const box = t.box;
+  return [
+    '[Script Info]',
+    'ScriptType: v4.00+',
+    `PlayResX: ${o.width}`,
+    `PlayResY: ${o.height}`,
+    'WrapStyle: 2',
+    'ScaledBorderAndShadow: yes',
+    '',
+    '[V4+ Styles]',
+    ASS_STYLE_FORMAT,
+    `Style: Text,Noto Sans,${fs(t.fontSize)},${assColor(t.color)},${assColor(t.color)},${assColor(t.borderColor)},${assColor(t.borderColor)},0,0,0,0,100,100,0,0,${box ? 3 : 1},${box ? px(24) : px(4)},0,8,0,0,0,1`,
+    `Style: Lower,Noto Sans,${fs(52)},${assColor(lt.titleColor)},${assColor(lt.titleColor)},&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1`,
+    '',
+    '[Events]',
+    ASS_EVENT_FORMAT,
+    ...events,
+    '',
+  ].join('\n');
+}
+
+/** Burned-in captions as ASS with the template's caption style (same look as the old subtitles filter). */
+export function captionsAss(vtt: string, template: Template): string {
+  const c = template.captions;
+  const toSec = (ts: string) => {
+    const [h, m, rest] = ts.trim().split(':');
+    return Number(h) * 3600 + Number(m) * 60 + Number(rest);
+  };
+  const events = vtt
+    .split(/\n\s*\n/)
+    .map((block) => block.split('\n'))
+    .map((lines) => {
+      const i = lines.findIndex((l) => l.includes('-->'));
+      if (i < 0) return null;
+      const [a, b] = lines[i]!.split('-->');
+      const text = lines.slice(i + 1).join(' ').trim();
+      return text ? `Dialogue: 0,${assTime(toSec(a!))},${assTime(toSec(b!))},Caption,,0,0,0,,{\\fn${fontFamily(text)}}${escapeAss(text)}` : null;
+    })
+    .filter((x): x is string => !!x);
+  return [
+    '[Script Info]',
+    'ScriptType: v4.00+',
+    'PlayResX: 384',
+    'PlayResY: 288',
+    'WrapStyle: 0',
+    'ScaledBorderAndShadow: yes',
+    '',
+    '[V4+ Styles]',
+    ASS_STYLE_FORMAT,
+    `Style: Caption,Noto Sans,${c.fontSize},${c.primary},${c.primary},${c.outline},${c.outline},0,0,0,0,100,100,0,0,${c.borderStyle},2,0,2,10,10,${c.marginV},1`,
+    '',
+    '[Events]',
+    ASS_EVENT_FORMAT,
+    ...events,
+    '',
+  ].join('\n');
+}
 
 /**
  * Wraps on-screen text into at most `maxLines` lines and shrinks the font until the longest
@@ -194,9 +348,11 @@ export function ffmpegSceneArgs(
   s: SceneRenderInput,
   out: string,
   o: OutputSettings = DEFAULT_OUTPUT,
-  fonts?: FontSet | string,
+  fontFile?: string,
   template: Template = getTemplate(null),
   edges: SceneEdges = { fadeIn: 0, fadeOut: 0 },
+  /** The scene's text as an ASS file (sceneTextAss), for text in complex scripts; replaces drawtext. */
+  textAssPath?: string,
 ) {
   const d = s.durationSec;
   const inputs: string[] = [];
@@ -220,7 +376,7 @@ export function ffmpegSceneArgs(
   // Sizes are designed for 1080 px wide and scale with the output.
   const k = o.width / 1080;
   const px = (n: number) => Math.max(1, Math.round(n * k));
-  if (s.onScreenText) {
+  if (s.onScreenText && !textAssPath) {
     const t = template.text;
     const { lines, fontSize } = fitText(s.onScreenText, t.fontSize, 1080 * 0.86);
     const box = t.box ? `:box=1:boxcolor=${t.borderColor}:boxborderw=${px(24)}` : '';
@@ -228,7 +384,7 @@ export function ffmpegSceneArgs(
     lines.forEach((line, i) => {
       // Upper middle of the safe area: clear of the title strip above and the captions below.
       const y = `h*0.42+${px(i * lineH)}`;
-      v += `,drawtext=${fontOpt(line, fonts)}expansion=none:text='${escapeDrawtext(line)}':fontcolor=${t.color}:fontsize=${px(fontSize)}:borderw=${px(4)}:bordercolor=${t.borderColor}${box}:x=(w-text_w)/2:y=${y}`;
+      v += `,drawtext=${fontFor(line, fontFile)}expansion=none:text='${escapeDrawtext(line)}':fontcolor=${t.color}:fontsize=${px(fontSize)}:borderw=${px(4)}:bordercolor=${t.borderColor}${box}:x=(w-text_w)/2:y=${y}`;
     });
   }
   if (s.lowerThird?.title) {
@@ -243,10 +399,11 @@ export function ffmpegSceneArgs(
     const titleH = px(title.fontSize * 1.2);
     const subH = sub ? px(sub.fontSize * 1.3) : 0;
     v += `,drawbox=x=0:y=${top}:w=iw:h=${pad * 2 + titleH + subH}:color=${lt.boxColor}:t=fill:${on}`;
-    v += `,drawtext=${fontOpt(title.lines[0]!, fonts)}expansion=none:text='${escapeDrawtext(title.lines[0]!)}':fontcolor=${lt.titleColor}:fontsize=${px(title.fontSize)}:x=w*0.06:y=${top + pad}:${alpha}:${on}`;
-    if (sub)
-      v += `,drawtext=${fontOpt(sub.lines[0]!, fonts)}expansion=none:text='${escapeDrawtext(sub.lines[0]!)}':fontcolor=${lt.subtitleColor}:fontsize=${px(sub.fontSize)}:x=w*0.06:y=${top + pad + titleH}:${alpha}:${on}`;
+    if (!textAssPath) v += `,drawtext=${fontFor(title.lines[0]!, fontFile)}expansion=none:text='${escapeDrawtext(title.lines[0]!)}':fontcolor=${lt.titleColor}:fontsize=${px(title.fontSize)}:x=w*0.06:y=${top + pad}:${alpha}:${on}`;
+    if (sub && !textAssPath)
+      v += `,drawtext=${fontFor(sub.lines[0]!, fontFile)}expansion=none:text='${escapeDrawtext(sub.lines[0]!)}':fontcolor=${lt.subtitleColor}:fontsize=${px(sub.fontSize)}:x=w*0.06:y=${top + pad + titleH}:${alpha}:${on}`;
   }
+  if (textAssPath) v += `,ass=${textAssPath}:shaping=complex`;
   if (edges.fadeIn > 0) v += `,fade=t=in:st=0:d=${r2(edges.fadeIn)}`;
   if (edges.fadeOut > 0) v += `,fade=t=out:st=${r2(d - edges.fadeOut)}:d=${r2(edges.fadeOut)}`;
   v += ',format=yuv420p[v]';
@@ -309,8 +466,8 @@ export async function renderScenes(
   opts: {
     ffmpeg?: string;
     output?: OutputSettings;
-    /** A single font file, or one per script (see FontSet). */
-    fonts?: FontSet | string;
+    /** One font file for all text; empty = the Noto family for each line's script (see fontFor). */
+    fontFile?: string;
     subtitlesPath?: string;
     template?: string | null;
     onScene?: (i: number) => Promise<void>;
@@ -324,8 +481,14 @@ export async function renderScenes(
   const edges = sceneEdges(ordered, template);
   for (const [i, s] of ordered.entries()) {
     await opts.onScene?.(i);
-    const f = `${workDir}/scene-${String(s.order).padStart(3, '0')}.mp4`;
-    await run(ffmpeg, ffmpegSceneArgs(s, f, opts.output, opts.fonts, template, edges[i]), { maxBuffer: 16 * 1024 * 1024 });
+    const base = `${workDir}/scene-${String(s.order).padStart(3, '0')}`;
+    const f = `${base}.mp4`;
+    let textAss: string | undefined;
+    if (needsShaping([s.onScreenText, s.lowerThird?.title, s.lowerThird?.subtitle].filter(Boolean).join(' '))) {
+      textAss = `${base}.ass`;
+      await fs.writeFile(textAss, sceneTextAss(s, opts.output ?? DEFAULT_OUTPUT, template));
+    }
+    await run(ffmpeg, ffmpegSceneArgs(s, f, opts.output, opts.fontFile, template, edges[i], textAss), { maxBuffer: 16 * 1024 * 1024 });
     files.push(f);
   }
   const list = `${workDir}/list.txt`;
@@ -333,13 +496,16 @@ export async function renderScenes(
   const joined = `${workDir}/joined.mp4`;
   await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', joined]);
   if (!opts.subtitlesPath) return joined;
+  // Captions go through libass with HarfBuzz shaping so every script (Devanagari, Arabic…) joins correctly.
+  const captions = `${workDir}/captions.ass`;
+  await fs.writeFile(captions, captionsAss(await fs.readFile(opts.subtitlesPath, 'utf8'), template));
   const out = `${workDir}/output.mp4`;
   await run(ffmpeg, [
     '-y',
     '-i',
     joined,
     '-vf',
-    `subtitles=${opts.subtitlesPath}:force_style='${captionStyle(template)}'`,
+    `ass=${captions}:shaping=complex`,
     '-c:a',
     'copy',
     '-c:v',

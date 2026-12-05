@@ -3,9 +3,9 @@
  * One schema per request body so client and server can never drift.
  */
 import { z } from 'zod';
-import { ContentCategory, EvidenceRelation, Platform, SourceType, TEMPLATE_IDS } from '@avs/shared-types';
+import { ContentCategory, EvidenceRelation, LANGUAGE_CODES, Platform, SourceType, TEMPLATE_IDS } from '@avs/shared-types';
 
-export const Lang = z.enum(['en', 'ne']);
+export const Lang = z.enum(LANGUAGE_CODES);
 
 export const LoginSchema = z.object({ email: z.string().email('Enter a valid email address'), password: z.string().min(1, 'Enter your password') });
 

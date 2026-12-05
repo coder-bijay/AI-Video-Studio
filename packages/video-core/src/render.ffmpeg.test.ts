@@ -2,7 +2,7 @@
  * Phase 9 — renders every template with real FFmpeg and checks the result. Runs only when
  * FFMPEG_TEST_BIN (a directory holding ffmpeg and ffprobe) is set; CI installs FFmpeg for it.
  * FFMPEG_TEST_WORKDIR picks the scratch directory (it must be visible to that ffmpeg);
- * FFMPEG_TEST_FONT_LATIN / FFMPEG_TEST_FONT_DEVANAGARI are the drawtext fonts (as in the worker).
+ * FFMPEG_TEST_FONT_FILE optionally forces one drawtext font (as FONT_FILE does in the worker).
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -66,7 +66,7 @@ describe('FFmpeg templates', { skip: bin ? false : 'FFMPEG_TEST_BIN not set' }, 
         output,
         template,
         subtitlesPath: vttPath,
-        fonts: { latin: process.env.FFMPEG_TEST_FONT_LATIN, devanagari: process.env.FFMPEG_TEST_FONT_DEVANAGARI },
+        fontFile: process.env.FFMPEG_TEST_FONT_FILE,
       });
       const info = await probe(out, ffprobe);
       assert.deepEqual(validateOutput(info, output, 0.25), [], JSON.stringify(info));

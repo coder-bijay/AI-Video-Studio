@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ClaimType, ContentCategory, ContentType, EvidenceRelation, RiskLevel } from '@avs/shared-types';
+import { ClaimType, ContentCategory, ContentType, EvidenceRelation, LANGUAGE_CODES, LANGUAGES, RiskLevel, type Language } from '@avs/shared-types';
 
 /**
  * Models (small local ones especially) answer with "Animals & Nature", "low", "true" or leave
@@ -36,12 +36,20 @@ const category = z
   }, z.enum(values(ContentCategory)))
   .catch('OTHER');
 
+/** "ne", "NE", "ne-NP", "Nepali" → "ne"; anything unknown → "en". */
+export function toLanguage(v: unknown): Language {
+  if (typeof v !== 'string') return 'en';
+  const s = v.trim().toLowerCase();
+  const hit = LANGUAGES.find((l) => l.code === s || l.code === s.split(/[-_]/)[0] || l.name.toLowerCase() === s || l.name.toLowerCase().split(' (')[0] === s);
+  return hit?.code ?? 'en';
+}
+
 export const ClassificationReplySchema = (prompt: string) =>
   z.object({
     contentType: looseEnum(values(ContentType), 'FACTUAL'),
     category,
     audience: z.string().min(1).catch('general'),
-    language: z.preprocess((v) => (typeof v === 'string' ? v.trim().toLowerCase().slice(0, 2) : v), z.enum(['en', 'ne'])).catch('en'),
+    language: z.preprocess(toLanguage, z.enum(LANGUAGE_CODES)),
     timeSensitive: bool(false),
     riskLevel: looseEnum(values(RiskLevel), 'MEDIUM'),
     topic: z.string().min(1).catch(prompt.slice(0, 80)),

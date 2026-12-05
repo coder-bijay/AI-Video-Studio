@@ -7,7 +7,7 @@ test('every setting has a working default, so an empty environment boots in deve
   assert.equal(cfg.PORT, 4000);
   assert.equal(cfg.SEARCH_PROVIDER, '');
   assert.equal(cfg.BURN_SUBTITLES, false);
-  assert.match(cfg.FONT_FILE, /NotoSans-Regular/);
+  assert.equal(cfg.FONT_FILE, '');
 });
 
 test('storage counts as configured unless production still points at the local default', () => {

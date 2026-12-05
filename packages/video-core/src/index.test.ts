@@ -1,15 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { DEFAULT_OUTPUT } from '@avs/shared-types';
 import {
+  assColor,
   buildVtt,
+  captionsAss,
   chunkCaption,
   escapeDrawtext,
   ffmpegSceneArgs,
   fitText,
   fontFor,
   getTemplate,
+  needsShaping,
   normalizeTransition,
   sceneEdges,
+  sceneTextAss,
+  stripEmoji,
   TEMPLATES,
   validateOutput,
   validateVtt,
@@ -77,15 +83,19 @@ test('long on-screen text wraps to two lines and shrinks to fit; short text keep
   assert.equal(long.lines.join(' '), "It's 25–150 Hz: 100% vibration, which is a surprisingly long sentence for a phone screen", 'nothing dropped');
 });
 
-test('fonts are chosen per script', () => {
-  const fonts = { latin: '/latin.ttf', devanagari: '/deva.ttf' };
-  assert.equal(fontFor('Why do cats purr?', fonts), '/latin.ttf');
-  assert.equal(fontFor('बिरालो किन घुर्घुराउँछ?', fonts), '/deva.ttf');
-  assert.equal(fontFor('anything', '/one.ttf'), '/one.ttf');
-  assert.equal(fontFor('anything', undefined), undefined);
-  const args = ffmpegSceneArgs({ order: 1, durationSec: 3, onScreenText: 'नमस्ते', lowerThird: { title: 'Cat Facts' } }, '/o.mp4', undefined, fonts).join(' ');
-  assert.match(args, /fontfile='\/deva\.ttf':expansion=none:text='नमस्ते'/);
-  assert.match(args, /fontfile='\/latin\.ttf':expansion=none:text='Cat Facts'/);
+test('fonts are chosen per script; FONT_FILE overrides all of them', () => {
+  assert.equal(fontFor('Why do cats purr?'), "font='Noto Sans':");
+  assert.equal(fontFor('Почему кошки мурлычут?'), "font='Noto Sans':");
+  assert.equal(fontFor('बिरालो किन घुर्घुराउँछ?'), "font='Noto Sans Devanagari':");
+  assert.equal(fontFor('لماذا تخرخر القطط؟'), "font='Noto Sans Arabic':");
+  assert.equal(fontFor('বিড়াল'), "font='Noto Sans Bengali':");
+  assert.equal(fontFor('猫はなぜゴロゴロ鳴くの？'), "font='Noto Sans CJK JP':");
+  assert.equal(fontFor('猫为什么呼噜'), "font='Noto Sans CJK SC':");
+  assert.equal(fontFor('고양이'), "font='Noto Sans CJK KR':");
+  assert.equal(fontFor('anything', '/one.ttf'), "fontfile='/one.ttf':");
+  const args = ffmpegSceneArgs({ order: 1, durationSec: 3, onScreenText: 'नमस्ते', lowerThird: { title: 'Cat Facts' } }, '/o.mp4').join(' ');
+  assert.match(args, /font='Noto Sans Devanagari':expansion=none:text='नमस्ते'/);
+  assert.match(args, /font='Noto Sans':expansion=none:text='Cat Facts'/);
 });
 
 test('script transitions map onto cut or fade; unknown ones use the template default', () => {
@@ -120,4 +130,50 @@ test('fades dip both sides of a fade transition, never the first frame, never ov
   assert.match(args, /fade=t=in:st=0:d=0\.2/);
   assert.match(args, /fade=t=out:st=2\.7:d=0\.3/);
   assert.match(args, /afade=t=out:st=2\.7:d=0\.3/);
+});
+
+test('complex scripts are detected for shaped (libass) text; simple ones keep drawtext', () => {
+  assert.equal(needsShaping('नमस्ते साथीहरू'), true);
+  assert.equal(needsShaping('হ্যালো'), true);
+  assert.equal(needsShaping('مرحبا'), true);
+  assert.equal(needsShaping('வணக்கம்'), true);
+  assert.equal(needsShaping('Hello, Привет, Γεια'), false);
+  assert.equal(needsShaping('ライオン'), false);
+});
+
+test('emoji are dropped but joiners inside words are kept', () => {
+  assert.equal(stripEmoji('হ্যালো 🦁'), 'হ্যালো');
+  assert.equal(stripEmoji('family 👨‍👩‍👧 time'), 'family time');
+  assert.ok(stripEmoji('ক্‍ষ').includes('‍'));
+});
+
+test('ASS colours: names, hex and alpha map to &HAABBGGRR', () => {
+  assert.equal(assColor('white'), '&H00FFFFFF');
+  assert.equal(assColor('black@0.6'), '&H66000000');
+  assert.equal(assColor('0x1E3A8A@0.9'), '&H198A3A1E');
+  assert.equal(assColor('0xFDE68A'), '&H008AE6FD');
+});
+
+test('scene text in a complex script is drawn by libass with shaping, not drawtext', () => {
+  const scene = { order: 1, durationSec: 4, onScreenText: 'सिंहहरू {ठूला}', lowerThird: { title: 'जंगलको राजा', subtitle: 'Lions' } };
+  const ass = sceneTextAss(scene, DEFAULT_OUTPUT, TEMPLATES.kids);
+  assert.match(ass, /PlayResX: 1080\nPlayResY: 1920/);
+  assert.match(ass, /Style: Text,Noto Sans,95,&H00FFFFFF,&H00FFFFFF,&H198A3A1E,&H198A3A1E,0,0,0,0,100,100,0,0,3,24,/);
+  assert.match(ass, /\{\\an8\\pos\(540,807\)\\fnNoto Sans Devanagari\\fs95\}सिंहहरू ठूला/);
+  assert.match(ass, /Dialogue: 1,0:00:00\.30,0:00:03\.80,Lower,.*\\fad\(500,500\)\\fnNoto Sans Devanagari.*जंगलको राजा/);
+  const args = ffmpegSceneArgs(scene, '/o.mp4', undefined, undefined, TEMPLATES.kids, undefined, '/w/scene-001.ass').join(' ');
+  assert.match(args, /ass=\/w\/scene-001\.ass:shaping=complex/);
+  assert.doesNotMatch(args, /drawtext/);
+  assert.match(args, /drawbox/);
+});
+
+test('captions become an ASS script with the template style and each cue in its script font', () => {
+  const vtt = buildVtt([
+    { durationSec: 3, narration: 'Hi friends!' },
+    { durationSec: 2, narration: 'नमस्ते साथीहरू' },
+  ]);
+  const ass = captionsAss(vtt, TEMPLATES.kids);
+  assert.match(ass, /Style: Caption,Noto Sans,15,&H00FFFFFF,&H00FFFFFF,&H00803A1E,&H00803A1E,0,0,0,0,100,100,0,0,3,2,0,2,10,10,62,1/);
+  assert.match(ass, /Dialogue: 0,0:00:00\.00,0:00:03\.00,Caption,,0,0,0,,\{\\fnNoto Sans\}Hi friends!/);
+  assert.match(ass, /Dialogue: 0,0:00:03\.00,0:00:05\.00,Caption,,0,0,0,,\{\\fnNoto Sans Devanagari\}नमस्ते साथीहरू/);
 });

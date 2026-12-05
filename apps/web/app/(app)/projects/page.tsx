@@ -1,12 +1,13 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CATEGORY_LABELS, ContentCategory } from '@avs/shared-types';
+import { CATEGORY_LABELS, ContentCategory, languageName } from '@avs/shared-types';
 import { ProjectSchema } from '@avs/validation';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
+import { LanguagePicker } from '@/components/language-picker';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
@@ -46,10 +47,11 @@ export default function ProjectsPage() {
   });
   const audiences = useQuery({ queryKey: ['audiences'], queryFn: () => api.get<{ id: string; name: string }[]>('/audience-profiles') });
 
-  const { register, handleSubmit, reset, setValue, formState } = useForm<Form>({
+  const { register, handleSubmit, reset, setValue, watch, formState } = useForm<Form>({
     resolver: zodResolver(ProjectSchema),
     defaultValues: { category: 'OTHER', languages: ['en'] },
   });
+  const languages = watch('languages') ?? [];
   const create = useMutation({
     mutationFn: (v: Form) => api.post<Project>('/projects', v),
     onSuccess: (p) => {
@@ -125,15 +127,9 @@ export default function ProjectsPage() {
             <Field label="Visual style">
               <input className="input" placeholder="e.g. bright flat illustration" {...register('visualStyle')} />
             </Field>
-            <fieldset className="md:col-span-2">
-              <legend className="label">Languages</legend>
-              <label className="mr-4 text-sm">
-                <input type="checkbox" value="en" {...register('languages')} /> English
-              </label>
-              <label className="text-sm">
-                <input type="checkbox" value="ne" {...register('languages')} /> Nepali
-              </label>
-            </fieldset>
+            <div className="md:col-span-2">
+              <LanguagePicker value={languages} onChange={(v) => setValue('languages', v, { shouldValidate: true })} />
+            </div>
             <div className="md:col-span-2">
               <Button type="submit" loading={create.isPending}>
                 Create project
@@ -163,7 +159,7 @@ export default function ProjectsPage() {
               <div className="mt-4 flex flex-wrap gap-2 text-xs">
                 <Badge tone="blue">{CATEGORY_LABELS[p.category]}</Badge>
                 <Badge tone="gray">{`${p._count.contentItems} items`}</Badge>
-                <Badge tone="gray">{p.languages.join(' + ').toUpperCase()}</Badge>
+                <Badge tone="gray">{p.languages.map(languageName).join(' + ')}</Badge>
               </div>
             </Link>
           ))}

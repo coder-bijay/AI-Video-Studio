@@ -1,5 +1,6 @@
 import { BadGatewayException, Body, Controller, Get, Param, Post, Put, ServiceUnavailableException } from '@nestjs/common';
 import type { z } from 'zod';
+import type { Language } from '@avs/shared-types';
 import { applyPronunciation, DEFAULT_VOICE_ID, resolveVoiceSettings, type VoiceOption, type VoiceSettingsInput } from '@avs/ai-core';
 import { Prisma, type PrismaClient } from '@avs/database';
 import { ContentItemVoiceSchema, VoicePreviewSchema, VoiceSettingsSchema } from '@avs/validation';
@@ -7,10 +8,11 @@ import { AI, CurrentUser, Db, logger, ZodPipe, type AuthUser } from '../common/c
 import { audit } from '../common/audit';
 import { ownedContentItem, ownedProject } from '../common/ownership';
 
-const SAMPLE_TEXT = {
+/** Built-in preview lines; other languages preview the person's own sample text (or English). */
+const SAMPLE_TEXT: Partial<Record<Language, string>> = {
   en: 'Hi! This is how your videos will sound with this voice.',
   ne: 'नमस्ते! यो आवाजमा तपाईंका भिडियोहरू यस्तै सुनिनेछन्।',
-} as const;
+};
 const VOICE_LIST_TTL_MS = 10 * 60_000;
 
 /** Phase 8 — voice catalogue, billed previews, and project / content-item voice settings. */
@@ -46,7 +48,7 @@ export class VoicesController {
     if (!provider) throw new ServiceUnavailableException('No voice provider is configured. Set ELEVENLABS_API_KEY to enable narration.');
     if (b.projectId) await ownedProject(this.db.client, u.id, b.projectId);
 
-    const spokenText = applyPronunciation(b.text ?? SAMPLE_TEXT[b.language], b.pronunciation);
+    const spokenText = applyPronunciation(b.text ?? SAMPLE_TEXT[b.language] ?? SAMPLE_TEXT.en ?? '', b.pronunciation);
     const start = Date.now();
     const usage = {
       ownerId: u.id,

@@ -4,6 +4,8 @@ export const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.co
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 export const DEFAULT_ELEVENLABS_BASE_URL = 'https://api.elevenlabs.io/v1';
+/** ElevenLabs' most natural, expressive voice model; speaks every language in LANGUAGES. */
+export const DEFAULT_ELEVENLABS_MODEL = 'eleven_v4';
 
 /**
  * A provider base URL from operator config: https, or plain http only on this machine (a local

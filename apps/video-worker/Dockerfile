@@ -26,13 +26,11 @@ RUN pnpm turbo run build --filter=@avs/video-worker... \
 FROM base AS runner
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ffmpeg \
-      fonts-noto-core fonts-noto-color-emoji fontconfig \
+      fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji fontconfig \
  && fc-cache -f && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production \
     FFMPEG_PATH=/usr/bin/ffmpeg \
-    FONT_FILE=/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf \
-    FONT_FILE_DEVANAGARI=/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf \
     TEMP_STORAGE_PATH=/tmp/universal-video
 COPY --from=builder --chown=node:node /app .
 USER node

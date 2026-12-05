@@ -47,3 +47,26 @@ test('narration needs the ElevenLabs key', async () => {
   assert.equal(createVoiceProvider({}), null);
   assert.equal(createVoiceProvider({ ELEVENLABS_API_KEY: 'k' })?.name, 'elevenlabs');
 });
+
+test('languages: codes, regional tags and English names map to a supported code; unknown falls back to English', async () => {
+  const { toLanguage } = await import('./model-output');
+  assert.equal(toLanguage('ne'), 'ne');
+  assert.equal(toLanguage(' HI '), 'hi');
+  assert.equal(toLanguage('es-MX'), 'es');
+  assert.equal(toLanguage('Nepali'), 'ne');
+  assert.equal(toLanguage('Chinese'), 'zh');
+  assert.equal(toLanguage('yue'), 'yue');
+  assert.equal(toLanguage('Klingon'), 'en');
+  assert.equal(toLanguage(42), 'en');
+  const { MockTextProvider } = await import('./index');
+  const m = new MockTextProvider();
+  assert.equal((await m.classify('A video about lions in Spanish')).language, 'es');
+  assert.equal((await m.classify('A Malayalam story')).language, 'ml');
+  assert.equal((await m.classify('Lions for kids')).language, 'en');
+});
+
+test('narration defaults to eleven_v4, which speaks every listed language', async () => {
+  const { createVoiceProvider } = await import('./index');
+  assert.equal(createVoiceProvider({ ELEVENLABS_API_KEY: 'k' })?.model, 'eleven_v4');
+  assert.equal(createVoiceProvider({ ELEVENLABS_API_KEY: 'k', ELEVENLABS_MODEL: 'eleven_v3' })?.model, 'eleven_v3');
+});

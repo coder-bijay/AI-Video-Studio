@@ -48,11 +48,6 @@ const stockStore = prismaStockImportStore(db);
 /** Null when MALWARE_SCAN=off. */
 const scanner =
   cfg.MALWARE_SCAN === 'clamav' ? (data: AsyncIterable<Uint8Array> | Uint8Array) => scanStream(data, { host: cfg.CLAMAV_HOST, port: cfg.CLAMAV_PORT }) : null;
-// drawtext fonts per script: Noto Sans has no Devanagari and Noto Sans Devanagari has no Latin letters.
-const FONTS = {
-  latin: cfg.FONT_FILE,
-  devanagari: cfg.FONT_FILE_DEVANAGARI,
-};
 
 async function render(p: RenderPayload, ctx: JobContext) {
   const video = await db.video.findUniqueOrThrow({
@@ -164,7 +159,7 @@ async function render(p: RenderPayload, ctx: JobContext) {
     const outPath = await renderScenes(inputs, work, {
       ffmpeg: cfg.FFMPEG_PATH,
       output,
-      fonts: FONTS,
+      fontFile: cfg.FONT_FILE || undefined,
       template: output.template,
       subtitlesPath: (output.captions ?? cfg.BURN_SUBTITLES) ? vttPath : undefined,
       onScene: (i) => ctx.progress(60 + (30 * i) / inputs.length, `Rendering scene ${i + 1}`),

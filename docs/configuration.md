@@ -28,7 +28,7 @@ See `.env.example`.
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | any Gemini model id on your key's tier |
 | `OPENAI_MODEL` | `gpt-4o-mini` | text model id |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | any OpenAI-compatible API (https, or http on localhost) |
-| `ELEVENLABS_MODEL` | `eleven_multilingual_v2` | voice model |
+| `ELEVENLABS_MODEL` | `eleven_v4` | voice model (90+ languages; `eleven_v3` also covers 70+) |
 | `ELEVENLABS_BASE_URL` | ElevenLabs API | proxy / alternative endpoint |
 | `SEARCH_PROVIDER` | auto | `ai` / `wikipedia` / `none`; auto = `ai` (the writing AI suggests pages, each is opened and judged; Wikipedia is the fallback when `WIKIPEDIA_USER_AGENT` is set) when OpenAI or Gemini is configured, else wikipedia when `WIKIPEDIA_USER_AGENT` is set, else none |
 | `WIKIPEDIA_LANG` | `en` | Wikipedia language |
@@ -38,7 +38,7 @@ See `.env.example`.
 | `MALWARE_SCAN` | `off` | `clamav` to scan uploads (`CLAMAV_HOST` `localhost`, `CLAMAV_PORT` `3310`) |
 | `*_WORKER_CONCURRENCY` | content 2, verification 2, video 1, publish 2 | jobs per worker |
 | `FFMPEG_PATH` | `ffmpeg` | FFmpeg binary |
-| `FONT_FILE`, `FONT_FILE_DEVANAGARI` | Noto fonts under `/usr/share/fonts/truetype/noto/` | caption fonts |
+| `FONT_FILE` | empty | one font file for on-screen text; empty = the Noto family for each line's script (needs `fonts-noto-core` + `fonts-noto-cjk`) |
 | `BURN_SUBTITLES` | `false` | default for burned-in captions |
 | `TEMP_STORAGE_PATH` | `/tmp/universal-video` | render scratch space |
 | `METRICS_TOKEN` | empty (endpoint off) | bearer token for `/api/v1/ops/metrics` (≥24 chars in production) |

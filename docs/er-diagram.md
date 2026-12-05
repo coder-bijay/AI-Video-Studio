@@ -164,7 +164,7 @@ erDiagram
     ContentCategory category
     String audienceProfileId FK "nullable"
     String defaultLanguage "en"
-    String_array languages "en, ne"
+    String_array languages "ISO codes, e.g. en, ne, hi"
     String tone "nullable"
     String visualStyle "nullable"
     ProjectStatus status "ACTIVE or ARCHIVED"

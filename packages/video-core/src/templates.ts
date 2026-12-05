@@ -2,7 +2,7 @@
  * Phase 9 — render templates on plain FFmpeg (free tools only; no Remotion).
  *
  * Every filter used here exists in FFmpeg 5.1 (Debian bookworm, the worker image):
- * color, overlay, drawbox, drawtext, fade, afade, subtitles.
+ * color, overlay, drawbox, drawtext, fade, afade, ass (libass with HarfBuzz shaping).
  *
  * Transitions are "dip" fades at the scene edges, so every scene keeps its exact duration:
  * subtitles, approvals and the duration check all stay aligned (an xfade would overlap scenes
@@ -22,7 +22,7 @@ export interface Template {
   lowerThird: { boxColor: string; titleColor: string; subtitleColor: string };
   transition: { kind: TransitionKind; seconds: number };
   /**
-   * libass style for burned-in captions (colours are &HAABBGGRR). Sizes and margins are in
+   * libass style for burned-in captions (captionsAss) (colours are &HAABBGGRR). Sizes and margins are in
    * libass script units: the frame is 288 units tall whatever the video size.
    */
   captions: { fontSize: number; primary: string; outline: string; borderStyle: 1 | 3; marginV: number };
@@ -73,20 +73,4 @@ export function normalizeTransition(raw: string | null | undefined, template: Te
   if (/\b(cut|none|hard|jump)\b/.test(t)) return 'cut';
   if (/(fade|dissolve|cross|dip|blend|wipe|slide)/.test(t)) return 'fade';
   return template.transition.kind;
-}
-
-/** libass force_style for the subtitles filter. */
-export function captionStyle(t: Template): string {
-  const c = t.captions;
-  return [
-    'Alignment=2',
-    `MarginV=${c.marginV}`,
-    `FontSize=${c.fontSize}`,
-    `PrimaryColour=${c.primary}`,
-    `OutlineColour=${c.outline}`,
-    `BackColour=${c.outline}`,
-    `BorderStyle=${c.borderStyle}`,
-    'Outline=2',
-    'Shadow=0',
-  ].join(',');
 }

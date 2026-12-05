@@ -1,4 +1,5 @@
 'use client';
+import { languageName } from '@avs/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, ErrorBox, Field, Loading } from '@/components/ui';
@@ -274,7 +275,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
                 <select className="input w-auto" aria-label="Preview language" value={language} onChange={(e) => setLanguage(e.target.value)}>
                   {languages.map((l) => (
                     <option key={l} value={l}>
-                      {l === 'ne' ? 'Nepali' : 'English'}
+                      {languageName(l)}
                     </option>
                   ))}
                 </select>
@@ -282,7 +283,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
               <input
                 aria-label="Sample text for the preview"
                 className="input flex-1"
-                placeholder="Optional sample text (up to 300 characters)"
+                placeholder={`Optional sample in ${languageName(language)} (up to 300 characters)`}
                 maxLength={300}
                 value={sampleText}
                 onChange={(e) => setSampleText(e.target.value)}
