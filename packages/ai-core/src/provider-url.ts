@@ -1,3 +1,7 @@
+/** Google's OpenAI-compatible endpoint for the Gemini API (free tier with an AI Studio key). */
+export const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
+/** A stable Flash-Lite model that Google's pricing page lists on the free tier. */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 export const DEFAULT_ELEVENLABS_BASE_URL = 'https://api.elevenlabs.io/v1';
 

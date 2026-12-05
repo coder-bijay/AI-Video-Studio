@@ -24,6 +24,8 @@ See `.env.example`.
 | `TRUST_PROXY_HOPS` | `1` | reverse proxies in front of the API |
 | `S3_REGION` | `us-east-1` | object storage region |
 | `S3_PUBLIC_ENDPOINT` | = `S3_ENDPOINT` | host used in signed URLs given to browsers |
+| `AI_PROVIDER` | auto | `gemini` / `openai` / `mock`; auto = gemini if `GEMINI_API_KEY`, else openai if `OPENAI_API_KEY`, else mock |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | any Gemini model id on your key's tier |
 | `OPENAI_MODEL` | `gpt-4o-mini` | text model id |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | any OpenAI-compatible API (https, or http on localhost) |
 | `ELEVENLABS_MODEL` | `eleven_multilingual_v2` | voice model |

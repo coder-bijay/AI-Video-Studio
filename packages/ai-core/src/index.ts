@@ -1,4 +1,4 @@
-import { DEFAULT_ELEVENLABS_BASE_URL, DEFAULT_OPENAI_BASE_URL, providerBaseUrl } from './provider-url';
+import { DEFAULT_ELEVENLABS_BASE_URL, DEFAULT_GEMINI_BASE_URL, DEFAULT_GEMINI_MODEL, DEFAULT_OPENAI_BASE_URL, providerBaseUrl } from './provider-url';
 import { z } from 'zod';
 import type { ClaimType, ContentCategory, ContentType, EvidenceRelation, Language, RiskLevel, SourceType, StructuredScript } from '@avs/shared-types';
 import type { VoiceOption } from './voice';
@@ -118,13 +118,13 @@ export const StructuredScriptSchema = z.object({
 /* OpenAI adapter (JSON mode via fetch — no SDK lock-in)              */
 /* ------------------------------------------------------------------ */
 
-/** Any OpenAI-compatible chat-completions API (OpenAI itself by default). */
+/** Any OpenAI-compatible chat-completions API: OpenAI by default, Gemini, Groq, Ollama… */
 export class OpenAITextProvider implements TextAIProvider {
-  readonly name = 'openai';
   constructor(
     private readonly apiKey: string,
     readonly model: string,
     private readonly baseUrl = DEFAULT_OPENAI_BASE_URL,
+    readonly name: string = 'openai',
   ) {}
 
   private async json<T>(system: string, user: string): Promise<T> {
@@ -143,7 +143,7 @@ export class OpenAITextProvider implements TextAIProvider {
     });
     if (!res.ok) throw new Error(`Text AI request to ${new URL(this.baseUrl).host} failed with status ${res.status}`);
     const data = (await res.json()) as { choices: { message: { content: string } }[] };
-    return JSON.parse(data.choices[0]?.message.content ?? '{}') as T;
+    return parseJsonReply<T>(data.choices[0]?.message.content);
   }
 
   classify(prompt: string, projectContext: string) {
@@ -325,10 +325,39 @@ export function createVoiceProvider(env: { ELEVENLABS_API_KEY?: string; ELEVENLA
 }
 
 /** OPENAI_BASE_URL points at any OpenAI-compatible API; without OPENAI_API_KEY the mock provider runs. */
-export function createTextProvider(env: { OPENAI_API_KEY?: string; OPENAI_MODEL?: string; OPENAI_BASE_URL?: string }): TextAIProvider {
-  if (!env.OPENAI_API_KEY) return new MockTextProvider();
-  const base = providerBaseUrl(env.OPENAI_BASE_URL, DEFAULT_OPENAI_BASE_URL, 'OPENAI_BASE_URL');
-  return new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL || 'gpt-4o-mini', base);
+/**
+ * Reads a model's JSON reply. Some OpenAI-compatible APIs ignore JSON mode and wrap the
+ * object in a ```json fence, so that fence is removed first. Anything else is an error.
+ */
+export function parseJsonReply<T>(content: string | null | undefined): T {
+  const text = (content ?? '').trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(text);
+  return JSON.parse(fenced ? fenced[1]! : text || '{}') as T;
+}
+
+export interface TextProviderEnv {
+  /** gemini | openai | mock. Empty = gemini if GEMINI_API_KEY is set, else openai if OPENAI_API_KEY, else mock. */
+  AI_PROVIDER?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  OPENAI_API_KEY?: string;
+  OPENAI_MODEL?: string;
+  OPENAI_BASE_URL?: string;
+}
+
+export function createTextProvider(env: TextProviderEnv): TextAIProvider {
+  const kind = (env.AI_PROVIDER || (env.GEMINI_API_KEY ? 'gemini' : env.OPENAI_API_KEY ? 'openai' : 'mock')).toLowerCase();
+  if (kind === 'mock') return new MockTextProvider();
+  if (kind === 'gemini') {
+    if (!env.GEMINI_API_KEY) throw new Error('AI_PROVIDER=gemini needs GEMINI_API_KEY (free key from Google AI Studio)');
+    return new OpenAITextProvider(env.GEMINI_API_KEY, env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL, DEFAULT_GEMINI_BASE_URL, 'gemini');
+  }
+  if (kind === 'openai') {
+    if (!env.OPENAI_API_KEY) throw new Error('AI_PROVIDER=openai needs OPENAI_API_KEY');
+    const base = providerBaseUrl(env.OPENAI_BASE_URL, DEFAULT_OPENAI_BASE_URL, 'OPENAI_BASE_URL');
+    return new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL || 'gpt-4o-mini', base);
+  }
+  throw new Error(`Unknown AI_PROVIDER "${env.AI_PROVIDER}" (use gemini, openai or mock)`);
 }
 export * from './context';
 export * from './provider-url';

@@ -33,6 +33,12 @@ const EnvSchema = z.object({
   S3_BUCKET: z.string().default('universal-video-assets'),
   S3_ACCESS_KEY: z.string().default('minioadmin'),
   S3_SECRET_KEY: z.string().default('minioadmin'),
+  /** Text AI: gemini | openai | mock. Empty = gemini if GEMINI_API_KEY, else openai if OPENAI_API_KEY, else mock. */
+  AI_PROVIDER: z.enum(['', 'gemini', 'openai', 'mock']).default(''),
+  /** Free key from Google AI Studio (aistudio.google.com); uses Gemini's OpenAI-compatible endpoint. */
+  GEMINI_API_KEY: z.string().optional().default(''),
+  /** Empty = gemini-3.5-flash-lite (free tier). */
+  GEMINI_MODEL: z.string().optional().default(''),
   OPENAI_API_KEY: z.string().optional().default(''),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
   /** Any OpenAI-compatible API; empty = https://api.openai.com/v1 (validated by the provider factory). */
