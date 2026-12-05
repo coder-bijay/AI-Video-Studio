@@ -23,14 +23,15 @@ import {
   scheduleRepeating,
   type Job,
 } from '@avs/queue';
-import type { AccountDeletionPayload, AssetScanPayload, ImportAssetPayload, OutputSettings, RenderPayload } from '@avs/shared-types';
+import type { AccountDeletionPayload, AssetScanPayload, ImportAssetPayload, OutputSettings, ProducePayload, RenderPayload } from '@avs/shared-types';
 import { DownloadTooLargeError, safeFetch, ScanRefusedError, scanStream, UnsafeUrlError } from '@avs/net';
 import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
 import { prismaAccountDeletionStore, runAccountDeletion } from './account-deletion';
 import { prismaAssetScanStore, runAssetScan } from './asset-scan';
 import { prismaRetentionStore, runRetention } from './retention';
-import { importStockImage, prismaStockImportStore, STOCK_MAX_BYTES, StockImportError } from './stock-import';
-import { buildVtt, probe, renderScenes, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
+import { prepareVideo, ProduceError } from './produce';
+import { importStockImage, prismaStockImportStore, STOCK_MAX_BYTES, StockImportError, type StockImportDeps } from './stock-import';
+import { buildVtt, makeThumbnail, probe, renderScenes, thumbnailTime, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
 
 const cfg = loadConfig();
 const log = createLogger('video-worker');
@@ -48,6 +49,85 @@ const stockStore = prismaStockImportStore(db);
 /** Null when MALWARE_SCAN=off. */
 const scanner =
   cfg.MALWARE_SCAN === 'clamav' ? (data: AsyncIterable<Uint8Array> | Uint8Array) => scanStream(data, { host: cfg.CLAMAV_HOST, port: cfg.CLAMAV_PORT }) : null;
+
+/** Everything a stock import needs (shared by the import job and auto mode). */
+function stockDeps(provider: NonNullable<typeof stock>, progress?: StockImportDeps['progress']): StockImportDeps {
+  return {
+    provider,
+    download: async (url) => (await safeFetch(url, { maxBytes: STOCK_MAX_BYTES, timeoutMs: 30_000, accept: 'image/*' })).body,
+    keyFor: (o, pr, ext) => storage.keyFor(o, pr, ext),
+    put: async (key, body, type) => {
+      await storage.put(key, body, type);
+    },
+    // Scanned in memory before anything is stored.
+    scan: scanner ?? undefined,
+    store: stockStore,
+    progress,
+  };
+}
+
+/**
+ * Auto thumbnail for every validated render: a frame plus the script's thumbnail text, stored as an
+ * image in the project's library (tagged "thumbnail"). Never fails the render.
+ */
+async function storeThumbnail(o: { ownerId: string; projectId: string; videoId: string; revision: number; videoPath: string; durationSec: number; text: string; work: string }) {
+  try {
+    const out = await makeThumbnail(o.videoPath, join(o.work, 'thumb.jpg'), o.text, { atSec: thumbnailTime(o.durationSec), ffmpeg: cfg.FFMPEG_PATH, fontFile: cfg.FONT_FILE || undefined });
+    const buf = await readFile(out);
+    if (sniffMime(buf.subarray(0, 16)) !== 'image/jpeg') throw new Error('Thumbnail is not a JPEG');
+    const key = storage.keyFor(o.ownerId, o.projectId, 'jpg');
+    const put = await storage.put(key, buf, 'image/jpeg');
+    await db.asset.create({
+      data: {
+        ownerId: o.ownerId,
+        projectId: o.projectId,
+        type: 'IMAGE',
+        storageKey: key,
+        mimeType: 'image/jpeg',
+        size: put.size,
+        checksum: put.checksum,
+        confirmed: true,
+        provider: 'ffmpeg',
+        license: 'provider-generated',
+        tags: ['thumbnail'],
+        generation: { videoId: o.videoId, revision: o.revision, kind: 'thumbnail' },
+      },
+    });
+  } catch (e) {
+    log.warn('thumbnail failed', { videoId: o.videoId, err: (e as Error).message });
+  }
+}
+
+/** Auto mode stops and says why when making the video fails for good (or fails its checks). */
+async function stopAuto(itemId: string, reason: string) {
+  await db.contentItem.updateMany({ where: { id: itemId, mode: 'AUTO' }, data: { autoStage: 'stopped', autoError: reason } });
+}
+const failureText = (e: unknown) => (e instanceof Error ? e.message.slice(0, 300) : 'unknown error');
+
+/** Auto mode: script → scene media (own photos, then free stock photos) → render. */
+async function produce(p: ProducePayload, ctx: JobContext) {
+  await ctx.progress(2, 'Finding photos for each scene');
+  const started = Date.now();
+  const prepared = await prepareVideo(p, {
+    db,
+    findStock: stock
+      ? async (query, exclude) => {
+          const r = await stock.search(query, { orientation: 'tall', pageSize: 10 });
+          const wide = r.results.length ? r : await stock.search(query, { pageSize: 10 });
+          return wide.results.find((img) => !exclude.has(img.id))?.id ?? null;
+        }
+      : undefined,
+    importStock: stock
+      ? async (ownerId, projectId, externalId) => (await importStockImage({ ownerId, projectId, externalId }, stockDeps(stock))).assetId
+      : undefined,
+    warn: (m, d) => log.warn(m, { ...d, scriptVersionId: p.scriptVersionId }),
+  }).catch((e: unknown) => {
+    if (e instanceof ProduceError) throw new UnrecoverableError(e.message);
+    throw e;
+  });
+  if (prepared.stockScenes) await ctx.usage({ provider: 'openverse', operation: 'stock-import', units: prepared.stockScenes, latencyMs: Date.now() - started });
+  await render({ ...p, videoId: prepared.videoId }, ctx);
+}
 
 async function render(p: RenderPayload, ctx: JobContext) {
   const video = await db.video.findUniqueOrThrow({
@@ -170,6 +250,20 @@ async function render(p: RenderPayload, ctx: JobContext) {
     const issues = [...validateOutput(info, output), ...validateVtt(vtt, info.durationSec)];
 
     const buf = await readFile(outPath);
+    if (!issues.length) {
+      await ctx.progress(95, 'Making the thumbnail');
+      const content = video.scriptVersion.content as unknown as { title?: string; metadata?: { thumbnailText?: string } };
+      await storeThumbnail({
+        ownerId: p.ownerId,
+        projectId: item.projectId,
+        videoId: video.id,
+        revision: video.revision,
+        videoPath: outPath,
+        durationSec: info.durationSec,
+        text: content.metadata?.thumbnailText?.trim() || content.title || item.topic || '',
+        work,
+      });
+    }
     const key = storage.keyFor(p.ownerId, item.projectId, 'mp4');
     const put = await storage.put(key, buf, 'video/mp4');
     const subKey = storage.keyFor(p.ownerId, item.projectId, 'vtt');
@@ -215,7 +309,11 @@ async function render(p: RenderPayload, ctx: JobContext) {
         error: issues.length ? `Validation failed: ${issues.map((i) => i.message).join('; ')}` : null,
       },
     });
-    if (!issues.length) await db.contentItem.update({ where: { id: item.id }, data: { status: 'IN_REVIEW' } });
+    if (issues.length && item.mode === 'AUTO') {
+      await stopAuto(item.id, `The video did not pass its checks: ${issues.map((i) => i.message).join('; ').slice(0, 300)}. Open the Video & review step to edit a scene and render again.`);
+    }
+    // Auto mode stops here: approval is always the owner's own decision.
+    if (!issues.length) await db.contentItem.update({ where: { id: item.id }, data: { status: 'IN_REVIEW', ...(item.mode === 'AUTO' ? { autoStage: 'review' } : {}) } });
   } catch (e) {
     await db.video.update({ where: { id: video.id }, data: { renderStatus: 'FAILED', error: e instanceof Error ? e.message.slice(0, 500) : 'Render failed' } });
     throw e;
@@ -233,18 +331,7 @@ createWorker(
       await trackJob(db, p.jobId, p.ownerId, async (ctx) => {
         if (!stock) throw new Error('Stock images are turned off (STOCK_IMAGE_PROVIDER=none)');
         const started = Date.now();
-        const r = await importStockImage(p, {
-          provider: stock,
-          download: async (url) => (await safeFetch(url, { maxBytes: STOCK_MAX_BYTES, timeoutMs: 30_000, accept: 'image/*' })).body,
-          keyFor: (o, pr, ext) => storage.keyFor(o, pr, ext),
-          put: async (key, body, type) => {
-            await storage.put(key, body, type);
-          },
-          // Scanned in memory before anything is stored.
-          scan: scanner ?? undefined,
-          store: stockStore,
-          progress: (pct, msg) => ctx.progress(pct, msg),
-        }).catch((e: unknown) => {
+        const r = await importStockImage(p, stockDeps(stock, (pct, msg) => ctx.progress(pct, msg))).catch((e: unknown) => {
           // Retrying cannot fix these; network errors and 429s are retried with backoff.
           if (e instanceof StockImportError || e instanceof UnsafeUrlError || e instanceof DownloadTooLargeError || e instanceof ScanRefusedError)
             throw new UnrecoverableError(e.message);
@@ -255,9 +342,25 @@ createWorker(
       });
       return;
     }
+    const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+    if (job.name === 'produce') {
+      const p = job.data as ProducePayload;
+      log.info('auto produce started', { jobId: p.jobId, scriptVersionId: p.scriptVersionId, correlationId: p.correlationId });
+      await trackJob(db, p.jobId, p.ownerId, (ctx) => produce(p, ctx)).catch(async (e: unknown) => {
+        if (lastAttempt || e instanceof UnrecoverableError) await stopAuto(p.entityId, `Making the video did not finish: ${failureText(e)}. Press “Continue automatically” to try again.`);
+        throw e;
+      });
+      return;
+    }
     const p = job.data as RenderPayload;
     log.info('render started', { jobId: p.jobId, videoId: p.videoId, correlationId: p.correlationId });
-    await trackJob(db, p.jobId, p.ownerId, (ctx) => render(p, ctx));
+    await trackJob(db, p.jobId, p.ownerId, (ctx) => render(p, ctx)).catch(async (e: unknown) => {
+      if (lastAttempt) {
+        const v = await db.video.findUnique({ where: { id: p.videoId }, select: { scriptVersion: { select: { script: { select: { contentItemId: true } } } } } });
+        if (v) await stopAuto(v.scriptVersion.script.contentItemId, `Rendering did not finish: ${failureText(e)}. Open the Video & review step to render again.`);
+      }
+      throw e;
+    });
   },
   createRedis(cfg.REDIS_URL),
   cfg.VIDEO_WORKER_CONCURRENCY,

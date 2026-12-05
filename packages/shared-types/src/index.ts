@@ -318,6 +318,10 @@ export type VerifyPayload = QueuePayloadBase & { reportId: string };
 export type ScriptPayload = QueuePayloadBase & { language: Language; reportId?: string };
 export type RenderPayload = QueuePayloadBase & { videoId: string };
 export type PublishPayload = QueuePayloadBase & { publishJobId: string };
+/** Auto mode: look at where a video idea is and start its next step (entityId = content item). */
+export type AutopilotPayload = QueuePayloadBase;
+/** Auto mode: build the video from a script (scene media, free-licence stock photos), then render it. */
+export type ProducePayload = QueuePayloadBase & { scriptVersionId: string };
 /** Import a stock image by provider id; the worker looks the URL up itself (never from the client). */
 export type ImportAssetPayload = QueuePayloadBase & { projectId: string; provider: 'openverse'; externalId: string };
 

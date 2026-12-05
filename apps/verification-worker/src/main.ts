@@ -8,13 +8,14 @@ import './tracing';
 import { loadConfig } from '@avs/config';
 import { getPrisma, trackJob } from '@avs/database';
 import { createLogger } from '@avs/logger';
-import { createRedis, createWorker, QUEUES, type Job } from '@avs/queue';
+import { createRedis, createWorker, enqueueAutopilot, QUEUES, QueueClient, type Job } from '@avs/queue';
 import type { ContentCategory, VerifyPayload } from '@avs/shared-types';
 import { decideClaimStatus, POLICY_VERSION, thresholdFor } from '@avs/verification-core';
 
 const cfg = loadConfig();
 const log = createLogger('verification-worker');
 const db = getPrisma();
+const queue = new QueueClient(createRedis(cfg.REDIS_URL));
 
 async function verify(p: VerifyPayload, progress: (n: number, m?: string) => Promise<void>) {
   const report = await db.researchReport.findUniqueOrThrow({ where: { id: p.reportId }, include: { contentItem: true } });
@@ -67,12 +68,28 @@ async function verify(p: VerifyPayload, progress: (n: number, m?: string) => Pro
   await db.researchReport.update({ where: { id: report.id }, data: { status: 'AWAITING_REVIEW' } });
 }
 
+/** Auto mode: the autopilot keeps verified facts only, locks them and writes the script. */
+async function kickAutopilot(p: VerifyPayload) {
+  const report = await db.researchReport.findUnique({ where: { id: p.reportId }, select: { contentItemId: true, contentItem: { select: { mode: true } } } });
+  if (report?.contentItem.mode !== 'AUTO') return;
+  const itemId = report.contentItemId;
+  await enqueueAutopilot(
+    queue,
+    p.ownerId,
+    itemId,
+    (cid) => db.generationJob.create({ data: { ownerId: p.ownerId, type: 'AUTOPILOT', entityType: 'ContentItem', entityId: itemId, correlationId: cid } }),
+    p.correlationId,
+  );
+}
+
 createWorker(
   QUEUES.VERIFICATION,
   async (job: Job) => {
     const p = job.data as VerifyPayload;
     log.info('verify started', { jobId: p.jobId, correlationId: p.correlationId });
     await trackJob(db, p.jobId, p.ownerId, (ctx) => verify(p, ctx.progress));
+    // After the job is recorded as finished, so the autopilot never sees it still running.
+    await kickAutopilot(p);
   },
   createRedis(cfg.REDIS_URL),
   cfg.VERIFICATION_WORKER_CONCURRENCY,

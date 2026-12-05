@@ -10,6 +10,8 @@ research plus claim-level verification is a **server-enforced gate** for anythin
 
 In the app: **＋ New video** → describe any topic, pick a length (15–90 s), language and project, and optionally drop your own photos/clips. The workspace then walks you through seven steps: **Idea → Fact-check → Script → Voice & media → Video & review → Export → Post**. Every video stays in **My videos**, where you can open it to edit or regenerate it, or re-create it as a new version. A project can be archived (hidden, nothing lost), restored, or deleted for good (type its name to confirm).
 
+**Manual or Auto.** Manual runs the seven steps by hand. **Auto** does facts, script, voice, scene photos (your own first, then free openly licensed Openverse photos with credits), render and thumbnail by itself and stops at review; facts that no real source backs are left out, never approved. After you approve, **Post to all linked accounts** posts to every connected account (or one channel) with the script's title, platform hashtags and the auto thumbnail, after one confirmation; or pick accounts and edit details in the Post step.
+
 **Pictures:** [docs/flow-diagram.pdf](docs/flow-diagram.pdf) (pipeline, architecture, posting, project lifecycle) and [docs/user-guide.pdf](docs/user-guide.pdf) (where things are, the seven steps, social setup, quick fixes).
 
 

@@ -71,12 +71,42 @@ export const AudienceSchema = z
   .refine((a) => a.ageMin === undefined || a.ageMax === undefined || a.ageMin <= a.ageMax, 'ageMin must be ≤ ageMax');
 
 /* Phase 4 */
-export const CreateContentItemSchema = z.object({
-  prompt: z.string().trim().min(3).max(4000),
-  languages: z.array(Lang).min(1).optional(),
-  targetDurationSec: z.number().int().min(10).max(600).optional(),
-  attachmentAssetIds: z.array(z.string()).max(30).default([]),
-});
+export const CreateContentItemSchema = z
+  .object({
+    prompt: z.string().trim().min(3).max(4000),
+    languages: z.array(Lang).min(1).optional(),
+    targetDurationSec: z.number().int().min(10).max(600).optional(),
+    attachmentAssetIds: z.array(z.string()).max(30).default([]),
+    /** MANUAL: you run each step. AUTO: facts, script, media and render run by themselves up to review. */
+    mode: z.enum(['MANUAL', 'AUTO']).default('MANUAL'),
+    /** AUTO: after approval, offer "Approve and post to all linked accounts". */
+    autoPost: z.boolean().default(false),
+    /** AUTO needs the owner's safety attestation up front (manual mode ticks it in the Fact-check step). */
+    safetyConfirmed: z.boolean().default(false),
+  })
+  .refine((b) => b.mode !== 'AUTO' || b.safetyConfirmed, {
+    message: 'Auto mode needs you to confirm the video is safe, suits the audience, is original and you have the rights',
+    path: ['safetyConfirmed'],
+  });
+
+/** Turn auto mode on (or resume it after it stopped). */
+export const StartAutopilotSchema = z
+  .object({
+    autoPost: z.boolean().optional(),
+    safetyConfirmed: z.literal(true, { message: 'Confirm the safety review to use auto mode' }),
+  })
+  .strict();
+
+/** Post the approved revision to every linked account (or one channel's). Still needs explicit confirmation. */
+export const PublishAllSchema = z
+  .object({
+    privacy: z.enum(['public', 'unlisted', 'private']).default('public'),
+    channelId: z.string().min(1).max(64).optional(),
+    /** Platforms to leave out (manual choice in the dialog). */
+    skipAccountIds: z.array(z.string().min(1).max(64)).max(50).default([]),
+    confirm: z.literal(true),
+  })
+  .strict();
 export const PatchContentItemSchema = z.object({
   topic: z.string().max(200).optional(),
   languages: z.array(Lang).min(1).optional(),

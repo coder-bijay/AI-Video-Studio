@@ -4,7 +4,7 @@ import { DecisionSchema as Decision, RenderOptionsSchema, SceneEditSchema as Sce
 import { DEFAULT_OUTPUT, type StructuredScript } from '@avs/shared-types';
 import { CurrentUser, Db, JobsService, requireStorage, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedScriptVersion, ownedVideo } from '../common/ownership';
-import { placeMedia } from './place-media';
+import { placeMedia } from '@avs/video-core';
 
 @Controller()
 export class VideosController {

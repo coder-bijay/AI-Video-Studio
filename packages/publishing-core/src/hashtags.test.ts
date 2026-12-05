@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { exportCaption, normalizeHashtag, RECOMMENDED_HASHTAGS, suggestHashtags, topicHashtags } from './hashtags';
+import { autoPostMetadata, exportCaption, normalizeHashtag, RECOMMENDED_HASHTAGS, suggestHashtags, topicHashtags } from './hashtags';
 
 test('normalizes messy model output and rejects junk', () => {
   assert.equal(normalizeHashtag('#Cat Facts!'), '#catfacts');
@@ -41,4 +41,24 @@ test('export caption puts hashtags on their own line', () => {
   assert.equal(exportCaption('Cats see well.\n', ['#cats', '#fyp']), 'Cats see well.\n\n#cats #fyp');
   assert.equal(exportCaption('', ['#cats']), '#cats');
   assert.equal(exportCaption('Only text', []), 'Only text');
+});
+
+test('auto-post metadata: title capped, caption on Instagram/TikTok, description on YouTube, platform hashtags', () => {
+  const input = {
+    title: 'x'.repeat(130),
+    description: 'Long description for YouTube.',
+    caption: 'Short caption 🦁',
+    topic: 'lions for kids',
+    category: 'ANIMALS_NATURE',
+    scriptHashtags: ['#lions', '#wildlife'],
+  };
+  const yt = autoPostMetadata(input, 'YOUTUBE');
+  assert.equal(yt.title.length, 100);
+  assert.equal(yt.description, 'Long description for YouTube.');
+  assert.ok(yt.hashtags.includes('#shorts') && yt.hashtags.includes('#lions'));
+  const ig = autoPostMetadata(input, 'INSTAGRAM');
+  assert.equal(ig.description, 'Short caption 🦁');
+  assert.ok(ig.hashtags.length <= 5 && ig.hashtags.includes('#reels'));
+  assert.equal(autoPostMetadata({ ...input, title: '  ', caption: undefined }, 'TIKTOK').title, 'lions for kids');
+  assert.equal(autoPostMetadata({ ...input, caption: undefined }, 'TIKTOK').description, 'Long description for YouTube.');
 });

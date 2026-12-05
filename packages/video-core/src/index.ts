@@ -4,6 +4,7 @@ import { DEFAULT_OUTPUT, type OutputSettings, type ScriptScene } from '@avs/shar
 import { getTemplate, normalizeTransition, type Template } from './templates';
 
 export * from './templates';
+export * from './place-media';
 
 const run = promisify(execFile);
 
@@ -533,3 +534,4 @@ export function validateVtt(vtt: string, durationSec: number): ValidationIssue[]
   }
   return issues;
 }
+export * from './thumbnail';

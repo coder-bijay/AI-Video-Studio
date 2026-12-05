@@ -7,11 +7,11 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { buildVtt, probe, renderScenes, TEMPLATE_IDS, validateOutput, validateVtt, type SceneRenderInput } from './index';
+import { buildVtt, makeThumbnail, probe, renderScenes, TEMPLATE_IDS, THUMBNAIL, validateOutput, validateVtt, type SceneRenderInput } from './index';
 
 const run = promisify(execFile);
 const bin = process.env.FFMPEG_TEST_BIN;
@@ -73,6 +73,15 @@ describe('FFmpeg templates', { skip: bin ? false : 'FFMPEG_TEST_BIN not set' }, 
       assert.ok(Math.abs(info.durationSec - 7.5) < 0.15, `fades keep the exact duration (${info.durationSec}s)`);
       assert.deepEqual(validateVtt(vtt, info.durationSec), []);
       await run(ffmpeg, ['-y', '-ss', '1.2', '-i', out, '-frames:v', '1', join(work, 'frame-1.2s.png')]);
+
+      // Auto thumbnail from the same render: a 1280×720 JPEG under YouTube's 2 MB limit.
+      const thumb = await makeThumbnail(out, join(work, 'thumb.jpg'), 'Why do cats purr? The surprising answer', { atSec: 2.5, ffmpeg, fontFile: process.env.FFMPEG_TEST_FONT_FILE });
+      const t = await probe(thumb, ffprobe).catch(() => null);
+      const { stdout } = await run(ffprobe, ['-v', 'error', '-show_entries', 'stream=width,height,codec_name', '-of', 'json', thumb]);
+      const stream = (JSON.parse(stdout) as { streams: { width: number; height: number; codec_name: string }[] }).streams[0]!;
+      assert.deepEqual([stream.width, stream.height, stream.codec_name], [THUMBNAIL.width, THUMBNAIL.height, 'mjpeg'], JSON.stringify(t));
+      const { size } = await stat(thumb);
+      assert.ok(size > 10_000 && size < 2 * 1024 * 1024, `thumbnail size ${size}`);
     });
   }
 });

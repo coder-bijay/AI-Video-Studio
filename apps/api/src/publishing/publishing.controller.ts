@@ -14,10 +14,11 @@ import {
 } from '@nestjs/common';
 import type { z } from 'zod';
 import { encryptSecret } from '@avs/config';
-import { checkThumbnail, idempotencyKey, pkce, requiredCredits, withCredits } from '@avs/publishing-core';
-import { checkPlatformMetadata, ConnectAccountSchema, PublishSchema, ScheduleSchema } from '@avs/validation';
+import { autoPostMetadata, checkThumbnail, idempotencyKey, pkce, requiredCredits, withCredits } from '@avs/publishing-core';
+import type { StructuredScript } from '@avs/shared-types';
+import { checkPlatformMetadata, ConnectAccountSchema, PublishAllSchema, PublishSchema, ScheduleSchema } from '@avs/validation';
 import { isPublishable } from '@avs/verification-core';
-import { config, CurrentUser, Db, JobsService, Public, ZodPipe, type AuthUser } from '../common/common';
+import { config, CurrentUser, Db, JobsService, Public, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { audit } from '../common/audit';
 import { ownedVideo } from '../common/ownership';
 import { assignChannel } from '../channels/channels.controller';
@@ -29,6 +30,7 @@ export class PublishingController {
   constructor(
     private readonly db: Db,
     private readonly jobs: JobsService,
+    private readonly storage?: Storage,
   ) {}
 
   /* ------------------------------ Phase 12 ------------------------------ */
@@ -125,6 +127,95 @@ export class PublishingController {
     const delay = 0;
     const job = await this.jobs.start(u.id, 'PUBLISH', 'publish', { type: 'PublishJob', id: pj.id }, { publishJobId: pj.id }, { delay });
     return { publishJobId: pj.id, delayMs: delay, ...job };
+  }
+
+  /** The auto thumbnail made with this revision's render (a frame plus the hook text), if any. */
+  @Get('videos/:id/thumbnail')
+  async thumbnail(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const video = await ownedVideo(this.db.client, u.id, id);
+    const asset = await this.autoThumbnail(u.id, video.id, video.revision);
+    if (!asset) return { assetId: null, url: null };
+    return { assetId: asset.id, url: this.storage ? await this.storage.client.downloadUrl(asset.storageKey, 600) : null };
+  }
+
+  private autoThumbnail(ownerId: string, videoId: string, revision: number) {
+    return this.db.client.asset.findFirst({
+      where: {
+        ownerId,
+        type: 'IMAGE',
+        confirmed: true,
+        tags: { has: 'thumbnail' },
+        AND: [{ generation: { path: ['videoId'], equals: videoId } }, { generation: { path: ['revision'], equals: revision } }],
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, storageKey: true },
+    });
+  }
+
+  /**
+   * One click after approval: posts the approved revision to every connected account (or one
+   * channel's), each with the script's title, caption and platform hashtags, and the auto thumbnail
+   * where the platform takes one. Every destination goes through the same checks as a single post
+   * (approval of this exact revision, privacy, limits, credits, idempotency) and succeeds or fails
+   * on its own. Requires explicit confirmation like any publish.
+   */
+  @Post('videos/:id/publish-all')
+  @HttpCode(202)
+  async publishAll(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(PublishAllSchema)) b: z.infer<typeof PublishAllSchema>) {
+    const video = await ownedVideo(this.db.client, u.id, id);
+    const latest = video.approvals.find((a) => a.revision === video.revision) ?? null;
+    const check = isPublishable(video, latest);
+    if (!check.ok) throw new ConflictException(`${check.reason} Approve this revision first.`);
+    if (b.channelId && !(await this.db.client.channel.findFirst({ where: { id: b.channelId, ownerId: u.id } }))) throw new NotFoundException('Channel not found');
+
+    const accounts = await this.db.client.socialAccount.findMany({
+      where: { ownerId: u.id, status: 'CONNECTED', ...(b.channelId ? { channelId: b.channelId } : {}), id: { notIn: b.skipAccountIds } },
+      orderBy: [{ platform: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true, platform: true, displayName: true },
+    });
+    if (!accounts.length) throw new ConflictException('No linked social accounts to post to. Connect one on the Social accounts page.');
+
+    const script = video.scriptVersion.content as unknown as StructuredScript;
+    const parent = await this.db.client.script.findUnique({
+      where: { id: video.scriptVersion.scriptId },
+      select: { contentItem: { select: { topic: true, prompt: true, category: true, project: { select: { category: true, settings: true } } } } },
+    });
+    const item = parent?.contentItem;
+    const settings = (item?.project.settings ?? {}) as Record<string, unknown>;
+    const thumb = await this.autoThumbnail(u.id, video.id, video.revision);
+    const adapters = await ownerAdapters(this.db.client, u.id);
+
+    const results = [];
+    for (const a of accounts) {
+      const meta = autoPostMetadata(
+        {
+          title: script.title ?? '',
+          description: script.metadata?.description ?? '',
+          caption: script.metadata?.caption,
+          topic: item?.topic ?? item?.prompt.slice(0, 80) ?? '',
+          category: item?.category ?? item?.project.category ?? null,
+          scriptHashtags: script.metadata?.hashtags ?? [],
+          projectHashtags: Array.isArray(settings.hashtags) ? settings.hashtags.filter((h): h is string => typeof h === 'string') : [],
+        },
+        a.platform,
+      );
+      const takesThumbnail = adapters[a.platform].capabilities().thumbnail.supported && thumb;
+      try {
+        const r = await this.create(u, id, {
+          platform: a.platform,
+          socialAccountId: a.id,
+          ...meta,
+          privacy: b.privacy,
+          ...(takesThumbnail ? { thumbnailAssetId: thumb.id } : {}),
+          confirm: true,
+        });
+        results.push({ accountId: a.id, platform: a.platform, account: a.displayName, ok: true as const, publishJobId: r.publishJobId, title: meta.title, hashtags: meta.hashtags });
+      } catch (e) {
+        results.push({ accountId: a.id, platform: a.platform, account: a.displayName, ok: false as const, error: e instanceof Error ? e.message : 'Could not post' });
+      }
+    }
+    await audit(this.db.client, u.id, 'Video', video.id, 'publish_all_requested', { revision: video.revision, destinations: results.length, ok: results.filter((r) => r.ok).length });
+    return { results };
   }
 
   @Get('publish-jobs')

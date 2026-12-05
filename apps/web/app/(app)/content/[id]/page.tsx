@@ -6,9 +6,11 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge, Button, Card, ConfirmDialog, ErrorBox, Loading } from '@/components/ui';
 import { SetupNotice } from '@/components/setup-notice';
 import { VoicePicker } from '@/components/voice-picker';
+import { AutoModeBar } from '@/components/workspace/auto-mode';
 import { ChatPanel } from '@/components/workspace/chat';
 import { ExportPanel, isApproved } from '@/components/workspace/export';
 import { ItemMedia } from '@/components/workspace/item-media';
+import { AutoThumbnail, PostEverywhereDialog } from '@/components/workspace/post-everywhere';
 import { PublishPanel } from '@/components/workspace/publish';
 import { RenderCard } from '@/components/workspace/render';
 import { ResearchPanel } from '@/components/workspace/research';
@@ -91,6 +93,7 @@ function Workspace() {
   const toast = useUI((s) => s.toast);
   const [rendering, setRendering] = useState<{ videoId: string; jobId: string } | null>(null);
   const [recreateOpen, setRecreateOpen] = useState(false);
+  const [postAllOpen, setPostAllOpen] = useState(false);
   const [recreate, setRecreate] = useState({ prompt: '', targetDurationSec: null as number | null });
 
   const item = useQuery({ queryKey: ['item', id], queryFn: () => api.get<ContentItem>(`/content-items/${id}`), refetchInterval: 6000 });
@@ -161,10 +164,14 @@ function Workspace() {
 
   const urlStep = search.get('step');
   const [step, setStep] = useState<StepId | null>(isStep(urlStep) ? urlStep : null);
-  const active: StepId = step && states[step] !== 'locked' ? step : firstOpen;
+  // Auto mode moves on by itself, so the page follows it until the owner picks a step.
+  const [picked, setPicked] = useState(isStep(urlStep));
+  const following = it?.mode === 'AUTO' && !picked;
+  const active: StepId = following ? firstOpen : step && states[step] !== 'locked' ? step : firstOpen;
   const top = useRef<HTMLDivElement>(null);
   const go = (s: StepId) => {
     setStep(s);
+    setPicked(true);
     const q = new URLSearchParams(search.toString());
     q.set('step', s);
     q.delete('job');
@@ -177,6 +184,13 @@ function Workspace() {
   useEffect(() => {
     if (settled && !step) setStep(firstOpen);
   }, [settled, step, firstOpen]);
+  // Auto mode with auto-post: approving opens the "post everywhere" confirmation right away.
+  const wasApproved = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!videos.isFetched) return;
+    if (wasApproved.current === false && approved && it?.autoPost && !published.data?.length) setPostAllOpen(true);
+    wasApproved.current = approved;
+  }, [approved, videos.isFetched, it?.autoPost, published.data]);
   // A fresh render jumps straight to review.
   useEffect(() => {
     if (rendering) setStep('video');
@@ -235,6 +249,7 @@ function Workspace() {
         </Button>
       </div>
 
+      <AutoModeBar item={it!} onChange={refetch} />
       <Stepper states={states} active={active} onPick={go} />
       <SetupNotice only={active === 'idea' || active === 'facts' || active === 'script' ? ['text', 'search'] : ['voice', 'storage']} />
 
@@ -355,11 +370,25 @@ function Workspace() {
 
         {active === 'video' && (
           <>
-            <NextBar action={approved ? <Button onClick={() => go('export')}>Next: export →</Button> : undefined}>
+            <NextBar
+              action={
+                approved ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant={it!.autoPost ? 'primary' : 'secondary'} onClick={() => setPostAllOpen(true)}>
+                      Post to all linked accounts
+                    </Button>
+                    <Button variant={it!.autoPost ? 'secondary' : 'primary'} onClick={() => go('export')}>
+                      Next: export →
+                    </Button>
+                  </div>
+                ) : undefined
+              }
+            >
               {approved
-                ? `Revision ${video!.revision} is approved. Export it or post it.`
+                ? `Revision ${video!.revision} is approved. Post it everywhere in one go, export it, or choose accounts in the Post step.`
                 : 'Watch the preview. Change scenes in the editor (that renders a new revision), then approve the one you want to use.'}
             </NextBar>
+            {video && <AutoThumbnail video={video} />}
             <VideoPanel
               scriptVersionId={latestScript?.id ?? null}
               projectId={it!.projectId}
@@ -389,11 +418,29 @@ function Workspace() {
             >
               Optional: post straight to a connected account. Each platform is tracked separately, and nothing is posted without your confirmation.
             </NextBar>
+            {approved && video && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
+                  <p className="font-medium">Automatic: post everywhere</p>
+                  <p className="mt-1 text-xs text-muted">All linked accounts (or one channel), with the script’s title, caption, hashtags and the auto thumbnail. One confirmation.</p>
+                  <Button className="mt-3" onClick={() => setPostAllOpen(true)}>
+                    Post to all linked accounts
+                  </Button>
+                </div>
+                <div className="rounded-xl border border-line bg-white p-4 text-sm">
+                  <p className="font-medium">Manual: choose accounts and details</p>
+                  <p className="mt-1 text-xs text-muted">Pick a channel or single accounts, edit the title, description, hashtags, privacy and thumbnail per post. Use the form below.</p>
+                </div>
+              </div>
+            )}
             <PublishPanel video={video} script={latestScript?.content ?? null} projectId={it!.projectId} />
           </>
         )}
       </div>
 
+      {video && approved && (
+        <PostEverywhereDialog open={postAllOpen} onClose={() => setPostAllOpen(false)} video={video} title={latestScript?.content.title ?? it!.topic ?? it!.prompt} />
+      )}
       <ConfirmDialog
         open={recreateOpen}
         title="Re-create this video"

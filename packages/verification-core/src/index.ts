@@ -49,7 +49,8 @@ const STATUS_PROBLEM: Partial<Record<ClaimStatus, string>> = {
   [ClaimStatus.NEEDS_HUMAN_REVIEW]: 'needs your decision',
 };
 
-const needsFactualSupport = (t: ContentType) => t !== ContentType.FICTIONAL;
+/** Factual and mixed videos need sourced facts; fiction skips sourcing for invented events. */
+export const needsFactualSupport = (t: ContentType) => t !== ContentType.FICTIONAL;
 
 /**
  * Hard verification gate (spec §5.4). Enforced in the API service layer

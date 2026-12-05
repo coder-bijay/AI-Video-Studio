@@ -10,10 +10,11 @@ import { assembleContext, createSearchProvider, fitSceneDurations, createTextPro
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
-import { createRedis, createWorker, QUEUES, QueueClient, type Job } from '@avs/queue';
+import { createRedis, createWorker, enqueueAutopilot, QUEUES, QueueClient, type Job, type JobMap } from '@avs/queue';
 import { dedupeSources, extractText, fingerprint, rankSources, safeFetch } from '@avs/research-core';
-import type { ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
+import type { AutopilotPayload, ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
+import { runAutopilot, stopAutopilot, type AutopilotDeps } from './autopilot';
 import { prismaResearchReportStore, trackResearch } from './research-status';
 
 const cfg = loadConfig();
@@ -64,8 +65,9 @@ async function classify(p: ClassifyPayload, ctx: JobContext) {
       timeSensitive: c.timeSensitive,
       audience: c.audience,
       status: c.needsClarification ? 'DRAFT' : 'CLASSIFIED',
-      // Fictional-only content still needs the safety review; it never auto-passes.
-      safetyChecked: false,
+      // The safety review never auto-passes: in manual mode it is ticked after classification;
+      // in auto mode the owner attested to it when choosing auto mode.
+      safetyChecked: item.mode === 'AUTO' ? item.safetyChecked : false,
     },
   });
   if (conv) {
@@ -300,6 +302,31 @@ async function script(p: ScriptPayload, ctx: JobContext) {
   await db.contentItem.update({ where: { id: item.id }, data: { status: 'SCRIPTED' } });
 }
 
+/* ------------------------------ auto mode ------------------------------- */
+
+const autopilotDeps: AutopilotDeps = {
+  db,
+  async start(name, type, ownerId, entity, extra) {
+    const correlationId = randomUUID();
+    const job = await db.generationJob.create({ data: { ownerId, type, entityType: entity.type, entityId: entity.id, correlationId } });
+    const payload = { schemaVersion: 1 as const, correlationId, ownerId, entityId: entity.id, jobId: job.id, ...extra } as JobMap[typeof name];
+    await queue.enqueue(name, payload);
+  },
+};
+
+/** After a step finishes: in auto mode, ask the autopilot for the next one. */
+async function kickAutopilot(itemId: string, ownerId: string, correlationId: string) {
+  const item = await db.contentItem.findUnique({ where: { id: itemId }, select: { mode: true } });
+  if (item?.mode !== 'AUTO') return;
+  await enqueueAutopilot(
+    queue,
+    ownerId,
+    itemId,
+    (cid) => db.generationJob.create({ data: { ownerId, type: 'AUTOPILOT', entityType: 'ContentItem', entityId: itemId, correlationId: cid } }),
+    correlationId,
+  );
+}
+
 /* --------------------------------- main --------------------------------- */
 
 createWorker(
@@ -308,11 +335,36 @@ createWorker(
     const p = job.data as ClassifyPayload & Partial<ResearchPayload & ScriptPayload>;
     const l = log.child({ jobId: p.jobId, correlationId: p.correlationId, name: job.name });
     l.info('job started');
+    const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+    const onFinalFailure = async (e: unknown) => {
+      if (!lastAttempt) return;
+      const what = ({ classify: 'Understanding the idea', research: 'Research', script: 'Writing the script', autopilot: 'Auto mode' } as Record<string, string>)[job.name] ?? 'A step';
+      const itemId =
+        job.name === 'research'
+          ? (await db.researchReport.findUnique({ where: { id: (p as ResearchPayload).reportId }, select: { contentItemId: true } }))?.contentItemId
+          : p.entityId;
+      if (itemId) await stopAutopilot(db, itemId, what, e);
+    };
     await trackJob(db, p.jobId, p.ownerId, async (ctx) => {
-      if (job.name === 'classify') return classify(p, ctx);
+      if (job.name === 'classify') {
+        await classify(p, ctx);
+        return kickAutopilot(p.entityId, p.ownerId, p.correlationId);
+      }
+      if (job.name === 'autopilot') {
+        const r = await runAutopilot((p as AutopilotPayload).entityId, autopilotDeps);
+        l.info('autopilot', { itemId: p.entityId, action: r.action });
+        await ctx.progress(100, r.action === 'stopped' ? 'Auto mode stopped' : `Auto mode: ${r.action}`);
+        return;
+      }
       if (job.name === 'research') return void (await trackResearch(reports, (p as ResearchPayload).reportId, () => research(p as ResearchPayload, ctx)));
-      if (job.name === 'script') return script(p as ScriptPayload, ctx);
+      if (job.name === 'script') {
+        await script(p as ScriptPayload, ctx);
+        return kickAutopilot(p.entityId, p.ownerId, p.correlationId);
+      }
       throw new Error(`Unknown job ${job.name}`);
+    }).catch(async (e: unknown) => {
+      await onFinalFailure(e).catch((err: Error) => l.warn('could not record auto mode stop', { err: err.message }));
+      throw e;
     });
     l.info('job finished');
   },

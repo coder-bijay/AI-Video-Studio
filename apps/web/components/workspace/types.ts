@@ -29,6 +29,14 @@ export interface ContentItem {
   languages: string[];
   safetyChecked: boolean;
   status: string;
+  /** MANUAL: the owner runs each step. AUTO: steps run by themselves up to review. */
+  mode: 'MANUAL' | 'AUTO';
+  /** Auto mode: offer to post to all linked accounts after approval. */
+  autoPost: boolean;
+  /** Auto mode: the step it last started, or "stopped". */
+  autoStage: string | null;
+  /** Auto mode: why it stopped. */
+  autoError: string | null;
   /** Requested length (seconds); null uses the project's setting. */
   targetDurationSec: number | null;
   /** The owner's photos/clips for this video, in scene order. */

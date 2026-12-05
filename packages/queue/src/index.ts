@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Queue, UnrecoverableError, Worker, type Job, type JobsOptions, type Processor } from 'bullmq';
 
 /** Throw for failures a retry cannot fix (bad input, gone upstream): BullMQ fails the job at once. */
@@ -7,8 +8,10 @@ import { producerSpan, tracedProcessor } from './tracing';
 import type {
   AccountDeletionPayload,
   AssetScanPayload,
+  AutopilotPayload,
   ClassifyPayload,
   ImportAssetPayload,
+  ProducePayload,
   PublishPayload,
   RenderPayload,
   ResearchPayload,
@@ -35,6 +38,8 @@ export interface JobMap {
   render: RenderPayload;
   publish: PublishPayload;
   'import-asset': ImportAssetPayload;
+  autopilot: AutopilotPayload;
+  produce: ProducePayload;
 }
 export type JobName = keyof JobMap;
 
@@ -51,6 +56,8 @@ export const JOB_QUEUE: Record<JobName, QueueName> = {
   render: QUEUES.VIDEO,
   publish: QUEUES.PUBLISHING,
   'import-asset': QUEUES.VIDEO,
+  autopilot: QUEUES.CONTENT,
+  produce: QUEUES.VIDEO,
 };
 
 export const DEFAULT_JOB_OPTIONS: JobsOptions = {
@@ -152,3 +159,18 @@ export async function scheduleRepeating(queue: QueueName, schedulerId: string, j
 
 export type { Job };
 export { producerSpan, tracedProcessor, withTraceContext, type TraceCarrier } from './tracing';
+
+/**
+ * Auto mode: asks the autopilot to look at a video idea and start its next step. Workers call this
+ * when they finish a step; createRow records the GenerationJob (AUTOPILOT) the job reports into.
+ */
+export async function enqueueAutopilot(
+  queue: QueueClient,
+  ownerId: string,
+  contentItemId: string,
+  createRow: (correlationId: string) => Promise<{ id: string }>,
+  correlationId: string = randomUUID(),
+) {
+  const row = await createRow(correlationId);
+  return queue.enqueue('autopilot', { schemaVersion: 1, correlationId, ownerId, entityId: contentItemId, jobId: row.id });
+}

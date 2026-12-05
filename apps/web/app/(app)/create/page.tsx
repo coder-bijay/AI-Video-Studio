@@ -49,6 +49,9 @@ function CreateVideo() {
   const [langs, setLangs] = useState<Language[]>(['en']);
   const [media, setMedia] = useState<string[]>([]);
   const [mediaBusy, setMediaBusy] = useState(false);
+  const [mode, setMode] = useState<'MANUAL' | 'AUTO'>('MANUAL');
+  const [autoPost, setAutoPost] = useState(true);
+  const [safe, setSafe] = useState(false);
 
   const list = projects.data?.items ?? [];
   useEffect(() => {
@@ -76,13 +79,15 @@ function CreateVideo() {
         targetDurationSec: seconds,
         languages: langs,
         attachmentAssetIds: media,
+        mode,
+        ...(mode === 'AUTO' ? { autoPost, safetyConfirmed: safe } : {}),
       }),
     onSuccess: (r) => router.push(`/content/${r.item.id}?job=${r.jobId}`),
     onError: (e) => toast('error', errorText(e)),
   });
 
   if (projects.isLoading) return <Loading />;
-  const canStart = !!projectId && prompt.trim().length >= 3 && !mediaBusy && langs.length > 0;
+  const canStart = !!projectId && prompt.trim().length >= 3 && !mediaBusy && langs.length > 0 && (mode === 'MANUAL' || safe);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
@@ -178,8 +183,50 @@ function CreateVideo() {
               )}
             </div>
 
+            <fieldset>
+              <legend className="label">How do you want to make it?</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    ['MANUAL', 'Manual', 'You check the facts, read the script, pick the voice and media at each step.'],
+                    ['AUTO', 'Auto', 'Facts, script, voice, photos and video are done for you. You only review and approve.'],
+                  ] as const
+                ).map(([value, title, desc]) => (
+                  <label
+                    key={value}
+                    className={`flex cursor-pointer gap-3 rounded-lg border p-3 text-sm ${mode === value ? 'border-brand bg-brand-soft' : 'border-line hover:bg-slate-50'}`}
+                  >
+                    <input type="radio" name="mode" className="mt-0.5" checked={mode === value} onChange={() => setMode(value)} />
+                    <span>
+                      <span className="block font-medium">{title}</span>
+                      <span className="block text-xs text-muted">{desc}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {mode === 'AUTO' && (
+                <div className="mt-3 space-y-2 rounded-lg border border-line p-3 text-sm">
+                  <p className="text-xs text-muted">
+                    Only facts that real sources back are used; any other fact is left out, never guessed. Scenes without your own photos get free, openly licensed stock
+                    photos (credits are added to the description). Auto mode stops at the review step: nothing is posted until you approve it.
+                  </p>
+                  <label className="flex items-start gap-2">
+                    <input type="checkbox" className="mt-0.5" checked={safe} onChange={(e) => setSafe(e.target.checked)} />
+                    <span>I confirm this video idea is safe, suits its audience, is original, and I have the rights to any media I add.</span>
+                  </label>
+                  <label className="flex items-start gap-2">
+                    <input type="checkbox" className="mt-0.5" checked={autoPost} onChange={(e) => setAutoPost(e.target.checked)} />
+                    <span>
+                      After I approve, offer to post it to <b>all my linked social accounts</b> with the title, hashtags and thumbnail filled in. Untick to choose accounts
+                      yourself.
+                    </span>
+                  </label>
+                </div>
+              )}
+            </fieldset>
+
             <Button type="submit" className="w-full py-3 text-base" disabled={!canStart} loading={start.isPending}>
-              {mediaBusy ? 'Waiting for uploads…' : 'Create video →'}
+              {mediaBusy ? 'Waiting for uploads…' : mode === 'AUTO' && !safe ? 'Confirm the safety check to start' : mode === 'AUTO' ? 'Create video automatically →' : 'Create video →'}
             </Button>
           </form>
         </Card>

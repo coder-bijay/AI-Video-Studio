@@ -114,3 +114,33 @@ export function exportCaption(description: string, hashtags: readonly string[]):
   const body = description.trim();
   return body && tags ? `${body}\n\n${tags}` : body || tags;
 }
+
+export interface AutoPostInput {
+  title: string;
+  description: string;
+  /** Short social caption from the script; preferred over the description on Instagram and TikTok. */
+  caption?: string;
+  topic: string;
+  category?: string | null;
+  scriptHashtags?: readonly string[];
+  projectHashtags?: readonly string[];
+}
+
+/**
+ * Auto-post metadata for one platform, all from the approved script: its title (YouTube's 100-character
+ * limit), its description (YouTube) or caption (Instagram, TikTok), and the suggested hashtags.
+ * Licence credits are added later by the publish request itself.
+ */
+export function autoPostMetadata(input: AutoPostInput, platform: Platform): { title: string; description: string; hashtags: string[] } {
+  const title = (input.title.trim() || input.topic.trim() || 'New video').slice(0, 100);
+  const body = platform === 'YOUTUBE' ? input.description : input.caption?.trim() || input.description;
+  const hashtags = suggestHashtags({
+    platform,
+    topic: input.topic,
+    title,
+    category: input.category ?? null,
+    scriptHashtags: input.scriptHashtags,
+    projectHashtags: input.projectHashtags,
+  }).hashtags;
+  return { title, description: body.trim().slice(0, 4000), hashtags };
+}

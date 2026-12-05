@@ -1,6 +1,7 @@
-import { Body, Controller, Get, HttpCode, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, ConflictException, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import type { z } from 'zod';
-import { CreateContentItemSchema as CreateItem, MessageSchema as MessageBody, PageQuery, PatchContentItemSchema as PatchItem } from '@avs/validation';
+import { CreateContentItemSchema as CreateItem, MessageSchema as MessageBody, PageQuery, PatchContentItemSchema as PatchItem, StartAutopilotSchema } from '@avs/validation';
+import { audit } from '../common/audit';
 import { page } from '../common/pagination';
 import { CurrentUser, Db, JobsService, ZodPipe, type AuthUser } from '../common/common';
 import { ownedContentItem, ownedProject } from '../common/ownership';
@@ -40,6 +41,10 @@ export class ContentController {
         prompt: body.prompt,
         languages: body.languages ?? project.languages,
         targetDurationSec: body.targetDurationSec ?? null,
+        mode: body.mode,
+        autoPost: body.mode === 'AUTO' && body.autoPost,
+        // Auto mode: the owner attested to the safety review when choosing it.
+        safetyChecked: body.mode === 'AUTO' && body.safetyConfirmed,
         // Photos and clips become scene visuals when the video is generated (other files stay chat context).
         mediaAssetIds: await this.visualMedia(u.id, attach),
         conversations: {
@@ -57,8 +62,34 @@ export class ContentController {
         },
       },
     });
+    if (item.mode === 'AUTO') await audit(this.db.client, u.id, 'ContentItem', item.id, 'auto_mode_started', { autoPost: item.autoPost, safetyConfirmed: true });
     const job = await this.jobs.start(u.id, 'CLASSIFY', 'classify', { type: 'ContentItem', id: item.id }, {});
     return { item, ...job };
+  }
+
+  /**
+   * Turns auto mode on, or resumes it after it stopped (once the owner fixed what it asked for).
+   * It picks up from wherever the idea is now; nothing already done is redone.
+   */
+  @Post('content-items/:id/autopilot')
+  @HttpCode(202)
+  async startAutopilot(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(StartAutopilotSchema)) b: z.infer<typeof StartAutopilotSchema>) {
+    const item = await ownedContentItem(this.db.client, u.id, id);
+    if (['APPROVED', 'PUBLISHED'].includes(item.status)) throw new ConflictException('This video is already approved; there is nothing left for auto mode to do');
+    await this.db.client.contentItem.update({
+      where: { id },
+      data: { mode: 'AUTO', autoStage: null, autoError: null, safetyChecked: true, ...(b.autoPost === undefined ? {} : { autoPost: b.autoPost }) },
+    });
+    await audit(this.db.client, u.id, 'ContentItem', id, 'auto_mode_started', { autoPost: b.autoPost, safetyConfirmed: true, from: item.status });
+    return this.jobs.start(u.id, 'AUTOPILOT', 'autopilot', { type: 'ContentItem', id }, {});
+  }
+
+  /** Back to manual: steps already running finish, but nothing new starts by itself. */
+  @Delete('content-items/:id/autopilot')
+  async stopAutopilot(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    await ownedContentItem(this.db.client, u.id, id);
+    await audit(this.db.client, u.id, 'ContentItem', id, 'auto_mode_stopped');
+    return this.db.client.contentItem.update({ where: { id }, data: { mode: 'MANUAL', autoStage: null, autoError: null }, select: { id: true, mode: true } });
   }
 
   @Get('content-items/:id')
@@ -110,6 +141,10 @@ export class ContentController {
     const conv = await this.db.client.conversation.findFirst({ where: { id, project: { ownerId: u.id } } });
     if (!conv) throw new NotFoundException('Conversation not found');
     const msg = await this.db.client.message.create({ data: { conversationId: id, role: 'USER', content: body.content } });
+    // Answering auto mode's question lets it carry on after the new classification.
+    if (conv.contentItemId) {
+      await this.db.client.contentItem.updateMany({ where: { id: conv.contentItemId, mode: 'AUTO', autoStage: 'stopped' }, data: { autoStage: null, autoError: null } });
+    }
     // A follow-up (e.g. answering a clarification) re-runs classification on the whole conversation.
     const job = conv.contentItemId ? await this.jobs.start(u.id, 'CLASSIFY', 'classify', { type: 'ContentItem', id: conv.contentItemId }, {}) : null;
     return { message: msg, ...(job ?? {}) };

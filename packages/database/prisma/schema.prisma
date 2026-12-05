@@ -174,7 +174,14 @@ enum PublishStatus {
   CANCELLED
 }
 
+enum ProductionMode {
+  MANUAL
+  AUTO
+}
+
 enum JobType {
+  AUTOPILOT
+  PRODUCE
   CLASSIFY
   RESEARCH
   VERIFY
@@ -306,6 +313,14 @@ model ContentItem {
   /// The owner's own photos/clips for this video, in the order they should appear in scenes.
   mediaAssetIds     String[]          @default([])
   status            ContentItemStatus @default(DRAFT)
+  /// MANUAL: the owner runs each step. AUTO: facts, script, media and render run by themselves up to review.
+  mode              ProductionMode    @default(MANUAL)
+  /// AUTO only: after approval, offer to post to every linked account (the approval dialog still confirms).
+  autoPost          Boolean           @default(false)
+  /// AUTO only: the step auto mode last started (a lock so each step starts once), or "stopped".
+  autoStage         String?
+  /// AUTO only: why auto mode stopped and what the owner can do; cleared on resume.
+  autoError         String?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
