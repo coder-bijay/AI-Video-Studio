@@ -24,7 +24,7 @@ forwards `/api/v1/*` to the Render API (`API_INTERNAL_URL`).
 2. Apply. Render generates `JWT_*`, `ENCRYPTION_KEY` and `ADMIN_PASSWORD` in the
    **avs-shared** env group.
 3. Open **Env Groups → avs-shared** and add:
-   `WEB_URL` (your Vercel URL, step 2), `ADMIN_EMAIL`, `GEMINI_API_KEY`,
+   `WEB_URL` (your Vercel URL, step 2), `ADMIN_EMAIL`, `GEMINI_API_KEY` (or `OPENAI_API_KEY`),
    `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT` (same as S3_ENDPOINT), `S3_REGION`, `S3_BUCKET`,
    `S3_ACCESS_KEY`, `S3_SECRET_KEY`; optionally `ELEVENLABS_API_KEY`, `WIKIPEDIA_USER_AGENT`,
    `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Save and redeploy.

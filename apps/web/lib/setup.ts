@@ -36,7 +36,7 @@ export function setupGaps(g: GlobalSettings | undefined): SetupGap[] {
       key: 'text',
       title: 'Demo mode: no AI key',
       effect: 'Facts are placeholders and scripts are simple templates.',
-      fix: 'Add a free GEMINI_API_KEY on the server, then use Re-create.',
+      fix: 'Add OPENAI_API_KEY or a free GEMINI_API_KEY on the server, then use Re-create.',
     });
   if (g.providers.search?.name === 'none')
     gaps.push({

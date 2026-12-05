@@ -3,8 +3,6 @@ import {
   DEFAULT_ELEVENLABS_BASE_URL,
   DEFAULT_GEMINI_BASE_URL,
   DEFAULT_GEMINI_MODEL,
-  DEFAULT_OLLAMA_BASE_URL,
-  DEFAULT_OLLAMA_MODEL,
   DEFAULT_OPENAI_BASE_URL,
   providerBaseUrl,
 } from './provider-url';
@@ -134,7 +132,7 @@ export const StructuredScriptSchema = z.object({
 /* OpenAI adapter (JSON mode via fetch — no SDK lock-in)              */
 /* ------------------------------------------------------------------ */
 
-/** Any OpenAI-compatible chat-completions API: OpenAI by default, Gemini, Groq, Ollama… */
+/** Any OpenAI-compatible chat-completions API: OpenAI by default, or Gemini's OpenAI endpoint. */
 export class OpenAITextProvider implements TextAIProvider {
   constructor(
     private readonly apiKey: string,
@@ -358,10 +356,8 @@ export function parseJsonReply<T>(content: string | null | undefined): T {
 }
 
 export interface TextProviderEnv {
-  /** gemini | openai | ollama | mock. Empty = gemini if GEMINI_API_KEY is set, else openai if OPENAI_API_KEY, else mock. */
+  /** openai | gemini | mock. Empty = openai if OPENAI_API_KEY is set, else gemini if GEMINI_API_KEY, else mock. */
   AI_PROVIDER?: string;
-  OLLAMA_MODEL?: string;
-  OLLAMA_BASE_URL?: string;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
   OPENAI_API_KEY?: string;
@@ -370,7 +366,7 @@ export interface TextProviderEnv {
 }
 
 export function createTextProvider(env: TextProviderEnv): TextAIProvider {
-  const kind = (env.AI_PROVIDER || (env.GEMINI_API_KEY ? 'gemini' : env.OPENAI_API_KEY ? 'openai' : 'mock')).toLowerCase();
+  const kind = (env.AI_PROVIDER || (env.OPENAI_API_KEY ? 'openai' : env.GEMINI_API_KEY ? 'gemini' : 'mock')).toLowerCase();
   if (kind === 'mock') return new MockTextProvider();
   if (kind === 'gemini') {
     if (!env.GEMINI_API_KEY) throw new Error('AI_PROVIDER=gemini needs GEMINI_API_KEY (free key from Google AI Studio)');
@@ -381,12 +377,7 @@ export function createTextProvider(env: TextProviderEnv): TextAIProvider {
     const base = providerBaseUrl(env.OPENAI_BASE_URL, DEFAULT_OPENAI_BASE_URL, 'OPENAI_BASE_URL');
     return new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL || 'gpt-4o-mini', base);
   }
-  if (kind === 'ollama') {
-    // Ollama ignores the key, but the OpenAI wire format wants one.
-    const base = providerBaseUrl(env.OLLAMA_BASE_URL, DEFAULT_OLLAMA_BASE_URL, 'OLLAMA_BASE_URL');
-    return new OpenAITextProvider('ollama', env.OLLAMA_MODEL || DEFAULT_OLLAMA_MODEL, base, 'ollama');
-  }
-  throw new Error(`Unknown AI_PROVIDER "${env.AI_PROVIDER}" (use gemini, openai, ollama or mock)`);
+  throw new Error(`Unknown AI_PROVIDER "${env.AI_PROVIDER}" (use openai, gemini or mock)`);
 }
 export * from './context';
 export * from './provider-url';

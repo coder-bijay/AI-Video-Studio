@@ -7,13 +7,14 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-test('picks Gemini when its free key is set, OpenAI next, else the mock', () => {
+test('picks OpenAI when its key is set, the free Gemini tier next, else the mock', () => {
   assert.equal(createTextProvider({}).name, 'mock');
-  assert.equal(createTextProvider({ OPENAI_API_KEY: 'o' }).name, 'openai');
-  const g = createTextProvider({ GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' });
+  assert.equal(createTextProvider({ OPENAI_API_KEY: 'o', GEMINI_API_KEY: 'g' }).name, 'openai');
+  const g = createTextProvider({ GEMINI_API_KEY: 'g' });
   assert.equal(g.name, 'gemini');
   assert.equal(g.model, 'gemini-3.5-flash-lite');
-  assert.equal(createTextProvider({ AI_PROVIDER: 'openai', GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' }).name, 'openai');
+  assert.equal(createTextProvider({ AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' }).name, 'gemini');
+  assert.throws(() => createTextProvider({ AI_PROVIDER: 'ollama' }), /Unknown AI_PROVIDER/);
   assert.equal(createTextProvider({ AI_PROVIDER: 'mock', GEMINI_API_KEY: 'g' }).name, 'mock');
 });
 
