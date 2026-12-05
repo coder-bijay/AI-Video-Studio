@@ -63,3 +63,10 @@ test('browser URLs are signed for the public endpoint; internal URLs use the ser
   const same = new ObjectStorage({ endpoint: 'http://localhost:9000', region: 'us-east-1', bucket: 'b', accessKeyId: 'k', secretAccessKey: 's' });
   assert.equal(new URL(await same.downloadUrl('o/p/x.png')).origin, 'http://localhost:9000');
 });
+
+test('a download filename becomes a signed attachment disposition with a safe ASCII name', async () => {
+  const s = new ObjectStorage({ endpoint: 'http://localhost:9000', region: 'us-east-1', bucket: 'b', accessKeyId: 'k', secretAccessKey: 's' });
+  const url = new URL(await s.downloadUrl('o/p/v.mp4', 900, { filename: 'cats "purr"\r\n.mp4' }));
+  assert.equal(url.searchParams.get('response-content-disposition'), 'attachment; filename="cats-purr-.mp4"');
+  assert.equal(new URL(await s.downloadUrl('o/p/v.mp4')).searchParams.get('response-content-disposition'), null);
+});

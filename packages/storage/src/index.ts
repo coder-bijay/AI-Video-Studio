@@ -61,8 +61,11 @@ export class ObjectStorage {
   }
 
   /** Signed GET for a browser (public endpoint). */
-  downloadUrl(key: string, expiresIn = 900) {
-    return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key }), { expiresIn });
+  downloadUrl(key: string, expiresIn = 900, opts: { filename?: string } = {}) {
+    // A filename makes the browser save the file instead of playing it (ASCII-only to keep the header valid).
+    const name = opts.filename?.replace(/[^\w.-]+/g, '-').slice(0, 120);
+    const disposition = name ? { ResponseContentDisposition: `attachment; filename="${name}"` } : {};
+    return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key, ...disposition }), { expiresIn });
   }
 
   /** Signed GET for a service inside the private network (service endpoint). */

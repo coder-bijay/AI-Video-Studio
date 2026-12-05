@@ -213,6 +213,8 @@ Each phase maps the plan's tasks to the code that implements them.
 | Upload, processing polling, scheduling, retries, reconciliation | ✅ | publishing-worker (`reconcile` before every upload) |
 | Partial success across destinations | ✅ | one PublishJob per destination |
 | Thumbnail upload | ✅ | Pick a media-library image per destination (`thumbnailAssetId`), checked against `capabilities().thumbnail` (`checkThumbnail`); worker sets it right after upload/reconcile via YouTube `thumbnails.set`. A refused thumbnail never fails the publish: it is logged with an actionable reason (e.g. unverified channel) and retried alone via `POST /publish-jobs/:id/thumbnail/retry`. Instagram/TikTok: not offered until app review |
+| Hashtag suggestions per platform | ✅ | `suggestHashtags` (`packages/publishing-core/src/hashtags.ts`): free and deterministic. Order: project tags, the script model's tags, topic/title words, category tags, then the platform's discovery tag. Capped at 5 for Instagram/TikTok (their Dec 2025 limit) and 15 for YouTube. `GET /videos/:id/hashtags?platform=`; "Suggest" button in the publish form |
+| Export for manual upload | ✅ | `GET /videos/:id/export`: same rule as publishing (exact approved revision + checksum). Returns a signed MP4 download with a filename (`downloadUrl(..., { filename })`), the description with required image credits, and a ready caption + hashtags per platform. `components/workspace/export.tsx` (copy caption/hashtags, swap tags) |
 
 ## Phase 13 — Dashboard, notifications, monitoring and costs
 

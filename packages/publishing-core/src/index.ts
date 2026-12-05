@@ -334,3 +334,4 @@ export function createAdapters(env: Record<string, string | undefined>): Record<
   };
 }
 export * from './credits';
+export * from './hashtags';

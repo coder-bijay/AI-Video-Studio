@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { Badge, ErrorBox, Loading } from '@/components/ui';
 import { ChatPanel } from '@/components/workspace/chat';
+import { ExportPanel } from '@/components/workspace/export';
 import { PublishPanel } from '@/components/workspace/publish';
 import { ResearchPanel } from '@/components/workspace/research';
 import { ScriptPanel } from '@/components/workspace/script';
@@ -14,7 +15,7 @@ import { VideoPanel } from '@/components/workspace/video';
 import { VoicePicker } from '@/components/voice-picker';
 import { api } from '@/lib/api';
 
-const TABS = ['Chat', 'Research', 'Verification', 'Script', 'Video & Review', 'Publish'] as const;
+const TABS = ['Chat', 'Research', 'Verification', 'Script', 'Video & Review', 'Export & Publish'] as const;
 type Tab = (typeof TABS)[number];
 
 function Workspace() {
@@ -92,7 +93,12 @@ function Workspace() {
             />
           </div>
         )}
-        {tab === 'Publish' && <PublishPanel video={videos.data?.[0] ?? null} script={latestScript?.content ?? null} projectId={it.projectId} />}
+        {tab === 'Export & Publish' && (
+          <div className="space-y-6">
+            <ExportPanel video={videos.data?.[0] ?? null} />
+            <PublishPanel video={videos.data?.[0] ?? null} script={latestScript?.content ?? null} projectId={it.projectId} />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Badge, Button, Card, ConfirmDialog, Empty, Field } from '@/components/ui';
 import { api, fmtDate } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
+import type { HashtagSuggestion } from './export';
 import type { Video } from './types';
 
 interface Account {
@@ -105,6 +106,16 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
   });
   const missingCredits = (credits.data?.credits ?? []).filter((c) => !meta.description.includes(c));
 
+  const suggest = useMutation({
+    mutationFn: () => api.get<HashtagSuggestion[]>(`/videos/${video!.id}/hashtags?platform=${account!.platform}`),
+    onSuccess: ([s]) => {
+      if (!s) return;
+      setMeta((m) => ({ ...m, hashtags: s.hashtags.join(' ') }));
+      toast('info', `${s.hashtags.length} hashtags suggested for ${account!.platform} (at most ${s.recommended})`);
+    },
+    onError: (e) => toast('error', errorText(e)),
+  });
+
   const publish = useMutation({
     mutationFn: () => {
       const body = {
@@ -185,8 +196,13 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
                 </ul>
               </div>
             )}
-            <Field label="Hashtags (space separated)">
-              <input className="input" value={meta.hashtags} onChange={(e) => setMeta({ ...meta, hashtags: e.target.value })} />
+            <Field label={`Hashtags (space separated${limits ? `, max ${limits.hashtags}` : ''})`}>
+              <div className="flex gap-2">
+                <input className="input" value={meta.hashtags} onChange={(e) => setMeta({ ...meta, hashtags: e.target.value })} />
+                <Button type="button" variant="secondary" disabled={!account} loading={suggest.isPending} onClick={() => suggest.mutate()}>
+                  Suggest
+                </Button>
+              </div>
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Privacy">

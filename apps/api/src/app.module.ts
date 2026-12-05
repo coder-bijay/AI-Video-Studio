@@ -15,6 +15,7 @@ import { ScriptsController } from './scripts/scripts.controller';
 import { SettingsController } from './settings/settings.controller';
 import { StockController } from './stock/stock.controller';
 import { GateService } from './verification/gate.service';
+import { ExportController } from './videos/export.controller';
 import { VideosController } from './videos/videos.controller';
 import { VoicesController } from './voices/voices.controller';
 
@@ -32,6 +33,7 @@ import { VoicesController } from './voices/voices.controller';
     VoicesController,
     StockController,
     VideosController, // Phase 9–10
+    ExportController, // Phase 12 export + hashtags
     PublishingController, // Phase 11–12
     JobsController, // Phase 13
     DashboardController,
