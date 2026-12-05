@@ -93,7 +93,8 @@ export interface Report {
 }
 export interface Gate {
   allowed: boolean;
-  blockers: { claimId?: string; reason: string }[];
+  /** `kind` is missing from older servers. */
+  blockers: { kind?: 'safety' | 'lock' | 'claim'; claimId?: string; reason: string }[];
   policyVersion: string;
   reportId: string | null;
   snapshotId: string | null;

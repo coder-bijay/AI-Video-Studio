@@ -23,7 +23,7 @@ export class ScriptsController {
     const item = await ownedContentItem(this.db.client, u.id, id);
     if (!item.languages.includes(b.language)) throw new ConflictException(`Language ${b.language} is not enabled for this item`);
     const gate = await this.gate.evaluate(id);
-    if (!gate.allowed) throw new ConflictException({ message: 'Verification gate not satisfied', blockers: gate.blockers });
+    if (!gate.allowed) throw new ConflictException({ message: `The facts are not ready yet: ${gate.blockers[0]?.reason ?? 'check the fact-check step'}`, blockers: gate.blockers });
     return this.jobs.start(u.id, 'SCRIPT', 'script', { type: 'ContentItem', id }, { language: b.language, reportId: gate.reportId ?? undefined });
   }
 

@@ -2,8 +2,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { DeleteAccount } from '@/components/delete-account';
+import { SetupNotice } from '@/components/setup-notice';
 import { Badge, Button, Card, Empty, Field } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useGlobalSettings } from '@/lib/setup';
 import { errorText, useUI } from '@/lib/store';
 
 interface RuleSet {
@@ -23,17 +25,12 @@ interface Audience {
   tone: string | null;
   safetyRules: string[];
 }
-interface Global {
-  policyVersion: string;
-  output: Record<string, unknown>;
-  providers: { text: { name: string; model: string }; voice: { configured: boolean }; image: { configured: boolean } };
-}
 
 /** Phase 3 — global settings, versioned content rules, audience profiles. */
 export default function SettingsPage() {
   const qc = useQueryClient();
   const toast = useUI((s) => s.toast);
-  const global = useQuery({ queryKey: ['global'], queryFn: () => api.get<Global>('/settings/global') });
+  const global = useGlobalSettings();
   const rules = useQuery({ queryKey: ['rules'], queryFn: () => api.get<RuleSet[]>('/content-rules') });
   const audiences = useQuery({ queryKey: ['audiences'], queryFn: () => api.get<Audience[]>('/audience-profiles') });
 
@@ -83,7 +80,7 @@ export default function SettingsPage() {
 
       <Card title="Platform defaults">
         {global.data && (
-          <dl className="grid gap-3 text-sm md:grid-cols-4">
+          <dl className="grid gap-3 text-sm md:grid-cols-3">
             <div>
               <dt className="label">Verification policy</dt>
               <dd>{global.data.policyVersion}</dd>
@@ -91,7 +88,7 @@ export default function SettingsPage() {
             <div>
               <dt className="label">Text AI</dt>
               <dd>
-                {global.data.providers.text.name} / {global.data.providers.text.model}
+                {global.data.providers.text.name === 'mock' ? 'Demo mode (no AI key)' : `${global.data.providers.text.name} / ${global.data.providers.text.model}`}
               </dd>
             </div>
             <div>
@@ -104,8 +101,19 @@ export default function SettingsPage() {
                 {String(global.data.output.width)}×{String(global.data.output.height)} @ {String(global.data.output.fps)}fps
               </dd>
             </div>
+            <div>
+              <dt className="label">Source search</dt>
+              <dd>{global.data.providers.search?.name === 'none' ? 'Off (add links by hand)' : (global.data.providers.search?.name ?? '—')}</dd>
+            </div>
+            <div>
+              <dt className="label">File storage</dt>
+              <dd>{global.data.providers.storage?.configured === false ? 'Not set up' : 'Ready'}</dd>
+            </div>
           </dl>
         )}
+        <div className="mt-4">
+          <SetupNotice />
+        </div>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">

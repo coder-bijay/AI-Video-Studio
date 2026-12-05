@@ -9,6 +9,7 @@ import {
   Module,
   OnModuleDestroy,
   PipeTransform,
+  ServiceUnavailableException,
   SetMetadata,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -17,7 +18,7 @@ import type { Request } from 'express';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
 import type { ZodSchema } from 'zod';
-import { loadConfig } from '@avs/config';
+import { loadConfig, storageConfigured } from '@avs/config';
 import { getPrisma, type JobType, type PrismaClient } from '@avs/database';
 import { createLogger } from '@avs/logger';
 import { createRedis, QueueClient, type JobMap, type JobName } from '@avs/queue';
@@ -44,6 +45,14 @@ export class Queues implements OnModuleDestroy {
   async onModuleDestroy() {
     await this.client.close();
   }
+}
+
+export const STORAGE_MISSING =
+  'File storage is not set up yet, so photos, clips and videos cannot be saved. Add the S3_* storage settings on the server (see docs/deploy-vercel-render.md).';
+
+/** Refuses at once, instead of a job failing after minutes of retries, when no bucket is configured. */
+export function requireStorage(cfg: Parameters<typeof storageConfigured>[0] = config): void {
+  if (!storageConfigured(cfg)) throw new ServiceUnavailableException(STORAGE_MISSING);
 }
 
 @Injectable()

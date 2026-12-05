@@ -81,3 +81,20 @@ test('approval of revision 1 does not allow publishing revision 2', async () => 
     (e: unknown) => e instanceof ConflictException && /not approved/.test(e.message),
   );
 });
+
+test('locking is judged as if the facts were locked: only real open items block it', async () => {
+  const open = await new GateService(fakeDb({ claimStatus: 'UNVERIFIED', reportStatus: 'AWAITING_REVIEW', safety: true })).evaluate('ci1', { assumeFinalized: true });
+  assert.equal(open.allowed, false);
+  assert.deepEqual(
+    open.blockers.map((b) => b.kind),
+    ['claim'],
+  );
+  const ready = await new GateService(fakeDb({ claimStatus: 'VERIFIED', reportStatus: 'AWAITING_REVIEW', safety: true })).evaluate('ci1', { assumeFinalized: true });
+  assert.equal(ready.allowed, true);
+  // Without the flag the same report is still waiting to be locked.
+  const unlocked = await new GateService(fakeDb({ claimStatus: 'VERIFIED', reportStatus: 'AWAITING_REVIEW', safety: true })).evaluate('ci1');
+  assert.deepEqual(
+    unlocked.blockers.map((b) => b.kind),
+    ['lock'],
+  );
+});

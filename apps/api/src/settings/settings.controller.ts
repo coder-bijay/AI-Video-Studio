@@ -3,6 +3,8 @@ import type { z } from 'zod';
 import { AudienceSchema, RuleSetSchema as RuleSetBody } from '@avs/validation';
 import { POLICY_VERSION } from '@avs/verification-core';
 import { DEFAULT_OUTPUT } from '@avs/shared-types';
+import { storageConfigured } from '@avs/config';
+import { createSearchProvider } from '@avs/ai-core';
 import { AI, config, CurrentUser, Db, ZodPipe, type AuthUser } from '../common/common';
 
 @Controller()
@@ -19,7 +21,11 @@ export class SettingsController {
       policyVersion: POLICY_VERSION,
       output: DEFAULT_OUTPUT,
       providers: {
+        // name "mock": no AI key is set, so ideas get placeholder facts and template scripts.
         text: { name: this.ai.text.name, model: this.ai.text.model },
+        // "none": "Find sources" cannot search; each fact needs a link added by hand.
+        search: { name: createSearchProvider(config).name },
+        storage: { configured: storageConfigured(config) },
         voice: { configured: Boolean(config.ELEVENLABS_API_KEY) },
         // No AI image provider is chosen yet (owner decision); stock images and uploads cover visuals.
         image: { configured: false },

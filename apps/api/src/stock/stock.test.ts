@@ -2,10 +2,10 @@
 import 'reflect-metadata';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BadGatewayException, HttpException, NotFoundException } from '@nestjs/common';
+import { BadGatewayException, HttpException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { StockRateLimitedError, type StockImage, type StockImageProvider } from '@avs/ai-core';
 import { StockImportSchema, StockSearchSchema } from '@avs/validation';
-import type { AI, Db, JobsService } from '../common/common';
+import { requireStorage, type AI, type Db, type JobsService } from '../common/common';
 import { StockController } from './stock.controller';
 
 const OWNER = { id: 'u1', email: 'a@b.c' };
@@ -108,4 +108,12 @@ test('validation: short queries, non-uuid ids and URLs are refused', () => {
   assert.equal(StockSearchSchema.safeParse({ q: 'volcano', page: '99' }).success, false);
   assert.equal(StockImportSchema.safeParse({ projectId: 'p1', externalId: 'https://evil.example/x.jpg' }).success, false);
   assert.equal(StockImportSchema.safeParse({ projectId: 'p1', externalId: ID, provider: 'other' }).success, false);
+});
+
+test('storage that was never configured is refused at once, with a plain explanation', () => {
+  assert.throws(
+    () => requireStorage({ NODE_ENV: 'production', S3_ENDPOINT: 'http://localhost:9000' }),
+    (e: unknown) => e instanceof ServiceUnavailableException && /File storage is not set up/.test(e.message),
+  );
+  assert.doesNotThrow(() => requireStorage({ NODE_ENV: 'production', S3_ENDPOINT: 'https://acc.r2.cloudflarestorage.com' }));
 });

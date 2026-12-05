@@ -221,7 +221,8 @@ export class MockTextProvider implements TextAIProvider {
       return [{ text: `Story premise: ${c.topic}`, type: 'CREATIVE', mandatory: false, riskLevel: 'LOW', timeSensitive: false }];
     }
     return [1, 2, 3].map((i) => ({
-      text: `Key fact ${i} about ${c.topic}`,
+      // Deliberately reads as a placeholder: without an AI key nothing real can be said about the topic.
+      text: `Placeholder fact ${i} about ${c.topic}`,
       type: 'FACTUAL' as const,
       mandatory: true,
       riskLevel: c.riskLevel,

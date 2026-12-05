@@ -2,7 +2,7 @@ import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode
 import type { z } from 'zod';
 import { DecisionSchema as Decision, RenderOptionsSchema, SceneEditSchema as SceneEdit } from '@avs/validation';
 import { DEFAULT_OUTPUT, type StructuredScript } from '@avs/shared-types';
-import { CurrentUser, Db, JobsService, Storage, ZodPipe, type AuthUser } from '../common/common';
+import { CurrentUser, Db, JobsService, requireStorage, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedScriptVersion, ownedVideo } from '../common/ownership';
 import { placeMedia } from './place-media';
 
@@ -17,6 +17,7 @@ export class VideosController {
   @Post('script-versions/:id/generate-video')
   @HttpCode(202)
   async generate(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(RenderOptionsSchema)) opts: z.infer<typeof RenderOptionsSchema>) {
+    requireStorage();
     const v = await ownedScriptVersion(this.db.client, u.id, id);
     const script = v.content as unknown as StructuredScript;
     const { useItemMedia, ...output } = opts;

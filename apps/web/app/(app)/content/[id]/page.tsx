@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge, Button, Card, ConfirmDialog, ErrorBox, Loading } from '@/components/ui';
+import { SetupNotice } from '@/components/setup-notice';
 import { VoicePicker } from '@/components/voice-picker';
 import { ChatPanel } from '@/components/workspace/chat';
 import { ExportPanel, isApproved } from '@/components/workspace/export';
@@ -89,7 +90,6 @@ function Workspace() {
   const router = useRouter();
   const toast = useUI((s) => s.toast);
   const [rendering, setRendering] = useState<{ videoId: string; jobId: string } | null>(null);
-  const [researchJob, setResearchJob] = useState<string | null>(null);
   const [recreateOpen, setRecreateOpen] = useState(false);
   const [recreate, setRecreate] = useState({ prompt: '', targetDurationSec: null as number | null });
 
@@ -111,9 +111,8 @@ function Workspace() {
 
   const startResearch = useMutation({
     mutationFn: () => api.post<{ jobId: string }>(`/content-items/${id}/research`),
-    onSuccess: (r) => {
-      setResearchJob(r.jobId);
-      toast('info', 'Looking for sources for each fact…');
+    onSuccess: () => {
+      toast('info', 'Reading the facts out of your idea…');
       void item.refetch();
       go('facts');
     },
@@ -237,6 +236,7 @@ function Workspace() {
       </div>
 
       <Stepper states={states} active={active} onPick={go} />
+      <SetupNotice only={active === 'idea' || active === 'facts' || active === 'script' ? ['text', 'search'] : ['voice', 'storage']} />
 
       <div className="space-y-5">
         {active === 'idea' && (
@@ -277,32 +277,47 @@ function Workspace() {
               <NextBar
                 action={
                   <Button loading={startResearch.isPending} onClick={() => startResearch.mutate()}>
-                    Find sources
+                    Start the fact-check
                   </Button>
                 }
               >
-                Next: find a source for each fact the video would state.
+                Next: list each fact the video would state, then back every one up with a source.
               </NextBar>
             ) : reportStatus === 'PENDING' || reportStatus === 'RUNNING' ? (
-              <NextBar>Looking for sources for each fact. This page updates by itself, usually within a minute.</NextBar>
+              <NextBar>Reading the facts out of your idea and looking for sources. This page updates by itself, usually within a minute.</NextBar>
+            ) : reportStatus === 'FAILED' ? (
+              <NextBar
+                action={
+                  <Button loading={startResearch.isPending} onClick={() => startResearch.mutate()}>
+                    Try again
+                  </Button>
+                }
+              >
+                The fact-check did not finish. Try again; if it keeps failing, see “All sources and history” below for the reason.
+              </NextBar>
             ) : (
               <NextBar>
-                Go through the checklist below: sources for each fact, the safety review, then <b>Lock facts</b>.
+                Three steps: back up each fact (open it and choose what to do), tick the safety review, then <b>Lock facts</b>.
               </NextBar>
             )}
             {fiction && !reportId ? <SafetyOnly item={it!} gate={gate.data ?? null} onChange={refetch} /> : null}
             {reportId && (
               <>
-                <VerificationPanel item={it!} reportId={reportId} onChange={refetch} />
+                <VerificationPanel
+                  item={it!}
+                  reportId={reportId}
+                  onChange={refetch}
+                  onLocked={() => go('script')}
+                  onRestart={() => startResearch.mutate()}
+                />
                 <details className="rounded-xl border border-line bg-white p-4">
-                  <summary className="cursor-pointer text-sm font-medium">All sources found, and add your own</summary>
+                  <summary className="cursor-pointer text-sm font-medium text-muted">All sources and history (advanced)</summary>
                   <div className="mt-4">
                     <ResearchPanel reportId={reportId} onChange={refetch} />
                   </div>
                 </details>
               </>
             )}
-            {researchJob && <p className="text-xs text-muted">Searching for sources…</p>}
           </>
         )}
 
@@ -426,7 +441,7 @@ function SafetyOnly({ item, gate, onChange }: { item: ContentItem; gate: Gate | 
     onError: (e) => toast('error', errorText(e)),
   });
   return (
-    <Card title="Safety review" actions={gate && <Badge tone={gate.allowed ? 'green' : 'amber'}>{gate.allowed ? 'OPEN' : 'NEEDS_HUMAN_REVIEW'}</Badge>}>
+    <Card title="Safety review" actions={gate && <Badge tone={gate.allowed ? 'green' : 'amber'}>{gate.allowed ? 'OPEN' : 'BLOCKED'}</Badge>}>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={item.safetyChecked} disabled={safety.isPending} onChange={(e) => safety.mutate(e.target.checked)} />
         <span>

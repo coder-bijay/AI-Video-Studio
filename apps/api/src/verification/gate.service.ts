@@ -8,7 +8,11 @@ import { Db } from '../common/common';
 export class GateService {
   constructor(private readonly db: Db) {}
 
-  async evaluate(contentItemId: string): Promise<GateResult & { reportId: string | null; snapshotId: string | null }> {
+  /**
+   * `assumeFinalized` answers "would the gate open if these facts were locked now?", so
+   * locking can be refused while a fact or the safety review is still open.
+   */
+  async evaluate(contentItemId: string, opts: { assumeFinalized?: boolean } = {}): Promise<GateResult & { reportId: string | null; snapshotId: string | null }> {
     const item = await this.db.client.contentItem.findUniqueOrThrow({ where: { id: contentItemId } });
     const report = await this.db.client.researchReport.findFirst({
       where: { contentItemId },
@@ -18,8 +22,8 @@ export class GateService {
 
     const result = evaluateScriptGate({
       contentType: (item.contentType ?? 'FACTUAL') as ContentType,
-      reportFinalized: report?.status === 'FINALIZED',
-      snapshotId: report?.snapshotId ?? null,
+      reportFinalized: opts.assumeFinalized ? !!report : report?.status === 'FINALIZED',
+      snapshotId: opts.assumeFinalized ? (report ? (report.snapshotId ?? 'pending') : null) : (report?.snapshotId ?? null),
       safetyChecksPassed: item.safetyChecked,
       claims: (report?.claims ?? []).map((c) => ({
         id: c.id,

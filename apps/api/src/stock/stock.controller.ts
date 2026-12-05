@@ -2,7 +2,7 @@ import { BadGatewayException, Body, Controller, Get, HttpCode, HttpException, Ht
 import type { z } from 'zod';
 import { StockRateLimitedError, type StockImage, type StockImageProvider } from '@avs/ai-core';
 import { StockImportSchema, StockSearchSchema } from '@avs/validation';
-import { AI, CurrentUser, Db, JobsService, logger, ZodPipe, type AuthUser } from '../common/common';
+import { AI, CurrentUser, Db, JobsService, logger, requireStorage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedProject } from '../common/ownership';
 
 /** What the browser sees: no full-size URL, since imports go by id and the worker looks the URL up. */
@@ -54,6 +54,7 @@ export class StockController {
   @HttpCode(202)
   async import(@CurrentUser() u: AuthUser, @Body(new ZodPipe(StockImportSchema)) b: z.infer<typeof StockImportSchema>) {
     this.provider();
+    requireStorage();
     await ownedProject(this.db.client, u.id, b.projectId);
     return this.jobs.start(
       u.id,

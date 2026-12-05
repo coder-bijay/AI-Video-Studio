@@ -117,5 +117,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   cached = parsed.data;
   return cached;
 }
+/**
+ * Whether file storage can work. In production the local MinIO default (localhost:9000) means
+ * nobody set S3_ENDPOINT yet: uploads, stock imports and renders would fail after a long retry.
+ */
+export function storageConfigured(cfg: Pick<AppConfig, 'NODE_ENV' | 'S3_ENDPOINT'>): boolean {
+  if (cfg.NODE_ENV !== 'production') return true;
+  try {
+    const host = new URL(cfg.S3_ENDPOINT).hostname;
+    return !['localhost', '127.0.0.1', '::1', '[::1]'].includes(host);
+  } catch {
+    return false;
+  }
+}
+
 export * from './crypto';
 export { findRepoRoot, loadRootEnv } from './env-file';

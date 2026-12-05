@@ -139,6 +139,8 @@ Each phase maps the plan's tasks to the code that implements them.
 | Tests: direct API calls can't bypass the gate | ✅ | `gate-bypass.test.ts` |
 | Tests: fictional bypasses sourcing only, still safety-checked | ✅ | `gate.test.ts` |
 | Tests: audit history / policy version | ✅ | stored on every `VerificationReview` |
+| Clearer fact-check flow | ✅ | One checklist (back up each fact → safety review → **Lock facts & continue**). Each fact card offers three plain choices: add a source link (saved as evidence, then your approval citing it), change the wording, or leave it out. Gate reasons are plain words with a `kind` (safety / lock / claim) and "Fix this →" links; no raw status codes. Locking is refused (409) while a fact or the safety review is still open, so a report can no longer be frozen in a state the script can't use; an already stuck one offers "Start the fact-check again" |
+| Say what the server is missing | ✅ | `/settings/global` reports text AI (mock = demo mode), source search and file storage; a notice on New video, the workspace and Settings explains the effect and the fix. Uploads, stock imports and renders answer 503 at once when production still points at the local MinIO default, instead of a job failing after retries. Mock facts read "Placeholder fact N" |
 
 ## Phase 7 — Script Studio and versioning
 

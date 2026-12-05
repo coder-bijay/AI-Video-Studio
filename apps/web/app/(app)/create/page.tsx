@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { MediaTray } from '@/components/media-tray';
+import { SetupNotice } from '@/components/setup-notice';
 import { Button, Card, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { DURATIONS } from '@/lib/flow';
@@ -23,8 +24,8 @@ const EXAMPLES = [
 ];
 
 const FLOW = [
-  ['Idea', 'AI (OpenAI) reads your topic, audience and risks'],
-  ['Fact-check', 'Claims are checked against real sources'],
+  ['Idea', 'AI reads your topic, audience and risks'],
+  ['Fact-check', 'You back up each fact with a real source'],
   ['Script', 'AI writes hook, scenes, narration and hashtags'],
   ['Voice & media', 'ElevenLabs narration plus your photos and clips'],
   ['Video & review', 'Preview, edit scenes, approve the final cut'],
@@ -88,6 +89,7 @@ function CreateVideo() {
           <h1 className="text-2xl font-semibold">New video</h1>
           <p className="text-sm text-muted">Describe any topic. The studio researches it, writes it, voices it and renders it, and you approve every step.</p>
         </div>
+        <SetupNotice />
 
         <Card>
           <form

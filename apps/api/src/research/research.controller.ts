@@ -205,6 +205,15 @@ export class ResearchController {
   async finalize(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     const report = await ownedReport(this.db.client, u.id, id);
     this.assertMutable(report.status);
+    // Locking with open items would freeze a report the script can never use.
+    const pending = await this.gate.evaluate(report.contentItemId, { assumeFinalized: true });
+    if (!pending.allowed) {
+      const n = pending.blockers.length;
+      throw new ConflictException({
+        message: `Not ready to lock: ${n} item${n === 1 ? '' : 's'} still open. ${pending.blockers[0]!.reason}`,
+        blockers: pending.blockers,
+      });
+    }
     const claims = await this.db.client.factClaim.findMany({
       where: { reportId: id },
       include: { evidence: { include: { source: true } }, reviews: true },

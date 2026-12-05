@@ -34,6 +34,17 @@ test('factual gate blocks unverified mandatory claims', () => {
   assert.equal(r.blockers[0]?.claimId, 'c1');
 });
 
+test('blocking reasons are plain words, never raw status codes', () => {
+  const r = gate([claim({ status: 'UNVERIFIED' })], { safetyChecksPassed: false, reportFinalized: false, snapshotId: null });
+  assert.deepEqual(
+    r.blockers.map((b) => b.kind),
+    ['safety', 'lock', 'claim'],
+  );
+  assert.match(r.blockers[2]!.reason, /has no source yet/);
+  for (const b of r.blockers) assert.doesNotMatch(b.reason, /UNVERIFIED|NOT_APPLICABLE|Mandatory/);
+  assert.match(gate([claim({ status: 'CONTRADICTED' })]).blockers[0]!.reason, /contradicted by a source/);
+});
+
 test('removed claims no longer block', () => {
   assert.equal(gate([claim({ status: 'CONTRADICTED', removed: true })]).allowed, true);
 });

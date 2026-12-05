@@ -28,6 +28,8 @@ export interface GateInput {
 }
 
 export interface GateBlocker {
+  /** What has to happen: tick the safety review, lock the facts, or settle one claim. */
+  kind: 'safety' | 'lock' | 'claim';
   claimId?: string;
   reason: string;
 }
@@ -37,6 +39,15 @@ export interface GateResult {
   blockers: GateBlocker[];
   policyVersion: string;
 }
+
+/** What is wrong with a blocking claim, in plain words (the gate's reasons are shown to people). */
+const STATUS_PROBLEM: Partial<Record<ClaimStatus, string>> = {
+  [ClaimStatus.UNVERIFIED]: 'has no source yet',
+  [ClaimStatus.PARTIALLY_VERIFIED]: 'is only partly backed by sources',
+  [ClaimStatus.CONTRADICTED]: 'is contradicted by a source',
+  [ClaimStatus.OUTDATED]: 'relies on sources that are too old',
+  [ClaimStatus.NEEDS_HUMAN_REVIEW]: 'needs your decision',
+};
 
 const needsFactualSupport = (t: ContentType) => t !== ContentType.FICTIONAL;
 
@@ -48,30 +59,31 @@ export function evaluateScriptGate(input: GateInput): GateResult {
   const blockers: GateBlocker[] = [];
 
   if (!input.safetyChecksPassed) {
-    blockers.push({ reason: 'Safety, age-appropriateness, originality and rights checks have not passed.' });
+    blockers.push({ kind: 'safety', reason: 'Tick the safety review: confirm the video is safe, suits the audience, is original and you have the rights.' });
   }
 
   if (needsFactualSupport(input.contentType)) {
     if (!input.reportFinalized || !input.snapshotId) {
-      blockers.push({ reason: 'A finalized research report with an immutable verification snapshot is required.' });
+      blockers.push({ kind: 'lock', reason: 'Lock the checked facts (the script needs a finalized research report).' });
     }
 
     for (const c of input.claims) {
       if (c.removed) continue;
       if (c.type === ClaimType.CREATIVE) {
         if (c.status !== ClaimStatus.NOT_APPLICABLE && c.status !== ClaimStatus.VERIFIED) {
-          blockers.push({ claimId: c.id, reason: `Creative element "${truncate(c.text)}" must be marked NOT_APPLICABLE.` });
+          blockers.push({ kind: 'claim', claimId: c.id, reason: `"${truncate(c.text)}" is a story element: mark it as not needing a source.` });
         }
         continue;
       }
       if (c.status === ClaimStatus.NEEDS_HUMAN_REVIEW && !c.hasHumanDecision) {
-        blockers.push({ claimId: c.id, reason: `Claim "${truncate(c.text)}" needs a recorded human review decision.` });
+        blockers.push({ kind: 'claim', claimId: c.id, reason: `"${truncate(c.text)}" needs your decision: approve it, reword it or remove it.` });
         continue;
       }
       if (c.mandatory && !ALLOWED_STATUSES.has(c.status)) {
         blockers.push({
+          kind: 'claim',
           claimId: c.id,
-          reason: `Mandatory claim "${truncate(c.text)}" is ${c.status}; verify, reword or remove it.`,
+          reason: `"${truncate(c.text)}" ${STATUS_PROBLEM[c.status] ?? 'is not checked yet'}. Add a source that backs it, reword it, or remove it.`,
         });
       }
     }

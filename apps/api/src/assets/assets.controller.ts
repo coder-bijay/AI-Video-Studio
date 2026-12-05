@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { ALLOWED_UPLOAD_MIME, MAX_UPLOAD_BYTES } from '@avs/storage';
 import { ConfirmUploadSchema as Confirm, UploadUrlSchema } from '@avs/validation';
-import { config, CurrentUser, Db, logger, Queues, Storage, ZodPipe, type AuthUser } from '../common/common';
+import { config, CurrentUser, Db, logger, Queues, requireStorage, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedProject } from '../common/ownership';
 
 const EXT: Record<string, string> = {
@@ -41,6 +41,7 @@ export class AssetsController {
   async uploadUrl(@CurrentUser() u: AuthUser, @Body(new ZodPipe(UploadUrlSchema)) b: z.infer<typeof UploadUrlSchema>) {
     if (!ALLOWED_UPLOAD_MIME.has(b.mimeType)) throw new BadRequestException('Unsupported file type');
     if (b.size > MAX_UPLOAD_BYTES) throw new BadRequestException('File is too large');
+    requireStorage();
     await ownedProject(this.db.client, u.id, b.projectId);
     const key = this.storage.client.keyFor(u.id, b.projectId, EXT[b.mimeType] ?? 'bin');
     const asset = await this.db.client.asset.create({
