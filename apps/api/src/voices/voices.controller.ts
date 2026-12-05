@@ -36,14 +36,14 @@ export class VoicesController {
         throw new BadGatewayException('Could not load voices from the provider. Try again shortly.');
       }
     }
-    return { configured: true, provider: provider.name, defaultVoiceId: provider.defaultVoiceId ?? DEFAULT_VOICE_ID, voices: this.cache.voices };
+    return { configured: true, provider: provider.name, defaultVoiceId: DEFAULT_VOICE_ID, voices: this.cache.voices };
   }
 
   /** Synthesises a short sample with the exact settings the render would use. */
   @Post('voices/preview')
   async preview(@CurrentUser() u: AuthUser, @Body(new ZodPipe(VoicePreviewSchema)) b: z.infer<typeof VoicePreviewSchema>) {
     const provider = this.ai.voice;
-    if (!provider) throw new ServiceUnavailableException('No voice is set up. Set ELEVENLABS_API_KEY, or VOICE_PROVIDER=macos on a Mac, to enable narration.');
+    if (!provider) throw new ServiceUnavailableException('No voice provider is configured. Set ELEVENLABS_API_KEY to enable narration.');
     if (b.projectId) await ownedProject(this.db.client, u.id, b.projectId);
 
     const spokenText = applyPronunciation(b.text ?? SAMPLE_TEXT[b.language], b.pronunciation);

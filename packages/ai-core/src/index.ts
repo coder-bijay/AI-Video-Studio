@@ -1,4 +1,3 @@
-import { MacSayVoiceProvider } from './mac-voice';
 import { ClassificationReplySchema, EvidenceReplySchema, parseClaimsReply } from './model-output';
 import {
   DEFAULT_ELEVENLABS_BASE_URL,
@@ -83,8 +82,6 @@ export interface SearchProvider {
 export interface VoiceProvider {
   readonly name: string;
   readonly model: string;
-  /** The provider's own default voice, when the platform default (an ElevenLabs id) means nothing to it. */
-  readonly defaultVoiceId?: string;
   synthesize(text: string, opts: { voiceId: string; language: Language; pace?: number }): Promise<Buffer>;
   listVoices(): Promise<VoiceOption[]>;
 }
@@ -342,24 +339,9 @@ const ElevenLabsVoicesSchema = z.object({
   ),
 });
 
-export interface VoiceProviderEnv {
-  /** elevenlabs | macos | none. Empty = elevenlabs when ELEVENLABS_API_KEY is set, else none. */
-  VOICE_PROVIDER?: string;
-  ELEVENLABS_API_KEY?: string;
-  ELEVENLABS_MODEL?: string;
-  ELEVENLABS_BASE_URL?: string;
-  /** macos: converts `say` output to MP3. */
-  FFMPEG_PATH?: string;
-  TEMP_STORAGE_PATH?: string;
-}
-
-/** Null when no voice is configured: narration is then silent and the UI says so. */
-export function createVoiceProvider(env: VoiceProviderEnv): VoiceProvider | null {
-  const kind = (env.VOICE_PROVIDER || (env.ELEVENLABS_API_KEY ? 'elevenlabs' : 'none')).toLowerCase();
-  if (kind === 'none') return null;
-  if (kind === 'macos') return new MacSayVoiceProvider({ ffmpegPath: env.FFMPEG_PATH || 'ffmpeg', tmpDir: env.TEMP_STORAGE_PATH || '/tmp/universal-video' });
-  if (kind !== 'elevenlabs') throw new Error(`Unknown VOICE_PROVIDER "${env.VOICE_PROVIDER}" (use elevenlabs, macos or none)`);
-  if (!env.ELEVENLABS_API_KEY) throw new Error('VOICE_PROVIDER=elevenlabs needs ELEVENLABS_API_KEY');
+/** Null when no key is configured: narration is then silent and the UI says so. */
+export function createVoiceProvider(env: { ELEVENLABS_API_KEY?: string; ELEVENLABS_MODEL?: string; ELEVENLABS_BASE_URL?: string }): VoiceProvider | null {
+  if (!env.ELEVENLABS_API_KEY) return null;
   const base = providerBaseUrl(env.ELEVENLABS_BASE_URL, DEFAULT_ELEVENLABS_BASE_URL, 'ELEVENLABS_BASE_URL');
   return new ElevenLabsVoiceProvider(env.ELEVENLABS_API_KEY, env.ELEVENLABS_MODEL || 'eleven_multilingual_v2', 60_000, base);
 }
@@ -412,5 +394,4 @@ export * from './duration';
 export * from './search';
 export * from './stock';
 export * from './voice';
-export * from './mac-voice';
 export * from './model-output';

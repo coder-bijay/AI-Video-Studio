@@ -93,7 +93,7 @@ export default function SettingsPage() {
             </div>
             <div>
               <dt className="label">Voice</dt>
-              <dd>{!global.data.providers.voice.configured ? 'Not configured (silent)' : global.data.providers.voice.name === 'macos-say' ? 'macOS voices (free)' : 'ElevenLabs'}</dd>
+              <dd>{global.data.providers.voice.configured ? 'ElevenLabs' : 'Not configured (silent)'}</dd>
             </div>
             <div>
               <dt className="label">Output</dt>

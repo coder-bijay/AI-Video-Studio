@@ -26,7 +26,6 @@ See `.env.example`.
 | `S3_PUBLIC_ENDPOINT` | = `S3_ENDPOINT` | host used in signed URLs given to browsers |
 | `AI_PROVIDER` | auto | `gemini` / `openai` / `ollama` / `mock`; auto = gemini if `GEMINI_API_KEY`, else openai if `OPENAI_API_KEY`, else mock. `ollama` = free local model, no key |
 | `OLLAMA_MODEL` / `OLLAMA_BASE_URL` | `llama3.2` / `http://localhost:11434/v1` | used with `AI_PROVIDER=ollama` |
-| `VOICE_PROVIDER` | auto | `elevenlabs` / `macos` / `none`; auto = elevenlabs if `ELEVENLABS_API_KEY`, else none (silent). `macos` = free built-in `say` voices (child voice "Junior"), Mac only |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | any Gemini model id on your key's tier |
 | `OPENAI_MODEL` | `gpt-4o-mini` | text model id |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | any OpenAI-compatible API (https, or http on localhost) |

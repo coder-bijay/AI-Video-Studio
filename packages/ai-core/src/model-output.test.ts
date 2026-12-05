@@ -38,3 +38,13 @@ test('claims: strings and partial objects become mandatory factual claims; junk 
   assert.throws(() => parseClaimsReply({ claims: [{ nope: 1 }] }), /no usable facts/);
   assert.deepEqual(parseClaimsReply({}), []);
 });
+
+test('ollama runs locally without a key; narration needs the ElevenLabs key', async () => {
+  const { createTextProvider, createVoiceProvider } = await import('./index');
+  const p = createTextProvider({ AI_PROVIDER: 'ollama' });
+  assert.equal(p.name, 'ollama');
+  assert.equal(p.model, 'llama3.2');
+  assert.throws(() => createTextProvider({ AI_PROVIDER: 'ollama', OLLAMA_BASE_URL: 'http://example.org:11434/v1' }), /https/);
+  assert.equal(createVoiceProvider({}), null);
+  assert.equal(createVoiceProvider({ ELEVENLABS_API_KEY: 'k' })?.name, 'elevenlabs');
+});

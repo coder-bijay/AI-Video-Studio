@@ -50,7 +50,7 @@ export function setupGaps(g: GlobalSettings | undefined): SetupGap[] {
       key: 'voice',
       title: 'No voice-over',
       effect: 'Videos are rendered silent.',
-      fix: 'Add ELEVENLABS_API_KEY on the server (or VOICE_PROVIDER=macos when running on a Mac).',
+      fix: 'Add ELEVENLABS_API_KEY on the server.',
     });
   if (g.providers.storage && !g.providers.storage.configured)
     gaps.push({

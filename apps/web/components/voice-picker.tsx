@@ -71,8 +71,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
   const [sampleText, setSampleText] = useState('');
   const [audio, setAudio] = useState<{ src: string; spokenText: string } | null>(null);
 
-  // With nothing chosen anywhere, the platform default is an ElevenLabs id; another provider
-  // (macOS voices) speaks its own default instead, so show that one.
+  // With nothing chosen anywhere, the catalogue's default voice is the one that speaks.
   const providerDefault = catalogue.data?.defaultVoiceId;
   const shownVoice = (r: Resolved) => (r.source === 'default' && providerDefault ? providerDefault : r.voiceId);
   // Load the saved values once; afterwards the form is the source of truth until saved.
@@ -147,7 +146,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
             <p className="font-medium">Voice-over is off for now</p>
             <p className="mt-1 text-amber-800">
               Videos still render, just without a spoken voice (captions still show). To turn on the ElevenLabs narrator, add your key as{' '}
-              <code className="rounded bg-white/70 px-1">ELEVENLABS_API_KEY</code> in <code className="rounded bg-white/70 px-1">.env</code> and restart the app. On a Mac, <code className="rounded bg-white/70 px-1">VOICE_PROVIDER=macos</code> uses the free built-in voices instead (including a child voice, Junior).
+              <code className="rounded bg-white/70 px-1">ELEVENLABS_API_KEY</code> in <code className="rounded bg-white/70 px-1">.env</code> and restart the app.
             </p>
           </div>
         )}
