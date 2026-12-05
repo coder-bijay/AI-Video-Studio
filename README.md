@@ -66,6 +66,8 @@ To run everything in containers instead: `docker compose --profile app up -d --b
 
 **Configuration:** every key lives in the root `.env`, which all apps, workers, Prisma and the web server load by themselves; `.env.example` holds only the keys you normally set, and [docs/configuration.md](docs/configuration.md) lists every optional setting with its default.
 
+**Hosted (Vercel + Render):** the frontend deploys to Vercel (`apps/web/vercel.json`) and the backend to Render from `render.yaml` (API, 4 workers, Postgres, Key Value); see [docs/deploy-vercel-render.md](docs/deploy-vercel-render.md).
+
 **Self-hosting on one server:** `deploy/compose.prod.yml` runs the whole stack behind Caddy (automatic HTTPS, private networks, private bucket via signed URLs). Copy `deploy/.env.prod.example` to `deploy/.env.prod`, fill it in, then follow [Self-hosted deployment](docs/runbooks.md#self-hosted-deployment-docker-compose-free-tools).
 
 ## Scripts

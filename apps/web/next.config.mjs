@@ -11,7 +11,8 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
 
 export default {
-  output: 'standalone',
+  // Docker/self-host images use the standalone server; Vercel builds its own output.
+  output: process.env.VERCEL ? undefined : 'standalone',
   // Dev-only badge: keep it off the sidebar profile in the bottom-left corner.
   devIndicators: { position: 'bottom-right' },
   transpilePackages: ['@avs/api-client', '@avs/shared-types', '@avs/validation'],
