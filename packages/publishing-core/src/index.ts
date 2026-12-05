@@ -1,64 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Platform } from '@avs/shared-types';
 
-/* ------------------------------ Contracts ------------------------------ */
-
-export interface PublishRequest {
-  videoUrl: string;
-  title: string;
-  description: string;
-  hashtags: string[];
-  privacy: 'public' | 'unlisted' | 'private';
-  scheduledAt?: Date;
-  idempotencyKey: string;
-}
-
-export interface PublishResult {
-  remoteId: string;
-  url?: string;
-  status: 'PUBLISHED' | 'SCHEDULED' | 'PROCESSING';
-}
-
-export interface TokenSet {
-  accessToken: string;
-  refreshToken?: string;
-  expiresAt?: Date;
-  scopes: string[];
-  remoteAccountId: string;
-  displayName: string;
-}
-
-/** What a platform accepts as a custom thumbnail. `supported: false` hides the picker. */
-export interface ThumbnailSpec {
-  supported: boolean;
-  mimeTypes: string[];
-  maxBytes: number;
-  notes: string[];
-}
-
-export interface PlatformCapabilities {
-  platform: Platform;
-  configured: boolean;
-  supportsScheduling: boolean;
-  thumbnail: ThumbnailSpec;
-  requiredScopes: string[];
-  requirements: string[];
-}
-
-export interface PlatformAdapter {
-  readonly platform: Platform;
-  capabilities(): PlatformCapabilities;
-  authorizeUrl(state: string, codeChallenge: string, redirectUri: string): string;
-  exchangeCode(code: string, codeVerifier: string, redirectUri: string): Promise<TokenSet>;
-  refresh(refreshToken: string): Promise<Pick<TokenSet, 'accessToken' | 'expiresAt' | 'refreshToken'>>;
-  /** Look up an existing post by idempotency key to avoid duplicate posts on retry. */
-  reconcile(accessToken: string, idempotencyKey: string): Promise<PublishResult | null>;
-  publish(accessToken: string, req: PublishRequest): Promise<PublishResult>;
-  /** Poll processing state of an upload. */
-  status(accessToken: string, remoteId: string): Promise<PublishResult>;
-  /** Sets (or replaces) the custom thumbnail of an uploaded post. Replacing is idempotent. */
-  setThumbnail?(accessToken: string, remoteId: string, image: { data: Buffer; mimeType: string }): Promise<void>;
-}
+export * from './types';
+import { InstagramAdapter } from './instagram';
+import { TikTokAdapter } from './tiktok';
+import { type AppCredentials, type PlatformAdapter, type PlatformCapabilities, type PublishRequest, type PublishResult, type ThumbnailSpec, type TokenSet } from './types';
 
 /* ------------------------------- Helpers ------------------------------- */
 
@@ -73,9 +19,6 @@ export function pkce() {
   return { verifier, challenge, state: randomBytes(24).toString('base64url') };
 }
 
-export class PlatformNotReadyError extends Error {}
-
-const NO_THUMBNAIL: ThumbnailSpec = { supported: false, mimeTypes: [], maxBytes: 0, notes: [] };
 
 /**
  * Checks a media-library asset against a platform's thumbnail rules before a publish
@@ -154,6 +97,7 @@ export class YouTubeAdapter implements PlatformAdapter {
       platform: 'YOUTUBE',
       configured: Boolean(this.clientId && this.clientSecret),
       supportsScheduling: true,
+      privacyOptions: ['public', 'unlisted', 'private'],
       thumbnail: {
         supported: true,
         mimeTypes: ['image/jpeg', 'image/png'],
@@ -166,6 +110,19 @@ export class YouTubeAdapter implements PlatformAdapter {
         'OAuth consent screen; unverified apps upload as private only',
         'Daily quota: each upload costs ~1,600 units',
       ],
+      setup: {
+        consoleUrl: 'https://console.cloud.google.com/apis/credentials',
+        idLabel: 'Client ID',
+        secretLabel: 'Client secret',
+        httpsOnly: false,
+        steps: [
+          'In Google Cloud Console create (or pick) a project and enable "YouTube Data API v3" (APIs & Services → Library).',
+          'OAuth consent screen: user type External, add your Google account under Test users, add the scopes youtube.upload and youtube.readonly.',
+          'Credentials → Create credentials → OAuth client ID → Web application. Add the redirect URL shown here under "Authorized redirect URIs".',
+          'Copy the Client ID and Client secret into the fields below.',
+          'Until Google verifies the app, uploads are private only; publish them from YouTube Studio or apply for verification.',
+        ],
+      },
     };
   }
 
@@ -270,48 +227,6 @@ export class YouTubeAdapter implements PlatformAdapter {
   }
 }
 
-/* --------------- Instagram / TikTok: gated on app review --------------- */
-
-class ReviewGatedAdapter implements PlatformAdapter {
-  constructor(
-    readonly platform: Platform,
-    private readonly configured: boolean,
-    private readonly reqs: string[],
-    private readonly scopes: string[],
-  ) {}
-  capabilities(): PlatformCapabilities {
-    return {
-      platform: this.platform,
-      configured: this.configured,
-      supportsScheduling: false,
-      thumbnail: NO_THUMBNAIL,
-      requiredScopes: this.scopes,
-      requirements: this.reqs,
-    };
-  }
-  private notReady(): never {
-    throw new PlatformNotReadyError(`${this.platform} publishing requires completed app review before it can be enabled`);
-  }
-  authorizeUrl(): string {
-    return this.notReady();
-  }
-  async exchangeCode(): Promise<TokenSet> {
-    return this.notReady();
-  }
-  async refresh(): Promise<Pick<TokenSet, 'accessToken'>> {
-    return this.notReady();
-  }
-  async reconcile() {
-    return null;
-  }
-  async publish(): Promise<PublishResult> {
-    return this.notReady();
-  }
-  async status(): Promise<PublishResult> {
-    return this.notReady();
-  }
-}
-
 /** Platform credentials as @avs/config provides them (also accepts process.env). */
 export interface AdapterEnv {
   NODE_ENV?: string;
@@ -324,26 +239,57 @@ export interface AdapterEnv {
   YOUTUBE_FAKE_BASE_URL?: string;
 }
 
-export function createAdapters(env: AdapterEnv): Record<Platform, PlatformAdapter> {
+/**
+ * Adapters for one owner. Keys the owner saved on the Social accounts page win; the server's
+ * .env keys are the fallback (handy for a single-owner deployment).
+ */
+export function createAdapters(env: AdapterEnv, apps: Partial<Record<Platform, AppCredentials>> = {}): Record<Platform, PlatformAdapter> {
+  const yt = apps.YOUTUBE ?? { clientId: env.GOOGLE_CLIENT_ID ?? '', clientSecret: env.GOOGLE_CLIENT_SECRET ?? '' };
+  const ig = apps.INSTAGRAM ?? { clientId: env.INSTAGRAM_CLIENT_ID ?? '', clientSecret: env.INSTAGRAM_CLIENT_SECRET ?? '' };
+  const tt = apps.TIKTOK ?? { clientId: env.TIKTOK_CLIENT_KEY ?? '', clientSecret: env.TIKTOK_CLIENT_SECRET ?? '' };
   return {
-    YOUTUBE: new YouTubeAdapter(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, googleEndpoints(env)),
-    INSTAGRAM: new ReviewGatedAdapter(
-      'INSTAGRAM',
-      Boolean(env.INSTAGRAM_CLIENT_ID),
-      [
-        'Instagram professional (Business/Creator) account linked to a Facebook Page',
-        'Meta app review for instagram_content_publish',
-        'Video must be reachable by a public URL during container creation',
-      ],
-      ['instagram_basic', 'instagram_content_publish'],
-    ),
-    TIKTOK: new ReviewGatedAdapter(
-      'TIKTOK',
-      Boolean(env.TIKTOK_CLIENT_KEY),
-      ['TikTok Content Posting API access approved', 'Unaudited apps can only post privately (SELF_ONLY)'],
-      ['video.publish', 'user.info.basic'],
-    ),
+    YOUTUBE: new YouTubeAdapter(yt.clientId, yt.clientSecret, googleEndpoints(env)),
+    INSTAGRAM: new InstagramAdapter(ig.clientId, ig.clientSecret),
+    TIKTOK: new TikTokAdapter(tt.clientId, tt.clientSecret),
   };
 }
+
+/** Which platforms have keys in .env (shown as "set by the server" on the Social accounts page). */
+export function envAppPlatforms(env: AdapterEnv): Platform[] {
+  const out: Platform[] = [];
+  if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) out.push('YOUTUBE');
+  if (env.INSTAGRAM_CLIENT_ID && env.INSTAGRAM_CLIENT_SECRET) out.push('INSTAGRAM');
+  if (env.TIKTOK_CLIENT_KEY && env.TIKTOK_CLIENT_SECRET) out.push('TIKTOK');
+  return out;
+}
+
+/** ProviderCredential.provider for an owner's developer-app keys. */
+export const appCredentialKey = (p: Platform) => `app:${p}`;
+
+const PLATFORM_IDS: Platform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK'];
+
+/**
+ * Turns an owner's stored ProviderCredential rows into app keys per platform. A row that no
+ * longer decrypts (rotated ENCRYPTION_KEY) or is malformed is skipped, so .env applies instead.
+ */
+export function decodeAppCredentials(rows: { provider: string; secretEnc: string }[], decrypt: (enc: string) => string): Partial<Record<Platform, AppCredentials>> {
+  const out: Partial<Record<Platform, AppCredentials>> = {};
+  for (const p of PLATFORM_IDS) {
+    const row = rows.find((r) => r.provider === appCredentialKey(p));
+    if (!row) continue;
+    try {
+      const v: unknown = JSON.parse(decrypt(row.secretEnc));
+      if (v && typeof v === 'object' && 'clientId' in v && 'clientSecret' in v && typeof v.clientId === 'string' && typeof v.clientSecret === 'string' && v.clientId && v.clientSecret) {
+        out[p] = { clientId: v.clientId, clientSecret: v.clientSecret };
+      }
+    } catch {
+      // Unreadable: fall back to the server keys.
+    }
+  }
+  return out;
+}
+
 export * from './credits';
 export * from './hashtags';
+export * from './instagram';
+export * from './tiktok';

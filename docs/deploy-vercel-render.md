@@ -26,8 +26,9 @@ forwards `/api/v1/*` to the Render API (`API_INTERNAL_URL`).
 3. Open **Env Groups → avs-shared** and add:
    `WEB_URL` (your Vercel URL, step 2), `ADMIN_EMAIL`, `GEMINI_API_KEY` (or `OPENAI_API_KEY`),
    `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT` (same as S3_ENDPOINT), `S3_REGION`, `S3_BUCKET`,
-   `S3_ACCESS_KEY`, `S3_SECRET_KEY`; optionally `ELEVENLABS_API_KEY`, `WIKIPEDIA_USER_AGENT`,
-   `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Save and redeploy.
+   `S3_ACCESS_KEY`, `S3_SECRET_KEY`; optionally `ELEVENLABS_API_KEY`, `WIKIPEDIA_USER_AGENT`.
+   Save and redeploy. YouTube, Instagram and TikTok keys are entered later in the app
+   (Social accounts); the redirect URLs it shows use your https Vercel address.
 4. Each deploy of `avs-api` first runs the migrations and the idempotent owner seed
    (`preDeployCommand`). Check `https://avs-api-xxxx.onrender.com/api/v1/health` returns `ok`.
 

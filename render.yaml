@@ -26,7 +26,7 @@ envVarGroups:
       - key: TRUST_PROXY_HOPS
         value: "2"
       # Add in the dashboard (Env Groups → avs-shared): WEB_URL, GEMINI_API_KEY (or OPENAI_API_KEY), S3_* and
-      # optional ELEVENLABS_API_KEY, WIKIPEDIA_USER_AGENT, GOOGLE_CLIENT_ID/SECRET.
+      # optional ELEVENLABS_API_KEY, WIKIPEDIA_USER_AGENT. Social app keys are entered in the app (Social accounts).
 
 databases:
   - name: avs-db

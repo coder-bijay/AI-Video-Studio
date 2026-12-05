@@ -8,7 +8,8 @@ import './tracing';
 import { decryptSecret, encryptSecret, loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
-import { createAdapters } from '@avs/publishing-core';
+import { appCredentialKey, createAdapters, decodeAppCredentials, type PlatformAdapter } from '@avs/publishing-core';
+import type { Platform } from '@avs/shared-types';
 import { createRedis, createWorker, QUEUES, type Job } from '@avs/queue';
 import type { PublishPayload } from '@avs/shared-types';
 import { ObjectStorage, sniffMime } from '@avs/storage';
@@ -17,15 +18,21 @@ import { isPublishable } from '@avs/verification-core';
 const cfg = loadConfig();
 const log = createLogger('publishing-worker');
 const db = getPrisma();
-const adapters = createAdapters(cfg);
 const storage = new ObjectStorage({
   endpoint: cfg.S3_ENDPOINT,
   region: cfg.S3_REGION,
   bucket: cfg.S3_BUCKET,
   accessKeyId: cfg.S3_ACCESS_KEY,
   secretAccessKey: cfg.S3_SECRET_KEY,
+  publicEndpoint: cfg.S3_PUBLIC_ENDPOINT || undefined,
 });
 const keys = { k1: cfg.ENCRYPTION_KEY };
+/** The account owner's app keys (saved in the UI), with the server .env as fallback. */
+async function adapterFor(ownerId: string, platform: Platform): Promise<PlatformAdapter> {
+  const rows = await db.providerCredential.findMany({ where: { ownerId, provider: appCredentialKey(platform) }, select: { provider: true, secretEnc: true } });
+  const apps = cfg.ENCRYPTION_KEY ? decodeAppCredentials(rows, (enc) => decryptSecret(enc, keys)) : {};
+  return createAdapters(cfg, apps)[platform];
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const logEvent = (publishJobId: string, event: string, detail: Record<string, unknown> = {}) =>
@@ -46,8 +53,7 @@ const loadJob = (id: string) =>
  * Sets the custom thumbnail once the post exists. A refused thumbnail never fails a
  * successful upload: it is logged with an actionable reason and can be retried on its own.
  */
-async function applyThumbnail(pj: LoadedJob, accessToken: string, remoteId: string) {
-  const adapter = adapters[pj.platform];
+async function applyThumbnail(pj: LoadedJob, adapter: PlatformAdapter, accessToken: string, remoteId: string) {
   if (!pj.thumbnail || pj.thumbnailSetAt) return;
   try {
     if (!adapter.setThumbnail) throw new Error(`${pj.platform} does not accept custom thumbnails`);
@@ -87,8 +93,9 @@ async function publish(p: PublishPayload, ctx: JobContext) {
     return;
   }
 
-  const adapter = adapters[pj.platform];
   const acct = pj.socialAccount;
+  const adapter = await adapterFor(acct.ownerId, pj.platform);
+  if (!adapter.capabilities().configured) throw new Error(`${pj.platform} app keys are missing; add them on the Social accounts page`);
   let accessToken = decryptSecret(acct.accessTokenEnc, keys);
   if (acct.expiresAt && acct.expiresAt.getTime() < Date.now() + 60_000) {
     if (!acct.refreshTokenEnc) {
@@ -115,7 +122,7 @@ async function publish(p: PublishPayload, ctx: JobContext) {
 
   if (thumbnailOnly && pj.remoteId) {
     await ctx.progress(50, 'Setting thumbnail');
-    await applyThumbnail(pj, accessToken, pj.remoteId);
+    await applyThumbnail(pj, adapter, accessToken, pj.remoteId);
     return;
   }
 
@@ -128,12 +135,15 @@ async function publish(p: PublishPayload, ctx: JobContext) {
     await ctx.progress(30, 'Uploading');
     // The adapter fetches the bytes from inside the private network, not the browser endpoint.
     const videoUrl = await storage.internalDownloadUrl(pj.video.storageKey!, 3600);
+    // Platforms that download the file themselves (Instagram) need the internet-facing address.
+    const publicVideoUrl = await storage.downloadUrl(pj.video.storageKey!, 3600);
     result = await timed(
       ctx,
       { provider: pj.platform.toLowerCase(), operation: 'publish', projectId: pj.video.scriptVersion.script.contentItem.projectId },
       () =>
         adapter.publish(accessToken, {
           videoUrl,
+          publicVideoUrl,
           title: pj.title,
           description: pj.description,
           hashtags: pj.hashtags,
@@ -148,7 +158,7 @@ async function publish(p: PublishPayload, ctx: JobContext) {
   // Right after upload/reconcile, so a crash later still leaves the thumbnail applied.
   if (pj.thumbnail) {
     await ctx.progress(55, 'Setting thumbnail');
-    await applyThumbnail(pj, accessToken, result.remoteId);
+    await applyThumbnail(pj, adapter, accessToken, result.remoteId);
   }
 
   // Poll processing (bounded); a still-processing post is not an error.

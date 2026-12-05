@@ -11,6 +11,7 @@ import { DashboardController } from './dashboard/dashboard.controller';
 import { JobsController } from './jobs/jobs.controller';
 import { MetricsController } from './ops/metrics.controller';
 import { ProjectsController } from './projects/projects.controller';
+import { PlatformAppsController } from './publishing/platform-apps';
 import { PublishingController } from './publishing/publishing.controller';
 import { ResearchController } from './research/research.controller';
 import { ScriptsController } from './scripts/scripts.controller';
@@ -39,6 +40,7 @@ import { VoicesController } from './voices/voices.controller';
     ExportController, // Phase 12 export + hashtags
     PublishingController, // Phase 11–12
     ChannelsController,
+    PlatformAppsController,
     JobsController, // Phase 13
     DashboardController,
     MetricsController,

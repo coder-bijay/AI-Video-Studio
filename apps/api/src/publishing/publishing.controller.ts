@@ -14,23 +14,15 @@ import {
 } from '@nestjs/common';
 import type { z } from 'zod';
 import { encryptSecret } from '@avs/config';
-import { Platform } from '@avs/shared-types';
-import { loadConfig } from '@avs/config';
-import { checkThumbnail, createAdapters, idempotencyKey, pkce, PlatformNotReadyError, requiredCredits, withCredits } from '@avs/publishing-core';
+import { checkThumbnail, idempotencyKey, pkce, requiredCredits, withCredits } from '@avs/publishing-core';
 import { checkPlatformMetadata, ConnectAccountSchema, PublishSchema, ScheduleSchema } from '@avs/validation';
 import { isPublishable } from '@avs/verification-core';
 import { config, CurrentUser, Db, JobsService, Public, ZodPipe, type AuthUser } from '../common/common';
 import { audit } from '../common/audit';
 import { ownedVideo } from '../common/ownership';
 import { assignChannel } from '../channels/channels.controller';
+import { ownerAdapters, redirectUri, toPlatform } from './platform-apps';
 
-const adapters = createAdapters(loadConfig());
-const redirectUri = (p: string) => `${config.WEB_URL.replace(/\/$/, '')}/api/v1/social-accounts/${p.toLowerCase()}/callback`;
-const toPlatform = (p: string): Platform => {
-  const up = p.toUpperCase();
-  if (!(up in Platform)) throw new BadRequestException('Unknown platform');
-  return up as Platform;
-};
 
 @Controller()
 export class PublishingController {
@@ -66,7 +58,6 @@ export class PublishingController {
   @Post('videos/:id/schedule')
   @HttpCode(202)
   schedule(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(ScheduleSchema)) b: z.infer<typeof ScheduleSchema>) {
-    if (!adapters[b.platform].capabilities().supportsScheduling) throw new ConflictException(`${b.platform} does not support scheduling`);
     return this.create(u, id, b, b.scheduledAt);
   }
 
@@ -76,6 +67,12 @@ export class PublishingController {
     const check = isPublishable(video, latest);
     if (!check.ok) throw new ConflictException(check.reason);
 
+    const caps = (await ownerAdapters(this.db.client, u.id))[b.platform].capabilities();
+    if (scheduledAt && !caps.supportsScheduling) throw new ConflictException(`${b.platform} does not support scheduling`);
+    if (!caps.privacyOptions.includes(b.privacy)) {
+      throw new BadRequestException(`${b.platform} cannot post as ${b.privacy}; choose ${caps.privacyOptions.join(' or ')}`);
+    }
+
     // Licence credits for CC BY / BY-SA stock images are added, never left to memory.
     const credits = await this.creditsFor(u.id, video.scenes, b.thumbnailAssetId);
     const description = withCredits(b.description, credits);
@@ -84,7 +81,7 @@ export class PublishingController {
       const hint = description !== b.description ? ' (this includes the required image credits; shorten your description)' : '';
       throw new BadRequestException({ message: `Metadata does not meet platform limits${hint}`, issues });
     }
-    if (!adapters[b.platform].capabilities().configured) throw new ConflictException(`${b.platform} integration is not configured`);
+    if (!caps.configured) throw new ConflictException(`${b.platform} is not set up yet: add its app keys on the Social accounts page`);
 
     const account = await this.db.client.socialAccount.findFirst({ where: { id: b.socialAccountId, ownerId: u.id, platform: b.platform } });
     if (!account) throw new NotFoundException('Social account not found for this platform');
@@ -94,7 +91,7 @@ export class PublishingController {
       // Owner-scoped: another owner's asset id behaves exactly like a missing one.
       const thumb = await this.db.client.asset.findFirst({ where: { id: b.thumbnailAssetId, ownerId: u.id, confirmed: true } });
       if (!thumb) throw new NotFoundException('Thumbnail image not found');
-      const problems = checkThumbnail(adapters[b.platform].capabilities().thumbnail, thumb);
+      const problems = checkThumbnail(caps.thumbnail, thumb);
       if (problems.length) throw new BadRequestException({ message: 'Thumbnail does not meet platform requirements', issues: problems });
     }
 
@@ -183,8 +180,11 @@ export class PublishingController {
   /* ------------------------------ Phase 11 ------------------------------ */
 
   @Get('platforms')
-  platforms() {
-    return Object.values(adapters).map((a) => a.capabilities());
+  async platforms(@CurrentUser() u: AuthUser) {
+    return Object.values(await ownerAdapters(this.db.client, u.id)).map((a) => {
+      const { setup: _setup, ...caps } = a.capabilities();
+      return caps;
+    });
   }
 
   /** Tokens are never returned to the client. */
@@ -199,19 +199,18 @@ export class PublishingController {
   @Post('social-accounts/:platform/connect')
   async connect(@CurrentUser() u: AuthUser, @Param('platform') p: string, @Body(new ZodPipe(ConnectAccountSchema)) b: z.infer<typeof ConnectAccountSchema>) {
     const platform = toPlatform(p);
-    const adapter = adapters[platform];
-    if (!adapter.capabilities().configured) throw new ConflictException(`${platform} client credentials are not configured`);
+    const adapter = (await ownerAdapters(this.db.client, u.id))[platform];
+    const caps = adapter.capabilities();
+    if (!caps.configured) throw new ConflictException(`${platform} is not set up yet: add its app keys first`);
+    if (caps.setup.httpsOnly && !redirectUri(platform).startsWith('https://')) {
+      throw new ConflictException(`${platform} only accepts https sign-in addresses; connect from the hosted site, not ${config.WEB_URL}`);
+    }
     if (b.channelId && !(await this.db.client.channel.findFirst({ where: { id: b.channelId, ownerId: u.id } }))) throw new NotFoundException('Channel not found');
     const { verifier, challenge, state } = pkce();
     await this.db.client.oAuthState.create({
       data: { ownerId: u.id, platform, state, codeVerifier: verifier, channelId: b.channelId ?? null, expiresAt: new Date(Date.now() + 10 * 60_000) },
     });
-    try {
-      return { authorizeUrl: adapter.authorizeUrl(state, challenge, redirectUri(platform)) };
-    } catch (e) {
-      if (e instanceof PlatformNotReadyError) throw new ConflictException(e.message);
-      throw e;
-    }
+    return { authorizeUrl: adapter.authorizeUrl(state, challenge, redirectUri(platform)) };
   }
 
   /** OAuth redirect target. State is single-use, owner-bound and expires after 10 minutes. */
@@ -229,7 +228,7 @@ export class PublishingController {
     if (!config.ENCRYPTION_KEY) return back('encryption_key_missing');
 
     try {
-      const t = await adapters[platform].exchangeCode(code, s.codeVerifier, redirectUri(platform));
+      const t = await (await ownerAdapters(this.db.client, s.ownerId))[platform].exchangeCode(code, s.codeVerifier, redirectUri(platform));
       const enc = (v: string) => encryptSecret(v, config.ENCRYPTION_KEY);
       const data = {
         ownerId: s.ownerId,

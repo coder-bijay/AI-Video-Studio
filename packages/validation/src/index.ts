@@ -265,3 +265,11 @@ export const ChannelSchema = z.object({ name: z.string().trim().min(1).max(60) }
 export const AccountChannelSchema = z.object({ channelId: z.string().min(1).max(64).nullable() }).strict();
 /** Optional channel the newly connected account joins. */
 export const ConnectAccountSchema = z.object({ channelId: z.string().min(1).max(64).optional() }).strict().default({});
+
+/** Developer-app keys an owner pastes on the Social accounts page (stored encrypted, never returned). */
+export const AppCredentialsSchema = z
+  .object({
+    clientId: z.string().trim().min(4).max(300).regex(/^\S+$/, 'No spaces'),
+    clientSecret: z.string().trim().min(4).max(500).regex(/^\S+$/, 'No spaces'),
+  })
+  .strict();

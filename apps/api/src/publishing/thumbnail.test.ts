@@ -69,6 +69,7 @@ function setup(pjOver: Record<string, unknown> = {}, sceneAssets: (string | null
   const started: unknown[] = [];
   const pj = { id: 'pj1', status: 'PUBLISHED', remoteId: 'yt1', thumbnailAssetId: 'jpg', thumbnailSetAt: null, ...pjOver };
   const client = {
+    providerCredential: { findMany: async () => [] },
     video: { findFirst: async () => video },
     socialAccount: { findFirst: async ({ where }: { where: { ownerId: string } }) => (where.ownerId === 'u1' ? { id: 'acc1', status: 'CONNECTED' } : null) },
     asset: {
@@ -202,4 +203,27 @@ test('an upload that was never confirmed cannot be a thumbnail', async () => {
   const { db, jobs, created } = setup();
   await assert.rejects(new Ctrl(db, jobs).publish(OWNER, 'v1', body('unconfirmed')), NotFoundException);
   assert.equal(created.length, 0);
+});
+
+test('a privacy the platform cannot honour is refused before anything is queued', async () => {
+  const Ctrl = await load();
+  const { db, jobs, created, started } = setup();
+  await assert.rejects(
+    new Ctrl(db, jobs).publish(OWNER, 'v1', { ...body(), platform: 'INSTAGRAM', privacy: 'private' }),
+    (e: unknown) => e instanceof BadRequestException && /INSTAGRAM cannot post as private; choose public/.test(e.message),
+  );
+  await assert.rejects(
+    new Ctrl(db, jobs).publish(OWNER, 'v1', { ...body(), platform: 'TIKTOK', privacy: 'unlisted' }),
+    (e: unknown) => e instanceof BadRequestException && /public or private/.test(e.message),
+  );
+  assert.equal(created.length + started.length, 0);
+});
+
+test('a platform without app keys points to the setup page', async () => {
+  const Ctrl = await load();
+  const { db, jobs } = setup();
+  await assert.rejects(
+    new Ctrl(db, jobs).publish(OWNER, 'v1', { ...body(), platform: 'TIKTOK', privacy: 'private' }),
+    (e: unknown) => e instanceof ConflictException && /add its app keys on the Social accounts page/.test(e.message),
+  );
 });

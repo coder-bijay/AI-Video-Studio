@@ -34,7 +34,7 @@ See `.env.example`.
 | `WIKIPEDIA_LANG` | `en` | Wikipedia language |
 | `STOCK_IMAGE_PROVIDER` | `openverse` | free stock images; `none` hides them |
 | `OPENVERSE_USER_AGENT`, `OPENVERSE_BASE_URL` | built in | Openverse client settings |
-| `INSTAGRAM_CLIENT_ID/SECRET`, `TIKTOK_CLIENT_KEY/SECRET` | empty | review-gated platforms |
+| `INSTAGRAM_CLIENT_ID/SECRET`, `TIKTOK_CLIENT_KEY/SECRET` | empty | Server-wide fallback app keys. Usually left empty: each user enters keys on the Social accounts page (encrypted with `ENCRYPTION_KEY`), which win over these |
 | `MALWARE_SCAN` | `off` | `clamav` to scan uploads (`CLAMAV_HOST` `localhost`, `CLAMAV_PORT` `3310`) |
 | `*_WORKER_CONCURRENCY` | content 2, verification 2, video 1, publish 2 | jobs per worker |
 | `FFMPEG_PATH` | `ffmpeg` | FFmpeg binary |

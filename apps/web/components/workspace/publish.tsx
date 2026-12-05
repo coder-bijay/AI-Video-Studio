@@ -36,6 +36,7 @@ export interface PublishJob {
 interface PlatformCaps {
   platform: Account['platform'];
   supportsScheduling: boolean;
+  privacyOptions: string[];
   thumbnail: { supported: boolean; mimeTypes: string[]; maxBytes: number; notes: string[] };
 }
 interface ImageAsset {
@@ -114,6 +115,7 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
   const eligible = (images.data ?? []).filter(fitsAll);
   const chosen = thumbPlatforms.length ? eligible.find((a) => a.id === thumbnailId) : undefined;
   const noScheduling = destinations.filter((d) => caps(d)?.supportsScheduling === false);
+  const noPrivacy = destinations.filter((d) => caps(d) && !caps(d)!.privacyOptions.includes(meta.privacy));
   const destinationText = destinations.map((d) => `${PLATFORM_NAMES[d.platform]} (${d.displayName})`).join(', ');
   const preview = useQuery({
     queryKey: ['asset-url', chosen?.id],
@@ -278,9 +280,9 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
             <div className="grid grid-cols-2 gap-3">
               <Field label="Privacy">
                 <select className="input" value={meta.privacy} onChange={(e) => setMeta({ ...meta, privacy: e.target.value })}>
-                  <option>private</option>
-                  <option>unlisted</option>
-                  <option>public</option>
+                  <option value="private">Private (only you)</option>
+                  <option value="unlisted">Unlisted (anyone with the link)</option>
+                  <option value="public">Public</option>
                 </select>
               </Field>
               <Field label={`Schedule (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}>
@@ -324,7 +326,13 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
                 {noScheduling.map((d) => PLATFORM_NAMES[d.platform]).join(', ')} cannot schedule posts; untick {noScheduling.length > 1 ? 'them' : 'it'} or post now.
               </p>
             )}
-            <Button type="submit" disabled={!destinations.length}>
+            {noPrivacy.length > 0 && (
+              <p className="text-xs text-amber-800">
+                {noPrivacy.map((d) => `${PLATFORM_NAMES[d.platform]} can only post as ${caps(d)!.privacyOptions.join(' or ')}`).join('; ')}. Change the privacy or untick{' '}
+                {noPrivacy.length > 1 ? 'them' : 'it'}.
+              </p>
+            )}
+            <Button type="submit" disabled={!destinations.length || noPrivacy.length > 0 || (!!meta.scheduledAt && noScheduling.length > 0)}>
               {meta.scheduledAt ? 'Schedule…' : 'Publish now…'}
             </Button>
           </form>
