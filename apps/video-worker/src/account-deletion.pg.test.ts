@@ -73,4 +73,41 @@ describe('account deletion on Postgres', { skip: url ? false : 'TEST_DATABASE_UR
     await db.source.deleteMany({ where: { ownerId: bystander } });
     await db.user.delete({ where: { id: bystander } });
   });
+
+  test('erases an account that approved, reviewed and published a video', async () => {
+    // The full flow leaves rows that point back at the user directly (Approval.reviewerId,
+    // VerificationReview.reviewerId) or through a social account (PublishJob.socialAccountId).
+    const user = await db.user.create({ data: { email: email('pub'), passwordHash: 'x', deletionRequestedAt: new Date() } });
+    const project = await db.project.create({ data: { ownerId: user.id, name: 'P' } });
+    const item = await db.contentItem.create({ data: { projectId: project.id, prompt: 'Why do cats purr?' } });
+    const report = await db.researchReport.create({ data: { contentItemId: item.id, status: 'FINALIZED' } });
+    const claim = await db.factClaim.create({ data: { reportId: report.id, text: 'Cats purr', normalizedText: 'cats purr', status: 'VERIFIED' } });
+    await db.verificationReview.create({
+      data: { claimId: claim.id, reviewerType: 'HUMAN', reviewerId: user.id, decision: 'APPROVE', resultingStatus: 'VERIFIED', rationale: 'checked', policyVersion: 'v1' },
+    });
+    const script = await db.script.create({ data: { contentItemId: item.id } });
+    const version = await db.scriptVersion.create({ data: { scriptId: script.id, version: 1, content: {}, researchReportId: report.id } });
+    const video = await db.video.create({ data: { scriptVersionId: version.id, renderStatus: 'READY', outputSettings: {}, checksum: 'c' } });
+    await db.approval.create({ data: { videoId: video.id, revision: 1, checksum: 'c', decision: 'APPROVED', reviewerId: user.id } });
+    const account = await db.socialAccount.create({
+      data: { ownerId: user.id, platform: 'YOUTUBE', remoteAccountId: randomBytes(6).toString('hex'), displayName: 'Ch', accessTokenEnc: 'enc' },
+    });
+    const job = await db.publishJob.create({
+      data: { videoId: video.id, revision: 1, platform: 'YOUTUBE', socialAccountId: account.id, idempotencyKey: randomBytes(8).toString('hex'), title: 't', description: 'd', status: 'PUBLISHED' },
+    });
+    await db.publishLog.create({ data: { publishJobId: job.id, event: 'published' } });
+
+    const r = await runAccountDeletion(user.id, { store: prismaAccountDeletionStore(db), deleteOwnerObjects: async () => 0 });
+    assert.deepEqual(r, { status: 'deleted', objects: 0, sources: 0 });
+    const left = await Promise.all([
+      db.user.count({ where: { id: user.id } }),
+      db.video.count({ where: { id: video.id } }),
+      db.approval.count({ where: { reviewerId: user.id } }),
+      db.verificationReview.count({ where: { claimId: claim.id } }),
+      db.socialAccount.count({ where: { id: account.id } }),
+      db.publishJob.count({ where: { id: job.id } }),
+      db.publishLog.count({ where: { publishJobId: job.id } }),
+    ]);
+    assert.deepEqual(left, [0, 0, 0, 0, 0, 0, 0]);
+  });
 });

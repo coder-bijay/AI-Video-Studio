@@ -597,7 +597,8 @@ model Approval {
   createdAt  DateTime         @default(now())
 
   video    Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  reviewer User  @relation(fields: [reviewerId], references: [id])
+  /// Cascade: the reviewer is the video's owner, so deleting the account must not be blocked by its own approvals.
+  reviewer User  @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
 
   @@index([videoId, revision])
 }
@@ -660,7 +661,8 @@ model PublishJob {
   updatedAt        DateTime      @updatedAt
 
   video         Video         @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  socialAccount SocialAccount @relation(fields: [socialAccountId], references: [id])
+  /// Cascade: accounts are only revoked in normal use (history kept); rows go only when the owner deletes the account.
+  socialAccount SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
   thumbnail     Asset?        @relation(fields: [thumbnailAssetId], references: [id], onDelete: SetNull)
   logs          PublishLog[]
 

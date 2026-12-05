@@ -574,22 +574,20 @@ Actual `ON DELETE` actions from the migrations. Optional relations without an ex
 
 | Deleting… | Cascades to (deleted) | Set to null | Restrict (delete refused while referenced) |
 | --- | --- | --- | --- |
-| `User` | Session, Project (→ everything below), AudienceProfile, ContentRuleSet, Asset, SocialAccount, ProviderCredential, GenerationJob, UsageEvent, AuditEvent, OAuthState | `VerificationReview.reviewerId` | `Approval.reviewerId`, see the known issue below. `Source` has no FK; the account-deletion worker deletes it by `ownerId` first |
+| `User` | Session, Project (→ everything below), AudienceProfile, ContentRuleSet, Asset, SocialAccount (→ PublishJob), ProviderCredential, GenerationJob, UsageEvent, AuditEvent, OAuthState, Approval (as reviewer) | `VerificationReview.reviewerId` | — (`Source` has no FK; the account-deletion worker deletes it by `ownerId` first) |
 | `AudienceProfile` | — | `Project.audienceProfileId` | — |
 | `Project` | ContentItem, Conversation, ProjectRuleOverride | `Asset.projectId` | — |
 | `ContentItem` | ResearchReport, Script, Motorcycle | `Conversation.contentItemId` | — |
 | `ResearchReport` | FactClaim → ClaimEvidence, VerificationReview | `ScriptVersion.researchReportId` | — |
 | `Script` → `ScriptVersion` → `Video` | VideoScene, Approval, PublishJob → PublishLog | — | — |
 | `Asset` | — | `VideoScene.assetId`, `PublishJob.thumbnailAssetId` | none in the database; the API refuses while a `VideoScene` uses it |
-| `SocialAccount` | — | — | `PublishJob.socialAccountId` (accounts are revoked, not deleted) |
+| `SocialAccount` | PublishJob → PublishLog | — | — (in normal use accounts are only revoked, which keeps history; rows go only with the user) |
 | `Source` | ClaimEvidence | — | — |
 
-> **Known issue (found 2026-12-05 while drawing this diagram):** `Approval.reviewerId` and `PublishJob.socialAccountId` are `RESTRICT`.
-> Deleting a `User` who has approved a video fails with `violates foreign key constraint "Approval_reviewerId_fkey"`,
-> even though the same delete would cascade those approvals away through Project → … → Video. Reproduced against a local
-> database inside a rolled-back transaction. So account deletion (`DELETE /users/me` → worker) cannot finish for anyone
-> who has approved a video. `PublishJob.socialAccountId` has the same shape for anyone who has published. Fix: make both
-> `onDelete: Cascade` (they always belong to the same owner), or delete those rows in the worker before the user.
+> **Fixed 2026-12-05** (migration `20261205110000_account_deletion_cascades`): `Approval.reviewerId` and `PublishJob.socialAccountId`
+> were `RESTRICT`, so deleting a user who had approved or published a video failed with `violates foreign key constraint
+> "Approval_reviewerId_fkey"`. Both now cascade. Covered by `apps/video-worker/src/account-deletion.pg.test.ts`
+> ("erases an account that approved, reviewed and published a video").
 
 ---
 
