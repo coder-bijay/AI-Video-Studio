@@ -437,10 +437,6 @@ importers:
         version: 5.9.3
 
   packages/api-client:
-    dependencies:
-      '@avs/shared-types':
-        specifier: workspace:*
-        version: link:../shared-types
     devDependencies:
       '@avs/eslint-config':
         specifier: workspace:*

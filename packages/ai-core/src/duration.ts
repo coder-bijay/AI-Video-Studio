@@ -20,6 +20,3 @@ export function fitSceneDurations<T extends { durationSec: number }>(scenes: rea
   if (fixed >= MIN_SCENE_SEC) out[longest]!.durationSec = fixed;
   return out;
 }
-
-/** About 2.5 spoken words per second is a comfortable narration pace for short-form video. */
-export const WORDS_PER_SECOND = 2.5;

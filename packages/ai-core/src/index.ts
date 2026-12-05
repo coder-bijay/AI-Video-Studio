@@ -266,14 +266,6 @@ export class MockTextProvider implements TextAIProvider {
   }
 }
 
-export class MockSearchProvider implements SearchProvider {
-  readonly name = 'mock';
-  /** Returns nothing: the mock never fabricates sources (spec §5.3). */
-  async search(): Promise<FoundSource[]> {
-    return [];
-  }
-}
-
 export class ElevenLabsVoiceProvider implements VoiceProvider {
   readonly name = 'elevenlabs';
   constructor(

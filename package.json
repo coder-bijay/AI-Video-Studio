@@ -13,6 +13,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "lint": "turbo run lint",
+    "clean": "rm -rf .turbo apps/*/dist apps/*/dist-test apps/*/.turbo apps/web/.next apps/web/tsconfig.tsbuildinfo packages/*/dist packages/*/dist-test packages/*/.turbo",
     "db:generate": "pnpm --filter @avs/database generate",
     "db:migrate": "pnpm --filter @avs/database migrate",
     "db:seed": "pnpm --filter @avs/database seed",
