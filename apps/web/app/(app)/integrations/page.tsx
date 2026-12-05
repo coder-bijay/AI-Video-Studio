@@ -2,6 +2,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { ChannelsManager, PLATFORMS, useChannels, type PlatformId } from '@/components/channels';
 import { Badge, Button, Card, Loading } from '@/components/ui';
 import { api, fmtDate } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
@@ -15,7 +16,8 @@ interface Capability {
 }
 interface Account {
   id: string;
-  platform: string;
+  platform: PlatformId;
+  channelId: string | null;
   displayName: string;
   status: string;
   scopes: string[];
@@ -30,6 +32,9 @@ function Integrations() {
   const params = useSearchParams();
   const caps = useQuery({ queryKey: ['platforms'], queryFn: () => api.get<Capability[]>('/platforms') });
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/social-accounts') });
+  const channels = useChannels();
+  const channelName = (id: string | null) => channels.data?.find((c) => c.id === id)?.name;
+  const configured = Object.fromEntries(PLATFORMS.map((p) => [p, !!caps.data?.find((c) => c.platform === p)?.configured]));
 
   const connect = useMutation({
     mutationFn: (p: string) => api.post<{ authorizeUrl: string }>(`/social-accounts/${p.toLowerCase()}/connect`),
@@ -38,7 +43,10 @@ function Integrations() {
     },
     onError: (e) => toast('error', errorText(e)),
   });
-  const disconnect = useMutation({ mutationFn: (id: string) => api.del(`/social-accounts/${id}`), onSuccess: () => void accounts.refetch() });
+  const disconnect = useMutation({
+    mutationFn: (id: string) => api.del(`/social-accounts/${id}`),
+    onSuccess: () => void Promise.all([accounts.refetch(), channels.refetch()]),
+  });
 
   const status = params.get('status');
   if (caps.isLoading) return <Loading />;
@@ -57,6 +65,8 @@ function Integrations() {
           {params.get('platform')}: {status === 'connected' ? 'connected. You can now post from the Post step.' : status.replaceAll('_', ' ')}
         </p>
       )}
+      <ChannelsManager accounts={accounts.data ?? []} configured={configured} />
+      <h2 className="text-lg font-semibold">All accounts</h2>
       <div className="grid gap-6 lg:grid-cols-3">
         {caps.data?.map((c) => {
           const accts = accounts.data?.filter((a) => a.platform === c.platform) ?? [];
@@ -89,6 +99,7 @@ function Integrations() {
                     <span className="font-medium">{a.displayName}</span>
                     <Badge>{a.status}</Badge>
                   </div>
+                  <p className="text-xs text-muted">{a.channelId ? `Channel: ${channelName(a.channelId) ?? '…'}` : 'Not in a channel'}</p>
                   {a.expiresAt && <p className="text-xs text-muted">Sign-in valid until {fmtDate(a.expiresAt)}</p>}
                   {missing(a).length > 0 && <p className="text-xs text-amber-700">Some permissions are missing; reconnect and allow all of them.</p>}
                   {a.status !== 'REVOKED' && (

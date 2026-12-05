@@ -207,6 +207,7 @@ model User {
   audienceProfiles AudienceProfile[]
   assets           Asset[]
   socialAccounts   SocialAccount[]
+  channels         Channel[]
   jobs             GenerationJob[]
   approvals        Approval[]
   reviews          VerificationReview[]
@@ -287,26 +288,26 @@ model Project {
 }
 
 model ContentItem {
-  id            String            @id @default(cuid())
-  projectId     String
-  prompt        String
-  topic         String?
-  contentType   ContentType?
-  category      ContentCategory?
-  riskLevel     RiskLevel?
-  timeSensitive Boolean           @default(false)
-  audience      String?
-  languages     String[]          @default(["en"])
-  safetyChecked Boolean           @default(false)
+  id                String            @id @default(cuid())
+  projectId         String
+  prompt            String
+  topic             String?
+  contentType       ContentType?
+  category          ContentCategory?
+  riskLevel         RiskLevel?
+  timeSensitive     Boolean           @default(false)
+  audience          String?
+  languages         String[]          @default(["en"])
+  safetyChecked     Boolean           @default(false)
   /// Optional per-item voice override { voiceId?, pace?, pronunciation? }; null inherits the project voice.
-  voiceSettings Json?
+  voiceSettings     Json?
   /// Requested video length for this item (seconds); null uses the project's setting.
   targetDurationSec Int?
   /// The owner's own photos/clips for this video, in the order they should appear in scenes.
-  mediaAssetIds String[]          @default([])
-  status        ContentItemStatus @default(DRAFT)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  mediaAssetIds     String[]          @default([])
+  status            ContentItemStatus @default(DRAFT)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
   conversations   Conversation[]
@@ -615,12 +616,32 @@ model SocialAccount {
   expiresAt       DateTime?
   scopes          String[]            @default([])
   status          SocialAccountStatus @default(CONNECTED)
+  /// The channel (brand) this account posts for; at most one account per platform in a channel.
+  channelId       String?
   createdAt       DateTime            @default(now())
 
   owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  channel     Channel?     @relation(fields: [channelId], references: [id], onDelete: SetNull)
   publishJobs PublishJob[]
 
   @@unique([platform, remoteAccountId])
+  @@unique([channelId, platform])
+  @@index([ownerId])
+}
+
+/// A named set of social accounts posting for one brand, e.g. "motoupdates" = its YouTube,
+/// Instagram and TikTok. Deleting a channel keeps the accounts (they become unassigned).
+model Channel {
+  id        String   @id @default(cuid())
+  ownerId   String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner    User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  accounts SocialAccount[]
+
+  @@unique([ownerId, name])
   @@index([ownerId])
 }
 
@@ -757,6 +778,8 @@ model OAuthState {
   platform     Platform
   state        String   @unique
   codeVerifier String
+  /// The channel the new account joins once connected (checked to be the owner's at connect time).
+  channelId    String?
   expiresAt    DateTime
   createdAt    DateTime @default(now())
 

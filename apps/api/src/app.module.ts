@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AssetsController } from './assets/assets.controller';
+import { ChannelsController } from './channels/channels.controller';
 import { AuthController } from './auth/auth.controller';
 import { UsersController } from './auth/users.controller';
 import { AuthGuard, CoreModule } from './common/common';
@@ -37,6 +38,7 @@ import { VoicesController } from './voices/voices.controller';
     VideosController, // Phase 9–10
     ExportController, // Phase 12 export + hashtags
     PublishingController, // Phase 11–12
+    ChannelsController,
     JobsController, // Phase 13
     DashboardController,
     MetricsController,

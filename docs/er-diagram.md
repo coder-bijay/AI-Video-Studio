@@ -28,6 +28,8 @@ erDiagram
   User ||--o{ ContentRuleSet : owns
   User ||--o{ Asset : owns
   User ||--o{ SocialAccount : connects
+  User ||--o{ Channel : names
+  Channel |o--o{ SocialAccount : groups
   User ||--o{ ProviderCredential : stores
   User ||--o{ GenerationJob : runs
   User ||--o{ UsageEvent : incurs
@@ -424,11 +426,13 @@ erDiagram
 
 ## 7. Publishing
 
-One `PublishJob` per destination, idempotent by `idempotencyKey`. It needs an approval of that exact revision and an explicit `confirm: true`.
+One `PublishJob` per destination, idempotent by `idempotencyKey`. It needs an approval of that exact revision and an explicit `confirm: true`. A `Channel` names one brand's accounts (at most one per platform); posting to a channel creates one job per ticked account.
 
 ```mermaid
 erDiagram
   User ||--o{ SocialAccount : connects
+  User ||--o{ Channel : names
+  Channel |o--o{ SocialAccount : "groups (one per platform)"
   Video ||--o{ PublishJob : "published by"
   SocialAccount ||--o{ PublishJob : "posts to"
   Asset |o--o{ PublishJob : thumbnail
@@ -445,7 +449,15 @@ erDiagram
     DateTime expiresAt "nullable"
     String_array scopes
     SocialAccountStatus status
+    String channelId FK "nullable; UK with platform"
     DateTime createdAt
+  }
+  Channel {
+    String id PK
+    String ownerId FK
+    String name "UK with ownerId"
+    DateTime createdAt
+    DateTime updatedAt
   }
   PublishJob {
     String id PK
@@ -574,8 +586,9 @@ Actual `ON DELETE` actions from the migrations. Optional relations without an ex
 
 | Deleting… | Cascades to (deleted) | Set to null | Restrict (delete refused while referenced) |
 | --- | --- | --- | --- |
-| `User` | Session, Project (→ everything below), AudienceProfile, ContentRuleSet, Asset, SocialAccount (→ PublishJob), ProviderCredential, GenerationJob, UsageEvent, AuditEvent, OAuthState, Approval (as reviewer) | `VerificationReview.reviewerId` | — (`Source` has no FK; the account-deletion worker deletes it by `ownerId` first) |
+| `User` | Session, Project (→ everything below), AudienceProfile, ContentRuleSet, Asset, SocialAccount (→ PublishJob), Channel, ProviderCredential, GenerationJob, UsageEvent, AuditEvent, OAuthState, Approval (as reviewer) | `VerificationReview.reviewerId` | — (`Source` has no FK; the account-deletion worker deletes it by `ownerId` first) |
 | `AudienceProfile` | — | `Project.audienceProfileId` | — |
+| `Channel` | — | `SocialAccount.channelId` (accounts stay connected) | — |
 | `Project` | ContentItem, Conversation, ProjectRuleOverride | `Asset.projectId` | — |
 | `ContentItem` | ResearchReport, Script, Motorcycle | `Conversation.contentItemId` | — |
 | `ResearchReport` | FactClaim → ClaimEvidence, VerificationReview | `ScriptVersion.researchReportId` | — |

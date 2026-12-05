@@ -3,6 +3,7 @@ import { PLATFORM_LIMITS } from '@avs/validation';
 import type { StructuredScript } from '@avs/shared-types';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { PLATFORM_NAMES, useChannels } from '@/components/channels';
 import { Badge, Button, Card, ConfirmDialog, Empty, Field } from '@/components/ui';
 import { api, fmtDate } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
@@ -14,10 +15,11 @@ interface Account {
   platform: 'YOUTUBE' | 'INSTAGRAM' | 'TIKTOK';
   displayName: string;
   status: string;
+  channelId: string | null;
 }
 export interface PublishJob {
   id: string;
-  platform: string;
+  platform: 'YOUTUBE' | 'INSTAGRAM' | 'TIKTOK';
   revision: number;
   status: string;
   title: string;
@@ -28,10 +30,12 @@ export interface PublishJob {
   createdAt: string;
   thumbnailAssetId: string | null;
   thumbnailSetAt: string | null;
+  socialAccount?: { displayName: string; platform: string } | null;
   logs: { event: string; createdAt: string; detail?: { reason?: string } | null }[];
 }
 interface PlatformCaps {
   platform: Account['platform'];
+  supportsScheduling: boolean;
   thumbnail: { supported: boolean; mimeTypes: string[]; maxBytes: number; notes: string[] };
 }
 interface ImageAsset {
@@ -74,7 +78,10 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
       return [...thumb, ...img];
     },
   });
-  const [accountId, setAccountId] = useState('');
+  const channels = useChannels();
+  /** "channel:<id>" posts to every ticked account of a channel; "account:<id>" to one account. */
+  const [target, setTarget] = useState('');
+  const [skipped, setSkipped] = useState<string[]>([]);
   const [thumbnailId, setThumbnailId] = useState('');
   const [meta, setMeta] = useState({
     title: script?.title ?? '',
@@ -85,12 +92,29 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
   });
   const [confirm, setConfirm] = useState(false);
 
-  const account = accounts.data?.find((a) => a.id === accountId);
+  const connected = (accounts.data ?? []).filter((a) => a.status === 'CONNECTED');
+  const channel = target.startsWith('channel:') ? channels.data?.find((c) => c.id === target.slice(8)) : undefined;
+  const channelAccounts = channel ? connected.filter((a) => a.channelId === channel.id) : [];
+  const singles = connected.filter((a) => !a.channelId || !channels.data?.some((c) => c.id === a.channelId));
+  const destinations = channel ? channelAccounts.filter((a) => !skipped.includes(a.id)) : connected.filter((a) => target === `account:${a.id}`);
+  const account = destinations[0];
   const approved = video?.approvals.some((a) => a.revision === video.revision && a.decision === 'APPROVED' && a.checksum === video.checksum);
-  const limits = account ? PLATFORM_LIMITS[account.platform] : null;
-  const thumbSpec = account ? platforms.data?.find((p) => p.platform === account.platform)?.thumbnail : undefined;
-  const eligible = (images.data ?? []).filter((a) => thumbSpec?.mimeTypes.includes(a.mimeType) && a.size <= thumbSpec.maxBytes);
-  const chosen = thumbSpec?.supported ? eligible.find((a) => a.id === thumbnailId) : undefined;
+  // One form for every destination: the strictest limit of the chosen platforms applies.
+  const limits = destinations.length
+    ? {
+        title: Math.max(...destinations.map((d) => PLATFORM_LIMITS[d.platform].title)),
+        description: Math.min(...destinations.map((d) => PLATFORM_LIMITS[d.platform].description)),
+        hashtags: Math.min(...destinations.map((d) => PLATFORM_LIMITS[d.platform].hashtags)),
+      }
+    : null;
+  const caps = (d: Account) => platforms.data?.find((p) => p.platform === d.platform);
+  const thumbPlatforms = destinations.map(caps).filter((c): c is PlatformCaps => !!c?.thumbnail.supported);
+  const thumbSpec = account ? (thumbPlatforms[0]?.thumbnail ?? caps(account)?.thumbnail) : undefined;
+  const fitsAll = (a: ImageAsset) => thumbPlatforms.every((c) => c.thumbnail.mimeTypes.includes(a.mimeType) && a.size <= c.thumbnail.maxBytes);
+  const eligible = (images.data ?? []).filter(fitsAll);
+  const chosen = thumbPlatforms.length ? eligible.find((a) => a.id === thumbnailId) : undefined;
+  const noScheduling = destinations.filter((d) => caps(d)?.supportsScheduling === false);
+  const destinationText = destinations.map((d) => `${PLATFORM_NAMES[d.platform]} (${d.displayName})`).join(', ');
   const preview = useQuery({
     queryKey: ['asset-url', chosen?.id],
     queryFn: () => api.get<{ url: string }>(`/assets/${chosen!.id}/url`),
@@ -111,29 +135,36 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
     onSuccess: ([s]) => {
       if (!s) return;
       setMeta((m) => ({ ...m, hashtags: s.hashtags.join(' ') }));
-      toast('info', `${s.hashtags.length} hashtags suggested for ${account!.platform} (at most ${s.recommended})`);
+      toast('info', `${s.hashtags.length} hashtags suggested for ${PLATFORM_NAMES[account!.platform]} (at most ${s.recommended})`);
     },
     onError: (e) => toast('error', errorText(e)),
   });
 
+  // Each destination is its own request (idempotent per account); one failing never blocks the others.
   const publish = useMutation({
-    mutationFn: () => {
-      const body = {
-        platform: account!.platform,
-        socialAccountId: account!.id,
-        title: meta.title,
-        description: meta.description,
-        hashtags: meta.hashtags.split(/\s+/).filter(Boolean),
-        privacy: meta.privacy,
-        ...(chosen ? { thumbnailAssetId: chosen.id } : {}),
-        confirm: true,
-        ...(meta.scheduledAt ? { scheduledAt: new Date(meta.scheduledAt).toISOString() } : {}),
-      };
-      return api.post(`/videos/${video!.id}/${meta.scheduledAt ? 'schedule' : 'publish'}`, body);
+    mutationFn: async () => {
+      const results = await Promise.allSettled(
+        destinations.map((d) =>
+          api.post(`/videos/${video!.id}/${meta.scheduledAt ? 'schedule' : 'publish'}`, {
+            platform: d.platform,
+            socialAccountId: d.id,
+            title: meta.title,
+            description: meta.description,
+            hashtags: meta.hashtags.split(/\s+/).filter(Boolean),
+            privacy: meta.privacy,
+            ...(chosen && caps(d)?.thumbnail.supported ? { thumbnailAssetId: chosen.id } : {}),
+            confirm: true,
+            ...(meta.scheduledAt ? { scheduledAt: new Date(meta.scheduledAt).toISOString() } : {}),
+          }),
+        ),
+      );
+      return results.map((r, i) => ({ name: PLATFORM_NAMES[destinations[i]!.platform], error: r.status === 'rejected' ? errorText(r.reason) : null }));
     },
-    onSuccess: () => {
+    onSuccess: (results) => {
       setConfirm(false);
-      toast('success', 'Publish request accepted');
+      const ok = results.filter((r) => !r.error).map((r) => r.name);
+      if (ok.length) toast('success', `Sent to ${ok.join(', ')}`);
+      for (const r of results.filter((x) => x.error)) toast('error', `${r.name}: ${r.error}`);
       void jobs.refetch();
     },
     onError: (e) => {
@@ -157,7 +188,7 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
             Revision {video.revision} is not approved. Approve it in the Video tab — publishing only accepts the exact approved revision.
           </p>
         ) : !accounts.data?.length ? (
-          <Empty title="No connected accounts">Connect YouTube, Instagram or TikTok under Integrations.</Empty>
+          <Empty title="No connected accounts">Connect YouTube, Instagram or TikTok (or set up a channel) under Social accounts.</Empty>
         ) : (
           <form
             className="space-y-3"
@@ -166,18 +197,58 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
               setConfirm(true);
             }}
           >
-            <Field label="Destination">
-              <select className="input" required value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-                <option value="">Select account…</option>
-                {accounts.data
-                  .filter((a) => a.status === 'CONNECTED')
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.platform} — {a.displayName}
-                    </option>
-                  ))}
+            <Field label="Post to">
+              <select
+                className="input"
+                required
+                value={target}
+                onChange={(e) => {
+                  setTarget(e.target.value);
+                  setSkipped([]);
+                }}
+              >
+                <option value="">Choose a channel or account…</option>
+                {!!channels.data?.length && (
+                  <optgroup label="Channels">
+                    {channels.data.map((c) => {
+                      const linked = connected.filter((a) => a.channelId === c.id);
+                      return (
+                        <option key={c.id} value={`channel:${c.id}`} disabled={!linked.length}>
+                          {c.name} — {linked.length ? linked.map((a) => PLATFORM_NAMES[a.platform]).join(', ') : 'no connected accounts'}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                )}
+                {singles.length > 0 && (
+                  <optgroup label="Single accounts">
+                    {singles.map((a) => (
+                      <option key={a.id} value={`account:${a.id}`}>
+                        {PLATFORM_NAMES[a.platform]} — {a.displayName}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </Field>
+            {channel && (
+              <fieldset className="rounded-lg bg-slate-50 p-3">
+                <legend className="sr-only">Accounts in {channel.name}</legend>
+                <p className="mb-1.5 text-xs text-muted">Posts to these accounts of {channel.name}:</p>
+                <div className="flex flex-wrap gap-4">
+                  {channelAccounts.map((a) => (
+                    <label key={a.id} className="flex items-center gap-1.5 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={!skipped.includes(a.id)}
+                        onChange={(e) => setSkipped(e.target.checked ? skipped.filter((x) => x !== a.id) : [...skipped, a.id])}
+                      />
+                      {PLATFORM_NAMES[a.platform]} <span className="text-muted">({a.displayName})</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             {limits?.title !== 0 && (
               <Field label={`Title (${meta.title.length}/${limits?.title ?? 100})`}>
                 <input className="input" value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} />
@@ -218,8 +289,11 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
             </div>
             {account && thumbSpec && (
               <Field label="Thumbnail">
-                {!thumbSpec.supported ? (
-                  <p className="text-sm text-muted">{account.platform} does not accept custom thumbnails through its API; it picks a frame from the video.</p>
+                {!thumbPlatforms.length ? (
+                  <p className="text-sm text-muted">
+                    {destinations.map((d) => PLATFORM_NAMES[d.platform]).join(', ')} {destinations.length > 1 ? 'do' : 'does'} not accept custom thumbnails through the API; a
+                    frame from the video is used.
+                  </p>
                 ) : images.isLoading ? (
                   <p className="text-sm text-muted">Loading images…</p>
                 ) : (
@@ -245,7 +319,12 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
                 )}
               </Field>
             )}
-            <Button type="submit" disabled={!account}>
+            {meta.scheduledAt && noScheduling.length > 0 && (
+              <p className="text-xs text-amber-800">
+                {noScheduling.map((d) => PLATFORM_NAMES[d.platform]).join(', ')} cannot schedule posts; untick {noScheduling.length > 1 ? 'them' : 'it'} or post now.
+              </p>
+            )}
+            <Button type="submit" disabled={!destinations.length}>
               {meta.scheduledAt ? 'Schedule…' : 'Publish now…'}
             </Button>
           </form>
@@ -261,7 +340,8 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
               <li key={j.id} className="rounded-lg border border-line p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
-                    {j.platform} · rev {j.revision}
+                    {PLATFORM_NAMES[j.platform]}
+                    {j.socialAccount ? ` · ${j.socialAccount.displayName}` : ''} · rev {j.revision}
                   </span>
                   <Badge>{j.status}</Badge>
                 </div>
@@ -318,9 +398,7 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
       >
         <p>
           This will {meta.scheduledAt ? `schedule for ${new Date(meta.scheduledAt).toLocaleString()}` : 'publish now'} revision <b>{video.revision}</b> to{' '}
-          <b>
-            {account?.platform} — {account?.displayName}
-          </b>{' '}
+          <b>{destinationText}</b>{' '}
           as <b>{meta.privacy}</b>
           {chosen ? ' with your custom thumbnail' : ''}.
         </p>

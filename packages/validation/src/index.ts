@@ -258,3 +258,10 @@ export function checkPlatformMetadata(p: Platform, m: { title: string; descripti
   if (m.hashtags.length > l.hashtags) issues.push(`More than ${l.hashtags} hashtags`);
   return issues;
 }
+
+/* Channels: a named set of social accounts (one per platform) posting for one brand. */
+export const ChannelSchema = z.object({ name: z.string().trim().min(1).max(60) }).strict();
+/** Put an account in a channel, or take it out (null). */
+export const AccountChannelSchema = z.object({ channelId: z.string().min(1).max(64).nullable() }).strict();
+/** Optional channel the newly connected account joins. */
+export const ConnectAccountSchema = z.object({ channelId: z.string().min(1).max(64).optional() }).strict().default({});

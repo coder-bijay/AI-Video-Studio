@@ -17,11 +17,12 @@ import { encryptSecret } from '@avs/config';
 import { Platform } from '@avs/shared-types';
 import { loadConfig } from '@avs/config';
 import { checkThumbnail, createAdapters, idempotencyKey, pkce, PlatformNotReadyError, requiredCredits, withCredits } from '@avs/publishing-core';
-import { checkPlatformMetadata, PublishSchema, ScheduleSchema } from '@avs/validation';
+import { checkPlatformMetadata, ConnectAccountSchema, PublishSchema, ScheduleSchema } from '@avs/validation';
 import { isPublishable } from '@avs/verification-core';
 import { config, CurrentUser, Db, JobsService, Public, ZodPipe, type AuthUser } from '../common/common';
 import { audit } from '../common/audit';
 import { ownedVideo } from '../common/ownership';
+import { assignChannel } from '../channels/channels.controller';
 
 const adapters = createAdapters(loadConfig());
 const redirectUri = (p: string) => `${config.WEB_URL.replace(/\/$/, '')}/api/v1/social-accounts/${p.toLowerCase()}/callback`;
@@ -191,18 +192,19 @@ export class PublishingController {
   accounts(@CurrentUser() u: AuthUser) {
     return this.db.client.socialAccount.findMany({
       where: { ownerId: u.id },
-      select: { id: true, platform: true, displayName: true, status: true, scopes: true, expiresAt: true, createdAt: true },
+      select: { id: true, platform: true, displayName: true, status: true, scopes: true, expiresAt: true, createdAt: true, channelId: true },
     });
   }
 
   @Post('social-accounts/:platform/connect')
-  async connect(@CurrentUser() u: AuthUser, @Param('platform') p: string) {
+  async connect(@CurrentUser() u: AuthUser, @Param('platform') p: string, @Body(new ZodPipe(ConnectAccountSchema)) b: z.infer<typeof ConnectAccountSchema>) {
     const platform = toPlatform(p);
     const adapter = adapters[platform];
     if (!adapter.capabilities().configured) throw new ConflictException(`${platform} client credentials are not configured`);
+    if (b.channelId && !(await this.db.client.channel.findFirst({ where: { id: b.channelId, ownerId: u.id } }))) throw new NotFoundException('Channel not found');
     const { verifier, challenge, state } = pkce();
     await this.db.client.oAuthState.create({
-      data: { ownerId: u.id, platform, state, codeVerifier: verifier, expiresAt: new Date(Date.now() + 10 * 60_000) },
+      data: { ownerId: u.id, platform, state, codeVerifier: verifier, channelId: b.channelId ?? null, expiresAt: new Date(Date.now() + 10 * 60_000) },
     });
     try {
       return { authorizeUrl: adapter.authorizeUrl(state, challenge, redirectUri(platform)) };
@@ -240,11 +242,15 @@ export class PublishingController {
         scopes: t.scopes,
         status: 'CONNECTED' as const,
       };
-      await this.db.client.socialAccount.upsert({
+      const account = await this.db.client.socialAccount.upsert({
         where: { platform_remoteAccountId: { platform, remoteAccountId: t.remoteAccountId } },
         update: data,
         create: data,
       });
+      // Connected from a channel: the account takes that channel's slot for this platform (if the channel still exists).
+      if (s.channelId && (await this.db.client.channel.findFirst({ where: { id: s.channelId, ownerId: s.ownerId } }))) {
+        await assignChannel(this.db.client, account.id, platform, s.channelId);
+      }
       await audit(this.db.client, s.ownerId, 'SocialAccount', t.remoteAccountId, 'connected', { platform, scopes: t.scopes });
       return back('connected');
     } catch {

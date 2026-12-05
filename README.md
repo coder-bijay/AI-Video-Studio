@@ -22,7 +22,7 @@ prompt → classify → research plan → sources & evidence → claim verificat
 3. **Verify** — the verification worker decides each claim's status from evidence quality, independence and freshness. High-risk claims go to human review. You finalize an immutable snapshot.
 4. **Script** — allowed only when the gate passes. Scripts are structured scenes that cite verified claim ids, versioned per language (any of 90+ languages, e.g. English, Nepali, Hindi, Spanish).
 5. **Render** — ElevenLabs narration, your own photos/clips (placed on scenes in order, editable per scene) or stock visuals, and FFmpeg template motion produce a 1080×1920 30 fps H.264/AAC MP4. Each render is checked technically and stored as an immutable revision.
-6. **Approve, export and publish** — approval binds to one revision and its checksum. Export (MP4 download + ready caption with per-platform hashtag suggestions) and publishing both require that approval; publishing also needs an explicit confirmation and is idempotent per destination.
+6. **Approve, export and publish** — approval binds to one revision and its checksum. Export (MP4 download + ready caption with per-platform hashtag suggestions) and publishing both require that approval; publishing also needs an explicit confirmation and is idempotent per destination. **Channels** group one brand's YouTube, Instagram and TikTok accounts (for example "motoupdates"); you can have several, and the Post step lets you pick a channel (or a single account) and posts to each of its accounts.
 
 ## Repository layout
 
