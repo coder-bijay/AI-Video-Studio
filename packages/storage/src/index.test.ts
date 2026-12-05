@@ -70,3 +70,24 @@ test('a download filename becomes a signed attachment disposition with a safe AS
   assert.equal(url.searchParams.get('response-content-disposition'), 'attachment; filename="cats-purr-.mp4"');
   assert.equal(new URL(await s.downloadUrl('o/p/v.mp4')).searchParams.get('response-content-disposition'), null);
 });
+
+test('deleteKeys removes only keys under the owner prefix, in batches, and surfaces errors', async () => {
+  const s0 = storageWith(async () => assert.fail('must not reach S3'));
+  await assert.rejects(s0.deleteKeys(OWNER, [`${OWNER}/p/a.mp4`, 'someone-else/p/b.mp4']), /outside the owner's prefix/);
+  await assert.rejects(s0.deleteKeys(OWNER, [`${OWNER}/../x`]), /outside the owner's prefix/);
+  await assert.rejects(s0.deleteKeys('bad', []), /not an owner id/);
+
+  const batches: number[] = [];
+  const s = storageWith(async (cmd) => {
+    assert.ok(cmd instanceof DeleteObjectsCommand);
+    batches.push(cmd.input.Delete!.Objects!.length);
+    return {};
+  });
+  const keys = Array.from({ length: 1500 }, (_, i) => `${OWNER}/p/${i}.png`);
+  assert.equal(await s.deleteKeys(OWNER, [...keys, keys[0]!]), 1500, 'duplicates count once');
+  assert.deepEqual(batches, [1000, 500]);
+  assert.equal(await s.deleteKeys(OWNER, []), 0);
+
+  const failing = storageWith(async () => ({ Errors: [{ Key: `${OWNER}/p/a`, Code: 'AccessDenied' }] }));
+  await assert.rejects(failing.deleteKeys(OWNER, [`${OWNER}/p/a`]), /Could not delete 1 file/);
+});

@@ -113,6 +113,22 @@ export class ObjectStorage {
     return deleted;
   }
 
+  /**
+   * Deletes the given keys, all of which must sit under this owner's prefix (refused otherwise,
+   * so one owner's call can never touch another owner's files). Idempotent; returns the count.
+   */
+  async deleteKeys(ownerId: string, keys: string[]): Promise<number> {
+    if (!OWNER_ID_RE.test(ownerId)) throw new Error('Refusing to delete: not an owner id');
+    const unique = [...new Set(keys)];
+    if (unique.some((k) => !k.startsWith(`${ownerId}/`) || k.includes('..'))) throw new Error("Refusing to delete: a key is outside the owner's prefix");
+    for (let i = 0; i < unique.length; i += 1000) {
+      const batch = unique.slice(i, i + 1000);
+      const r = await this.s3.send(new DeleteObjectsCommand({ Bucket: this.cfg.bucket, Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true } }));
+      if (r.Errors?.length) throw new Error(`Could not delete ${r.Errors.length} file(s)`);
+    }
+    return unique.length;
+  }
+
   /** Idempotent: deleting a key that does not exist succeeds. */
   async delete(key: string) {
     await this.s3.send(new DeleteObjectCommand({ Bucket: this.cfg.bucket, Key: key }));

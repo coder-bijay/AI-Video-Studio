@@ -8,7 +8,9 @@ research plus claim-level verification is a **server-enforced gate** for anythin
 
 ## How it works
 
-In the app: **＋ New video** → describe any topic, pick a length (15–90 s), language and project, and optionally drop your own photos/clips. The workspace then walks you through seven steps: **Idea → Fact-check → Script → Voice & media → Video & review → Export → Post**. Every video stays in **My videos**, where you can open it to edit or regenerate it, or re-create it as a new version.
+In the app: **＋ New video** → describe any topic, pick a length (15–90 s), language and project, and optionally drop your own photos/clips. The workspace then walks you through seven steps: **Idea → Fact-check → Script → Voice & media → Video & review → Export → Post**. Every video stays in **My videos**, where you can open it to edit or regenerate it, or re-create it as a new version. A project can be archived (hidden, nothing lost), restored, or deleted for good (type its name to confirm).
+
+**Pictures:** [docs/flow-diagram.pdf](docs/flow-diagram.pdf) (pipeline, architecture, posting, project lifecycle) and [docs/user-guide.pdf](docs/user-guide.pdf) (where things are, the seven steps, social setup, quick fixes).
 
 
 ```

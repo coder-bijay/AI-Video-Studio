@@ -38,6 +38,8 @@ export const ProjectSchema = ProjectFields.extend({
   settings: ProjectFields.shape.settings.default({}),
 });
 export const ProjectPatchSchema = ProjectFields.partial().extend({ status: z.enum(['ACTIVE', 'ARCHIVED']).optional() });
+/** Permanent project deletion: the owner types the project's name, so a stray click cannot erase it. */
+export const DeleteProjectSchema = z.object({ confirmName: z.string().trim().min(1).max(200) }).strict();
 
 export const MotorcycleSchema = z.object({
   make: z.string().min(1).max(80),

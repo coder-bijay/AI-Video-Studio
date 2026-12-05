@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { DeleteProjectDialog } from '@/components/delete-project';
 import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Loading } from '@/components/ui';
 import { VoicePicker } from '@/components/voice-picker';
 import { api, fmtDate } from '@/lib/api';
@@ -45,6 +46,7 @@ export default function ProjectPage() {
   const qc = useQueryClient();
   const toast = useUI((s) => s.toast);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [overrideJson, setOverrideJson] = useState('{\n  "tone": "calm",\n  "extraRules": ["Mention one fun fact per scene"]\n}');
   const [ruleSetId, setRuleSetId] = useState('');
 
@@ -54,7 +56,20 @@ export default function ProjectPage() {
 
   const archive = useMutation({
     mutationFn: () => api.del(`/projects/${id}`),
-    onSuccess: () => router.push('/projects'),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['projects'] });
+      router.push('/projects');
+    },
+    onError: (e) => toast('error', errorText(e)),
+  });
+  const restore = useMutation({
+    mutationFn: () => api.patch(`/projects/${id}`, { status: 'ACTIVE' }),
+    onSuccess: () => {
+      toast('success', 'Project restored');
+      void qc.invalidateQueries({ queryKey: ['projects'] });
+      void qc.invalidateQueries({ queryKey: ['project', id] });
+    },
+    onError: (e) => toast('error', errorText(e)),
   });
   const saveOverride = useMutation({
     mutationFn: () => api.put(`/projects/${id}/rule-overrides`, { ruleSetId, override: JSON.parse(overrideJson) as object }),
@@ -82,13 +97,23 @@ export default function ProjectPage() {
           <div className="mt-2 flex gap-2">
             <Badge tone="blue">{CATEGORY_LABELS[p.category]}</Badge>
             <Badge tone="gray">{p.audienceProfile?.name ?? 'No audience profile'}</Badge>
+            {p.status === 'ARCHIVED' && <Badge>Archived</Badge>}
           </div>
         </div>
-        {p.status !== 'ARCHIVED' && (
-          <Button variant="secondary" onClick={() => setArchiveOpen(true)}>
-            Archive
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {p.status === 'ARCHIVED' ? (
+            <Button variant="secondary" loading={restore.isPending} onClick={() => restore.mutate()}>
+              Restore
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={() => setArchiveOpen(true)}>
+              Archive
+            </Button>
+          )}
+          <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+            Delete
           </Button>
-        )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-brand-soft px-5 py-4">
@@ -184,8 +209,9 @@ export default function ProjectPage() {
         onClose={() => setArchiveOpen(false)}
         onConfirm={() => archive.mutate()}
       >
-        Archived projects keep all research, scripts and approved videos. You can still view them under “Show archived”.
+        Archived projects keep all research, scripts and approved videos. You can still view them under “Show archived” and restore them any time.
       </ConfirmDialog>
+      <DeleteProjectDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} project={p} videoCount={items.data?.items.length ?? 0} />
     </div>
   );
 }

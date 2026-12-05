@@ -2,15 +2,19 @@ import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, P
 import type { z } from 'zod';
 import { assembleContext } from '@avs/ai-core';
 import { POLICY_VERSION } from '@avs/verification-core';
-import { MotorcycleSchema, PageQuery, ProjectPatchSchema, ProjectSchema, RuleOverrideSchema } from '@avs/validation';
-import { CurrentUser, Db, ZodPipe, type AuthUser } from '../common/common';
+import { DeleteProjectSchema, MotorcycleSchema, PageQuery, ProjectPatchSchema, ProjectSchema, RuleOverrideSchema } from '@avs/validation';
+import { CurrentUser, Db, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { audit } from '../common/audit';
 import { ownedContentItem, ownedProject } from '../common/ownership';
 import { page } from '../common/pagination';
+import { deleteProject } from './project-deletion';
 
 @Controller()
 export class ProjectsController {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly storage: Storage,
+  ) {}
 
   /* ------------------------------ Phase 2 ------------------------------ */
 
@@ -58,6 +62,15 @@ export class ProjectsController {
     await ownedProject(this.db.client, u.id, id);
     await audit(this.db.client, u.id, 'Project', id, 'archived');
     return this.db.client.project.update({ where: { id }, data: { status: 'ARCHIVED' } });
+  }
+
+  /**
+   * Permanently deletes a project, its videos and its own media files. The body must repeat the
+   * project's name. Use archive (above) to hide a project without losing anything.
+   */
+  @Delete('projects/:id/permanent')
+  async remove(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(DeleteProjectSchema)) b: z.infer<typeof DeleteProjectSchema>) {
+    return deleteProject(this.db.client, this.storage.client, u.id, id, b.confirmName);
   }
 
   /* ------------------------------ Phase 3 ------------------------------ */
