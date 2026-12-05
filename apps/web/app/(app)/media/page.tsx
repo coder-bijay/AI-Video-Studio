@@ -165,7 +165,7 @@ export default function MediaPage() {
                     )}
                     {(a.scanStatus === 'INFECTED' || a.scanStatus === 'FAILED') && (
                       <span className="mt-1 block" title={a.scanResult ?? undefined}>
-                        <Badge tone="red">{a.scanStatus === 'INFECTED' ? 'BLOCKED: MALWARE' : 'SCAN FAILED'}</Badge>
+                        <Badge tone="red">{a.scanStatus === 'INFECTED' ? 'Blocked: malware found' : 'Safety scan failed'}</Badge>
                       </span>
                     )}
                   </td>

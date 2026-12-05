@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Badge, Button, ConfirmDialog, Empty, ErrorBox, Loading } from '@/components/ui';
 import { api, fmtDate } from '@/lib/api';
-import { DURATIONS, fmtSeconds, stage } from '@/lib/flow';
+import { DURATIONS, contentHref, fmtSeconds, nextAction, stage } from '@/lib/flow';
 import { errorText, useUI } from '@/lib/store';
 
 interface LibraryItem {
@@ -31,6 +31,7 @@ interface LibraryItem {
 
 const FILTERS = [
   { label: 'All', status: '' },
+  { label: 'Facts to check', status: 'VERIFYING' },
   { label: 'Needs review', status: 'IN_REVIEW' },
   { label: 'Ready to export', status: 'APPROVED' },
   { label: 'Published', status: 'PUBLISHED' },
@@ -45,6 +46,12 @@ export default function LibraryPage() {
   const [status, setStatus] = useState('');
   const [source, setSource] = useState<LibraryItem | null>(null);
   const [form, setForm] = useState<{ prompt: string; targetDurationSec: number | null }>({ prompt: '', targetDurationSec: null });
+
+  // Links from the home page (e.g. /library?status=IN_REVIEW) open with that filter on.
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get('status');
+    if (initial && FILTERS.some((f) => f.status === initial)) setStatus(initial);
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 300);
@@ -156,23 +163,21 @@ export default function LibraryPage() {
                 </div>
                 <p className="mt-3 text-xs text-muted">Updated {fmtDate(i.updatedAt)}</p>
                 <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                  <Link href={contentHref(i.id, i.status)} className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">
+                    {nextAction(i.status).cta} →
+                  </Link>
                   <Link href={`/content/${i.id}`} className="rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-slate-50">
-                    Open & edit
+                    Open
                   </Link>
                   <Button
-                    variant="secondary"
+                    variant="ghost"
                     onClick={() => {
                       setSource(i);
                       setForm({ prompt: i.prompt, targetDurationSec: i.targetDurationSec });
                     }}
                   >
-                    Re-create
+                    ↻ Re-create
                   </Button>
-                  {v?.approved && (
-                    <Link href={`/content/${i.id}?step=export`} className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">
-                      Export / share
-                    </Link>
-                  )}
                 </div>
               </li>
             );

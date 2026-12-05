@@ -16,7 +16,7 @@ export class DashboardController {
   async summary(@CurrentUser() u: AuthUser) {
     const db = this.db.client;
     const since = new Date(Date.now() - 30 * 86_400_000);
-    const [projects, recentItems, pendingVerification, pendingApproval, jobs, failedJobs, publishing, usage] = await Promise.all([
+    const [projects, recentItems, pendingVerification, pendingApproval, jobs, failedJobs, publishing, usage, stages] = await Promise.all([
       db.project.findMany({
         where: { ownerId: u.id, status: 'ACTIVE' },
         orderBy: { updatedAt: 'desc' },
@@ -37,11 +37,14 @@ export class DashboardController {
       db.generationJob.findMany({ where: { ownerId: u.id, status: 'FAILED' }, orderBy: { updatedAt: 'desc' }, take: 5 }),
       db.publishJob.groupBy({ by: ['status'], where: { socialAccount: { ownerId: u.id } }, _count: true }),
       db.usageEvent.aggregate({ where: { ownerId: u.id, createdAt: { gte: since } }, _sum: { costUsd: true }, _count: true }),
+      // Videos per stage, owner-scoped: the same numbers the library filters show.
+      db.contentItem.groupBy({ by: ['status'], where: { project: { ownerId: u.id } }, _count: true }),
     ]);
     return {
       projects,
       recentItems,
       pending: { verification: pendingVerification, approval: pendingApproval },
+      stages: Object.fromEntries(stages.map((g) => [g.status, g._count])) as Record<string, number>,
       jobs: Object.fromEntries(jobs.map((j) => [j.status, j._count])),
       failedJobs,
       publishing: Object.fromEntries(publishing.map((p) => [p.status, p._count])),

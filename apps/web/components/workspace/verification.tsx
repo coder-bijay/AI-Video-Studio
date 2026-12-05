@@ -1,6 +1,6 @@
 'use client';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Badge, Button, Card, Empty, Loading, Progress } from '@/components/ui';
 import { api, fmtDate, useJob } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
@@ -30,7 +30,7 @@ export function VerificationPanel({ item, reportId, onChange }: { item: ContentI
   const finalize = useMutation({
     mutationFn: () => api.post<{ gate: Gate }>(`/research-reports/${reportId}/finalize`),
     onSuccess: (r) => {
-      toast(r.gate.allowed ? 'success' : 'info', r.gate.allowed ? 'Snapshot finalized — ready for script' : 'Finalized, but the gate still has blockers');
+      toast(r.gate.allowed ? 'success' : 'info', r.gate.allowed ? 'Facts locked. Ready for the script.' : 'Facts locked, but some items are still open (see Details).');
       refresh();
     },
     onError: (e) => toast('error', errorText(e)),
@@ -44,51 +44,61 @@ export function VerificationPanel({ item, reportId, onChange }: { item: ContentI
   if (report.isLoading || !report.data) return <Loading />;
   const r = report.data;
   const locked = r.status === 'FINALIZED';
-  const counts = r.claims.reduce<Record<string, number>>(
-    (a, c) => ({ ...a, [c.removed ? 'REMOVED' : c.status]: (a[c.removed ? 'REMOVED' : c.status] ?? 0) + 1 }),
-    {},
-  );
+  const active = r.claims.filter((c) => !c.removed && c.mandatory);
+  const activeFacts = active.length;
+  const okFacts = active.filter((c) => c.status === 'VERIFIED' || c.status === 'NOT_APPLICABLE').length;
+  const pendingFacts = activeFacts - okFacts;
 
   return (
     <div className="space-y-6">
-      <Card title="Generation gate" actions={gate.data && <Badge tone={gate.data.allowed ? 'green' : 'red'}>{gate.data.allowed ? 'OPEN' : 'BLOCKED'}</Badge>}>
-        {gate.data?.blockers.length ? (
-          <ul className="space-y-1 text-sm text-rose-700">
-            {gate.data.blockers.map((b, i) => (
-              <li key={i}>• {b.reason}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-emerald-700">All mandatory claims pass. Script generation is allowed.</p>
-        )}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          {!locked && (
-            <Button variant="secondary" loading={verify.isPending} onClick={() => verify.mutate()}>
-              Run automated verification
-            </Button>
-          )}
-          {!locked && (
-            <Button loading={finalize.isPending} onClick={() => finalize.mutate()}>
-              Finalize snapshot
-            </Button>
-          )}
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={item.safetyChecked} onChange={(e) => safety.mutate(e.target.checked)} />I reviewed safety, age-appropriateness,
-            originality and rights
-          </label>
-        </div>
+      <Card title="Before the script can be written" actions={gate.data && <Badge tone={gate.data.allowed ? 'green' : 'amber'}>{gate.data.allowed ? 'OPEN' : 'BLOCKED'}</Badge>}>
+        <p className="text-sm text-muted">
+          Every fact in a factual video needs a real source. Nothing is made up: if no source backs a fact, approve it yourself with a reason, reword it, or remove it.
+        </p>
+        <ol className="mt-4 space-y-2">
+          <CheckRow done={pendingFacts === 0} n={1} title={`Facts backed by a source: ${okFacts} of ${activeFacts}`}>
+            {pendingFacts > 0 && !locked && (
+              <Button variant="secondary" className="mt-2" loading={verify.isPending} onClick={() => verify.mutate()}>
+                🔍 Find sources automatically
+              </Button>
+            )}
+            {pendingFacts > 0 && <span className="ml-2 text-xs text-muted">or open a fact below to decide yourself</span>}
+          </CheckRow>
+          <CheckRow done={item.safetyChecked} n={2} title="Safety review">
+            <label className="mt-1 flex items-start gap-2 text-sm text-muted">
+              <input type="checkbox" className="mt-0.5" checked={item.safetyChecked} onChange={(e) => safety.mutate(e.target.checked)} />
+              I checked it is safe, suits the audience, is original, and I have the rights to everything used
+            </label>
+          </CheckRow>
+          <CheckRow done={locked} n={3} title="Lock the checked facts">
+            {!locked && (
+              <>
+                <p className="text-xs text-muted">Locking saves exactly what was checked, so the script can only use those facts. Later changes need a new check.</p>
+                <Button className="mt-2" loading={finalize.isPending} onClick={() => finalize.mutate()}>
+                  Lock facts
+                </Button>
+              </>
+            )}
+          </CheckRow>
+        </ol>
         <div className="mt-3">
           <Progress job={progress} />
         </div>
-        <p className="mt-3 text-xs text-muted">
-          {Object.entries(counts)
-            .map(([k, v]) => `${k.replaceAll('_', ' ').toLowerCase()}: ${v}`)
-            .join(' · ')}
-        </p>
+        {!!gate.data?.blockers.length && (
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer text-muted hover:text-ink">Details ({gate.data.blockers.length} open item{gate.data.blockers.length === 1 ? '' : 's'})</summary>
+            <ul className="mt-2 space-y-1 text-rose-700">
+              {gate.data.blockers.map((b, i) => (
+                <li key={i}>• {b.reason}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {gate.data?.allowed && <p className="mt-4 text-sm font-medium text-emerald-700">✓ All set. The script can be written.</p>}
       </Card>
 
       {r.claims.length === 0 ? (
-        <Empty title="No claims extracted" />
+        <Empty title="No facts found in this idea">Nothing needs a source. Tick the safety review and lock to continue.</Empty>
       ) : (
         r.claims.map((c) => <ClaimCard key={c.id} claim={c} locked={locked} onChange={refresh} />)
       )}
@@ -132,9 +142,9 @@ function ClaimCard({ claim: c, locked, onChange }: { claim: Claim; locked: boole
       {open && (
         <div className="mt-4 space-y-4 border-t border-line pt-4">
           <div>
-            <p className="label">Evidence</p>
+            <p className="label">Sources</p>
             {c.evidence.length === 0 ? (
-              <p className="text-sm text-muted">No evidence linked.</p>
+              <p className="text-sm text-muted">No source found yet.</p>
             ) : (
               <ul className="space-y-2">
                 {c.evidence.map((e) => (
@@ -153,7 +163,7 @@ function ClaimCard({ claim: c, locked, onChange }: { claim: Claim; locked: boole
             )}
           </div>
           <div>
-            <p className="label">Review history</p>
+            <p className="label">History</p>
             <ul className="space-y-1 text-xs">
               {c.reviews.map((r) => (
                 <li key={r.id}>
@@ -169,11 +179,11 @@ function ClaimCard({ claim: c, locked, onChange }: { claim: Claim; locked: boole
           {!locked && !c.removed && (
             <div className="space-y-2">
               <label className="block">
-                <span className="label">Rationale (required)</span>
-                <input className="input" value={rationale} onChange={(e) => setRationale(e.target.value)} />
+                <span className="label">Your reason (required)</span>
+                <input className="input" placeholder="e.g. Confirmed on the NASA website" value={rationale} onChange={(e) => setRationale(e.target.value)} />
               </label>
               <label className="block">
-                <span className="label">Reworded claim (for “Reword”)</span>
+                <span className="label">New wording (used by “Reword”)</span>
                 <input className="input" value={newText} onChange={(e) => setNewText(e.target.value)} />
               </label>
               <div className="flex flex-wrap gap-2">
@@ -194,5 +204,26 @@ function ClaimCard({ claim: c, locked, onChange }: { claim: Claim; locked: boole
         </div>
       )}
     </div>
+  );
+}
+
+function CheckRow({ done, n, title, children }: { done: boolean; n: number; title: string; children?: ReactNode }) {
+  return (
+    <li className={`flex gap-3 rounded-lg border p-3 ${done ? 'border-emerald-200 bg-emerald-50/50' : 'border-line'}`}>
+      <span
+        aria-hidden="true"
+        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${done ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+      >
+        {done ? '✓' : n}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">
+          {title}
+          <span className="sr-only">{done ? ' (done)' : ' (to do)'}</span>
+        </p>
+        {!done && children}
+        {done && n === 2 && children}
+      </div>
+    </li>
   );
 }

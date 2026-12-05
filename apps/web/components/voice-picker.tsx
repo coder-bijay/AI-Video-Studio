@@ -46,6 +46,8 @@ const SOURCE_LABEL: Record<Resolved['source'], string> = {
   default: 'the platform default',
 };
 
+const paceText = (p: number) => (Math.abs(p - 1) < 0.001 ? 'normal speed' : `${p.toFixed(2)}× speed`);
+
 const toRows = (m: Record<string, string> | undefined): Row[] => Object.entries(m ?? {}).map(([word, say], i) => ({ key: i, word, say }));
 const fromRows = (rows: Row[]) => Object.fromEntries(rows.filter((r) => r.word.trim() && r.say.trim()).map((r) => [r.word.trim(), r.say.trim()]));
 
@@ -122,6 +124,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
       </Card>
     );
   const configured = catalogue.data?.configured ?? false;
+  const voiceName = (vid: string) => voices.find((v) => v.id === vid)?.name ?? (vid === catalogue.data?.defaultVoiceId ? 'Default narrator' : 'Custom voice');
   const resolved = state.data!.resolved;
   const editing = !(scope === 'item' && inherit);
 
@@ -130,17 +133,19 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
       title="Voice"
       actions={
         <span className="text-xs text-muted">
-          Using <span className="font-mono">{voices.find((v) => v.id === resolved.voiceId)?.name ?? resolved.voiceId}</span> from{' '}
-          {SOURCE_LABEL[resolved.source]}
+          Now: <span className="font-medium text-ink">{voiceName(resolved.voiceId)}</span> · {paceText(resolved.pace)} · from {SOURCE_LABEL[resolved.source]}
         </span>
       }
     >
       <div className="space-y-4">
         {!configured && (
-          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-            No voice provider is configured, so narration renders silent and previews are off. Set <code>ELEVENLABS_API_KEY</code> to enable them. You can still
-            save a voice id now.
-          </p>
+          <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-medium">Voice-over is off for now</p>
+            <p className="mt-1 text-amber-800">
+              Videos still render, just without a spoken voice (captions still show). To turn on the ElevenLabs narrator, add your key as{' '}
+              <code className="rounded bg-white/70 px-1">ELEVENLABS_API_KEY</code> in <code className="rounded bg-white/70 px-1">.env</code> and restart the app.
+            </p>
+          </div>
         )}
         {catalogue.error && <ErrorBox error={catalogue.error} />}
 
@@ -150,7 +155,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
             Use the project voice
             {state.data?.inherited && (
               <span className="text-xs text-muted">
-                ({voices.find((v) => v.id === state.data!.inherited!.voiceId)?.name ?? state.data.inherited.voiceId}, pace {state.data.inherited.pace})
+                ({voiceName(state.data.inherited.voiceId)}, {paceText(state.data.inherited.pace)})
               </span>
             )}
           </label>
@@ -172,7 +177,13 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
                   ))}
                 </select>
               ) : (
-                <input className="input font-mono" value={voiceId} onChange={(e) => setVoiceId(e.target.value)} placeholder="Provider voice id" />
+                <div>
+                  <p className="text-sm text-muted">The list of voices appears once ElevenLabs is connected.</p>
+                  <details className="mt-1 text-xs">
+                    <summary className="cursor-pointer text-muted hover:text-ink">I already know the voice ID</summary>
+                    <input className="input mt-2 font-mono" aria-label="ElevenLabs voice ID" value={voiceId} onChange={(e) => setVoiceId(e.target.value)} placeholder="ElevenLabs voice ID" />
+                  </details>
+                </div>
               )}
             </Field>
             {selected && (
@@ -187,7 +198,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
               </div>
             )}
 
-            <Field label={`Pace: ${pace.toFixed(2)}×`}>
+            <Field label={`Speed: ${paceText(pace)}`}>
               <input
                 type="range"
                 className="w-full"
@@ -200,9 +211,12 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
               />
             </Field>
 
-            <div>
-              <p className="label">Pronunciation fixes {scope === 'item' && <span className="font-normal text-muted">(added to the project's list)</span>}</p>
-              <p className="mb-2 text-xs text-muted">Changes what the narrator says, not the subtitles. Whole words only, not case-sensitive.</p>
+            <details open={rows.length > 0}>
+              <summary className="cursor-pointer text-sm font-medium">
+                Pronunciation fixes{rows.length ? ` (${rows.length})` : ''}{' '}
+                {scope === 'item' && <span className="font-normal text-muted">· added to the project&apos;s list</span>}
+              </summary>
+              <p className="mb-2 mt-2 text-xs text-muted">Changes what the narrator says, not the subtitles. Whole words only, not case-sensitive.</p>
               {rows.length === 0 && <p className="text-sm text-muted">No fixes yet.</p>}
               <ul className="space-y-2">
                 {rows.map((r) => (
@@ -238,7 +252,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
               >
                 Add fix
               </Button>
-            </div>
+            </details>
           </>
         )}
 
@@ -246,7 +260,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
           <Button onClick={() => save.mutate()} loading={save.isPending} disabled={editing && !voiceId.trim()}>
             Save voice
           </Button>
-          <span className="text-xs text-muted">Applies to the next render. Videos you already rendered keep their narration.</span>
+          <span className="text-xs text-muted">Used for the next video you make. Videos already made keep their voice.</span>
         </div>
 
         {configured && (

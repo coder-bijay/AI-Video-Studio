@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { useUI } from '@/lib/store';
 import type { JobState } from '@/lib/api';
+import { humanize } from '@/lib/labels';
 
 export function Button({
   variant = 'primary',
@@ -127,10 +128,11 @@ const STATUS_TONE: Record<string, keyof typeof TONES> = {
   LOW: 'green',
 };
 export function Badge({ children, tone }: { children: ReactNode; tone?: keyof typeof TONES }) {
-  const t = tone ?? STATUS_TONE[String(children)] ?? 'gray';
+  const raw = String(children);
+  const t = tone ?? STATUS_TONE[raw] ?? 'gray';
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[t]}`}>
-      {String(children).replaceAll('_', ' ')}
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[t]}`} title={raw !== humanize(raw) ? raw : undefined}>
+      {humanize(raw)}
     </span>
   );
 }

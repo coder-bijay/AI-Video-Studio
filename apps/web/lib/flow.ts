@@ -11,6 +11,25 @@ export const STAGE: Record<string, { label: string; tone: 'gray' | 'blue' | 'amb
   APPROVED: { label: 'Ready to export', tone: 'green' },
   PUBLISHED: { label: 'Published', tone: 'green' },
 };
+/** The one thing to do next for a video at this stage, and the workspace step that does it. */
+const NEXT: Record<string, { cta: string; step: string }> = {
+  DRAFT: { cta: 'Open', step: 'idea' },
+  CLASSIFIED: { cta: 'Check the facts', step: 'facts' },
+  RESEARCHING: { cta: 'See research', step: 'facts' },
+  VERIFYING: { cta: 'Review facts', step: 'facts' },
+  READY_FOR_SCRIPT: { cta: 'Write the script', step: 'script' },
+  SCRIPTED: { cta: 'Make the video', step: 'voice' },
+  PRODUCING: { cta: 'See progress', step: 'video' },
+  IN_REVIEW: { cta: 'Review the video', step: 'video' },
+  APPROVED: { cta: 'Export or post', step: 'export' },
+  PUBLISHED: { cta: 'View posts', step: 'post' },
+};
+export const nextAction = (status: string) => NEXT[status] ?? { cta: 'Open', step: '' };
+export const contentHref = (id: string, status: string) => {
+  const step = nextAction(status).step;
+  return `/content/${id}${step ? `?step=${step}` : ''}`;
+};
+
 export const stage = (status: string) => STAGE[status] ?? { label: status.replaceAll('_', ' ').toLowerCase(), tone: 'gray' as const };
 
 /** Video lengths offered when creating or re-creating (seconds). */

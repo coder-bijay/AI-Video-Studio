@@ -17,11 +17,12 @@ import { VerificationPanel } from '@/components/workspace/verification';
 import { VideoPanel } from '@/components/workspace/video';
 import { api } from '@/lib/api';
 import { DURATIONS, stage } from '@/lib/flow';
+import { humanize } from '@/lib/labels';
 import { errorText, useUI } from '@/lib/store';
 
 const STEPS = [
   { id: 'idea', label: 'Idea', hint: 'AI understands your topic' },
-  { id: 'facts', label: 'Fact-check', hint: 'Research & verify claims' },
+  { id: 'facts', label: 'Fact-check', hint: 'Sources for every fact' },
   { id: 'script', label: 'Script', hint: 'AI writes the scenes' },
   { id: 'voice', label: 'Voice & media', hint: 'ElevenLabs voice, your photos' },
   { id: 'video', label: 'Video & review', hint: 'Preview, edit, approve' },
@@ -112,7 +113,7 @@ function Workspace() {
     mutationFn: () => api.post<{ jobId: string }>(`/content-items/${id}/research`),
     onSuccess: (r) => {
       setResearchJob(r.jobId);
-      toast('info', 'Research started — collecting sources and checking claims');
+      toast('info', 'Looking for sources for each fact…');
       void item.refetch();
       go('facts');
     },
@@ -251,13 +252,13 @@ function Workspace() {
                     <Button onClick={() => go('facts')}>Next: {fiction ? 'safety check' : 'fact-check'} →</Button>
                   ) : (
                     <Button loading={startResearch.isPending} onClick={() => startResearch.mutate()}>
-                      Next: research the facts →
+                      Next: check the facts →
                     </Button>
                   )
                 }
               >
-                Understood as <b>{it!.contentType?.toLowerCase()}</b> content about “{it!.topic}”.{' '}
-                {fiction ? 'Stories skip fact sourcing but still get a safety review.' : 'Every fact will be checked against real sources before the script is written.'}
+                Got it: a <b>{humanize(it!.contentType ?? '').toLowerCase()}</b> video about “{it!.topic}”.{' '}
+                {fiction ? 'Stories don’t need sources, just a quick safety check.' : 'Next, each fact gets checked against real sources before the script is written.'}
               </NextBar>
             )}
             <ChatPanel item={it!} jobId={search.get('job')} onChange={refetch} />
@@ -268,25 +269,25 @@ function Workspace() {
           <>
             {gate.data?.allowed ? (
               <NextBar action={<Button onClick={() => go('script')}>Next: write the script →</Button>}>
-                All checks pass. The AI can now write a script using only verified facts.
+                All set. The script will only use the facts you checked.
               </NextBar>
             ) : fiction && !reportId ? (
-              <NextBar>Fiction: confirm the safety review below to continue.</NextBar>
+              <NextBar>Stories skip sources. Just confirm the safety check below to continue.</NextBar>
             ) : !reportId ? (
               <NextBar
                 action={
                   <Button loading={startResearch.isPending} onClick={() => startResearch.mutate()}>
-                    Start research
+                    Find sources
                   </Button>
                 }
               >
-                Research finds sources for each claim the video would make.
+                Next: find a source for each fact the video would state.
               </NextBar>
             ) : reportStatus === 'PENDING' || reportStatus === 'RUNNING' ? (
-              <NextBar>Researching — collecting sources and extracting claims. This page updates by itself.</NextBar>
+              <NextBar>Looking for sources for each fact. This page updates by itself, usually within a minute.</NextBar>
             ) : (
               <NextBar>
-                Review the claims: verify, reword or remove anything that is not backed by sources, tick the safety review, then <b>Finalize snapshot</b>.
+                Go through the checklist below: sources for each fact, the safety review, then <b>Lock facts</b>.
               </NextBar>
             )}
             {fiction && !reportId ? <SafetyOnly item={it!} gate={gate.data ?? null} onChange={refetch} /> : null}
@@ -294,14 +295,14 @@ function Workspace() {
               <>
                 <VerificationPanel item={it!} reportId={reportId} onChange={refetch} />
                 <details className="rounded-xl border border-line bg-white p-4">
-                  <summary className="cursor-pointer text-sm font-medium">Research report, sources and evidence</summary>
+                  <summary className="cursor-pointer text-sm font-medium">All sources found, and add your own</summary>
                   <div className="mt-4">
                     <ResearchPanel reportId={reportId} onChange={refetch} />
                   </div>
                 </details>
               </>
             )}
-            {researchJob && <p className="text-xs text-muted">Research job {researchJob.slice(-6)} running…</p>}
+            {researchJob && <p className="text-xs text-muted">Searching for sources…</p>}
           </>
         )}
 
@@ -425,7 +426,7 @@ function SafetyOnly({ item, gate, onChange }: { item: ContentItem; gate: Gate | 
     onError: (e) => toast('error', errorText(e)),
   });
   return (
-    <Card title="Safety review" actions={gate && <Badge tone={gate.allowed ? 'green' : 'amber'}>{gate.allowed ? 'OPEN' : 'NEEDS REVIEW'}</Badge>}>
+    <Card title="Safety review" actions={gate && <Badge tone={gate.allowed ? 'green' : 'amber'}>{gate.allowed ? 'OPEN' : 'NEEDS_HUMAN_REVIEW'}</Badge>}>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={item.safetyChecked} disabled={safety.isPending} onChange={(e) => safety.mutate(e.target.checked)} />
         <span>

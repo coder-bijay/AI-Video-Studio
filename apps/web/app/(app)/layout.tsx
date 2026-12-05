@@ -2,17 +2,28 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Icon, type IconName } from '@/components/icons';
 import { Button, Loading } from '@/components/ui';
 import { api, useMe } from '@/lib/api';
 
-const NAV = [
-  { href: '/', label: 'Dashboard' },
-  { href: '/library', label: 'My videos' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/media', label: 'Media Library' },
-  { href: '/publishing', label: 'Publishing' },
-  { href: '/integrations', label: 'Integrations' },
-  { href: '/settings', label: 'Settings' },
+const NAV: { group: string; items: { href: string; label: string; icon: IconName }[] }[] = [
+  {
+    group: 'Create',
+    items: [
+      { href: '/', label: 'Home', icon: 'home' },
+      { href: '/library', label: 'My videos', icon: 'film' },
+      { href: '/projects', label: 'Projects', icon: 'folder' },
+      { href: '/media', label: 'Photos & clips', icon: 'image' },
+    ],
+  },
+  {
+    group: 'Share',
+    items: [
+      { href: '/publishing', label: 'Posting history', icon: 'send' },
+      { href: '/integrations', label: 'Social accounts', icon: 'link' },
+    ],
+  },
+  { group: 'Account', items: [{ href: '/settings', label: 'Settings', icon: 'gear' }] },
 ];
 
 /** Protected shell: redirects to /login when the session is missing or expired. */
@@ -38,7 +49,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">
         Skip to main content
       </a>
-      <aside id="app-nav" className={`${open ? 'block' : 'hidden'} border-b border-line bg-white md:block md:min-h-screen md:w-60 md:border-b-0 md:border-r`}>
+      <aside id="app-nav" className={`${open ? 'block' : 'hidden'} border-b border-line bg-white md:block md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r`}>
         <div className="px-5 py-5 text-lg font-semibold">
           <span aria-hidden="true">🎬 </span>Video Studio
         </div>
@@ -48,29 +59,38 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             onClick={() => setOpen(false)}
             className="flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
           >
-            <span aria-hidden="true">＋</span> New video
+            <Icon name="plus" /> New video
           </Link>
         </div>
-        <nav className="space-y-1 px-3" aria-label="Main">
-          {NAV.map((n) => {
-            const active = n.href === '/' ? path === '/' : path.startsWith(n.href);
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                onClick={() => setOpen(false)}
-                aria-current={active ? 'page' : undefined}
-                className={`block rounded-lg px-3 py-2 text-sm ${active ? 'bg-brand-soft font-medium text-brand' : 'text-slate-600 hover:bg-slate-50'}`}
-              >
-                {n.label}
-              </Link>
-            );
-          })}
+        <nav className="space-y-5 px-3" aria-label="Main">
+          {NAV.map((g) => (
+            <div key={g.group}>
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g.group}</p>
+              <ul className="space-y-0.5">
+                {g.items.map((n) => {
+                  const active = n.href === '/' ? path === '/' : path.startsWith(n.href);
+                  return (
+                    <li key={n.href}>
+                      <Link
+                        href={n.href}
+                        onClick={() => setOpen(false)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${active ? 'bg-brand-soft font-medium text-brand' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}
+                      >
+                        <Icon name={n.icon} className={`h-[18px] w-[18px] ${active ? 'text-brand' : 'text-slate-400'}`} />
+                        {n.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
         <div className="mt-6 border-t border-line px-5 py-4 text-xs text-muted">
           <p className="truncate">{me.data?.email}</p>
           <Button variant="ghost" className="-ml-3 mt-1" onClick={logout}>
-            Sign out
+            <Icon name="out" /> Sign out
           </Button>
         </div>
       </aside>
@@ -80,7 +100,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <span aria-hidden="true">🎬 </span>Video Studio
           </span>
           <Button variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="app-nav">
-            Menu
+            <Icon name="menu" /> Menu
           </Button>
         </div>
         <main id="main" tabIndex={-1} className="mx-auto max-w-6xl p-4 outline-none md:p-8">

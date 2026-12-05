@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, Empty, Progress } from '@/components/ui';
 import { api, fmtDate, useJob } from '@/lib/api';
 import { ApiError } from '@avs/api-client';
+import { humanize } from '@/lib/labels';
 import { errorText, useUI } from '@/lib/store';
 import type { ContentItem, Gate, Report, ScriptVersion } from './types';
 
@@ -75,27 +76,33 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
         }
       >
         <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={!gate.data?.allowed} loading={generate.isPending} onClick={() => generate.mutate()}>
-            {versions.length ? 'Regenerate (new version)' : 'Generate script'}
+          <Button
+            variant={versions.length ? 'secondary' : 'primary'}
+            disabled={!gate.data?.allowed}
+            loading={generate.isPending}
+            onClick={() => generate.mutate()}
+            title={versions.length ? 'Keeps this version; the new one appears in the list' : undefined}
+          >
+            {versions.length ? '↻ Write a new version' : '✍️ Write the script'}
           </Button>
-          {!gate.data?.allowed && <span className="text-sm text-rose-700">Gate blocked: {gate.data?.blockers[0]?.reason}</span>}
+          {!gate.data?.allowed && <span className="text-sm text-amber-700">Finish the fact-check step first.</span>}
           {versions.length > 0 && (
             <select className="input w-auto" value={sel?.id} onChange={(e) => setSelId(e.target.value)} aria-label="Version">
               {versions.map((v) => (
                 <option key={v.id} value={v.id}>
-                  v{v.version} · {v.status.toLowerCase()} · {fmtDate(v.createdAt)}
+                  Version {v.version} ({v.status.toLowerCase()}) · {fmtDate(v.createdAt)}
                 </option>
               ))}
             </select>
           )}
           {versions.length > 1 && (
             <select className="input w-auto" value={compareId} onChange={(e) => setCompareId(e.target.value)} aria-label="Compare with">
-              <option value="">Compare with…</option>
+              <option value="">Compare with another version…</option>
               {versions
                 .filter((v) => v.id !== sel?.id)
                 .map((v) => (
                   <option key={v.id} value={v.id}>
-                    v{v.version}
+                    Version {v.version}
                   </option>
                 ))}
             </select>
@@ -107,7 +114,7 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
       </Card>
 
       {!draft ? (
-        <Empty title="No script yet">Once the gate is open, generate a structured, timed script.</Empty>
+        <Empty title="No script yet">Click “Write the script”. The AI writes an opening line, timed scenes with narration and on-screen text, and hashtags.</Empty>
       ) : (
         <>
           <Card
@@ -120,15 +127,15 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
           >
             <div className="grid gap-3 md:grid-cols-2">
               <label>
-                <span className="label">Hook</span>
+                <span className="label">Opening line (hook)</span>
                 <input className="input" value={draft.hook} onChange={(e) => setDraft({ ...draft, hook: e.target.value })} />
               </label>
               <label>
-                <span className="label">CTA</span>
+                <span className="label">Closing line (call to action)</span>
                 <input className="input" value={draft.cta} onChange={(e) => setDraft({ ...draft, cta: e.target.value })} />
               </label>
               <label className="md:col-span-2">
-                <span className="label">Caption / hashtags</span>
+                <span className="label">Caption & hashtags (you can tune these at Export)</span>
                 <input className="input" value={`${draft.metadata.caption} ${draft.metadata.hashtags.join(' ')}`} readOnly />
               </label>
             </div>
@@ -142,7 +149,6 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
                 <li key={s.order} className="rounded-xl border border-line bg-white p-4">
                   <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-semibold">Scene {s.order}</span>
-                    <Badge tone="gray">{s.mode}</Badge>
                     {factual ? (
                       s.claimIds.map((id) => (
                         <span key={id} title={claimText.get(id)}>
@@ -150,15 +156,15 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
                         </span>
                       ))
                     ) : (
-                      <Badge tone="gray">NO FACTUAL CLAIMS</Badge>
+                      <span className="text-muted">no facts to check</span>
                     )}
                   </div>
                   <div className="grid gap-3 md:grid-cols-6">
-                    <label className="md:col-span-4">
-                      <span className="label">Narration</span>
+                    <label className="md:col-span-5">
+                      <span className="label">Narration (spoken)</span>
                       <textarea className="input min-h-16" value={s.narration} onChange={(e) => setScene(i, { narration: e.target.value })} />
                       {factual && s.narration !== sel?.content.scenes[i]?.narration && (
-                        <span className="text-xs text-amber-700">Changing factual narration — make sure it still matches the verified claim.</span>
+                        <span className="text-xs text-amber-700">This line states a checked fact. Keep the meaning the same.</span>
                       )}
                     </label>
                     <label className="md:col-span-1">
@@ -172,28 +178,34 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
                         onChange={(e) => setScene(i, { durationSec: Number(e.target.value) })}
                       />
                     </label>
-                    <label className="md:col-span-1">
-                      <span className="label">Mode</span>
-                      <select className="input" value={s.mode} onChange={(e) => setScene(i, { mode: e.target.value as typeof s.mode })}>
-                        <option>TEMPLATE_MOTION</option>
-                        <option>AI_IMAGE</option>
-                        <option>AI_ANIMATION</option>
-                        <option>USER_ASSET</option>
-                      </select>
-                    </label>
-                    <label className="md:col-span-2">
+                    <label className="md:col-span-5">
                       <span className="label">On-screen text</span>
                       <input className="input" value={s.onScreenText ?? ''} onChange={(e) => setScene(i, { onScreenText: e.target.value })} />
                     </label>
+                  </div>
+                  <details className="mt-3 text-sm">
+                    <summary className="cursor-pointer text-xs font-medium text-muted hover:text-ink">More options: visual type and AI prompts</summary>
+                    <div className="mt-3 grid gap-3 md:grid-cols-6">
                     <label className="md:col-span-2">
-                      <span className="label">Visual prompt</span>
+                      <span className="label">Visual type</span>
+                      <select className="input" value={s.mode} onChange={(e) => setScene(i, { mode: e.target.value as typeof s.mode })}>
+                        {(['TEMPLATE_MOTION', 'USER_ASSET', 'AI_IMAGE', 'AI_ANIMATION'] as const).map((m) => (
+                          <option key={m} value={m}>
+                            {humanize(m)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="md:col-span-2">
+                      <span className="label">Picture idea (for AI images)</span>
                       <input className="input" value={s.visualPrompt ?? ''} onChange={(e) => setScene(i, { visualPrompt: e.target.value })} />
                     </label>
                     <label className="md:col-span-2">
-                      <span className="label">Motion prompt</span>
+                      <span className="label">Movement idea (for AI video)</span>
                       <input className="input" value={s.motionPrompt ?? ''} onChange={(e) => setScene(i, { motionPrompt: e.target.value })} />
                     </label>
-                  </div>
+                    </div>
+                  </details>
                   {cmp && (
                     <p className="mt-2 rounded bg-slate-50 p-2 text-xs text-muted">
                       v{cmp.version}: {before ? (before.narration === s.narration ? 'unchanged' : before.narration) : 'scene did not exist'}
@@ -205,8 +217,9 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
           </ol>
 
           <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-line bg-white/90 p-3 backdrop-blur">
+            {dirty && <span className="mr-auto text-sm text-amber-700">You have unsaved changes</span>}
             <Button variant="secondary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>
-              Save as new version
+              Save changes
             </Button>
             {onNext && (
               <Button disabled={!!dirty} onClick={onNext} title={dirty ? 'Save your changes first' : undefined}>
