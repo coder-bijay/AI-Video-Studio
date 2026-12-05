@@ -70,8 +70,8 @@ function Integrations() {
       <div>
         <h1 className="text-2xl font-semibold">Social accounts</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted">
-          Optional. Connect an account to post straight from the studio. You don&apos;t need any of this to make videos: the Export step gives you the MP4 plus a ready
-          caption and hashtags to upload yourself.
+          Optional. Connect an account to post straight from the studio. You don&apos;t need any of this to make videos: the Export step gives you the MP4 plus
+          a ready caption and hashtags to upload yourself.
         </p>
       </div>
       {status && (
@@ -102,7 +102,7 @@ function Integrations() {
                     : 'Add your app keys below (one time), then connect.'}{' '}
                 {c.supportsScheduling ? 'Posts can be scheduled.' : 'Posts go out right away.'}
               </p>
-{app && <PlatformSetup app={app} name={NAMES[c.platform] ?? c.platform} />}
+              {app && <PlatformSetup app={app} name={NAMES[c.platform] ?? c.platform} />}
               {accts.map((a) => (
                 <div key={a.id} className="mb-2 rounded-lg border border-line p-2.5 text-sm">
                   <div className="flex items-center justify-between">
@@ -113,7 +113,12 @@ function Integrations() {
                   {a.expiresAt && <p className="text-xs text-muted">Sign-in valid until {fmtDate(a.expiresAt)}</p>}
                   {missing(a).length > 0 && <p className="text-xs text-amber-700">Some permissions are missing; reconnect and allow all of them.</p>}
                   {a.status !== 'REVOKED' && (
-                    <Button variant="ghost" className="-ml-3" onClick={() => disconnect.mutate(a.id)}>
+                    <Button
+                      variant="ghost"
+                      className="-ml-3"
+                      loading={disconnect.isPending && disconnect.variables === a.id}
+                      onClick={() => disconnect.mutate(a.id)}
+                    >
                       Disconnect
                     </Button>
                   )}

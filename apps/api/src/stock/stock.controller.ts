@@ -1,7 +1,20 @@
-import { BadGatewayException, Body, Controller, Get, HttpCode, HttpException, HttpStatus, NotFoundException, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  BadGatewayException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpException,
+  HttpStatus,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import type { z } from 'zod';
-import { findPublicDomainPhoto, StockRateLimitedError, type StockImage, type StockImageProvider } from '@avs/ai-core';
-import { StockAutoPickSchema, StockImportSchema, StockSearchSchema } from '@avs/validation';
+import { findPublicDomainPhoto, rankLibrary, StockRateLimitedError, suggestPublicDomainPhotos, type StockImage, type StockImageProvider } from '@avs/ai-core';
+import { StockAutoPickSchema, StockImportSchema, StockSearchSchema, StockSuggestSchema } from '@avs/validation';
 import { AI, CurrentUser, Db, JobsService, logger, requireStorage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedProject } from '../common/ownership';
 
@@ -81,7 +94,8 @@ export class StockController {
     } catch (e) {
       stockError(e, provider.name);
     }
-    if (!img) throw new NotFoundException('No public domain photo matches this scene. Try other words in the scene, upload your own, or keep the animated background.');
+    if (!img)
+      throw new NotFoundException('No public domain photo matches this scene. Try other words in the scene, upload your own, or keep the animated background.');
     const job = await this.jobs.start(
       u.id,
       'IMPORT_ASSET',
@@ -90,6 +104,38 @@ export class StockController {
       { projectId: b.projectId, provider: 'openverse' as const, externalId: img.id, publicDomainOnly: true },
     );
     return { ...job, image: publicStockImage(img) };
+  }
+
+  /**
+   * What fits one scene: the owner's own photos and clips whose tags match, then public domain
+   * photos that match. Nothing unrelated is offered. Stock is skipped (not an error) when off or busy.
+   */
+  @Post('suggest')
+  @HttpCode(200)
+  async suggest(@CurrentUser() u: AuthUser, @Body(new ZodPipe(StockSuggestSchema)) b: z.infer<typeof StockSuggestSchema>) {
+    await ownedProject(this.db.client, u.id, b.projectId);
+    const mine = await this.db.client.asset.findMany({
+      where: { ownerId: u.id, projectId: b.projectId, confirmed: true, type: { in: ['IMAGE', 'VIDEO'] }, NOT: { provider: 'ffmpeg' } },
+      select: { id: true, type: true, tags: true, license: true, provider: true },
+      take: 500,
+    });
+    const library = rankLibrary(mine, `${b.sceneText} ${b.topic}`)
+      .slice(0, 8)
+      .map((x) => ({ assetId: x.asset.id, type: x.asset.type, tags: x.asset.tags, license: x.asset.license, score: x.score }));
+    let stock: (ReturnType<typeof publicStockImage> & { score: number })[] = [];
+    let stockNote: string | null = null;
+    if (this.ai.stock) {
+      try {
+        stock = (await suggestPublicDomainPhotos(this.ai.stock, b.sceneText, b.topic, { exclude: new Set(b.exclude) })).map((x) => ({
+          ...publicStockImage(x.image),
+          score: x.score,
+        }));
+      } catch (e) {
+        stockNote = e instanceof StockRateLimitedError ? 'The free photo library is busy; try again in a minute.' : 'Could not reach the free photo library.';
+        logger.warn('stock suggest failed', { err: (e as Error).message });
+      }
+    }
+    return { library, stock, stockNote };
   }
 
   /** The library asset made from one imported work, once its import finished. */

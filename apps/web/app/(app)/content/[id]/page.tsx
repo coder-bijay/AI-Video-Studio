@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge, Button, Card, ConfirmDialog, ErrorBox, Loading } from '@/components/ui';
 import { SetupNotice } from '@/components/setup-notice';
 import { VoicePicker } from '@/components/voice-picker';
+import { DeleteVideoDialog } from '@/components/delete-video';
 import { AutoModeBar } from '@/components/workspace/auto-mode';
 import { ChatPanel } from '@/components/workspace/chat';
 import { ExportPanel, isApproved } from '@/components/workspace/export';
@@ -94,10 +95,16 @@ function Workspace() {
   const [rendering, setRendering] = useState<{ videoId: string; jobId: string } | null>(null);
   const [recreateOpen, setRecreateOpen] = useState(false);
   const [postAllOpen, setPostAllOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [recreate, setRecreate] = useState({ prompt: '', targetDurationSec: null as number | null });
 
   const item = useQuery({ queryKey: ['item', id], queryFn: () => api.get<ContentItem>(`/content-items/${id}`), refetchInterval: 6000 });
-  const gate = useQuery({ queryKey: ['gate', id], queryFn: () => api.get<Gate>(`/content-items/${id}/gate`), refetchInterval: 8000, enabled: !!item.data?.contentType });
+  const gate = useQuery({
+    queryKey: ['gate', id],
+    queryFn: () => api.get<Gate>(`/content-items/${id}/gate`),
+    refetchInterval: 8000,
+    enabled: !!item.data?.contentType,
+  });
   const latestScript = item.data?.scripts[0]?.versions[0] ?? null;
   const videos = useQuery({
     queryKey: ['videos', latestScript?.id],
@@ -223,6 +230,7 @@ function Workspace() {
               <select
                 className="rounded-md border border-line bg-white px-1.5 py-0.5 text-xs"
                 value={it!.targetDurationSec ?? ''}
+                disabled={saveLength.isPending}
                 onChange={(e) => saveLength.mutate(e.target.value ? Number(e.target.value) : null)}
                 aria-label="Video length for the next script"
               >
@@ -246,6 +254,9 @@ function Workspace() {
           }}
         >
           ↻ Re-create
+        </Button>
+        <Button variant="ghost" className="text-rose-700 hover:bg-rose-50" onClick={() => setDeleteOpen(true)}>
+          Delete
         </Button>
       </div>
 
@@ -273,7 +284,9 @@ function Workspace() {
                 }
               >
                 Got it: a <b>{humanize(it!.contentType ?? '').toLowerCase()}</b> video about “{it!.topic}”.{' '}
-                {fiction ? 'Stories don’t need sources, just a quick safety check.' : 'Next, each fact gets checked against real sources before the script is written.'}
+                {fiction
+                  ? 'Stories don’t need sources, just a quick safety check.'
+                  : 'Next, each fact gets checked against real sources before the script is written.'}
               </NextBar>
             )}
             <ChatPanel item={it!} jobId={search.get('job')} onChange={refetch} />
@@ -318,13 +331,7 @@ function Workspace() {
             {fiction && !reportId ? <SafetyOnly item={it!} gate={gate.data ?? null} onChange={refetch} /> : null}
             {reportId && (
               <>
-                <VerificationPanel
-                  item={it!}
-                  reportId={reportId}
-                  onChange={refetch}
-                  onLocked={() => go('script')}
-                  onRestart={() => startResearch.mutate()}
-                />
+                <VerificationPanel item={it!} reportId={reportId} onChange={refetch} onLocked={() => go('script')} onRestart={() => startResearch.mutate()} />
                 <details className="rounded-xl border border-line bg-white p-4">
                   <summary className="cursor-pointer text-sm font-medium text-muted">All sources and history (advanced)</summary>
                   <div className="mt-4">
@@ -394,6 +401,7 @@ function Workspace() {
               projectId={it!.projectId}
               initial={rendering}
               onChange={refetch}
+              topic={it!.topic ?? it!.prompt}
             />
           </>
         )}
@@ -422,14 +430,18 @@ function Workspace() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
                   <p className="font-medium">Automatic: post everywhere</p>
-                  <p className="mt-1 text-xs text-muted">All linked accounts (or one channel), with the script’s title, caption, hashtags and the auto thumbnail. One confirmation.</p>
+                  <p className="mt-1 text-xs text-muted">
+                    All linked accounts (or one channel), with the script’s title, caption, hashtags and the auto thumbnail. One confirmation.
+                  </p>
                   <Button className="mt-3" onClick={() => setPostAllOpen(true)}>
                     Post to all linked accounts
                   </Button>
                 </div>
                 <div className="rounded-xl border border-line bg-white p-4 text-sm">
                   <p className="font-medium">Manual: choose accounts and details</p>
-                  <p className="mt-1 text-xs text-muted">Pick a channel or single accounts, edit the title, description, hashtags, privacy and thumbnail per post. Use the form below.</p>
+                  <p className="mt-1 text-xs text-muted">
+                    Pick a channel or single accounts, edit the title, description, hashtags, privacy and thumbnail per post. Use the form below.
+                  </p>
                 </div>
               </div>
             )}
@@ -439,8 +451,19 @@ function Workspace() {
       </div>
 
       {video && approved && (
-        <PostEverywhereDialog open={postAllOpen} onClose={() => setPostAllOpen(false)} video={video} title={latestScript?.content.title ?? it!.topic ?? it!.prompt} />
+        <PostEverywhereDialog
+          open={postAllOpen}
+          onClose={() => setPostAllOpen(false)}
+          video={video}
+          title={latestScript?.content.title ?? it!.topic ?? it!.prompt}
+        />
       )}
+      <DeleteVideoDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        video={{ id: it!.id, title: latestScript?.content.title ?? it!.topic ?? it!.prompt }}
+        redirectTo="/library"
+      />
       <ConfirmDialog
         open={recreateOpen}
         title="Re-create this video"

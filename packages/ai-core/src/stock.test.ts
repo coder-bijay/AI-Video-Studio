@@ -93,7 +93,7 @@ test('get looks a work up by id, refuses malformed ids and returns null for 404'
 });
 
 test('429 is reported with Retry-After; other errors are thrown', async () => {
-  await assert.rejects(new OpenverseProvider({ fetch: fakeFetch(429, {}, [], { 'retry-after': '30' }) }).search('x'), (e: unknown) => {
+  await assert.rejects(new OpenverseProvider({ fetch: fakeFetch(429, {}, [], { 'retry-after': '30' }), busyRetries: 0 }).search('x'), (e: unknown) => {
     assert.ok(e instanceof StockRateLimitedError);
     assert.equal(e.retryAfterSec, 30);
     return true;
@@ -126,5 +126,8 @@ test('public domain only: asks for CC0 / PDM without self-labelled sources, and 
   const u = new URL(seen[0]!);
   assert.equal(u.searchParams.get('license'), 'cc0,pdm');
   assert.equal(u.searchParams.get('excluded_source'), 'flickr');
-  assert.deepEqual(r.results.map((x) => [x.license, x.source]), [['cc0', 'wikimedia']]);
+  assert.deepEqual(
+    r.results.map((x) => [x.license, x.source]),
+    [['cc0', 'wikimedia']],
+  );
 });

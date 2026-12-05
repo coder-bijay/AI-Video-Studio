@@ -39,6 +39,15 @@ What goes into a video, and why none of it is someone else's work:
 - **Voice:** ElevenLabs grants commercial use on its paid plans; its free plan is non-commercial and needs a credit. Check your plan before monetising.
 - **Made by the app:** thumbnails are frames of your own video; fonts are Noto (SIL Open Font License); FFmpeg renders locally.
 
+
+## Editing auto videos, timing and scale
+- **Auto mode is a starting point.** Open any step and change it. Saving an edited script or finishing the fact check makes auto mode continue from there (new voice, video and review).
+- **Scene editor.** Each scene has *Matching photos*: your own media ranked by its tags, plus public domain photos that match the scene. The full library is under *All my media*.
+- **Timing.** The scenes must add up to the video's length (±10 %, at least ±1.5 s). Each scene must be at least 1.5 s long, and long enough for its words. Clips shorter than their scene loop; longer ones are trimmed. *Fit to N s* fixes the total. Render stays off while there are timing errors, and the API checks the same rules.
+- **Transitions in auto mode.** Fades between scenes. Hard cuts where a scene is under 2.5 s or the script asks for a cut.
+- **Delete a video.** Use *Delete* on My videos or on the video page. This removes its research, scripts, every render (MP4, captions, voice, thumbnail) and its posting records. Library photos and clips stay, and so do posts already live on a platform.
+- **Many requests.** Calls to the writing AI, ElevenLabs and Openverse are limited per process (`AI_MAX_CONCURRENT`, `VOICE_MAX_CONCURRENT`, `STOCK_MAX_CONCURRENT`) and retried politely on 429/503. When the API runs as several instances, set `RATE_LIMIT_STORE=redis` so request limits are shared.
+
 ## Repository layout
 
 ```

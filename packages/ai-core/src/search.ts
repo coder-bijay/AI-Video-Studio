@@ -176,7 +176,8 @@ const REFERENCE_HOSTS = /(^|\.)(wikipedia\.org|britannica\.com|nationalgeographi
 /** A rough source type from the address; ranking only, never verification. */
 export function sourceTypeFromHost(host: string): SourceType {
   const h = host.toLowerCase();
-  if (/(^|\.)(gov|mil)(\.[a-z]{2})?$/.test(h) || /(^|\.)gov\.[a-z]{2}$/.test(h) || /(^|\.)(europa\.eu|who\.int|un\.org)$/.test(h)) return 'OFFICIAL_DOCUMENTATION';
+  if (/(^|\.)(gov|mil)(\.[a-z]{2})?$/.test(h) || /(^|\.)gov\.[a-z]{2}$/.test(h) || /(^|\.)(europa\.eu|who\.int|un\.org)$/.test(h))
+    return 'OFFICIAL_DOCUMENTATION';
   if (/(^|\.)(edu|ac\.[a-z]{2}|edu\.[a-z]{2})$/.test(h) || /(^|\.)(si\.edu|nhm\.ac\.uk|amnh\.org)$/.test(h)) return 'INSTITUTION';
   if (REFERENCE_HOSTS.test(h)) return 'REFERENCE';
   return 'OTHER';
@@ -256,10 +257,7 @@ export function searchProviderName(env: SearchProviderEnv, textProviderName: str
   return kind === 'ai' && env.WIKIPEDIA_USER_AGENT ? 'ai+wikipedia' : kind;
 }
 
-export function createSearchProvider(
-  env: SearchProviderEnv,
-  deps: { ai: TextAIProvider; openPage: (url: string) => Promise<OpenedPage> },
-): SearchProvider {
+export function createSearchProvider(env: SearchProviderEnv, deps: { ai: TextAIProvider; openPage: (url: string) => Promise<OpenedPage> }): SearchProvider {
   const name = searchProviderName(env, deps.ai.name);
   const wikipedia = () => new WikipediaSearchProvider({ lang: env.WIKIPEDIA_LANG || 'en', userAgent: env.WIKIPEDIA_USER_AGENT });
   if (name === 'none') return new NoSearchProvider();

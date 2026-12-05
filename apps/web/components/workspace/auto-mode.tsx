@@ -89,6 +89,10 @@ export function AutoModeBar({ item, onChange }: { item: ContentItem; onChange: (
         </div>
       </div>
       {stopped && item.autoError && <p className="mt-2 text-sm text-amber-900">{item.autoError}</p>}
+      <p className="mt-2 text-xs text-muted">
+        You can open any step below and change it — facts, script, photos, timing. Save an edited script or finish the fact check, and auto mode carries on from
+        there with a new voice and video.
+      </p>
       <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Auto mode progress">
         {AUTO_STEPS.map((s, i) => {
           const done = i < current || (finished && i === current);
@@ -107,7 +111,17 @@ export function AutoModeBar({ item, onChange }: { item: ContentItem; onChange: (
   );
 }
 
-export function SwitchToAutoDialog({ open, onClose, onConfirm, loading }: { open: boolean; onClose: () => void; onConfirm: (autoPost: boolean) => void; loading: boolean }) {
+export function SwitchToAutoDialog({
+  open,
+  onClose,
+  onConfirm,
+  loading,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: (autoPost: boolean) => void;
+  loading: boolean;
+}) {
   const [safe, setSafe] = useState(false);
   const [autoPost, setAutoPost] = useState(true);
   return (
@@ -128,8 +142,8 @@ export function SwitchToAutoDialog({ open, onClose, onConfirm, loading }: { open
     >
       <div className="mt-3 space-y-3 text-sm">
         <p className="text-muted">
-          It picks up from where this video is now: facts backed by sources are kept (others are left out), then the script, voice, photos and video are made. It stops
-          for your review.
+          It picks up from where this video is now: facts backed by sources are kept (others are left out), then the script, voice, photos and video are made.
+          It stops for your review.
         </p>
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-0.5" checked={safe} onChange={(e) => setSafe(e.target.checked)} />

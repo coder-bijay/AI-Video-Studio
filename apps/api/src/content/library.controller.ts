@@ -1,7 +1,8 @@
-import { Body, Controller, Get, HttpCode, NotFoundException, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import type { z } from 'zod';
-import { LibraryQuery, RecreateContentItemSchema as Recreate } from '@avs/validation';
-import { CurrentUser, Db, JobsService, ZodPipe, type AuthUser } from '../common/common';
+import { DeleteVideoSchema, LibraryQuery, RecreateContentItemSchema as Recreate } from '@avs/validation';
+import { CurrentUser, Db, JobsService, Storage, ZodPipe, type AuthUser } from '../common/common';
+import { deleteContentItem } from './item-deletion';
 import { ownedContentItem, ownedProject } from '../common/ownership';
 import { page } from '../common/pagination';
 
@@ -68,7 +69,14 @@ export class LibraryController {
   constructor(
     private readonly db: Db,
     private readonly jobs: JobsService,
+    private readonly storage: Storage,
   ) {}
+
+  /** Deletes one video for good (see item-deletion.ts for what goes and what stays). */
+  @Delete('content-items/:id/permanent')
+  async remove(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(DeleteVideoSchema)) _b: z.infer<typeof DeleteVideoSchema>) {
+    return deleteContentItem(this.db.client, this.storage.client, u.id, id);
+  }
 
   @Get('library')
   async list(@CurrentUser() u: AuthUser, @Query(new ZodPipe(LibraryQuery)) q: z.infer<typeof LibraryQuery>) {

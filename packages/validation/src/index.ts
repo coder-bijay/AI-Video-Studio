@@ -40,6 +40,8 @@ export const ProjectSchema = ProjectFields.extend({
 export const ProjectPatchSchema = ProjectFields.partial().extend({ status: z.enum(['ACTIVE', 'ARCHIVED']).optional() });
 /** Permanent project deletion: the owner types the project's name, so a stray click cannot erase it. */
 export const DeleteProjectSchema = z.object({ confirmName: z.string().trim().min(1).max(200) }).strict();
+/** Deleting one video for good needs an explicit yes. */
+export const DeleteVideoSchema = z.object({ confirm: z.literal(true, { message: 'Confirm that you want to delete this video' }) }).strict();
 
 export const MotorcycleSchema = z.object({
   make: z.string().min(1).max(80),
@@ -203,6 +205,15 @@ export const StockImportSchema = z.object({
   externalId: z.string().uuid('Unknown image'),
   publicDomainOnly: z.boolean().default(false),
 });
+/** Matching media for one scene: the owner's own (by tags) and public domain photos. */
+export const StockSuggestSchema = z
+  .object({
+    projectId: z.string().min(1),
+    sceneText: z.string().trim().min(1, 'Describe the scene first').max(1000),
+    topic: z.string().trim().max(300).default(''),
+    exclude: z.array(z.string().uuid()).max(100).default([]),
+  })
+  .strict();
 /** Let the app pick a public domain photo for one scene (scene editor's "New free photo"). */
 export const StockAutoPickSchema = z
   .object({
@@ -316,7 +327,10 @@ export const ChannelSchema = z.object({ name: z.string().trim().min(1).max(60) }
 /** Put an account in a channel, or take it out (null). */
 export const AccountChannelSchema = z.object({ channelId: z.string().min(1).max(64).nullable() }).strict();
 /** Optional channel the newly connected account joins. */
-export const ConnectAccountSchema = z.object({ channelId: z.string().min(1).max(64).optional() }).strict().default({});
+export const ConnectAccountSchema = z
+  .object({ channelId: z.string().min(1).max(64).optional() })
+  .strict()
+  .default({});
 
 /** Developer-app keys an owner pastes on the Social accounts page (stored encrypted, never returned). */
 export const AppCredentialsSchema = z

@@ -6,6 +6,7 @@ import { Badge, Button, Card } from '@/components/ui';
 import { api, useJob } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
 import { uploadAsset, visualFileProblem, VISUAL_MIME, type UploadedAsset } from '@/lib/upload';
+import { checkSceneTiming, durationWindow, fitNarration, fitToDuration, MIN_SCENE_SECONDS, speechSeconds } from '@avs/shared-types';
 import type { Scene } from './types';
 
 export type SceneEdits = Record<number, Partial<Scene>>;
@@ -29,6 +30,20 @@ export function rightsOf(asset: UploadedAsset | undefined, assetId: string | nul
   return { label: 'Your upload', tone: 'gray', title: 'You confirmed you have the rights to this file.' };
 }
 
+/** Stock titles sometimes carry HTML or run on: plain, short text only. */
+const plainTitle = (t: string) =>
+  t
+    .replace(/<[^>]*>?/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80) || 'Public domain photo';
+
+interface Suggestions {
+  library: { assetId: string; type: string; tags: string[]; license: string | null; score: number }[];
+  stock: { id: string; title: string; thumbnailUrl: string | null; license: string; source: string | null; score: number }[];
+  stockNote: string | null;
+}
+
 interface AutoPick {
   jobId: string;
   image: { id: string; title: string };
@@ -42,6 +57,8 @@ function MediaSlot({
   library,
   sceneText,
   inUse,
+  topic,
+  onClipDuration,
 }: {
   projectId: string;
   assetId: string | null;
@@ -51,6 +68,9 @@ function MediaSlot({
   sceneText: string;
   /** Library works already on scenes of this video: never picked again. */
   inUse: string[];
+  /** The video's topic, a second hint for matching. */
+  topic: string;
+  onClipDuration: (sec: number | null) => void;
 }) {
   const toast = useUI((s) => s.toast);
   const qc = useQueryClient();
@@ -63,6 +83,23 @@ function MediaSlot({
       setPick(r);
     },
     onError: (e) => toast('error', errorText(e)),
+  });
+  const importChosen = useMutation({
+    mutationFn: (image: { id: string; title: string }) =>
+      api.post<{ jobId: string }>('/stock-images/import', { projectId, externalId: image.id, publicDomainOnly: true }).then((r) => ({ jobId: r.jobId, image })),
+    onSuccess: (r) => {
+      setTried((t) => [...t, r.image.id]);
+      setPick(r);
+    },
+    onError: (e) => toast('error', errorText(e)),
+  });
+  const [showMatches, setShowMatches] = useState(false);
+  const matches = useQuery({
+    queryKey: ['scene-matches', projectId, sceneText, topic],
+    queryFn: () => api.post<Suggestions>('/stock-images/suggest', { projectId, sceneText, topic, exclude: inUse.slice(-100) }),
+    enabled: showMatches && !!sceneText,
+    staleTime: 10 * 60_000,
+    retry: false,
   });
   useJob(pick?.jobId, (st) => {
     const done = pick;
@@ -77,8 +114,11 @@ function MediaSlot({
       })
       .catch((e: unknown) => toast('error', errorText(e)));
   });
-  const finding = autoPick.isPending || pick !== null;
-  const rights = rightsOf(library.find((a) => a.id === assetId), assetId);
+  const finding = autoPick.isPending || importChosen.isPending || pick !== null;
+  const rights = rightsOf(
+    library.find((a) => a.id === assetId),
+    assetId,
+  );
   const inputId = useId();
   const [over, setOver] = useState(false);
   const [state, setState] = useState<'idle' | 'uploading' | 'scanning'>('idle');
@@ -95,7 +135,8 @@ function MediaSlot({
         await new Promise((r) => setTimeout(r, 3000));
         a = (await api.get<UploadedAsset[]>(`/assets?projectId=${projectId}&include=scanning`)).find((x) => x.id === a.id) ?? a;
       }
-      if (!a.confirmed) throw new Error(a.scanStatus === 'INFECTED' ? 'Blocked: malware found' : 'The file could not be checked yet — try again from the library');
+      if (!a.confirmed)
+        throw new Error(a.scanStatus === 'INFECTED' ? 'Blocked: malware found' : 'The file could not be checked yet — try again from the library');
       onSet(a.id);
     } catch (e) {
       toast('error', errorText(e));
@@ -128,7 +169,7 @@ function MediaSlot({
         className={`relative aspect-[9/16] w-full overflow-hidden rounded-lg border-2 ${over ? 'border-brand' : 'border-dashed border-line'} bg-slate-100`}
       >
         {assetId ? (
-          <AssetThumb id={assetId} />
+          <AssetThumb id={assetId} onDuration={onClipDuration} />
         ) : (
           <div className="flex h-full flex-col items-center justify-center p-2 text-center text-xs text-muted">
             <span aria-hidden="true" className="text-xl">
@@ -177,15 +218,90 @@ function MediaSlot({
           </button>
         )}
       </div>
-      <select className="input py-1 text-xs" aria-label="Choose from library" value={assetId ?? ''} onChange={(e) => onSet(e.target.value || null)}>
-        <option value="">— Template motion —</option>
-        {library.map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.type === 'VIDEO' ? '▶ ' : ''}
-            {a.tags.filter((t) => t !== 'upload' && t !== 'scene').join(', ') || a.mimeType.replace(/^\w+\//, '').toUpperCase()} · {a.id.slice(-5)}
-          </option>
-        ))}
-      </select>
+      <button
+        type="button"
+        aria-expanded={showMatches}
+        onClick={() => setShowMatches(!showMatches)}
+        className="w-full rounded-md border border-line bg-white px-2 py-1 text-xs hover:bg-slate-50"
+      >
+        {showMatches ? 'Hide matches' : 'Matching photos'}
+      </button>
+      {showMatches && (
+        <div className="space-y-1.5 rounded-md border border-line bg-slate-50 p-1.5 text-[11px]">
+          {matches.isLoading ? (
+            <p className="text-muted">Looking for matches…</p>
+          ) : matches.error ? (
+            <p className="text-rose-700">{errorText(matches.error)}</p>
+          ) : (
+            <>
+              {!!matches.data?.library.length && (
+                <>
+                  <p className="font-medium">Your media</p>
+                  <div className="grid grid-cols-2 gap-1">
+                    {matches.data.library.map((m) => (
+                      <button
+                        key={m.assetId}
+                        type="button"
+                        title={m.tags.filter((t) => t !== 'upload' && t !== 'scene' && t !== 'stock').join(', ')}
+                        onClick={() => onSet(m.assetId)}
+                        className={`aspect-[9/16] overflow-hidden rounded border-2 ${m.assetId === assetId ? 'border-brand' : 'border-transparent hover:border-emerald-400'}`}
+                      >
+                        <AssetThumb id={m.assetId} />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {!!matches.data?.stock.length && (
+                <>
+                  <p className="font-medium">Free, public domain</p>
+                  <div className="grid grid-cols-2 gap-1">
+                    {matches.data.stock.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        disabled={finding}
+                        title={`${plainTitle(m.title)} · ${m.license.toUpperCase()}${m.source ? ` · ${m.source}` : ''}`}
+                        onClick={() => importChosen.mutate({ id: m.id, title: m.title })}
+                        className="aspect-[9/16] overflow-hidden rounded border-2 border-transparent hover:border-emerald-400 disabled:opacity-50"
+                      >
+                        {m.thumbnailUrl ? (
+                          <img
+                            src={m.thumbnailUrl}
+                            alt={plainTitle(m.title)}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                            // A thumbnail the source no longer serves: hide the tile rather than show a broken image.
+                            onError={(e) => e.currentTarget.closest('button')?.classList.add('hidden')}
+                          />
+                        ) : (
+                          <span className="line-clamp-3 break-words p-1">{plainTitle(m.title)}</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {matches.data?.stockNote && <p className="text-amber-800">{matches.data.stockNote}</p>}
+              {matches.data && !matches.data.library.length && !matches.data.stock.length && (
+                <p className="text-muted">Nothing matches this scene yet. Upload your own, or keep the animated background.</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      <details className="text-[11px]">
+        <summary className="cursor-pointer text-muted">All my media</summary>
+        <select className="input mt-1 py-1 text-xs" aria-label="Choose from all my media" value={assetId ?? ''} onChange={(e) => onSet(e.target.value || null)}>
+          <option value="">— Animated background —</option>
+          {library.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.type === 'VIDEO' ? '▶ ' : ''}
+              {a.tags.filter((t) => t !== 'upload' && t !== 'scene' && t !== 'stock').join(', ') || a.mimeType.replace(/^\w+\//, '').toUpperCase()}
+            </option>
+          ))}
+        </select>
+      </details>
     </div>
   );
 }
@@ -200,14 +316,20 @@ export function SceneEditor({
   nextRevision,
   rendering,
   onRender,
+  targetSec,
+  topic = '',
 }: {
   scenes: Scene[];
   projectId: string;
   nextRevision: number;
   rendering: boolean;
   onRender: (edits: SceneEdits) => void;
+  /** The video's length; the scenes must add up to about this. Defaults to the rendered total. */
+  targetSec?: number | null;
+  topic?: string;
 }) {
   const [edits, setEdits] = useState<SceneEdits>({});
+  const [clipSec, setClipSec] = useState<Record<number, number | null>>({});
   const library = useQuery({
     queryKey: ['assets', projectId, 'visuals'],
     queryFn: async () => {
@@ -222,10 +344,38 @@ export function SceneEditor({
 
   const changed = Object.keys(edits).length;
   const merged = scenes.map((s) => ({ ...s, ...(edits[s.order] ?? {}) }));
+  const target = targetSec && targetSec > 0 ? targetSec : Math.round(scenes.reduce((n, s) => n + s.durationSec, 0) * 10) / 10;
+  const issues = checkSceneTiming(
+    merged.map((s) => ({ order: s.order, durationSec: s.durationSec, narration: s.narration, clipSec: s.assetId ? (clipSec[s.order] ?? null) : null })),
+    target,
+    // Like the server: words are only checked on scenes whose words or length were changed here.
+    {
+      checkNarration: new Set(
+        Object.entries(edits)
+          .filter(([, e]) => e.narration !== undefined || e.durationSec !== undefined)
+          .map(([o]) => Number(o)),
+      ),
+    },
+  );
+  const blocking = issues.filter((i) => i.level === 'error');
+  // When the words alone need more than the video allows, no re-timing helps: say so instead.
+  const wordsNeed = Math.round(merged.reduce((n, s) => n + Math.max(MIN_SCENE_SECONDS, speechSeconds(s.narration)), 0) * 2) / 2;
+  const tooManyWords = wordsNeed > durationWindow(target).max;
+  const fit = () => {
+    // Total first, then give scenes whose words need longer the time, taken from scenes with room.
+    const fitted = fitNarration(fitToDuration(merged, target), target);
+    const next: SceneEdits = { ...edits };
+    for (const f of fitted) {
+      const base = scenes.find((s) => s.order === f.order)!;
+      const { durationSec: _old, ...rest } = next[f.order] ?? {};
+      const e: Partial<Scene> = f.durationSec === base.durationSec ? rest : { ...rest, durationSec: f.durationSec };
+      if (Object.keys(e).length) next[f.order] = e;
+      else delete next[f.order];
+    }
+    setEdits(next);
+  };
   // Library works shown in this video now (and before any edits), so "another photo" is really another.
-  const inUse = [...scenes, ...merged]
-    .map((s) => library.data?.find((a) => a.id === s.assetId)?.generation?.stock?.externalId)
-    .filter((x): x is string => !!x);
+  const inUse = [...scenes, ...merged].map((s) => library.data?.find((a) => a.id === s.assetId)?.generation?.stock?.externalId).filter((x): x is string => !!x);
   const total = merged.reduce((n, s) => n + s.durationSec, 0);
   const set = (order: number, patch: Partial<Scene>) => {
     const base = scenes.find((s) => s.order === order)!;
@@ -247,7 +397,7 @@ export function SceneEditor({
               Discard
             </Button>
           )}
-          <Button disabled={!changed} loading={rendering} onClick={() => onRender(edits)}>
+          <Button disabled={!changed || blocking.length > 0} title={blocking[0]?.message} loading={rendering} onClick={() => onRender(edits)}>
             {changed ? `Render revision ${nextRevision} (${changed} scene${changed > 1 ? 's' : ''} changed)` : 'No changes'}
           </Button>
         </div>
@@ -255,13 +405,47 @@ export function SceneEditor({
     >
       <div className="mb-1 flex h-3 overflow-hidden rounded-full" aria-hidden="true">
         {merged.map((s, i) => (
-          <div key={s.id} style={{ flex: s.durationSec }} className={`${s.assetId ? 'bg-emerald-400' : i % 2 ? 'bg-indigo-300' : 'bg-indigo-500'} ${edits[s.order] ? 'opacity-60' : ''}`} />
+          <div
+            key={s.id}
+            style={{ flex: s.durationSec }}
+            className={`${s.assetId ? 'bg-emerald-400' : i % 2 ? 'bg-indigo-300' : 'bg-indigo-500'} ${edits[s.order] ? 'opacity-60' : ''}`}
+          />
         ))}
       </div>
       <p className="mb-4 text-xs text-muted">
-        {merged.length} scenes · {total.toFixed(1)} s · green = a photo or clip. Drag tiles from “Your photos & videos” onto a scene, upload directly, or press “Free photo” and
-        the app picks a public domain one (no copyright, no credit needed). Each scene shows where its picture comes from.
+        {merged.length} scenes · {total.toFixed(1)} s · green = a photo or clip. Drag tiles from “Your photos & videos” onto a scene, upload directly, or press
+        “Free photo” and the app picks a public domain one (no copyright, no credit needed). Each scene shows where its picture comes from.
       </p>
+      <div
+        className={`mb-4 rounded-lg border p-3 text-xs ${blocking.length ? 'border-rose-300 bg-rose-50' : issues.length ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`}
+        role="status"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium">
+            Timing: {total.toFixed(1)} s of {target} s{!issues.length && ' — fits'}
+          </span>
+          {!tooManyWords && (issues.some((i) => i.scene === null) || blocking.length > 0) && (
+            <Button variant="secondary" onClick={fit}>
+              Fit to {target} s
+            </Button>
+          )}
+        </div>
+        {tooManyWords && blocking.length > 0 && (
+          <p className="mt-1.5 font-medium text-rose-900">
+            The words need about {wordsNeed} s when read aloud, more than this {target} s video. Shorten some narration, or press “↻ Re-create” at the top to
+            make it longer.
+          </p>
+        )}
+        {issues.length > 0 && (
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+            {issues.map((i) => (
+              <li key={`${i.scene}-${i.message}`} className={i.level === 'error' ? 'text-rose-800' : 'text-amber-900'}>
+                {i.message}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <ol className="grid gap-4 md:grid-cols-2">
         {merged.map((s) => {
           const locked = s.claimIds.length > 0;
@@ -281,7 +465,10 @@ export function SceneEditor({
                   library={library.data ?? []}
                   sceneText={s.visualPrompt || s.onScreenText || s.narration}
                   inUse={inUse}
-                  onSet={(id) => set(s.order, { assetId: id, mode: id ? 'USER_ASSET' : 'TEMPLATE_MOTION' })} />
+                  topic={topic}
+                  onClipDuration={(sec) => setClipSec((c) => (c[s.order] === sec ? c : { ...c, [s.order]: sec }))}
+                  onSet={(id) => set(s.order, { assetId: id, mode: id ? 'USER_ASSET' : 'TEMPLATE_MOTION' })}
+                />
                 <div className="min-w-0 space-y-2">
                   <label className="block text-xs text-muted">
                     Narration {locked && '(states verified facts — change it in the script)'}
@@ -294,7 +481,12 @@ export function SceneEditor({
                   </label>
                   <label className="block text-xs text-muted">
                     On-screen text
-                    <input className="input mt-0.5 py-1 text-xs" maxLength={200} value={s.onScreenText ?? ''} onChange={(e) => set(s.order, { onScreenText: e.target.value })} />
+                    <input
+                      className="input mt-0.5 py-1 text-xs"
+                      maxLength={200}
+                      value={s.onScreenText ?? ''}
+                      onChange={(e) => set(s.order, { onScreenText: e.target.value })}
+                    />
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block text-xs text-muted">
@@ -308,9 +500,10 @@ export function SceneEditor({
                         value={s.durationSec}
                         onChange={(e) => {
                           const n = Number(e.target.value);
-                          if (n > 0 && n <= 120) set(s.order, { durationSec: n });
+                          if (Number.isFinite(n) && n > 0 && n <= 120) set(s.order, { durationSec: n });
                         }}
                       />
+                      <span className="mt-0.5 block text-[11px]">Words need ≈ {speechSeconds(s.narration)} s</span>
                     </label>
                     <label className="block text-xs text-muted">
                       Transition

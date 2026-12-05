@@ -82,8 +82,8 @@ export function ChannelsManager({ accounts, configured }: { accounts: ChannelAcc
   return (
     <Card title="Channels">
       <p className="mb-4 max-w-3xl text-sm text-muted">
-        A channel is one brand with its own YouTube, Instagram and TikTok, for example <b>motoupdates</b>. Set each channel up once; when you post a video you pick the
-        channel and it goes to all of its accounts.
+        A channel is one brand with its own YouTube, Instagram and TikTok, for example <b>motoupdates</b>. Set each channel up once; when you post a video you
+        pick the channel and it goes to all of its accounts.
       </p>
       <form
         className="mb-5 flex max-w-md gap-2"
@@ -92,7 +92,14 @@ export function ChannelsManager({ accounts, configured }: { accounts: ChannelAcc
           if (name.trim()) create.mutate();
         }}
       >
-        <input className="input" aria-label="New channel name" placeholder="Channel name, e.g. motoupdates" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+        <input
+          className="input"
+          aria-label="New channel name"
+          placeholder="Channel name, e.g. motoupdates"
+          maxLength={60}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
         <Button type="submit" className="shrink-0 whitespace-nowrap" disabled={!name.trim()} loading={create.isPending}>
           Add channel
         </Button>
@@ -113,7 +120,14 @@ export function ChannelsManager({ accounts, configured }: { accounts: ChannelAcc
                       if (editing.name.trim()) rename.mutate(editing);
                     }}
                   >
-                    <input className="input" aria-label="Channel name" maxLength={60} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} autoFocus />
+                    <input
+                      className="input"
+                      aria-label="Channel name"
+                      maxLength={60}
+                      value={editing.name}
+                      onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                      autoFocus
+                    />
                     <Button type="submit" loading={rename.isPending}>
                       Save
                     </Button>
@@ -146,7 +160,7 @@ export function ChannelsManager({ accounts, configured }: { accounts: ChannelAcc
                         <>
                           <span className="flex-1 truncate">{linked.displayName}</span>
                           <Badge tone={linked.status === 'CONNECTED' ? 'green' : 'amber'}>{linked.status === 'CONNECTED' ? 'Linked' : 'Reconnect'}</Badge>
-                          <Button variant="ghost" onClick={() => assign.mutate({ accountId: linked.id, channelId: null })}>
+                          <Button variant="ghost" disabled={assign.isPending} onClick={() => assign.mutate({ accountId: linked.id, channelId: null })}>
                             Unlink
                           </Button>
                         </>
@@ -158,6 +172,7 @@ export function ChannelsManager({ accounts, configured }: { accounts: ChannelAcc
                               className="input w-auto py-1 text-sm"
                               aria-label={`Link a connected ${PLATFORM_NAMES[p]} account to ${c.name}`}
                               value=""
+                              disabled={assign.isPending}
                               onChange={(e) => e.target.value && assign.mutate({ accountId: e.target.value, channelId: c.id })}
                             >
                               <option value="">Use connected…</option>

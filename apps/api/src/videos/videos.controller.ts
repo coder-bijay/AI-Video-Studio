@@ -1,3 +1,4 @@
+import { checkSceneTiming } from '@avs/shared-types';
 import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Post, Patch } from '@nestjs/common';
 import type { z } from 'zod';
 import { DecisionSchema as Decision, RenderOptionsSchema, SceneEditSchema as SceneEdit } from '@avs/validation';
@@ -123,6 +124,12 @@ export class VideosController {
         throw new ConflictException(`Scene ${order} narrates verified claims; edit it through the script instead`);
       }
     }
+    // Timing: the scenes must still add up to the video's length, and edited narration must fit.
+    const merged = v.scenes.map((s) => ({ ...s, ...Object.fromEntries(Object.entries(edits.get(s.order) ?? {}).filter(([, val]) => val !== undefined)) }));
+    const target = Number((v.outputSettings as { targetDurationSec?: unknown } | null)?.targetDurationSec) || v.scenes.reduce((n, s) => n + s.durationSec, 0);
+    const touched = new Set([...edits].filter(([, e]) => e.narration !== undefined || e.durationSec !== undefined).map(([o]) => o));
+    const errors = checkSceneTiming(merged, target, { checkNarration: touched }).filter((i) => i.level === 'error');
+    if (errors.length) throw new BadRequestException({ message: errors.map((i) => i.message).join(' '), issues: errors });
     await this.assertSceneAssets(
       u.id,
       b.scenes.map((s) => s.assetId),

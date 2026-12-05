@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NotFoundException } from '@nestjs/common';
 import { LibraryQuery, RecreateContentItemSchema } from '@avs/validation';
-import type { Db, JobsService } from '../common/common';
+import type { Db, JobsService, Storage } from '../common/common';
 import { LibraryController, summarize } from './library.controller';
 
 const OWNER = { id: 'u1', email: 'a@b.c' };
@@ -33,7 +33,8 @@ function setup() {
       findMany: async (args: unknown) => (found.push(args), []),
     },
     project: {
-      findFirst: async ({ where }: { where: { id: string; ownerId: string } }) => (['p1', 'p2'].includes(where.id) && where.ownerId === 'u1' ? { id: where.id } : null),
+      findFirst: async ({ where }: { where: { id: string; ownerId: string } }) =>
+        ['p1', 'p2'].includes(where.id) && where.ownerId === 'u1' ? { id: where.id } : null,
     },
     asset: {
       findMany: async ({ where }: { where: AssetWhere }) =>
@@ -44,7 +45,7 @@ function setup() {
     },
   };
   const jobs = { start: async (...a: unknown[]) => (started.push(a), { jobId: 'j9', status: 'QUEUED' }) } as unknown as JobsService;
-  return { ctrl: new LibraryController({ client } as unknown as Db, jobs), created, found, started };
+  return { ctrl: new LibraryController({ client } as unknown as Db, jobs, {} as Storage), created, found, started };
 }
 
 test('re-create copies the inputs (dropping media that is gone) and queues a fresh classification', async () => {
@@ -63,8 +64,15 @@ test('re-create copies the inputs (dropping media that is gone) and queues a fre
 
 test('re-create with changes: new prompt, length, project and media', async () => {
   const { ctrl, created } = setup();
-  await ctrl.recreate(OWNER, 'ci1', RecreateContentItemSchema.parse({ prompt: 'Dogs at night', targetDurationSec: null, projectId: 'p2', mediaAssetIds: ['clip'] }));
-  assert.deepEqual([created[0]!.prompt, created[0]!.targetDurationSec, created[0]!.projectId, created[0]!.mediaAssetIds], ['Dogs at night', null, 'p2', ['clip']]);
+  await ctrl.recreate(
+    OWNER,
+    'ci1',
+    RecreateContentItemSchema.parse({ prompt: 'Dogs at night', targetDurationSec: null, projectId: 'p2', mediaAssetIds: ['clip'] }),
+  );
+  assert.deepEqual(
+    [created[0]!.prompt, created[0]!.targetDurationSec, created[0]!.projectId, created[0]!.mediaAssetIds],
+    ['Dogs at night', null, 'p2', ['clip']],
+  );
 });
 
 test("re-create refuses another owner's item, project or media", async () => {
@@ -109,7 +117,10 @@ test('summary: title from the newest script, approval only for the exact revisio
       { platform: 'TIKTOK', status: 'FAILED', remoteUrl: null },
     ],
   });
-  const s = summarize({ ...base, scripts: [{ versions: [{ content: { title: 'Night vision' }, videos: [video([{ revision: 2, checksum: 'c2', decision: 'APPROVED' }])] }] }] });
+  const s = summarize({
+    ...base,
+    scripts: [{ versions: [{ content: { title: 'Night vision' }, videos: [video([{ revision: 2, checksum: 'c2', decision: 'APPROVED' }])] }] }],
+  });
   assert.equal(s.title, 'Night vision');
   assert.equal(s.latestVideo?.approved, true);
   assert.deepEqual(s.latestVideo?.published, [{ platform: 'YOUTUBE', url: 'https://youtu.be/x' }]);

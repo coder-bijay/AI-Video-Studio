@@ -64,12 +64,16 @@ export default function PublishingPage() {
                   </td>
                   <td className="space-x-1 text-right">
                     {j.status === 'FAILED' && (
-                      <Button variant="secondary" onClick={() => act.mutate({ id: j.id, action: 'retry' })}>
+                      <Button
+                        variant="secondary"
+                        loading={act.isPending && act.variables?.id === j.id}
+                        onClick={() => act.mutate({ id: j.id, action: 'retry' })}
+                      >
                         Retry
                       </Button>
                     )}
                     {['PENDING', 'SCHEDULED', 'FAILED'].includes(j.status) && (
-                      <Button variant="ghost" onClick={() => act.mutate({ id: j.id, action: 'cancel' })}>
+                      <Button variant="ghost" disabled={act.isPending && act.variables?.id === j.id} onClick={() => act.mutate({ id: j.id, action: 'cancel' })}>
                         Cancel
                       </Button>
                     )}

@@ -114,7 +114,11 @@ export function ResearchPanel({ reportId, onChange }: { reportId: string | null;
                   </div>
                 </div>
                 {!locked && (
-                  <Button variant="secondary" onClick={() => exclude.mutate({ sourceId: s.id, excluded: !s.excluded })}>
+                  <Button
+                    variant="secondary"
+                    loading={exclude.isPending && exclude.variables?.sourceId === s.id}
+                    onClick={() => exclude.mutate({ sourceId: s.id, excluded: !s.excluded })}
+                  >
                     {s.excluded ? 'Restore' : 'Exclude'}
                   </Button>
                 )}

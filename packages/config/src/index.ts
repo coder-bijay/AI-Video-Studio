@@ -76,6 +76,12 @@ const EnvSchema = z.object({
   VERIFICATION_WORKER_CONCURRENCY: z.coerce.number().default(2),
   VIDEO_WORKER_CONCURRENCY: z.coerce.number().default(1),
   PUBLISH_WORKER_CONCURRENCY: z.coerce.number().default(2),
+  /** Calls in flight at once per process, per outside service (busy answers are waited out and retried). */
+  /** memory: one API instance. redis: limits shared by every API instance (use when running more than one). */
+  RATE_LIMIT_STORE: z.enum(['memory', 'redis']).default('memory'),
+  AI_MAX_CONCURRENT: z.coerce.number().int().min(1).max(50).default(4),
+  VOICE_MAX_CONCURRENT: z.coerce.number().int().min(1).max(20).default(2),
+  STOCK_MAX_CONCURRENT: z.coerce.number().int().min(1).max(10).default(2),
   FFMPEG_PATH: z.string().default('ffmpeg'),
   TEMP_STORAGE_PATH: z.string().default('/tmp/universal-video'),
   /** One font file for on-screen text. Empty = the Noto family for each line's script, via fontconfig. */

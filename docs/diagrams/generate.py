@@ -259,10 +259,10 @@ def steps_strip():
 
 
 def nav_map():
-    s = Svg(1060, 260)
-    side = s.box(20, 20, 190, 220, '', '', 'gray')
-    items = [('Create', None), ('Home', 'start here, see what needs you'), ('My videos', 'every video, its stage, next step'), ('Projects', 'group videos; voice & rules'),
-             ('Photos & clips', 'upload media for scenes'), ('Share', None), ('Posting history', 'every post and its status'), ('Social accounts', 'app keys, connect, channels'),
+    s = Svg(1060, 290)
+    side = s.box(20, 20, 190, 255, '', '', 'gray')
+    items = [('Start', None), ('Home', 'start here, see what needs you'), ('1 · Make', None), ('Projects', 'group videos; voice & rules'),
+             ('Photos & clips', 'upload media for scenes'), ('My videos', 'every video, its stage; delete'), ('2 · Share', None), ('Social accounts', 'app keys, connect, channels'), ('Posting history', 'every post and its status'),
              ('Account', None), ('Settings', 'audiences, profile, delete account')]
     y = 42
     for name, desc in items:
@@ -305,7 +305,7 @@ guide = doc('AI Video Studio — User guide', f"""
 </div>
 
 <div class="page"><h2>Where things are</h2>
-<p class="lead">The sidebar is grouped into Create, Share and Account.</p>
+<p class="lead">The sidebar follows the work: start, make (projects → photos → videos), share (accounts → posts), account.</p>
 {nav_map()}
 </div>
 
@@ -325,6 +325,7 @@ guide = doc('AI Video Studio — User guide', f"""
 <div class="grid">
 <div class="card"><h3>Manual</h3>You run each of the seven steps yourself: check every fact, read and edit the script, pick the voice and place your photos.</div>
 <div class="card"><h3>Auto</h3>Type your idea, tick the safety confirmation and press Start. The app understands the idea, finds sources, keeps only facts that real sources back (the rest are left out, never guessed), writes the script, records the voice, puts your photos first and public domain photos (no copyright, no credit needed) on the other scenes, renders, and makes a thumbnail. Then it waits for you.</div>
+<div class="card"><h3>Change anything</h3>Auto mode is a starting point. Open any step and edit it: facts, script, photos, timing. Save an edited script or finish the fact check, and auto mode carries on from there with a new voice, video and review. Transitions are picked for you: fades, with hard cuts on very short scenes.</div>
 <div class="card"><h3>If auto mode pauses</h3>The banner turns amber and says why (e.g. no fact could be backed, or the AI service was busy). Fix it in that step, or press <b>Continue automatically</b>. <b>Switch to manual</b> takes over by hand.</div>
 <div class="card"><h3>After you approve</h3><b>Post to all linked accounts</b>: one dialog lists every connected account (or one channel's), with the script's title, platform hashtags and the auto thumbnail. Untick any account, choose Everyone or Only me, confirm. Or use the Post step to pick accounts and edit details yourself.</div>
 </div></div>
@@ -332,7 +333,7 @@ guide = doc('AI Video Studio — User guide', f"""
 <div class="page"><h2>Copyright safety</h2>
 <p class="lead">Everything in a video is yours, public domain, or drawn by the app.</p>
 <div class="grid">
-<div class="card"><h3>Pictures</h3>Your uploads, public domain photos (CC0 / Public Domain Mark from curated collections; never self-labelled uploads; licence re-checked before download), or animated backgrounds. Each scene in the editor shows a badge: <b>Public domain</b>, <b>Your upload</b>, <b>Made by the app</b> or <b>Credit needed</b>. <b>✨ Free photo</b> lets the app pick a public domain photo for a scene.</div>
+<div class="card"><h3>Pictures</h3>Your uploads, public domain photos (CC0 / Public Domain Mark from curated collections; never self-labelled uploads; licence re-checked before download), or animated backgrounds. Each scene in the editor shows a badge: <b>Public domain</b>, <b>Your upload</b>, <b>Made by the app</b> or <b>Credit needed</b>. <b>✨ Free photo</b> lets the app pick a public domain photo for a scene; <b>Matching photos</b> shows your media and public domain photos that fit the scene.</div>
 <div class="card"><h3>Words</h3>Facts come from sources; the wording is the app's own. A script that repeats 10+ words in a row from a source is rewritten, and refused if it still copies.</div>
 <div class="card"><h3>Other creators</h3>YouTube, TikTok, Instagram and other social posts are never used as sources or media. Links to them are refused.</div>
 <div class="card"><h3>Sound and voice</h3>Narration only, no music. ElevenLabs allows commercial use on paid plans; the free plan is non-commercial.</div>
@@ -363,7 +364,9 @@ guide = doc('AI Video Studio — User guide', f"""
 <tr><td>“only accepts https addresses”</td><td>Do Instagram/TikTok setup on the hosted site, not localhost</td></tr>
 <tr><td>Script button disabled</td><td>Finish the fact-check: every fact must be verified, fixed or removed</td></tr>
 <tr><td>Post button disabled</td><td>Approve the current video revision first; check privacy matches the platform</td></tr>
-<tr><td>Delete refused</td><td>Wait for the render or post in progress to finish</td></tr></table>
+<tr><td>Delete refused</td><td>Wait for the render or post in progress to finish</td></tr>
+<tr><td>Render disabled in the scene editor</td><td>Read the Timing box: press “Fit to N s”, or lengthen scenes whose words would be cut off</td></tr>
+<tr><td>Remove one video</td><td>My videos (or the video page) → Delete, tick the box. Library photos stay</td></tr></table>
 </div>
 """)
 

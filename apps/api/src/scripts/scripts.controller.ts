@@ -1,3 +1,4 @@
+import { AFTER_SCRIPT, continueAuto } from '../content/auto-follow';
 import { Body, ConflictException, Controller, Get, HttpCode, NotFoundException, Param, Patch, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { GenerateScriptSchema as Generate } from '@avs/validation';
@@ -23,7 +24,11 @@ export class ScriptsController {
     const item = await ownedContentItem(this.db.client, u.id, id);
     if (!item.languages.includes(b.language)) throw new ConflictException(`Language ${b.language} is not enabled for this item`);
     const gate = await this.gate.evaluate(id);
-    if (!gate.allowed) throw new ConflictException({ message: `The facts are not ready yet: ${gate.blockers[0]?.reason ?? 'check the fact-check step'}`, blockers: gate.blockers });
+    if (!gate.allowed)
+      throw new ConflictException({
+        message: `The facts are not ready yet: ${gate.blockers[0]?.reason ?? 'check the fact-check step'}`,
+        blockers: gate.blockers,
+      });
     return this.jobs.start(u.id, 'SCRIPT', 'script', { type: 'ContentItem', id }, { language: b.language, reportId: gate.reportId ?? undefined });
   }
 
@@ -61,7 +66,7 @@ export class ScriptsController {
       where: { scriptId: v.scriptId, language: v.language },
       orderBy: { version: 'desc' },
     });
-    return this.db.client.$transaction(async (tx) => {
+    const created = await this.db.client.$transaction(async (tx) => {
       await tx.scriptVersion.updateMany({ where: { scriptId: v.scriptId, language: v.language, status: 'DRAFT' }, data: { status: 'SUPERSEDED' } });
       return tx.scriptVersion.create({
         data: {
@@ -74,5 +79,10 @@ export class ScriptsController {
         },
       });
     });
+    // Auto mode: the edited script gets its own video (photos, voice, render) without more clicks.
+    const item = v.script.contentItem;
+    if (item.mode === 'AUTO' && (AFTER_SCRIPT as readonly string[]).includes(item.status) && v.language === (item.languages[0] ?? 'en'))
+      await continueAuto(this.db.client, this.jobs, u.id, item.id, { status: 'SCRIPTED' });
+    return created;
   }
 }

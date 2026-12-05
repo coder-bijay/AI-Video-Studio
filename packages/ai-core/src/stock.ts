@@ -12,6 +12,7 @@
  * use the URL Openverse returns, then download it through the SSRF-safe fetch.
  */
 import { z } from 'zod';
+import { configureProviderLimits, politely, providerLimits, TtlCache } from './limits';
 import { providerBaseUrl } from './provider-url';
 
 /** Licences that allow commercial use and modification. */
@@ -128,6 +129,8 @@ export interface OpenverseOptions {
   baseUrl?: string;
   timeoutMs?: number;
   fetch?: FetchLike;
+  /** Waits-and-retries on a busy (429/503) answer before giving up; default 2. */
+  busyRetries?: number;
 }
 
 export function licenseLabel(license: StockLicense, version: string | null) {
@@ -215,12 +218,30 @@ export class OpenverseProvider implements StockImageProvider {
     return body === null ? null : toStockImage(body);
   }
 
+  /** Same search or lookup within a few hours: answered from memory (many scenes and videos ask alike). */
+  private readonly cache = new TtlCache<unknown>(6 * 3600_000, 1000);
+
   private async request(path: string, notFoundIsNull = false): Promise<unknown> {
+    const key = `${notFoundIsNull}:${path}`;
+    const cached = this.cache.get(key);
+    if (cached !== undefined) return cached;
+    const body = await this.fetchJson(path, notFoundIsNull);
+    this.cache.set(key, body);
+    return body;
+  }
+
+  private async fetchJson(path: string, notFoundIsNull: boolean): Promise<unknown> {
     const doFetch = this.opts.fetch ?? (fetch as unknown as FetchLike);
-    const res = await doFetch(`${this.base}${path}`, {
-      headers: { 'user-agent': this.opts.userAgent || DEFAULT_OPENVERSE_USER_AGENT, accept: 'application/json' },
-      signal: AbortSignal.timeout(this.opts.timeoutMs ?? 10_000),
-    });
+    const res = await providerLimits.stock.run(() =>
+      politely(
+        () =>
+          doFetch(`${this.base}${path}`, {
+            headers: { 'user-agent': this.opts.userAgent || DEFAULT_OPENVERSE_USER_AGENT, accept: 'application/json' },
+            signal: AbortSignal.timeout(this.opts.timeoutMs ?? 10_000),
+          }),
+        { retries: this.opts.busyRetries ?? 2, maxWaitMs: 15_000 },
+      ),
+    );
     if (res.status === 429) {
       const ra = Number(res.headers?.get('retry-after'));
       throw new StockRateLimitedError(Number.isFinite(ra) && ra > 0 ? ra : null);
@@ -232,7 +253,13 @@ export class OpenverseProvider implements StockImageProvider {
 }
 
 /** STOCK_IMAGE_PROVIDER=openverse (default) | none. */
-export function createStockImageProvider(env: { STOCK_IMAGE_PROVIDER?: string; OPENVERSE_USER_AGENT?: string; OPENVERSE_BASE_URL?: string }): StockImageProvider | null {
+export function createStockImageProvider(env: {
+  STOCK_IMAGE_PROVIDER?: string;
+  OPENVERSE_USER_AGENT?: string;
+  OPENVERSE_BASE_URL?: string;
+  STOCK_MAX_CONCURRENT?: number;
+}): StockImageProvider | null {
+  configureProviderLimits({ stock: env.STOCK_MAX_CONCURRENT });
   const kind = (env.STOCK_IMAGE_PROVIDER || 'openverse').toLowerCase();
   if (kind === 'none') return null;
   if (kind === 'openverse')
@@ -284,7 +311,9 @@ const stems = (text: string) => new Set(keywords(text).map(stem));
  * likeness, so such photos are only used when the scene is about people.
  */
 const PEOPLE = new Set(
-  'person people man men woman women boy boys girl girls child children kid kids portrait selfie face faces politician actor actress celebrity crowd family baby'.split(' ').map(stem),
+  'person people man men woman women boy boys girl girls child children kid kids portrait selfie face faces politician actor actress celebrity crowd family baby'
+    .split(' ')
+    .map(stem),
 );
 const showsPeople = (words: ReadonlySet<string>) => [...words].some((w) => PEOPLE.has(w));
 
@@ -319,7 +348,12 @@ function bestOf(results: readonly StockImage[], sceneText: string, exclude: Read
  * tall photos first (the video is vertical). A photo sharing two or more words with the scene is
  * taken at once; otherwise the best partial match; null (animated background) when nothing fits.
  */
-export async function findPublicDomainPhoto(provider: StockImageProvider, sceneText: string, topic: string, exclude: ReadonlySet<string> = new Set()): Promise<StockImage | null> {
+export async function findPublicDomainPhoto(
+  provider: StockImageProvider,
+  sceneText: string,
+  topic: string,
+  exclude: ReadonlySet<string> = new Set(),
+): Promise<StockImage | null> {
   const fit = `${sceneText} ${topic}`;
   const strong = Math.min(2, stems(fit).size);
   let best: { img: StockImage; score: number } | null = null;
@@ -332,4 +366,47 @@ export async function findPublicDomainPhoto(provider: StockImageProvider, sceneT
     }
   }
   return best?.img ?? null;
+}
+
+/**
+ * Several public domain photos that match a scene, best first, for the scene editor to offer.
+ * Unrelated photos and pictures of people the scene isn't about are never included.
+ */
+export async function suggestPublicDomainPhotos(
+  provider: StockImageProvider,
+  sceneText: string,
+  topic: string,
+  opts: { limit?: number; exclude?: ReadonlySet<string>; maxSearches?: number } = {},
+): Promise<{ image: StockImage; score: number }[]> {
+  const limit = opts.limit ?? 6;
+  const exclude = opts.exclude ?? new Set<string>();
+  const fit = `${sceneText} ${topic}`;
+  const found = new Map<string, { image: StockImage; score: number }>();
+  let searches = 0;
+  for (const q of [...new Set([...stockQueries(sceneText), ...stockQueries(topic)])]) {
+    if (searches++ >= (opts.maxSearches ?? 4)) break;
+    const r = await provider.search(q, { pageSize: 20, publicDomainOnly: true, orientation: 'tall' });
+    for (const image of r.results) {
+      if (exclude.has(image.id) || found.has(image.id)) continue;
+      const score = stockScore(image, fit);
+      if (score >= 1) found.set(image.id, { image, score });
+    }
+    if (found.size >= limit * 2) break;
+  }
+  const ranked = [...found.values()].sort((a, b) => b.score - a.score);
+  // Enough photos sharing two or more words with the scene? Then one-word look-alikes
+  // ("Sleepy Hollow" for a sleepy owl) are left out.
+  const strong = ranked.filter((x) => x.score >= 2);
+  return (strong.length >= 2 ? strong : ranked).slice(0, limit);
+}
+
+/** Ranks the owner's own media for a scene by its tags; only matching items, best first. */
+export function rankLibrary<T extends { id: string; tags: string[] }>(assets: readonly T[], sceneText: string): { asset: T; score: number }[] {
+  // One shared everyday word ("sleepy", "forest") is not a match when the scene says more than
+  // that: a yawning fox is not an owl. Short scenes ("A fox") still match on one word.
+  const need = keywords(sceneText).length >= 4 ? 2 : 1;
+  return assets
+    .map((asset) => ({ asset, score: stockScore({ title: '', tags: asset.tags.filter((t) => t !== 'stock' && t !== 'upload' && t !== 'scene') }, sceneText) }))
+    .filter((x) => x.score >= need)
+    .sort((a, b) => b.score - a.score);
 }

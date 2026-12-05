@@ -74,3 +74,24 @@ export function normalizeTransition(raw: string | null | undefined, template: Te
   if (/(fade|dissolve|cross|dip|blend|wipe|slide)/.test(t)) return 'fade';
   return template.transition.kind;
 }
+
+/** Shorter than this, a fade would eat too much of the scene: cut instead. */
+export const MIN_FADE_SCENE_SEC = 2.5;
+
+/**
+ * Auto mode picks each scene's transition into the next: the script's own choice when it names
+ * one, else a fade; a cut when this scene or the next is too short to fade. The last scene gets
+ * none (the video just ends).
+ */
+export function autoTransitions<T extends { durationSec: number; transition?: string | null }>(
+  scenes: readonly T[],
+): (T & { transition: 'fade' | 'cut' | null })[] {
+  return scenes.map((s, i) => {
+    const next = scenes[i + 1];
+    if (!next) return { ...s, transition: null };
+    if (s.durationSec < MIN_FADE_SCENE_SEC || next.durationSec < MIN_FADE_SCENE_SEC) return { ...s, transition: 'cut' as const };
+    const t = (s.transition ?? '').toLowerCase();
+    if (/\b(cut|none|hard|jump)\b/.test(t)) return { ...s, transition: 'cut' as const };
+    return { ...s, transition: 'fade' as const };
+  });
+}

@@ -21,6 +21,21 @@ export function Button({
   children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; loading?: boolean }) {
+  // A second click right after the first (a double click, an impatient re-click) is ignored, and
+  // so is any click while the action is still running.
+  const lastClick = useRef(0);
+  const onClick = rest.onClick;
+  const guarded: ButtonHTMLAttributes<HTMLButtonElement>['onClick'] = onClick
+    ? (e) => {
+        const now = Date.now();
+        if (loading || now - lastClick.current < 800) {
+          e.preventDefault();
+          return;
+        }
+        lastClick.current = now;
+        onClick(e);
+      }
+    : undefined;
   const styles = {
     primary: 'bg-brand text-white hover:bg-indigo-700',
     secondary: 'border border-line bg-white text-ink hover:bg-slate-50',
@@ -30,6 +45,8 @@ export function Button({
   return (
     <button
       {...rest}
+      onClick={guarded}
+      aria-busy={loading || undefined}
       disabled={rest.disabled || loading}
       className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
     >
@@ -131,7 +148,10 @@ export function Badge({ children, tone }: { children: ReactNode; tone?: keyof ty
   const raw = String(children);
   const t = tone ?? STATUS_TONE[raw] ?? 'gray';
   return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[t]}`} title={raw !== humanize(raw) ? raw : undefined}>
+    <span
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[t]}`}
+      title={raw !== humanize(raw) ? raw : undefined}
+    >
       {humanize(raw)}
     </span>
   );

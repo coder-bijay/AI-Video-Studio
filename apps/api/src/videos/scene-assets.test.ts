@@ -63,3 +63,33 @@ test("another owner's, an unconfirmed, an audio or an unknown asset is refused a
     assert.equal(started.length, 0);
   }
 });
+
+test('timing: scenes must still add up to the video length, and edited narration must fit; nothing renders otherwise', async () => {
+  const { ctrl, created, started } = setup();
+  await assert.rejects(
+    ctrl.editScenes(OWNER, 'v1', SceneEditSchema.parse({ scenes: [{ order: 1, durationSec: 20 }] })),
+    /add up to 24 s, but this video is 8 s/,
+  );
+  await assert.rejects(
+    ctrl.editScenes(
+      OWNER,
+      'v1',
+      SceneEditSchema.parse({
+        scenes: [{ order: 2, narration: 'Far too many words for a four second scene to ever say out loud clearly and calmly at all.' }],
+      }),
+    ),
+    /would be cut off/,
+  );
+  assert.equal(created.length + started.length, 0);
+  await ctrl.editScenes(
+    OWNER,
+    'v1',
+    SceneEditSchema.parse({
+      scenes: [
+        { order: 1, durationSec: 4.5 },
+        { order: 2, durationSec: 3.5 },
+      ],
+    }),
+  );
+  assert.equal(started.length, 1, 'a balanced change renders');
+});

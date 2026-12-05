@@ -30,13 +30,32 @@ export function insertBySeq(value: readonly string[], id: string, seq: number, s
 }
 
 /** Thumbnail for a stored photo or clip. */
-export function AssetThumb({ id, className = '' }: { id: string; className?: string }) {
+export function AssetThumb({
+  id,
+  className = '',
+  onDuration,
+}: {
+  id: string;
+  className?: string;
+  /** Clips: their length in seconds, once known. */ onDuration?: (sec: number) => void;
+}) {
   const url = useAssetUrl(id);
   const mimeType = url.data?.mimeType;
   const cls = `h-full w-full object-cover ${className}`;
   if (!url.data) return <div className={`h-full w-full animate-pulse bg-slate-200 ${className}`} aria-hidden="true" />;
   return mimeType?.startsWith('video/') ? (
-    <video src={url.data.url} muted playsInline preload="metadata" className={cls} aria-hidden="true" />
+    <video
+      src={url.data.url}
+      muted
+      playsInline
+      preload="metadata"
+      className={cls}
+      aria-hidden="true"
+      onLoadedMetadata={(e) => {
+        const d = e.currentTarget.duration;
+        if (onDuration && Number.isFinite(d) && d > 0) onDuration(Math.round(d * 10) / 10);
+      }}
+    />
   ) : (
     <img src={url.data.url} alt="" className={cls} />
   );
@@ -221,10 +240,21 @@ export function MediaTray({
                   {isVideo ? ' ▶' : ''}
                 </span>
                 <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1 opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move item ${i + 1} earlier`} className="rounded bg-white/90 px-1.5 text-xs disabled:opacity-30">
+                  <button
+                    type="button"
+                    onClick={() => move(i, -1)}
+                    disabled={i === 0}
+                    aria-label={`Move item ${i + 1} earlier`}
+                    className="rounded bg-white/90 px-1.5 text-xs disabled:opacity-30"
+                  >
                     ←
                   </button>
-                  <button type="button" onClick={() => onChange(value.filter((x) => x !== id))} aria-label={`Remove item ${i + 1}`} className="rounded bg-white/90 px-1.5 text-xs text-rose-700">
+                  <button
+                    type="button"
+                    onClick={() => onChange(value.filter((x) => x !== id))}
+                    aria-label={`Remove item ${i + 1}`}
+                    className="rounded bg-white/90 px-1.5 text-xs text-rose-700"
+                  >
                     ✕
                   </button>
                   <button
@@ -242,7 +272,11 @@ export function MediaTray({
           })}
           {pending.map((p) => (
             <li key={p.key} className={tile} aria-live="polite">
-              {p.isVideo ? <video src={p.preview} muted className="h-full w-full object-cover opacity-50" /> : <img src={p.preview} alt="" className="h-full w-full object-cover opacity-50" />}
+              {p.isVideo ? (
+                <video src={p.preview} muted className="h-full w-full object-cover opacity-50" />
+              ) : (
+                <img src={p.preview} alt="" className="h-full w-full object-cover opacity-50" />
+              )}
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-1 text-center text-xs">
                 {p.state === 'failed' ? (
                   <>

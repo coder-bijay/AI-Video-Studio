@@ -1,3 +1,4 @@
+import { continueAuto } from '../content/auto-follow';
 import { Body, ConflictException, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
@@ -232,6 +233,8 @@ export class ResearchController {
     const gate = await this.gate.evaluate(report.contentItemId);
     if (gate.allowed) {
       await this.db.client.contentItem.update({ where: { id: report.contentItemId }, data: { status: 'READY_FOR_SCRIPT' } });
+      // Auto mode: the owner locked the facts themselves; the script and video follow by themselves.
+      await continueAuto(this.db.client, this.jobs, u.id, report.contentItemId);
     }
     return { report: updated, gate };
   }

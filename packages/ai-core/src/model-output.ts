@@ -7,7 +7,14 @@ import { ClaimType, ContentCategory, ContentType, EvidenceRelation, LANGUAGE_COD
  * fallback leans to the stricter side: unknown claims count as FACTUAL and mandatory (they need a
  * source), unknown risk is MEDIUM, and an unclear evidence verdict is only CONTEXT, never support.
  */
-const code = (v: unknown) => (typeof v === 'string' ? v.trim().toUpperCase().replace(/[^A-Z]+/g, '_').replace(/^_|_$/g, '') : v);
+const code = (v: unknown) =>
+  typeof v === 'string'
+    ? v
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z]+/g, '_')
+        .replace(/^_|_$/g, '')
+    : v;
 const looseEnum = <T extends string>(values: readonly [T, ...T[]], fallback: T) => z.preprocess(code, z.enum(values)).catch(fallback);
 const values = <T extends Record<string, string>>(o: T) => Object.values(o) as [T[keyof T], ...T[keyof T][]];
 const bool = (fallback: boolean) =>
@@ -30,10 +37,13 @@ const CATEGORY_ALIASES: Record<string, ContentCategory> = {
   STORYTELLING: 'FICTION_STORYTELLING',
 };
 const category = z
-  .preprocess((v) => {
-    const c = code(v);
-    return typeof c === 'string' ? (CATEGORY_ALIASES[c] ?? c) : c;
-  }, z.enum(values(ContentCategory)))
+  .preprocess(
+    (v) => {
+      const c = code(v);
+      return typeof c === 'string' ? (CATEGORY_ALIASES[c] ?? c) : c;
+    },
+    z.enum(values(ContentCategory)),
+  )
   .catch('OTHER');
 
 /** "ne", "NE", "ne-NP", "Nepali" → "ne"; anything unknown → "en". */
@@ -67,7 +77,10 @@ export type ClaimReply = z.infer<typeof ClaimReply>;
 
 /** Keeps the well-formed claims; a reply with none left is an error, not an empty fact list. */
 export function parseClaimsReply(raw: unknown): ClaimReply[] {
-  const list = z.object({ claims: z.array(z.unknown()) }).catch({ claims: [] }).parse(raw).claims;
+  const list = z
+    .object({ claims: z.array(z.unknown()) })
+    .catch({ claims: [] })
+    .parse(raw).claims;
   const claims = list.flatMap((c) => {
     // Some models answer with bare strings instead of objects.
     const r = ClaimReply.safeParse(typeof c === 'string' ? { text: c } : c);
@@ -77,13 +90,23 @@ export function parseClaimsReply(raw: unknown): ClaimReply[] {
   return claims;
 }
 
-const RELATION_ALIASES: Record<string, EvidenceRelation> = { SUPPORT: 'SUPPORTS', SUPPORTED: 'SUPPORTS', CONTRADICT: 'CONTRADICTS', CONTRADICTED: 'CONTRADICTS' };
+const RELATION_ALIASES: Record<string, EvidenceRelation> = {
+  SUPPORT: 'SUPPORTS',
+  SUPPORTED: 'SUPPORTS',
+  CONTRADICT: 'CONTRADICTS',
+  CONTRADICTED: 'CONTRADICTS',
+};
 
 export const EvidenceReplySchema = z.object({
-  relation: z.preprocess((v) => {
-    const c = code(v);
-    return typeof c === 'string' ? (RELATION_ALIASES[c] ?? c) : c;
-  }, z.enum(values(EvidenceRelation))).catch('CONTEXT'),
+  relation: z
+    .preprocess(
+      (v) => {
+        const c = code(v);
+        return typeof c === 'string' ? (RELATION_ALIASES[c] ?? c) : c;
+      },
+      z.enum(values(EvidenceRelation)),
+    )
+    .catch('CONTEXT'),
   summary: z.string().catch(''),
   locator: z.string().optional().catch(undefined),
 });

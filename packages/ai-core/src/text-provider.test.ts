@@ -24,7 +24,7 @@ test('a chosen provider without its key fails loudly instead of silently using t
   assert.throws(() => createTextProvider({ AI_PROVIDER: 'claude' }), /Unknown AI_PROVIDER/);
 });
 
-test('Gemini calls Google\'s OpenAI-compatible endpoint with the key as a bearer token', async () => {
+test("Gemini calls Google's OpenAI-compatible endpoint with the key as a bearer token", async () => {
   let url = '';
   let auth = '';
   let body: { model?: string } = {};
@@ -35,7 +35,9 @@ test('Gemini calls Google\'s OpenAI-compatible endpoint with the key as a bearer
     return new Response(JSON.stringify({ choices: [{ message: { content: '```json\n{"queries":["cats purr"]}\n```' } }] }));
   }) as typeof fetch;
   const ai = createTextProvider({ GEMINI_API_KEY: 'free-key', GEMINI_MODEL: 'gemini-4-hydrogen' });
-  assert.deepEqual(await ai.planResearch([{ text: 'Cats purr', type: 'FACT', mandatory: true, riskLevel: 'LOW', timeSensitive: false } as never]), ['cats purr']);
+  assert.deepEqual(await ai.planResearch([{ text: 'Cats purr', type: 'FACT', mandatory: true, riskLevel: 'LOW', timeSensitive: false } as never]), [
+    'cats purr',
+  ]);
   assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
   assert.equal(auth, 'Bearer free-key');
   assert.equal(body.model, 'gemini-4-hydrogen');

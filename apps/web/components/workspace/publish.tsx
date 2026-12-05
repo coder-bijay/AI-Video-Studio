@@ -293,8 +293,8 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
               <Field label="Thumbnail">
                 {!thumbPlatforms.length ? (
                   <p className="text-sm text-muted">
-                    {destinations.map((d) => PLATFORM_NAMES[d.platform]).join(', ')} {destinations.length > 1 ? 'do' : 'does'} not accept custom thumbnails through the API; a
-                    frame from the video is used.
+                    {destinations.map((d) => PLATFORM_NAMES[d.platform]).join(', ')} {destinations.length > 1 ? 'do' : 'does'} not accept custom thumbnails
+                    through the API; a frame from the video is used.
                   </p>
                 ) : images.isLoading ? (
                   <p className="text-sm text-muted">Loading images…</p>
@@ -323,13 +323,14 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
             )}
             {meta.scheduledAt && noScheduling.length > 0 && (
               <p className="text-xs text-amber-800">
-                {noScheduling.map((d) => PLATFORM_NAMES[d.platform]).join(', ')} cannot schedule posts; untick {noScheduling.length > 1 ? 'them' : 'it'} or post now.
+                {noScheduling.map((d) => PLATFORM_NAMES[d.platform]).join(', ')} cannot schedule posts; untick {noScheduling.length > 1 ? 'them' : 'it'} or post
+                now.
               </p>
             )}
             {noPrivacy.length > 0 && (
               <p className="text-xs text-amber-800">
-                {noPrivacy.map((d) => `${PLATFORM_NAMES[d.platform]} can only post as ${caps(d)!.privacyOptions.join(' or ')}`).join('; ')}. Change the privacy or untick{' '}
-                {noPrivacy.length > 1 ? 'them' : 'it'}.
+                {noPrivacy.map((d) => `${PLATFORM_NAMES[d.platform]} can only post as ${caps(d)!.privacyOptions.join(' or ')}`).join('; ')}. Change the privacy
+                or untick {noPrivacy.length > 1 ? 'them' : 'it'}.
               </p>
             )}
             <Button type="submit" disabled={!destinations.length || noPrivacy.length > 0 || (!!meta.scheduledAt && noScheduling.length > 0)}>
@@ -375,17 +376,21 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
                 <p className="mt-1 text-xs text-muted">{j.logs.map((l) => l.event).join(' → ')}</p>
                 <div className="mt-2 flex gap-2">
                   {j.status === 'FAILED' && (
-                    <Button variant="secondary" onClick={() => act.mutate({ id: j.id, action: 'retry' })}>
+                    <Button variant="secondary" loading={act.isPending && act.variables?.id === j.id} onClick={() => act.mutate({ id: j.id, action: 'retry' })}>
                       Retry
                     </Button>
                   )}
                   {thumbnailState(j)?.tone === 'amber' && j.remoteId && ['PUBLISHED', 'SCHEDULED'].includes(j.status) && (
-                    <Button variant="secondary" onClick={() => act.mutate({ id: j.id, action: 'thumbnail/retry' })}>
+                    <Button
+                      variant="secondary"
+                      disabled={act.isPending && act.variables?.id === j.id}
+                      onClick={() => act.mutate({ id: j.id, action: 'thumbnail/retry' })}
+                    >
                       Retry thumbnail
                     </Button>
                   )}
                   {['PENDING', 'SCHEDULED', 'FAILED'].includes(j.status) && (
-                    <Button variant="ghost" onClick={() => act.mutate({ id: j.id, action: 'cancel' })}>
+                    <Button variant="ghost" disabled={act.isPending && act.variables?.id === j.id} onClick={() => act.mutate({ id: j.id, action: 'cancel' })}>
                       Cancel
                     </Button>
                   )}
@@ -406,8 +411,7 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
       >
         <p>
           This will {meta.scheduledAt ? `schedule for ${new Date(meta.scheduledAt).toLocaleString()}` : 'publish now'} revision <b>{video.revision}</b> to{' '}
-          <b>{destinationText}</b>{' '}
-          as <b>{meta.privacy}</b>
+          <b>{destinationText}</b> as <b>{meta.privacy}</b>
           {chosen ? ' with your custom thumbnail' : ''}.
         </p>
         <p className="mt-2">

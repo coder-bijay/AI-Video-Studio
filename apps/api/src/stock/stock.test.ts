@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BadGatewayException, HttpException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { StockRateLimitedError, type StockImage, type StockImageProvider } from '@avs/ai-core';
-import { StockAutoPickSchema, StockImportSchema, StockSearchSchema } from '@avs/validation';
+import { StockAutoPickSchema, StockImportSchema, StockSearchSchema, StockSuggestSchema } from '@avs/validation';
 import { requireStorage, type AI, type Db, type JobsService } from '../common/common';
 import { StockController } from './stock.controller';
 
@@ -123,7 +123,10 @@ test('search is public domain only unless asked otherwise', async () => {
   const { ctrl } = setup({ search: async (_q, o) => (seen.push(o), { results: [], page: 1, pageCount: 0, total: 0 }) });
   await ctrl.search(StockSearchSchema.parse({ q: 'volcano' }));
   await ctrl.search(StockSearchSchema.parse({ q: 'volcano', publicDomain: '0' }));
-  assert.deepEqual(seen.map((o) => (o as { publicDomainOnly: boolean }).publicDomainOnly), [true, false]);
+  assert.deepEqual(
+    seen.map((o) => (o as { publicDomainOnly: boolean }).publicDomainOnly),
+    [true, false],
+  );
 });
 
 test('auto-pick: finds the best public domain photo for a scene, imports it as a public-domain-only job, owner-scoped', async () => {
@@ -140,4 +143,37 @@ test('auto-pick: finds the best public domain photo for a scene, imports it as a
   const none = setup({ search: async () => ({ results: [], page: 1, pageCount: 0, total: 0 }) });
   await assert.rejects(none.ctrl.autoPick(OWNER, StockAutoPickSchema.parse({ projectId: 'p1', sceneText: 'owl' })), /No public domain photo/);
   assert.equal(StockAutoPickSchema.safeParse({ projectId: 'p1' }).success, false, 'needs a scene description or topic');
+});
+
+test('suggest: only matching media — the owner’s own by tags, then public domain photos; a busy library is a note, not an error', async () => {
+  const PD = { ...IMG, license: 'cc0' as const, source: 'wikimedia', title: 'Red fox in snow', attributionRequired: false };
+  const { ctrl } = setup({
+    search: async () => ({ results: [PD, { ...PD, id: '1b2e4a0c-65e2-4123-9664-76c940c801fa', title: 'Beach' }], page: 1, pageCount: 1, total: 2 }),
+  });
+  const db = (ctrl as unknown as { db: { client: Record<string, unknown> } }).db.client;
+  db.asset = {
+    findMany: async ({ where }: { where: { ownerId: string } }) =>
+      where.ownerId === 'u1'
+        ? [
+            { id: 'a1', type: 'IMAGE', tags: ['upload', 'fox', 'snow'], license: null, provider: null },
+            { id: 'a2', type: 'IMAGE', tags: ['beach'], license: null, provider: null },
+          ]
+        : [],
+  };
+  const r = await ctrl.suggest(OWNER, StockSuggestSchema.parse({ projectId: 'p1', sceneText: 'A red fox in the snow' }));
+  assert.deepEqual(
+    r.library.map((x) => x.assetId),
+    ['a1'],
+  );
+  assert.deepEqual(
+    r.stock.map((x) => x.title),
+    ['Red fox in snow'],
+  );
+  assert.equal('url' in r.stock[0]!, false);
+  await assert.rejects(ctrl.suggest(OTHER, StockSuggestSchema.parse({ projectId: 'p1', sceneText: 'fox' })), NotFoundException);
+
+  const busy = setup({ search: async () => Promise.reject(new StockRateLimitedError(30)) });
+  (busy.ctrl as unknown as { db: { client: Record<string, unknown> } }).db.client.asset = { findMany: async () => [] };
+  const b = await busy.ctrl.suggest(OWNER, StockSuggestSchema.parse({ projectId: 'p1', sceneText: 'fox' }));
+  assert.match(b.stockNote ?? '', /busy/);
 });

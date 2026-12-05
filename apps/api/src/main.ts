@@ -6,7 +6,8 @@ import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { config, logger } from './common/common';
-import { rateLimit } from './common/rate-limit';
+import { createRedis } from '@avs/queue';
+import { rateLimit, redisHitStore, useHitStore } from './common/rate-limit';
 import { httpMetrics } from './ops/metrics';
 
 async function bootstrap() {
@@ -16,6 +17,9 @@ async function bootstrap() {
   app.use(cookieParser());
   // Self-hosted: Caddy → Next (rewrite) → API is 2 hops; behind one load balancer it is 1.
   app.getHttpAdapter().getInstance().set('trust proxy', config.TRUST_PROXY_HOPS);
+  // Several API instances share their counts through Redis; one instance can keep them in memory.
+  if (config.RATE_LIMIT_STORE === 'redis')
+    useHitStore(redisHitStore(createRedis(config.REDIS_URL)), (e) => logger.warn('rate limit store unavailable; request allowed', { err: e.message }));
   app.use('/api/v1/auth/login', rateLimit({ prefix: 'login', windowMs: 15 * 60_000, max: 10 }));
   // Previews are billed provider calls, so they get a much tighter budget.
   // Openverse gives anonymous clients a small budget; keep one user from spending it all.

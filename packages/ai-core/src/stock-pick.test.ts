@@ -1,7 +1,17 @@
 /** Scene descriptions become keyword searches; the best-fitting public domain photo is picked. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findPublicDomainPhoto, isPublicDomainWork, pickStock, stockQueries, type StockImage, type StockImageProvider, type StockSearchOptions } from './stock';
+import {
+  findPublicDomainPhoto,
+  isPublicDomainWork,
+  pickStock,
+  rankLibrary,
+  stockQueries,
+  suggestPublicDomainPhotos,
+  type StockImage,
+  type StockImageProvider,
+  type StockSearchOptions,
+} from './stock';
 
 test('a long scene description becomes main keywords, then fewer', () => {
   assert.deepEqual(stockQueries('A cute little green turtle sitting by the edge of a calm pond under a starry night'), [
@@ -77,4 +87,62 @@ test('public domain search: keywords from the scene, then the topic; always publ
   assert.ok(calls.every((c) => c.o.publicDomainOnly === true));
   assert.deepEqual([...new Set(calls.map((c) => c.q))], ['sleepy forest', 'sleepy', 'owls']);
   assert.equal(await findPublicDomainPhoto(provider, 'nothing here', 'none'), null);
+});
+
+test('suggestions: matching public domain photos only, best first, none twice', async () => {
+  const provider: StockImageProvider = {
+    name: 'fake',
+    async search(q) {
+      const all: Record<string, StockImage[]> = {
+        'red fox snow': [img('a', 'Red fox in snow'), img('b', 'Mountain lake'), img('c', 'Portrait of Mr Fox', ['portrait'])],
+        'red fox': [img('a', 'Red fox in snow'), img('d', 'Fox')],
+      };
+      const results = all[q] ?? [];
+      return { results, page: 1, pageCount: 1, total: results.length };
+    },
+    async get() {
+      return null;
+    },
+  };
+  const s = await suggestPublicDomainPhotos(provider, 'A red fox in the snow', 'foxes', { exclude: new Set(['d']) });
+  assert.deepEqual(
+    s.map((x) => x.image.id),
+    ['a'],
+  );
+});
+
+test('suggestions drop one-word look-alikes once there are strong matches', async () => {
+  const provider: StockImageProvider = {
+    name: 'fake',
+    async search() {
+      const results = [img('o1', 'Sleepy owl in the forest'), img('o2', 'Owl asleep in a forest tree'), img('h', 'Sleepy Hollow cemetery')];
+      return { results, page: 1, pageCount: 1, total: results.length };
+    },
+    async get() {
+      return null;
+    },
+  };
+  const s = await suggestPublicDomainPhotos(provider, 'The sleepy owl watches over the forest', '');
+  assert.deepEqual(s.map((x) => x.image.id).sort(), ['o1', 'o2']);
+});
+
+test('your own media is ranked by its tags; unrelated items are left out', () => {
+  const lib = [
+    { id: '1', tags: ['upload', 'beach'] },
+    { id: '2', tags: ['fox', 'snow'] },
+    { id: '3', tags: ['fox'] },
+  ];
+  assert.deepEqual(
+    rankLibrary(lib, 'A fox in the snow').map((x) => x.asset.id),
+    ['2', '3'],
+  );
+  const tired = [
+    { id: 'fox', tags: ['fox', 'sleepy', 'yawn', 'snow'] },
+    { id: 'owl', tags: ['owl', 'forest', 'night'] },
+  ];
+  assert.deepEqual(
+    rankLibrary(tired, 'The sleepy owl wakes up to watch over the quiet forest').map((x) => x.asset.id),
+    ['owl'],
+    'one shared everyday word is not enough in a longer scene',
+  );
 });

@@ -1,6 +1,7 @@
 'use client';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
+import { DeleteVideoDialog } from '@/components/delete-video';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Badge, Button, ConfirmDialog, Empty, ErrorBox, Loading } from '@/components/ui';
@@ -69,6 +70,7 @@ export default function LibraryPage() {
     refetchInterval: 20_000,
   });
 
+  const [deleting, setDeleting] = useState<{ id: string; title: string } | null>(null);
   const recreate = useMutation({
     mutationFn: () =>
       api.post<{ item: { id: string }; jobId: string }>(`/content-items/${source!.id}/recreate`, {
@@ -147,11 +149,19 @@ export default function LibraryPage() {
                 <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
                   <Badge tone="gray">{i.project.name}</Badge>
                   {i.contentType && <Badge tone="gray">{i.contentType}</Badge>}
-                  <Badge tone="gray">{v?.durationSec ? fmtSeconds(v.durationSec) : i.targetDurationSec ? `${i.targetDurationSec}s target` : 'default length'}</Badge>
+                  <Badge tone="gray">
+                    {v?.durationSec ? fmtSeconds(v.durationSec) : i.targetDurationSec ? `${i.targetDurationSec}s target` : 'default length'}
+                  </Badge>
                   {v && <Badge tone={v.approved ? 'green' : 'gray'}>{`rev ${v.revision}${v.approved ? ' ✓ approved' : ''}`}</Badge>}
                   {v?.published.map((p) =>
                     p.url ? (
-                      <a key={p.platform} href={p.url} target="_blank" rel="noreferrer noopener" className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700 ring-1 ring-emerald-200">
+                      <a
+                        key={p.platform}
+                        href={p.url}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700 ring-1 ring-emerald-200"
+                      >
                         {p.platform.toLowerCase()} ↗
                       </a>
                     ) : (
@@ -178,6 +188,13 @@ export default function LibraryPage() {
                   >
                     ↻ Re-create
                   </Button>
+                  <Button
+                    variant="ghost"
+                    className="ml-auto text-rose-700 hover:bg-rose-50"
+                    onClick={() => setDeleting({ id: i.id, title: i.title ?? i.topic ?? i.prompt })}
+                  >
+                    Delete
+                  </Button>
                 </div>
               </li>
             );
@@ -202,7 +219,10 @@ export default function LibraryPage() {
         }}
       >
         <div className="space-y-3 text-ink">
-          <p className="text-muted">A new idea in “{source?.project.name}” with the same photos/videos and voice. It goes through fact-checking, script and review again; the original stays as it is.</p>
+          <p className="text-muted">
+            A new idea in “{source?.project.name}” with the same photos/videos and voice. It goes through fact-checking, script and review again; the original
+            stays as it is.
+          </p>
           <label className="block">
             <span className="label">What should it be about?</span>
             <textarea className="input min-h-20" value={form.prompt} onChange={(e) => setForm({ ...form, prompt: e.target.value })} />
@@ -225,6 +245,7 @@ export default function LibraryPage() {
           </div>
         </div>
       </ConfirmDialog>
+      {deleting && <DeleteVideoDialog open onClose={() => setDeleting(null)} video={deleting} />}
     </div>
   );
 }

@@ -17,7 +17,8 @@ function setup(status = 'SCRIPTED') {
     asset: { count: async () => 0, findMany: async () => [] },
     contentItem: {
       create: async ({ data }: { data: Record<string, unknown> }) => (created.push(data), { id: 'ci1', ...data }),
-      findFirst: async ({ where }: { where: { project: { ownerId: string } } }) => (where.project.ownerId === 'u1' ? { id: 'ci1', projectId: 'p1', status } : null),
+      findFirst: async ({ where }: { where: { project: { ownerId: string } } }) =>
+        where.project.ownerId === 'u1' ? { id: 'ci1', projectId: 'p1', status } : null,
       update: async ({ data }: { data: Record<string, unknown> }) => (updated.push(data), { id: 'ci1', ...data }),
     },
     auditEvent: { create: async () => ({}) },
@@ -40,7 +41,11 @@ test('creating in auto mode stores the mode, the post choice and the attestation
 
   const manual = setup();
   await manual.ctrl.create(U, 'p1', CreateContentItemSchema.parse({ prompt: 'Lions for kids', autoPost: true, safetyConfirmed: true }));
-  assert.deepEqual([manual.created[0]!.mode, manual.created[0]!.autoPost, manual.created[0]!.safetyChecked], ['MANUAL', false, false], 'manual mode ignores auto settings');
+  assert.deepEqual(
+    [manual.created[0]!.mode, manual.created[0]!.autoPost, manual.created[0]!.safetyChecked],
+    ['MANUAL', false, false],
+    'manual mode ignores auto settings',
+  );
 });
 
 test('resuming clears the stop and asks the autopilot for the next step', async () => {

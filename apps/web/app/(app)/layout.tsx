@@ -7,21 +7,22 @@ import { ProfileMenu } from '@/components/profile-menu';
 import { Button, Loading } from '@/components/ui';
 import { api, useMe } from '@/lib/api';
 
+/** In the order the work happens: plan, gather media, make, connect, post. */
 const NAV: { group: string; items: { href: string; label: string; icon: IconName }[] }[] = [
+  { group: 'Start', items: [{ href: '/', label: 'Home', icon: 'home' }] },
   {
-    group: 'Create',
+    group: '1 · Make',
     items: [
-      { href: '/', label: 'Home', icon: 'home' },
-      { href: '/library', label: 'My videos', icon: 'film' },
       { href: '/projects', label: 'Projects', icon: 'folder' },
       { href: '/media', label: 'Photos & clips', icon: 'image' },
+      { href: '/library', label: 'My videos', icon: 'film' },
     ],
   },
   {
-    group: 'Share',
+    group: '2 · Share',
     items: [
-      { href: '/publishing', label: 'Posting history', icon: 'send' },
       { href: '/integrations', label: 'Social accounts', icon: 'link' },
+      { href: '/publishing', label: 'Posting history', icon: 'send' },
     ],
   },
   { group: 'Account', items: [{ href: '/settings', label: 'Settings', icon: 'gear' }] },

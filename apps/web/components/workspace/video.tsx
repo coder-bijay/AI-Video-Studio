@@ -7,16 +7,18 @@ import { errorText, useUI } from '@/lib/store';
 import { SceneEditor, type SceneEdits } from './scene-editor';
 import type { Video } from './types';
 
-
 /** Phases 9–10 — scene timeline, render progress, preview, revisions, exact-revision approval. */
 export function VideoPanel({
   scriptVersionId,
   projectId,
   initial,
   onChange,
+  topic = '',
 }: {
   scriptVersionId: string | null;
   projectId: string;
+  /** The video's topic: a hint for matching photos to scenes. */
+  topic?: string;
   initial?: { videoId: string; jobId: string } | null;
   onChange: () => void;
 }) {
@@ -204,6 +206,8 @@ export function VideoPanel({
               nextRevision={Math.max(...(list.data?.map((x) => x.revision) ?? [v.revision])) + 1}
               rendering={rerender.isPending}
               onRender={(edits) => rerender.mutate(edits)}
+              targetSec={v.outputSettings?.targetDurationSec ?? null}
+              topic={topic}
             />
           </div>
         </div>

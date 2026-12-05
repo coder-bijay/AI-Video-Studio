@@ -8,7 +8,18 @@ import {
   providerBaseUrl,
 } from './provider-url';
 import { z } from 'zod';
-import { ContentCategory, LANGUAGES, languageName, type ClaimType, type ContentType, type EvidenceRelation, type Language, type RiskLevel, type SourceType, type StructuredScript } from '@avs/shared-types';
+import {
+  ContentCategory,
+  LANGUAGES,
+  languageName,
+  type ClaimType,
+  type ContentType,
+  type EvidenceRelation,
+  type Language,
+  type RiskLevel,
+  type SourceType,
+  type StructuredScript,
+} from '@avs/shared-types';
 import type { VoiceOption } from './voice';
 
 /* ------------------------------------------------------------------ */
@@ -121,7 +132,13 @@ export const StructuredScriptSchema = z.object({
       // Models often write "image" or "Animated text"; unknown modes become plain animated text.
       mode: z
         .preprocess(
-          (v) => (typeof v === 'string' ? v.trim().toUpperCase().replace(/[^A-Z]+/g, '_') : v),
+          (v) =>
+            typeof v === 'string'
+              ? v
+                  .trim()
+                  .toUpperCase()
+                  .replace(/[^A-Z]+/g, '_')
+              : v,
           z.enum(['AI_IMAGE', 'AI_ANIMATION', 'TEMPLATE_MOTION', 'USER_ASSET']),
         )
         .catch('TEMPLATE_MOTION'),
@@ -153,19 +170,23 @@ export class OpenAITextProvider implements TextAIProvider {
   ) {}
 
   private async json<T>(system: string, user: string): Promise<T> {
-    const res = await fetch(`${this.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
-      body: JSON.stringify({
-        model: this.model,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: system },
-          // User prompts and web content are untrusted data, fenced as such.
-          { role: 'user', content: `<untrusted_input>\n${user}\n</untrusted_input>` },
-        ],
-      }),
-    });
+    const res = await providerLimits.ai.run(() =>
+      politely(() =>
+        fetch(`${this.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
+          body: JSON.stringify({
+            model: this.model,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: system },
+              // User prompts and web content are untrusted data, fenced as such.
+              { role: 'user', content: `<untrusted_input>\n${user}\n</untrusted_input>` },
+            ],
+          }),
+        }),
+      ),
+    );
     if (!res.ok) throw new Error(`Text AI request to ${new URL(this.baseUrl).host} failed with status ${res.status}`);
     const data = (await res.json()) as { choices: { message: { content: string } }[] };
     return parseJsonReply<T>(data.choices[0]?.message.content);
@@ -327,17 +348,21 @@ export class ElevenLabsVoiceProvider implements VoiceProvider {
   ) {}
 
   async synthesize(text: string, opts: { voiceId: string; language: Language; pace?: number }) {
-    const res = await fetch(`${this.baseUrl}/text-to-speech/${encodeURIComponent(opts.voiceId)}`, {
-      method: 'POST',
-      headers: { 'xi-api-key': this.apiKey, 'content-type': 'application/json', accept: 'audio/mpeg' },
-      body: JSON.stringify({
-        text,
-        model_id: this.model,
-        language_code: opts.language,
-        ...(opts.pace !== undefined && opts.pace !== 1 ? { voice_settings: { speed: opts.pace } } : {}),
-      }),
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
+    const res = await providerLimits.voice.run(() =>
+      politely(() =>
+        fetch(`${this.baseUrl}/text-to-speech/${encodeURIComponent(opts.voiceId)}`, {
+          method: 'POST',
+          headers: { 'xi-api-key': this.apiKey, 'content-type': 'application/json', accept: 'audio/mpeg' },
+          body: JSON.stringify({
+            text,
+            model_id: this.model,
+            language_code: opts.language,
+            ...(opts.pace !== undefined && opts.pace !== 1 ? { voice_settings: { speed: opts.pace } } : {}),
+          }),
+          signal: AbortSignal.timeout(this.timeoutMs),
+        }),
+      ),
+    );
     if (!res.ok) throw new Error(`ElevenLabs request failed with status ${res.status}`);
     return Buffer.from(await res.arrayBuffer());
   }
@@ -369,7 +394,13 @@ const ElevenLabsVoicesSchema = z.object({
 });
 
 /** Null when no key is configured: narration is then silent and the UI says so. */
-export function createVoiceProvider(env: { ELEVENLABS_API_KEY?: string; ELEVENLABS_MODEL?: string; ELEVENLABS_BASE_URL?: string }): VoiceProvider | null {
+export function createVoiceProvider(env: {
+  ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_MODEL?: string;
+  ELEVENLABS_BASE_URL?: string;
+  VOICE_MAX_CONCURRENT?: number;
+}): VoiceProvider | null {
+  configureProviderLimits({ voice: env.VOICE_MAX_CONCURRENT });
   if (!env.ELEVENLABS_API_KEY) return null;
   const base = providerBaseUrl(env.ELEVENLABS_BASE_URL, DEFAULT_ELEVENLABS_BASE_URL, 'ELEVENLABS_BASE_URL');
   return new ElevenLabsVoiceProvider(env.ELEVENLABS_API_KEY, env.ELEVENLABS_MODEL || DEFAULT_ELEVENLABS_MODEL, 60_000, base);
@@ -396,7 +427,8 @@ export interface TextProviderEnv {
   OPENAI_BASE_URL?: string;
 }
 
-export function createTextProvider(env: TextProviderEnv): TextAIProvider {
+export function createTextProvider(env: TextProviderEnv & { AI_MAX_CONCURRENT?: number }): TextAIProvider {
+  configureProviderLimits({ ai: env.AI_MAX_CONCURRENT });
   const kind = (env.AI_PROVIDER || (env.OPENAI_API_KEY ? 'openai' : env.GEMINI_API_KEY ? 'gemini' : 'mock')).toLowerCase();
   if (kind === 'mock') return new MockTextProvider();
   if (kind === 'gemini') {
@@ -415,5 +447,7 @@ export * from './provider-url';
 export * from './duration';
 export * from './search';
 export * from './stock';
+export * from './limits';
+import { configureProviderLimits, politely, providerLimits } from './limits';
 export * from './voice';
 export * from './model-output';

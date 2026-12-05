@@ -121,7 +121,8 @@ test('requests from one process are spaced out', async () => {
 });
 
 const longText = 'Lions live in prides. '.repeat(20);
-const fakeAi = (urls: string[]) => ({ name: 'gemini', model: 'g', suggestSources: async () => urls.map((url) => ({ url, title: 'Suggested' })) }) as unknown as TextAIProvider;
+const fakeAi = (urls: string[]) =>
+  ({ name: 'gemini', model: 'g', suggestSources: async () => urls.map((url) => ({ url, title: 'Suggested' })) }) as unknown as TextAIProvider;
 const noPages = async (): Promise<OpenedPage> => ({ accessible: false, url: '', text: '' });
 
 test('factory: the writing AI finds sources (Wikipedia as fallback); without one, Wikipedia or none', () => {
@@ -142,7 +143,12 @@ test('factory: the writing AI finds sources (Wikipedia as fallback); without one
 test('AI-suggested pages count only when they open; the excerpt is the page text, never the model', async () => {
   const opened: string[] = [];
   const pages: Record<string, OpenedPage> = {
-    'https://www.nationalgeographic.com/lion': { accessible: true, url: 'https://www.nationalgeographic.com/animals/lion', title: 'African lion', text: longText },
+    'https://www.nationalgeographic.com/lion': {
+      accessible: true,
+      url: 'https://www.nationalgeographic.com/animals/lion',
+      title: 'African lion',
+      text: longText,
+    },
     'https://made-up.example.org/lion': { accessible: false, url: 'https://made-up.example.org/lion', text: '' },
     'https://zoo.example.edu/empty': { accessible: true, url: 'https://zoo.example.edu/empty', text: 'Cookie banner' },
   };
@@ -163,7 +169,10 @@ test('AI-suggested pages count only when they open; the excerpt is the page text
 });
 
 test('the fallback runs only when the first provider finds nothing', async () => {
-  const one = { name: 'ai', search: async (q: string) => (q === 'hit' ? [{ url: 'https://a.example.com', title: 'A', publisher: 'a', type: 'OTHER' as const, excerpt: '' }] : []) };
+  const one = {
+    name: 'ai',
+    search: async (q: string) => (q === 'hit' ? [{ url: 'https://a.example.com', title: 'A', publisher: 'a', type: 'OTHER' as const, excerpt: '' }] : []),
+  };
   let second = 0;
   const two = { name: 'wikipedia', search: async () => (second++, []) };
   const f = new FallbackSearchProvider(one, two);
@@ -186,7 +195,10 @@ test('suggested pages: https only, no credentials, at most five, duplicates and 
       ...['a', 'b', 'c', 'd', 'e'].map((x) => ({ url: `https://${x}.example.com/`, title: x })),
     ],
   });
-  assert.deepEqual(r.map((x) => x.url), ['https://en.wikipedia.org/wiki/Lion', 'https://a.example.com/', 'https://b.example.com/', 'https://c.example.com/', 'https://d.example.com/']);
+  assert.deepEqual(
+    r.map((x) => x.url),
+    ['https://en.wikipedia.org/wiki/Lion', 'https://a.example.com/', 'https://b.example.com/', 'https://c.example.com/', 'https://d.example.com/'],
+  );
   assert.deepEqual(parseSuggestedPages({ nope: 1 }), []);
   assert.deepEqual(await new MockTextProvider().suggestSources(), []);
   assert.equal(sourceTypeFromHost('www.nps.gov'), 'OFFICIAL_DOCUMENTATION');

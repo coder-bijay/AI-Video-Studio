@@ -386,3 +386,126 @@ export function isCreatorPlatformUrl(raw: string): boolean {
   return CREATOR_PLATFORM_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
 }
 
+/* ------------------------------ scene timing ------------------------------ */
+
+/** Shortest scene that can still be read. */
+export const MIN_SCENE_SECONDS = 1.5;
+
+/**
+ * About how long narration takes to say, in seconds: ~2.6 words a second for space-separated
+ * languages, ~4.5 characters a second for Chinese, Japanese, Korean and Thai. Faster pace, less time.
+ */
+export function speechSeconds(text: string, pace = 1): number {
+  const t = text.trim();
+  if (!t) return 0;
+  const dense = (t.match(/[぀-ヿ㐀-鿿가-힯฀-๿]/g) ?? []).length;
+  const words = t
+    .replace(/[぀-ヿ㐀-鿿가-힯฀-๿]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return Math.round(((words / 2.6 + dense / 4.5) / (pace > 0 ? pace : 1)) * 10) / 10;
+}
+
+/** The total the scenes may add up to for a video of `targetSec`: ±10 %, at least ±1.5 s. */
+export function durationWindow(targetSec: number): { min: number; max: number } {
+  const slack = Math.max(1.5, targetSec * 0.1);
+  return { min: Math.max(MIN_SCENE_SECONDS, Math.round((targetSec - slack) * 10) / 10), max: Math.round((targetSec + slack) * 10) / 10 };
+}
+
+export interface TimingIssue {
+  /** null: about the whole video. */
+  scene: number | null;
+  /** error: blocks rendering. warning: allowed, but worth a look. */
+  level: 'error' | 'warning';
+  message: string;
+}
+
+export interface TimedScene {
+  order: number;
+  durationSec: number;
+  narration: string;
+  /** Length of the video clip on this scene, when there is one. */
+  clipSec?: number | null;
+}
+
+/**
+ * Checks scene lengths against the video's length, each scene's narration and each clip.
+ * `checkNarration` limits the narration check to some scenes (e.g. only the ones being edited).
+ */
+export function checkSceneTiming(
+  scenes: readonly TimedScene[],
+  targetSec: number,
+  opts: { pace?: number; checkNarration?: ReadonlySet<number> } = {},
+): TimingIssue[] {
+  const issues: TimingIssue[] = [];
+  const total = Math.round(scenes.reduce((n, s) => n + s.durationSec, 0) * 10) / 10;
+  const { min, max } = durationWindow(targetSec);
+  if (total < min || total > max)
+    issues.push({
+      scene: null,
+      level: 'error',
+      message: `The scenes add up to ${total} s, but this video is ${targetSec} s. Make them add up to between ${min} and ${max} s (or use “Fit to ${targetSec} s”).`,
+    });
+  for (const s of scenes) {
+    if (s.durationSec < MIN_SCENE_SECONDS) issues.push({ scene: s.order, level: 'error', message: `Scene ${s.order} is shorter than ${MIN_SCENE_SECONDS} s.` });
+    if (!opts.checkNarration || opts.checkNarration.has(s.order)) {
+      const need = speechSeconds(s.narration, opts.pace);
+      if (need > s.durationSec * 1.25 && need - s.durationSec >= 0.5)
+        issues.push({
+          scene: s.order,
+          level: 'error',
+          message: `Scene ${s.order}'s narration needs about ${need} s but the scene is ${s.durationSec} s, so it would be cut off. Shorten the words or lengthen the scene.`,
+        });
+      else if (need > s.durationSec + 0.2)
+        issues.push({ scene: s.order, level: 'warning', message: `Scene ${s.order}'s narration (about ${need} s) is tight for ${s.durationSec} s.` });
+    }
+    if (s.clipSec != null && s.clipSec > 0) {
+      if (s.clipSec + 0.2 < s.durationSec)
+        issues.push({
+          scene: s.order,
+          level: 'warning',
+          message: `Scene ${s.order}'s clip is ${s.clipSec} s, shorter than the scene (${s.durationSec} s): it will play again from the start.`,
+        });
+      else if (s.clipSec > s.durationSec + 0.5)
+        issues.push({ scene: s.order, level: 'warning', message: `Scene ${s.order} uses only the first ${s.durationSec} s of its ${s.clipSec} s clip.` });
+    }
+  }
+  return issues;
+}
+
+/** Scales scene lengths so they add up to `targetSec` (half seconds, each at least MIN_SCENE_SECONDS). */
+export function fitToDuration<T extends { durationSec: number }>(scenes: readonly T[], targetSec: number): T[] {
+  const total = scenes.reduce((n, s) => n + s.durationSec, 0);
+  if (!scenes.length || !(total > 0) || !(targetSec > 0)) return scenes.map((s) => ({ ...s }));
+  const out = scenes.map((s) => ({ ...s, durationSec: Math.max(MIN_SCENE_SECONDS, Math.round(((s.durationSec * targetSec) / total) * 2) / 2) }));
+  const diff = targetSec - out.reduce((n, s) => n + s.durationSec, 0);
+  const longest = out.reduce((best, s, i) => (s.durationSec > out[best]!.durationSec ? i : best), 0);
+  if (out[longest]!.durationSec + diff >= MIN_SCENE_SECONDS) out[longest]!.durationSec += diff;
+  return out;
+}
+
+/**
+ * Gives every scene enough time for its narration (plus a short breath), taking that time from
+ * scenes with room to spare, so the total stays at `targetSec` when it can. If the words need more
+ * than the whole video, each scene gets what it needs.
+ */
+export function fitNarration<T extends { durationSec: number; narration: string }>(scenes: readonly T[], targetSec: number, pace = 1): T[] {
+  const needed = (breath: number) => scenes.map((s) => Math.max(MIN_SCENE_SECONDS, Math.ceil((speechSeconds(s.narration, pace) + breath) * 2) / 2));
+  let need = needed(0.4);
+  if (scenes.every((s, i) => s.durationSec >= need[i]!)) return scenes.map((s) => ({ ...s }));
+  // The breath is a nicety: drop it before making the video longer than planned.
+  if (need.reduce((a, b) => a + b, 0) > targetSec) need = needed(0);
+  const needTotal = need.reduce((a, b) => a + b, 0);
+  if (needTotal >= targetSec) return scenes.map((s, i) => ({ ...s, durationSec: need[i]! }));
+  const room = scenes.map((s, i) => Math.max(0, s.durationSec - need[i]!));
+  const roomTotal = room.reduce((a, b) => a + b, 0);
+  const spare = targetSec - needTotal;
+  const out = scenes.map((s, i) => ({
+    ...s,
+    durationSec: need[i]! + Math.floor((roomTotal > 0 ? (spare * room[i]!) / roomTotal : spare / scenes.length) * 2) / 2,
+  }));
+  const diff = targetSec - out.reduce((n, s) => n + s.durationSec, 0);
+  const longest = out.reduce((best, s, i) => (s.durationSec > out[best]!.durationSec ? i : best), 0);
+  out[longest]!.durationSec += diff;
+  return out;
+}

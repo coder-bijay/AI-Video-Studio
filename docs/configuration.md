@@ -36,6 +36,8 @@ See `.env.example`.
 | `OPENVERSE_USER_AGENT`, `OPENVERSE_BASE_URL` | built in | Openverse client settings |
 | `INSTAGRAM_CLIENT_ID/SECRET`, `TIKTOK_CLIENT_KEY/SECRET` | empty | Server-wide fallback app keys. Usually left empty: each user enters keys on the Social accounts page (encrypted with `ENCRYPTION_KEY`), which win over these |
 | `MALWARE_SCAN` | `off` | `clamav` to scan uploads (`CLAMAV_HOST` `localhost`, `CLAMAV_PORT` `3310`) |
+| `AI_MAX_CONCURRENT`, `VOICE_MAX_CONCURRENT`, `STOCK_MAX_CONCURRENT` | 4, 2, 2 | at most this many calls at once to the writing AI, ElevenLabs and Openverse per process; extra calls wait their turn, and 429/503 answers are retried politely (Retry-After or back-off, up to 20 s) |
+| `RATE_LIMIT_STORE` | `memory` | `redis` shares request limits across several API instances (uses `REDIS_URL`; fails open if Redis is down) |
 | `*_WORKER_CONCURRENCY` | content 2, verification 2, video 1, publish 2 | jobs per worker |
 | `FFMPEG_PATH` | `ffmpeg` | FFmpeg binary |
 | `FONT_FILE` | empty | one font file for on-screen text; empty = the Noto family for each line's script (needs `fonts-noto-core` + `fonts-noto-cjk`) |
