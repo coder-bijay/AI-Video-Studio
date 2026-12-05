@@ -126,10 +126,14 @@ export interface SceneEdges {
  * Escape text for FFmpeg drawtext inside a quoted filtergraph value. drawtext always runs with
  * `expansion=none`, so `%` is literal and needs no escaping; `:` is escaped for the option
  * parser; quotes become typographic apostrophes; backslashes (which no parsing level keeps
- * reliably) become slashes; newlines become spaces.
+ * reliably) become slashes; newlines become spaces. Emoji are dropped: the bundled Noto fonts
+ * have no emoji glyphs, so they would render as empty boxes.
  */
 export function escapeDrawtext(t: string) {
   return t
+    .replace(/\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]|\uFE0F|\u200D/gu, '')
+    .replace(/ {2,}/g, ' ')
+    .trim()
     .replace(/\\/g, '/')
     .replace(/'/g, '\u2019')
     .replace(/:/g, '\\:')

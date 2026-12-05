@@ -101,8 +101,8 @@ export interface ImageProvider {
 export const StructuredScriptSchema = z.object({
   title: z.string(),
   hook: z.string(),
-  intro: z.string(),
-  keyPoints: z.array(z.string()),
+  intro: z.string().default(''),
+  keyPoints: z.array(z.string()).default([]),
   scenes: z.array(
     z.object({
       order: z.number().int(),
@@ -119,11 +119,12 @@ export const StructuredScriptSchema = z.object({
           z.enum(['AI_IMAGE', 'AI_ANIMATION', 'TEMPLATE_MOTION', 'USER_ASSET']),
         )
         .catch('TEMPLATE_MOTION'),
-      claimIds: z.array(z.string()),
+      // Missing = the scene cites nothing (it may then state no facts; the editor and worker check citations).
+      claimIds: z.array(z.string()).default([]),
     }),
   ),
-  cta: z.string(),
-  ending: z.string(),
+  cta: z.string().default(''),
+  ending: z.string().default(''),
   metadata: z.object({
     description: z.string(),
     caption: z.string(),

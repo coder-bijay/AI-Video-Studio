@@ -71,15 +71,19 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
   const [sampleText, setSampleText] = useState('');
   const [audio, setAudio] = useState<{ src: string; spokenText: string } | null>(null);
 
+  // With nothing chosen anywhere, the platform default is an ElevenLabs id; another provider
+  // (macOS voices) speaks its own default instead, so show that one.
+  const providerDefault = catalogue.data?.defaultVoiceId;
+  const shownVoice = (r: Resolved) => (r.source === 'default' && providerDefault ? providerDefault : r.voiceId);
   // Load the saved values once; afterwards the form is the source of truth until saved.
   useEffect(() => {
     if (!state.data) return;
     const { saved, resolved } = state.data;
     setInherit(scope === 'item' && !saved);
-    setVoiceId(saved?.voiceId ?? resolved.voiceId);
+    setVoiceId(saved?.voiceId ?? (resolved.source === 'default' && providerDefault ? providerDefault : resolved.voiceId));
     setPace(saved?.pace ?? resolved.pace);
     setRows(toRows(scope === 'item' ? saved?.pronunciation : resolved.pronunciation));
-  }, [state.data, scope]);
+  }, [state.data, scope, providerDefault]);
 
   const voices = catalogue.data?.voices ?? [];
   const selected = useMemo(() => voices.find((v) => v.id === voiceId), [voices, voiceId]);
@@ -133,7 +137,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
       title="Voice"
       actions={
         <span className="text-xs text-muted">
-          Now: <span className="font-medium text-ink">{voiceName(resolved.voiceId)}</span> · {paceText(resolved.pace)} · from {SOURCE_LABEL[resolved.source]}
+          Now: <span className="font-medium text-ink">{voiceName(shownVoice(resolved))}</span> · {paceText(resolved.pace)} · from {SOURCE_LABEL[resolved.source]}
         </span>
       }
     >

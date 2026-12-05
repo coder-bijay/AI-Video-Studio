@@ -33,6 +33,9 @@ test('output validation catches wrong dimensions and missing audio', () => {
 test('drawtext escaping neutralises quotes, colons, backslashes and newlines; % stays literal', () => {
   assert.equal(escapeDrawtext("it's 5:00"), 'it\u2019s 5\\:00');
   assert.equal(escapeDrawtext('100% a\\b\nc'), '100% a/b c');
+  // No emoji glyphs in the fonts: they are dropped instead of drawn as boxes.
+  assert.equal(escapeDrawtext('Cubs drink milk 🍼'), 'Cubs drink milk');
+  assert.equal(escapeDrawtext('The mane 🦁 is big ❤️'), 'The mane is big');
 });
 
 test('every drawtext disables % expansion', () => {
