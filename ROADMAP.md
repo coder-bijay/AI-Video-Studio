@@ -70,6 +70,8 @@ Each phase maps the plan's tasks to the code that implements them.
 | Motorcycle data as optional extension | ✅ | `Motorcycle`, `MotorcycleSpecification` + `PUT /content-items/:id/motorcycle` |
 | Initial SQL migration | ✅ | `packages/database/prisma/migrations/20261204012359_init` (verified: no drift against `schema.prisma`) |
 | Create project with audience "None" | ✅ | fixed: the select posted `''`, which hit the FK and returned 500; `ProjectSchema` now maps `''` → `null` (found in local browser test) |
+| Video library across projects | ✅ | `GET /library?q=&status=&projectId=` (`content/library.controller.ts`): owner-scoped, newest activity first, search over prompt/topic/project. Each row shows the newest script's title, the newest render, whether that exact revision is approved, and where it is published. Web: `/library` ("My videos") with search, filters, Open & edit, Re-create |
+| Re-create a video | ✅ | `POST /content-items/:id/recreate` (202 + job): a new idea copying prompt, length, languages, voice and media (each overridable; media re-checked, project owner-scoped). Starts again at classification: nothing verified, scripted or approved carries over. The original is untouched |
 
 ## Phase 3 — Global settings, rules and audience profiles
 

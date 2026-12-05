@@ -84,6 +84,32 @@ export const PatchContentItemSchema = z.object({
   /** The owner's own photos/clips for this video, in scene order (replaces the list). */
   mediaAssetIds: z.array(z.string().min(1)).max(30).optional(),
 });
+export const CONTENT_ITEM_STATUSES = [
+  'DRAFT',
+  'CLASSIFIED',
+  'RESEARCHING',
+  'VERIFYING',
+  'READY_FOR_SCRIPT',
+  'SCRIPTED',
+  'PRODUCING',
+  'IN_REVIEW',
+  'APPROVED',
+  'PUBLISHED',
+] as const;
+/** Phase 2 — the video library across projects. */
+export const LibraryQuery = PageQuery.extend({
+  q: z.string().trim().max(200).optional(),
+  status: z.enum(CONTENT_ITEM_STATUSES).optional(),
+  projectId: z.string().min(1).optional(),
+});
+/** Start a new idea from an existing one; anything left out is copied. Nothing verified or approved carries over. */
+export const RecreateContentItemSchema = z.object({
+  prompt: z.string().trim().min(3).max(4000).optional(),
+  projectId: z.string().min(1).optional(),
+  languages: z.array(Lang).min(1).optional(),
+  targetDurationSec: z.number().int().min(10).max(600).nullable().optional(),
+  mediaAssetIds: z.array(z.string().min(1)).max(30).optional(),
+});
 export const MessageSchema = z.object({ content: z.string().trim().min(1).max(4000) });
 
 /* Phase 5 */

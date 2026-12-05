@@ -7,6 +7,7 @@ import { api, useMe } from '@/lib/api';
 
 const NAV = [
   { href: '/', label: 'Dashboard' },
+  { href: '/library', label: 'My videos' },
   { href: '/projects', label: 'Projects' },
   { href: '/media', label: 'Media Library' },
   { href: '/publishing', label: 'Publishing' },
