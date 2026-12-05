@@ -128,6 +128,8 @@ export interface Video {
   durationSec: number | null;
   validation: { check: string; message: string }[];
   error: string | null;
+  /** Render choices stored with the revision (template, captions, titleCard, size…). */
+  outputSettings?: { captions?: boolean; template?: string } | null;
   /** Set when retention removed this unapproved revision's media. */
   mediaPurgedAt?: string | null;
   createdAt: string;

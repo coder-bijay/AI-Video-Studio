@@ -8,6 +8,9 @@ research plus claim-level verification is a **server-enforced gate** for anythin
 
 ## How it works
 
+In the app: **＋ New video** → describe any topic, pick a length (15–90 s), language and project, and optionally drop your own photos/clips. The workspace then walks you through seven steps: **Idea → Fact-check → Script → Voice & media → Video & review → Export → Post**. Every video stays in **My videos**, where you can open it to edit or regenerate it, or re-create it as a new version.
+
+
 ```
 prompt → classify → research plan → sources & evidence → claim verification ─┐
                                                                              │ hard gate
@@ -18,8 +21,8 @@ prompt → classify → research plan → sources & evidence → claim verificat
 2. **Research** — claims are extracted and a research plan is built. Sources are fetched through an SSRF-safe retriever, deduplicated and linked to claims as supporting, contradicting or context evidence. **Sources are never fabricated.**
 3. **Verify** — the verification worker decides each claim's status from evidence quality, independence and freshness. High-risk claims go to human review. You finalize an immutable snapshot.
 4. **Script** — allowed only when the gate passes. Scripts are structured scenes that cite verified claim ids, versioned per language (English / Nepali).
-5. **Render** — ElevenLabs narration, uploaded or AI visuals, and FFmpeg template motion produce a 1080×1920 30 fps H.264/AAC MP4. Each render is checked technically and stored as an immutable revision.
-6. **Approve and publish** — approval binds to one revision and its checksum. Publishing requires that approval plus an explicit confirmation, and is idempotent per destination.
+5. **Render** — ElevenLabs narration, your own photos/clips (placed on scenes in order, editable per scene) or stock visuals, and FFmpeg template motion produce a 1080×1920 30 fps H.264/AAC MP4. Each render is checked technically and stored as an immutable revision.
+6. **Approve, export and publish** — approval binds to one revision and its checksum. Export (MP4 download + ready caption with per-platform hashtag suggestions) and publishing both require that approval; publishing also needs an explicit confirmation and is idempotent per destination.
 
 ## Repository layout
 

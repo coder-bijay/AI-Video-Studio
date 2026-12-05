@@ -10,12 +10,23 @@ export const ASSET_DRAG_TYPE = 'application/x-avs-asset';
 
 interface Pending {
   key: string;
+  seq: number;
   name: string;
   preview: string;
   isVideo: boolean;
   state: 'uploading' | 'scanning' | 'failed';
   assetId?: string;
   error?: string;
+}
+
+/**
+ * Inserts an upload where it was picked, not where it finished: uploads complete in any order,
+ * so each carries the sequence number it was selected with.
+ */
+export function insertBySeq(value: readonly string[], id: string, seq: number, seqOf: ReadonlyMap<string, number>): string[] {
+  if (value.includes(id)) return [...value];
+  const at = value.findIndex((v) => (seqOf.get(v) ?? -1) > seq);
+  return at === -1 ? [...value, id] : [...value.slice(0, at), id, ...value.slice(at)];
 }
 
 /** Thumbnail for a stored photo or clip. */
@@ -56,6 +67,13 @@ export function MediaTray({
   const [pending, setPending] = useState<Pending[]>([]);
   const [over, setOver] = useState(false);
   const latest = useRef(value);
+  const seq = useRef(0);
+  const seqOf = useRef(new Map<string, number>());
+  const place = (id: string, n: number) => {
+    seqOf.current.set(id, n);
+    latest.current = insertBySeq(latest.current, id, n, seqOf.current);
+    onChange(latest.current);
+  };
   latest.current = value;
 
   // Metadata (type) for tiles, and scan progress for uploads waiting on the malware scan.
@@ -70,13 +88,13 @@ export function MediaTray({
 
   useEffect(() => {
     if (!assets.data) return;
-    const ready: string[] = [];
+    const ready: { id: string; seq: number }[] = [];
     setPending((list) =>
       list.flatMap((p) => {
         const a = p.state === 'scanning' && p.assetId ? byId.get(p.assetId) : undefined;
         if (!a) return [p];
         if (a.confirmed) {
-          ready.push(a.id);
+          ready.push({ id: a.id, seq: p.seq });
           URL.revokeObjectURL(p.preview);
           return [];
         }
@@ -85,7 +103,7 @@ export function MediaTray({
         return [p];
       }),
     );
-    if (ready.length) onChange([...latest.current, ...ready.filter((id) => !latest.current.includes(id))]);
+    for (const r of ready) place(r.id, r.seq);
     // byId is derived from assets.data.
   }, [assets.data]);
 
@@ -100,12 +118,13 @@ export function MediaTray({
         continue;
       }
       const key = `${f.name}-${f.size}-${Math.random().toString(36).slice(2)}`;
-      setPending((l) => [...l, { key, name: f.name, preview: URL.createObjectURL(f), isVideo: f.type.startsWith('video/'), state: 'uploading' }]);
+      const n = seq.current++;
+      setPending((l) => [...l, { key, seq: n, name: f.name, preview: URL.createObjectURL(f), isVideo: f.type.startsWith('video/'), state: 'uploading' }]);
       uploadAsset(projectId, f, { tags: ['upload'] })
         .then((a) => {
           if (a.confirmed) {
             setPending((l) => l.filter((p) => (p.key === key ? (URL.revokeObjectURL(p.preview), false) : true)));
-            onChange([...latest.current, a.id]);
+            place(a.id, n);
           } else {
             setPending((l) => l.map((p) => (p.key === key ? { ...p, state: 'scanning', assetId: a.id } : p)));
           }

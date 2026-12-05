@@ -1,5 +1,5 @@
 'use client';
-import { TEMPLATE_IDS, type StructuredScript, type TemplateId } from '@avs/shared-types';
+import type { StructuredScript } from '@avs/shared-types';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card, Empty, Progress } from '@/components/ui';
@@ -8,14 +8,9 @@ import { ApiError } from '@avs/api-client';
 import { errorText, useUI } from '@/lib/store';
 import type { ContentItem, Gate, Report, ScriptVersion } from './types';
 
-const TEMPLATE_LABELS: Record<TemplateId, string> = {
-  clean: 'Clean (dark, soft fades)',
-  bold: 'Bold (high contrast, hard cuts)',
-  kids: 'Kids (bright, boxed text)',
-};
 
-/** Phase 7 — Script Studio: generate (gated), scene editor, language variants, versions, claim links. */
-export function ScriptPanel({ item, onChange, onVideo }: { item: ContentItem; onChange: () => void; onVideo: (videoId: string, jobId: string) => void }) {
+/** Phase 7 — Script Studio: generate (gated), edit, language variants, versions, claim links. Rendering is the next step. */
+export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onChange: () => void; onNext?: () => void }) {
   const toast = useUI((s) => s.toast);
   const [lang, setLang] = useState(item.languages[0] ?? 'en');
   const [job, setJob] = useState<string | null>(null);
@@ -51,17 +46,6 @@ export function ScriptPanel({ item, onChange, onVideo }: { item: ContentItem; on
     },
     onError: (e) => toast('error', errorText(e)),
   });
-  const [render, setRender] = useState<{ template: TemplateId; captions: boolean; titleCard: boolean }>({
-    template: 'clean',
-    captions: true,
-    titleCard: true,
-  });
-  const video = useMutation({
-    mutationFn: () => api.post<{ videoId: string; jobId: string }>(`/script-versions/${sel!.id}/generate-video`, render),
-    onSuccess: (r) => onVideo(r.videoId, r.jobId),
-    onError: (e) => toast('error', errorText(e)),
-  });
-
   const setScene = (i: number, patch: Partial<StructuredScript['scenes'][number]>) =>
     setDraft((d) => d && { ...d, scenes: d.scenes.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   const dirty = draft && sel && JSON.stringify(draft) !== JSON.stringify(sel.content);
@@ -221,36 +205,14 @@ export function ScriptPanel({ item, onChange, onVideo }: { item: ContentItem; on
           </ol>
 
           <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-line bg-white/90 p-3 backdrop-blur">
-            <label className="flex items-center gap-2 text-sm">
-              <span className="text-muted">Template</span>
-              <select
-                className="input w-auto py-1.5"
-                aria-label="Render template"
-                value={render.template}
-                onChange={(e) => setRender({ ...render, template: e.target.value as TemplateId })}
-              >
-                {TEMPLATE_IDS.map((t) => (
-                  <option key={t} value={t}>
-                    {TEMPLATE_LABELS[t]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center gap-1.5 text-sm">
-              <input type="checkbox" checked={render.captions} onChange={(e) => setRender({ ...render, captions: e.target.checked })} />
-              Burn in captions
-            </label>
-            <label className="flex items-center gap-1.5 text-sm">
-              <input type="checkbox" checked={render.titleCard} onChange={(e) => setRender({ ...render, titleCard: e.target.checked })} />
-              Title strip
-            </label>
-            <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden />
             <Button variant="secondary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>
               Save as new version
             </Button>
-            <Button disabled={!!dirty} loading={video.isPending} onClick={() => video.mutate()}>
-              Render video from v{sel?.version}
-            </Button>
+            {onNext && (
+              <Button disabled={!!dirty} onClick={onNext} title={dirty ? 'Save your changes first' : undefined}>
+                Next: voice & media →
+              </Button>
+            )}
           </div>
         </>
       )}

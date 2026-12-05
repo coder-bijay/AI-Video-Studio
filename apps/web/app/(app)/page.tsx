@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Badge, Card, Empty, ErrorBox, Loading } from '@/components/ui';
 import { api, fmtDate } from '@/lib/api';
+import { stage } from '@/lib/flow';
 
 interface Dashboard {
   projects: { id: string; name: string; category: string; _count: { contentItems: number } }[];
@@ -42,7 +43,20 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white shadow">
+        <div>
+          <h1 className="text-2xl font-semibold">Make a video about anything</h1>
+          <p className="mt-1 text-sm text-white/85">Idea → fact-check → script → voice → video → review → export or post. You approve every step.</p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/create" className="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
+            + New video
+          </Link>
+          <Link href="/library" className="rounded-lg px-4 py-2.5 text-sm font-medium text-white ring-1 ring-white/50 hover:bg-white/10">
+            My videos
+          </Link>
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="rounded-xl border border-line bg-white p-4">
@@ -54,16 +68,16 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card
-          title="Recent content"
+          title="Continue where you left off"
           className="lg:col-span-2"
           actions={
-            <Link className="text-sm text-brand" href="/projects">
-              All projects →
+            <Link className="text-sm text-brand" href="/library">
+              All videos →
             </Link>
           }
         >
           {data.recentItems.length === 0 ? (
-            <Empty title="No content yet">Create a project, then describe a video idea.</Empty>
+            <Empty title="No videos yet">Click “New video” and describe any topic.</Empty>
           ) : (
             <ul className="divide-y divide-line">
               {data.recentItems.map((i) => (
@@ -72,7 +86,7 @@ export default function DashboardPage() {
                     <p className="truncate text-sm font-medium">{i.topic ?? i.prompt}</p>
                     <p className="text-xs text-muted">{i.project.name}</p>
                   </Link>
-                  <Badge tone="blue">{i.status}</Badge>
+                  <Badge tone={stage(i.status).tone}>{stage(i.status).label}</Badge>
                 </li>
               ))}
             </ul>

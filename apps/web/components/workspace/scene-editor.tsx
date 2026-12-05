@@ -195,7 +195,7 @@ export function SceneEditor({
       <p className="mb-4 text-xs text-muted">
         {merged.length} scenes · {total.toFixed(1)} s · green = your photo/clip. Drag tiles from “Your photos & videos” onto a scene, or upload directly.
       </p>
-      <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ol className="grid gap-4 md:grid-cols-2">
         {merged.map((s) => {
           const locked = s.claimIds.length > 0;
           return (
@@ -207,7 +207,7 @@ export function SceneEditor({
                   {edits[s.order] && <Badge tone="blue">edited</Badge>}
                 </div>
               </div>
-              <div className="grid grid-cols-[96px_1fr] gap-3">
+              <div className="grid grid-cols-[110px_1fr] gap-3">
                 <MediaSlot projectId={projectId} assetId={s.assetId} library={library.data ?? []} onSet={(id) => set(s.order, { assetId: id, mode: id ? 'USER_ASSET' : 'TEMPLATE_MOTION' })} />
                 <div className="min-w-0 space-y-2">
                   <label className="block text-xs text-muted">

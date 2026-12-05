@@ -84,7 +84,7 @@ export default function LibraryPage() {
           <h1 className="text-2xl font-semibold">My videos</h1>
           <p className="text-sm text-muted">Every video you have made: open one to edit or regenerate it, or re-create it as a new version.</p>
         </div>
-        <Link href="/projects" className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+        <Link href="/create" className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
           + New video
         </Link>
       </div>
@@ -119,7 +119,7 @@ export default function LibraryPage() {
         <ErrorBox error={list.error} />
       ) : items.length === 0 ? (
         <Empty title={debounced || status ? 'No videos match' : 'No videos yet'}>
-          {debounced || status ? 'Try another search or filter.' : 'Start with “New video”: pick a project, describe a topic and pick a length.'}
+          {debounced || status ? 'Try another search or filter.' : 'Start with “New video”: describe a topic and pick a length.'}
         </Empty>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -132,7 +132,9 @@ export default function LibraryPage() {
                   <Link href={`/content/${i.id}`} className="min-w-0 hover:underline">
                     <h2 className="line-clamp-2 font-semibold">{i.title ?? i.topic ?? i.prompt}</h2>
                   </Link>
-                  <Badge tone={st.tone}>{st.label}</Badge>
+                  <span className="shrink-0 whitespace-nowrap">
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                  </span>
                 </div>
                 <p className="mt-1 line-clamp-2 text-sm text-muted">{i.prompt}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
@@ -167,7 +169,7 @@ export default function LibraryPage() {
                     Re-create
                   </Button>
                   {v?.approved && (
-                    <Link href={`/content/${i.id}`} className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">
+                    <Link href={`/content/${i.id}?step=export`} className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">
                       Export / share
                     </Link>
                   )}

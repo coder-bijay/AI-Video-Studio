@@ -42,6 +42,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <div className="px-5 py-5 text-lg font-semibold">
           <span aria-hidden="true">🎬 </span>Video Studio
         </div>
+        <div className="px-3 pb-3">
+          <Link
+            href="/create"
+            onClick={() => setOpen(false)}
+            className="flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
+          >
+            <span aria-hidden="true">＋</span> New video
+          </Link>
+        </div>
         <nav className="space-y-1 px-3" aria-label="Main">
           {NAV.map((n) => {
             const active = n.href === '/' ? path === '/' : path.startsWith(n.href);

@@ -132,7 +132,8 @@ export function VideoPanel({
                     src={trackUrl}
                     srcLang={captions.data.language}
                     label={`Captions (${captions.data.language})`}
-                    default
+                    // Burned-in captions are already visible; only turn the track on when they are not.
+                    default={v.outputSettings?.captions === false}
                   />
                 )}
               </video>
@@ -195,7 +196,7 @@ export function VideoPanel({
             </div>
           </Card>
 
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-5">
             <SceneEditor
               key={v.id}
               scenes={v.scenes}

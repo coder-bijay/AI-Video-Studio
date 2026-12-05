@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Loading } from '@/components/ui';
-import { MediaTray } from '@/components/media-tray';
 import { VoicePicker } from '@/components/voice-picker';
 import { api, fmtDate } from '@/lib/api';
+import { stage } from '@/lib/flow';
 import { errorText, useUI } from '@/lib/store';
 
 interface Project {
@@ -44,9 +44,6 @@ export default function ProjectPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useUI((s) => s.toast);
-  const [prompt, setPrompt] = useState('');
-  const [media, setMedia] = useState<string[]>([]);
-  const [mediaBusy, setMediaBusy] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [overrideJson, setOverrideJson] = useState('{\n  "tone": "calm",\n  "extraRules": ["Mention one fun fact per scene"]\n}');
   const [ruleSetId, setRuleSetId] = useState('');
@@ -55,11 +52,6 @@ export default function ProjectPage() {
   const items = useQuery({ queryKey: ['items', id], queryFn: () => api.get<{ items: Item[] }>(`/projects/${id}/content-items?take=50`) });
   const resolved = useQuery({ queryKey: ['resolved', id], queryFn: () => api.get<Resolved>(`/projects/${id}/resolved-settings`) });
 
-  const create = useMutation({
-    mutationFn: () => api.post<{ item: Item; jobId: string }>(`/projects/${id}/content-items`, { prompt, attachmentAssetIds: media }),
-    onSuccess: (r) => router.push(`/content/${r.item.id}?job=${r.jobId}`),
-    onError: (e) => toast('error', errorText(e)),
-  });
   const archive = useMutation({
     mutationFn: () => api.del(`/projects/${id}`),
     onSuccess: () => router.push('/projects'),
@@ -99,33 +91,18 @@ export default function ProjectPage() {
         )}
       </div>
 
-      <Card title="New video idea">
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            create.mutate();
-          }}
-        >
-          <textarea
-            aria-label="What should the video be about?"
-            className="input min-h-24"
-            placeholder="e.g. 5 surprising facts about how cats see at night"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-          />
-          <MediaTray compact projectId={id} value={media} onChange={setMedia} onBusyChange={setMediaBusy} />
-          <Button type="submit" disabled={prompt.trim().length < 3 || mediaBusy} loading={create.isPending}>
-            Start
-          </Button>
-        </form>
-      </Card>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-brand-soft px-5 py-4">
+        <p className="text-sm text-indigo-900">Make a new video in this project: describe a topic, pick a length, add your photos or clips.</p>
+        <Link href={`/create?project=${p.id}`} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+          + New video
+        </Link>
+      </div>
 
-      <Card title="Content items">
+      <Card title="Videos in this project">
         {items.isLoading ? (
           <Loading />
         ) : !items.data?.items.length ? (
-          <Empty title="No ideas yet">Describe a video above to get started.</Empty>
+          <Empty title="No videos yet">Use “New video” above to get started.</Empty>
         ) : (
           <ul className="divide-y divide-line">
             {items.data.items.map((i) => (
@@ -138,7 +115,7 @@ export default function ProjectPage() {
                   <div className="flex shrink-0 gap-2">
                     {i.contentType && <Badge tone="gray">{i.contentType}</Badge>}
                     {i.riskLevel && <Badge>{i.riskLevel}</Badge>}
-                    <Badge tone="blue">{i.status}</Badge>
+                    <Badge tone={stage(i.status).tone}>{stage(i.status).label}</Badge>
                   </div>
                 </Link>
               </li>

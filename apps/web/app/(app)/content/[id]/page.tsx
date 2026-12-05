@@ -1,108 +1,445 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
-import { Badge, ErrorBox, Loading } from '@/components/ui';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Badge, Button, Card, ConfirmDialog, ErrorBox, Loading } from '@/components/ui';
+import { VoicePicker } from '@/components/voice-picker';
 import { ChatPanel } from '@/components/workspace/chat';
-import { ExportPanel } from '@/components/workspace/export';
+import { ExportPanel, isApproved } from '@/components/workspace/export';
 import { ItemMedia } from '@/components/workspace/item-media';
 import { PublishPanel } from '@/components/workspace/publish';
+import { RenderCard } from '@/components/workspace/render';
 import { ResearchPanel } from '@/components/workspace/research';
 import { ScriptPanel } from '@/components/workspace/script';
-import type { ContentItem, Video } from '@/components/workspace/types';
+import type { ContentItem, Gate, Video } from '@/components/workspace/types';
 import { VerificationPanel } from '@/components/workspace/verification';
 import { VideoPanel } from '@/components/workspace/video';
-import { VoicePicker } from '@/components/voice-picker';
 import { api } from '@/lib/api';
+import { DURATIONS, stage } from '@/lib/flow';
+import { errorText, useUI } from '@/lib/store';
 
-const TABS = ['Chat', 'Research', 'Verification', 'Script', 'Video & Review', 'Export & Publish'] as const;
-type Tab = (typeof TABS)[number];
+const STEPS = [
+  { id: 'idea', label: 'Idea', hint: 'AI understands your topic' },
+  { id: 'facts', label: 'Fact-check', hint: 'Research & verify claims' },
+  { id: 'script', label: 'Script', hint: 'AI writes the scenes' },
+  { id: 'voice', label: 'Voice & media', hint: 'ElevenLabs voice, your photos' },
+  { id: 'video', label: 'Video & review', hint: 'Preview, edit, approve' },
+  { id: 'export', label: 'Export', hint: 'Download + hashtags' },
+  { id: 'post', label: 'Post', hint: 'YouTube, Instagram, TikTok' },
+] as const;
+type StepId = (typeof STEPS)[number]['id'];
+type StepState = 'done' | 'current' | 'open' | 'locked';
+
+const isStep = (s: string | null): s is StepId => STEPS.some((x) => x.id === s);
+
+function Stepper({ states, active, onPick }: { states: Record<StepId, StepState>; active: StepId; onPick: (s: StepId) => void }) {
+  return (
+    <nav aria-label="Video steps" className="-mx-1 overflow-x-auto pb-1">
+      <ol className="flex min-w-max gap-1 px-1">
+        {STEPS.map((s, i) => {
+          const st = states[s.id];
+          const on = active === s.id;
+          return (
+            <li key={s.id} className="flex items-center">
+              <button
+                onClick={() => onPick(s.id)}
+                disabled={st === 'locked'}
+                aria-current={on ? 'step' : undefined}
+                title={st === 'locked' ? 'Finish the earlier steps first' : s.hint}
+                className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-40 ${on ? 'bg-brand text-white shadow' : 'hover:bg-white'}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                    st === 'done' ? (on ? 'bg-white text-brand' : 'bg-emerald-500 text-white') : on ? 'bg-white/20' : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {st === 'done' ? '✓' : i + 1}
+                </span>
+                <span>
+                  <span className="block text-sm font-medium leading-tight">{s.label}</span>
+                  <span className={`block text-[11px] leading-tight ${on ? 'text-white/80' : 'text-muted'}`}>{st === 'done' ? 'Done' : s.hint}</span>
+                </span>
+                <span className="sr-only">{st === 'done' ? '(done)' : st === 'locked' ? '(locked)' : ''}</span>
+              </button>
+              {i < STEPS.length - 1 && <span aria-hidden="true" className="mx-0.5 h-px w-3 bg-line" />}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** A clear "what now" banner at the top of each step. */
+function NextBar({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-brand-soft px-4 py-3">
+      <p className="text-sm text-indigo-900">{children}</p>
+      {action}
+    </div>
+  );
+}
 
 function Workspace() {
   const { id } = useParams<{ id: string }>();
   const search = useSearchParams();
-  const [tab, setTab] = useState<Tab>('Chat');
+  const router = useRouter();
+  const toast = useUI((s) => s.toast);
   const [rendering, setRendering] = useState<{ videoId: string; jobId: string } | null>(null);
-  const item = useQuery({ queryKey: ['item', id], queryFn: () => api.get<ContentItem>(`/content-items/${id}`), refetchInterval: 8000 });
+  const [researchJob, setResearchJob] = useState<string | null>(null);
+  const [recreateOpen, setRecreateOpen] = useState(false);
+  const [recreate, setRecreate] = useState({ prompt: '', targetDurationSec: null as number | null });
 
+  const item = useQuery({ queryKey: ['item', id], queryFn: () => api.get<ContentItem>(`/content-items/${id}`), refetchInterval: 6000 });
+  const gate = useQuery({ queryKey: ['gate', id], queryFn: () => api.get<Gate>(`/content-items/${id}/gate`), refetchInterval: 8000, enabled: !!item.data?.contentType });
   const latestScript = item.data?.scripts[0]?.versions[0] ?? null;
   const videos = useQuery({
     queryKey: ['videos', latestScript?.id],
     queryFn: () => api.get<Video[]>(`/script-versions/${latestScript!.id}/videos`),
     enabled: !!latestScript,
+    refetchInterval: 6000,
   });
+  const published = useQuery({
+    queryKey: ['publish-jobs', videos.data?.[0]?.id],
+    queryFn: () => api.get<{ status: string }[]>(`/publish-jobs?videoId=${videos.data![0]!.id}`),
+    enabled: !!videos.data?.[0],
+    refetchInterval: 15_000,
+  });
+
+  const startResearch = useMutation({
+    mutationFn: () => api.post<{ jobId: string }>(`/content-items/${id}/research`),
+    onSuccess: (r) => {
+      setResearchJob(r.jobId);
+      toast('info', 'Research started — collecting sources and checking claims');
+      void item.refetch();
+      go('facts');
+    },
+    onError: (e) => toast('error', errorText(e)),
+  });
+  const saveLength = useMutation({
+    mutationFn: (targetDurationSec: number | null) => api.patch(`/content-items/${id}`, { targetDurationSec }),
+    onSuccess: () => {
+      toast('success', 'Length saved — the next script uses it');
+      void item.refetch();
+    },
+    onError: (e) => toast('error', errorText(e)),
+  });
+  const doRecreate = useMutation({
+    mutationFn: () => api.post<{ item: { id: string }; jobId: string }>(`/content-items/${id}/recreate`, recreate),
+    onSuccess: (r) => {
+      setRecreateOpen(false);
+      router.push(`/content/${r.item.id}?job=${r.jobId}`);
+    },
+    onError: (e) => toast('error', errorText(e)),
+  });
+
+  const it = item.data;
+  const video = videos.data?.[0] ?? null;
+  const approved = isApproved(video);
+  const fiction = it?.contentType === 'FICTIONAL';
+
+  const done: Record<StepId, boolean> = {
+    idea: !!it?.contentType && it.status !== 'DRAFT',
+    facts: !!gate.data?.allowed,
+    script: !!latestScript,
+    voice: !!video,
+    video: approved,
+    export: approved,
+    post: !!published.data?.some((j) => j.status === 'PUBLISHED'),
+  };
+  const firstOpen = STEPS.find((s) => s.id !== 'export' && !done[s.id])?.id ?? 'post';
+  const states = Object.fromEntries(
+    STEPS.map((s, i) => {
+      // A step opens once every earlier step is done (export/post both only need the approval).
+      const prereq = STEPS.slice(0, i).filter((p) => p.id !== 'export');
+      const open = prereq.every((p) => done[p.id]);
+      return [s.id, done[s.id] ? 'done' : !open ? 'locked' : s.id === firstOpen ? 'current' : 'open'];
+    }),
+  ) as Record<StepId, StepState>;
+
+  const urlStep = search.get('step');
+  const [step, setStep] = useState<StepId | null>(isStep(urlStep) ? urlStep : null);
+  const active: StepId = step && states[step] !== 'locked' ? step : firstOpen;
+  const top = useRef<HTMLDivElement>(null);
+  const go = (s: StepId) => {
+    setStep(s);
+    const q = new URLSearchParams(search.toString());
+    q.set('step', s);
+    q.delete('job');
+    router.replace(`/content/${id}?${q}`, { scroll: false });
+    top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  // Pin the step once everything it depends on has loaded: later progress (a script finishing,
+  // a render completing) should not yank the page to another step — the Next buttons do that.
+  const settled = !!it && (!it.contentType || gate.isFetched) && (!latestScript || videos.isFetched);
+  useEffect(() => {
+    if (settled && !step) setStep(firstOpen);
+  }, [settled, step, firstOpen]);
+  // A fresh render jumps straight to review.
+  useEffect(() => {
+    if (rendering) setStep('video');
+  }, [rendering]);
 
   if (item.isLoading) return <Loading />;
   if (item.error) return <ErrorBox error={item.error} />;
-  const it = item.data!;
-  const reportId = it.researchReports[0]?.id ?? null;
-  const refetch = () => void item.refetch();
+  const refetch = () => {
+    void item.refetch();
+    void gate.refetch();
+    void videos.refetch();
+  };
+  const st = stage(it!.status);
+  const reportId = it!.researchReports[0]?.id ?? null;
+  const reportStatus = it!.researchReports[0]?.status;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href={`/projects/${it.projectId}`} className="text-sm text-muted">
-          ← {it.project.name}
-        </Link>
-        <h1 className="text-2xl font-semibold">{it.topic ?? it.prompt}</h1>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Badge tone="blue">{it.status}</Badge>
-          {it.contentType && <Badge tone="gray">{it.contentType}</Badge>}
+    <div className="space-y-5" ref={top}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Link href={`/projects/${it!.projectId}`} className="text-sm text-muted hover:underline">
+            ← {it!.project.name}
+          </Link>
+          <h1 className="text-2xl font-semibold">{latestScript?.content.title ?? it!.topic ?? it!.prompt}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Badge tone={st.tone}>{st.label}</Badge>
+            {it!.contentType && <Badge tone="gray">{it!.contentType}</Badge>}
+            <label className="flex items-center gap-1 text-xs text-muted">
+              Length
+              <select
+                className="rounded-md border border-line bg-white px-1.5 py-0.5 text-xs"
+                value={it!.targetDurationSec ?? ''}
+                onChange={(e) => saveLength.mutate(e.target.value ? Number(e.target.value) : null)}
+                aria-label="Video length for the next script"
+              >
+                <option value="">Project default</option>
+                {[...new Set([...DURATIONS, ...(it!.targetDurationSec ? [it!.targetDurationSec] : [])])]
+                  .sort((a, b) => a - b)
+                  .map((d) => (
+                    <option key={d} value={d}>
+                      {d}s
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </div>
         </div>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setRecreate({ prompt: it!.prompt, targetDurationSec: it!.targetDurationSec });
+            setRecreateOpen(true);
+          }}
+        >
+          ↻ Re-create
+        </Button>
       </div>
 
-      <div role="tablist" aria-label="Workspace" className="flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm ${tab === t ? 'border-brand font-medium text-brand' : 'border-transparent text-muted hover:text-ink'}`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <Stepper states={states} active={active} onPick={go} />
 
-      <div role="tabpanel">
-        {tab === 'Chat' && <ChatPanel item={it} jobId={search.get('job')} onChange={refetch} />}
-        {tab === 'Research' && <ResearchPanel reportId={reportId} onChange={refetch} />}
-        {tab === 'Verification' && <VerificationPanel item={it} reportId={reportId} onChange={refetch} />}
-        {tab === 'Script' && (
-          <ScriptPanel
-            item={it}
-            onChange={refetch}
-            onVideo={(videoId, jobId) => {
-              setRendering({ videoId, jobId });
-              setTab('Video & Review');
-            }}
-          />
+      <div className="space-y-5">
+        {active === 'idea' && (
+          <>
+            {!it!.contentType ? (
+              <NextBar>The AI is reading your idea: topic, audience, type and risks…</NextBar>
+            ) : it!.status === 'DRAFT' ? (
+              <NextBar>The AI needs a bit more detail. Answer in the conversation below.</NextBar>
+            ) : (
+              <NextBar
+                action={
+                  fiction || reportId ? (
+                    <Button onClick={() => go('facts')}>Next: {fiction ? 'safety check' : 'fact-check'} →</Button>
+                  ) : (
+                    <Button loading={startResearch.isPending} onClick={() => startResearch.mutate()}>
+                      Next: research the facts →
+                    </Button>
+                  )
+                }
+              >
+                Understood as <b>{it!.contentType?.toLowerCase()}</b> content about “{it!.topic}”.{' '}
+                {fiction ? 'Stories skip fact sourcing but still get a safety review.' : 'Every fact will be checked against real sources before the script is written.'}
+              </NextBar>
+            )}
+            <ChatPanel item={it!} jobId={search.get('job')} onChange={refetch} />
+          </>
         )}
-        {tab === 'Video & Review' && (
-          <div className="space-y-6">
-            <VoicePicker scope="item" id={it.id} projectId={it.projectId} languages={it.languages} />
-            <ItemMedia item={it} onChange={refetch} />
+
+        {active === 'facts' && (
+          <>
+            {gate.data?.allowed ? (
+              <NextBar action={<Button onClick={() => go('script')}>Next: write the script →</Button>}>
+                All checks pass. The AI can now write a script using only verified facts.
+              </NextBar>
+            ) : fiction && !reportId ? (
+              <NextBar>Fiction: confirm the safety review below to continue.</NextBar>
+            ) : !reportId ? (
+              <NextBar
+                action={
+                  <Button loading={startResearch.isPending} onClick={() => startResearch.mutate()}>
+                    Start research
+                  </Button>
+                }
+              >
+                Research finds sources for each claim the video would make.
+              </NextBar>
+            ) : reportStatus === 'PENDING' || reportStatus === 'RUNNING' ? (
+              <NextBar>Researching — collecting sources and extracting claims. This page updates by itself.</NextBar>
+            ) : (
+              <NextBar>
+                Review the claims: verify, reword or remove anything that is not backed by sources, tick the safety review, then <b>Finalize snapshot</b>.
+              </NextBar>
+            )}
+            {fiction && !reportId ? <SafetyOnly item={it!} gate={gate.data ?? null} onChange={refetch} /> : null}
+            {reportId && (
+              <>
+                <VerificationPanel item={it!} reportId={reportId} onChange={refetch} />
+                <details className="rounded-xl border border-line bg-white p-4">
+                  <summary className="cursor-pointer text-sm font-medium">Research report, sources and evidence</summary>
+                  <div className="mt-4">
+                    <ResearchPanel reportId={reportId} onChange={refetch} />
+                  </div>
+                </details>
+              </>
+            )}
+            {researchJob && <p className="text-xs text-muted">Research job {researchJob.slice(-6)} running…</p>}
+          </>
+        )}
+
+        {active === 'script' && (
+          <>
+            <NextBar action={latestScript ? <Button onClick={() => go('voice')}>Next: voice & media →</Button> : undefined}>
+              {latestScript
+                ? 'Edit any scene, then save as a new version. Generate again for a fresh take.'
+                : `Generate the script: hook, scenes, narration, on-screen text and hashtags${it!.targetDurationSec ? `, about ${it!.targetDurationSec}s long` : ''}.`}
+            </NextBar>
+            <ScriptPanel item={it!} onChange={refetch} onNext={() => go('voice')} />
+          </>
+        )}
+
+        {active === 'voice' && (
+          <>
+            <NextBar>Pick the narrator voice, add your own photos or clips, then make the video.</NextBar>
+            <div className="grid gap-5 xl:grid-cols-2">
+              <div className="space-y-5">
+                <VoicePicker scope="item" id={it!.id} projectId={it!.projectId} languages={it!.languages} />
+              </div>
+              <div className="space-y-5">
+                <ItemMedia item={it!} onChange={refetch} />
+                <RenderCard
+                  item={it!}
+                  onStarted={(videoId, jobId) => {
+                    setRendering({ videoId, jobId });
+                    refetch();
+                  }}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {active === 'video' && (
+          <>
+            <NextBar action={approved ? <Button onClick={() => go('export')}>Next: export →</Button> : undefined}>
+              {approved
+                ? `Revision ${video!.revision} is approved. Export it or post it.`
+                : 'Watch the preview. Change scenes in the editor (that renders a new revision), then approve the one you want to use.'}
+            </NextBar>
             <VideoPanel
               scriptVersionId={latestScript?.id ?? null}
-              projectId={it.projectId}
+              projectId={it!.projectId}
               initial={rendering}
-              onChange={() => {
-                refetch();
-                void videos.refetch();
-              }}
+              onChange={refetch}
             />
-          </div>
+          </>
         )}
-        {tab === 'Export & Publish' && (
-          <div className="space-y-6">
-            <ExportPanel video={videos.data?.[0] ?? null} />
-            <PublishPanel video={videos.data?.[0] ?? null} script={latestScript?.content ?? null} projectId={it.projectId} />
-          </div>
+
+        {active === 'export' && (
+          <>
+            <NextBar action={<Button onClick={() => go('post')}>Post to social media →</Button>}>
+              Download the MP4 and copy the caption with hashtags, or post it directly (optional).
+            </NextBar>
+            <ExportPanel video={video} />
+          </>
+        )}
+
+        {active === 'post' && (
+          <>
+            <NextBar
+              action={
+                <Link href="/integrations" className="rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50">
+                  Connect accounts
+                </Link>
+              }
+            >
+              Optional: post straight to a connected account. Each platform is tracked separately, and nothing is posted without your confirmation.
+            </NextBar>
+            <PublishPanel video={video} script={latestScript?.content ?? null} projectId={it!.projectId} />
+          </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={recreateOpen}
+        title="Re-create this video"
+        confirmLabel="Start new version"
+        loading={doRecreate.isPending}
+        onClose={() => setRecreateOpen(false)}
+        onConfirm={() => {
+          if (recreate.prompt.trim().length < 3) return toast('error', 'Describe the video in a few words');
+          doRecreate.mutate();
+        }}
+      >
+        <div className="space-y-3 text-ink">
+          <p className="text-muted">Starts a new idea with the same voice and photos/videos. It goes through every step again; this one stays as it is.</p>
+          <textarea
+            aria-label="What should it be about?"
+            className="input min-h-20"
+            value={recreate.prompt}
+            onChange={(e) => setRecreate({ ...recreate, prompt: e.target.value })}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {DURATIONS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={recreate.targetDurationSec === d}
+                onClick={() => setRecreate({ ...recreate, targetDurationSec: d })}
+                className={`rounded-full px-3 py-1 text-sm ${recreate.targetDurationSec === d ? 'bg-brand text-white' : 'bg-slate-100 hover:bg-slate-200'}`}
+              >
+                {d}s
+              </button>
+            ))}
+          </div>
+        </div>
+      </ConfirmDialog>
     </div>
+  );
+}
+
+/** Fiction without a research report: only the safety review gates the script. */
+function SafetyOnly({ item, gate, onChange }: { item: ContentItem; gate: Gate | null; onChange: () => void }) {
+  const toast = useUI((s) => s.toast);
+  const safety = useMutation({
+    mutationFn: (v: boolean) => api.patch(`/content-items/${item.id}`, { safetyChecked: v }),
+    onSuccess: onChange,
+    onError: (e) => toast('error', errorText(e)),
+  });
+  return (
+    <Card title="Safety review" actions={gate && <Badge tone={gate.allowed ? 'green' : 'amber'}>{gate.allowed ? 'OPEN' : 'NEEDS REVIEW'}</Badge>}>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={item.safetyChecked} disabled={safety.isPending} onChange={(e) => safety.mutate(e.target.checked)} />
+        <span>
+          I reviewed this story for safety, age-appropriateness for the audience, originality and rights. It does not present invented events as real.
+        </span>
+      </label>
+      {gate && !gate.allowed && gate.blockers.length > 0 && (
+        <ul className="mt-3 space-y-1 text-xs text-amber-800">
+          {gate.blockers.map((b, i) => (
+            <li key={i}>• {b.reason}</li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

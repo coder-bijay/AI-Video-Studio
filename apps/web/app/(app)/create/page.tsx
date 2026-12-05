@@ -1,0 +1,229 @@
+'use client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { MediaTray } from '@/components/media-tray';
+import { Button, Card, Loading } from '@/components/ui';
+import { api } from '@/lib/api';
+import { DURATIONS } from '@/lib/flow';
+import { errorText, useUI } from '@/lib/store';
+
+interface Project {
+  id: string;
+  name: string;
+  languages: string[];
+}
+
+const EXAMPLES = [
+  '5 surprising facts about how cats see at night',
+  'Why is the sky blue? Explained for kids aged 6–9',
+  'A short bedtime story about a brave little turtle',
+  'How volcanoes erupt, in 60 seconds',
+  'The history of the Himalayas in under a minute',
+];
+
+const FLOW = [
+  ['Idea', 'AI (OpenAI) reads your topic, audience and risks'],
+  ['Fact-check', 'Claims are checked against real sources'],
+  ['Script', 'AI writes hook, scenes, narration and hashtags'],
+  ['Voice & media', 'ElevenLabs narration plus your photos and clips'],
+  ['Video & review', 'Preview, edit scenes, approve the final cut'],
+  ['Export', 'Download the MP4 with caption and hashtags'],
+  ['Post', 'Optional: publish to YouTube, Instagram or TikTok'],
+] as const;
+
+function CreateVideo() {
+  const router = useRouter();
+  const search = useSearchParams();
+  const qc = useQueryClient();
+  const toast = useUI((s) => s.toast);
+
+  const projects = useQuery({ queryKey: ['projects-all'], queryFn: () => api.get<{ items: Project[] }>('/projects?take=100') });
+  const [projectId, setProjectId] = useState(search.get('project') ?? '');
+  const [newProject, setNewProject] = useState('');
+  const [prompt, setPrompt] = useState('');
+  const [seconds, setSeconds] = useState<number>(30);
+  const [langs, setLangs] = useState<string[]>(['en']);
+  const [media, setMedia] = useState<string[]>([]);
+  const [mediaBusy, setMediaBusy] = useState(false);
+
+  const list = projects.data?.items ?? [];
+  useEffect(() => {
+    if (!projectId && list[0]) setProjectId(list[0].id);
+  }, [list, projectId]);
+  const project = list.find((p) => p.id === projectId);
+  const projectLang = project?.languages[0] ?? 'en';
+  useEffect(() => setLangs([projectLang]), [projectId, projectLang]);
+
+  const createProject = useMutation({
+    mutationFn: () => api.post<Project>('/projects', { name: newProject.trim() || 'My videos', category: 'OTHER', languages: ['en', 'ne'] }),
+    onSuccess: (p) => {
+      setProjectId(p.id);
+      setNewProject('');
+      void qc.invalidateQueries({ queryKey: ['projects-all'] });
+      toast('success', `Project “${p.name}” created`);
+    },
+    onError: (e) => toast('error', errorText(e)),
+  });
+
+  const start = useMutation({
+    mutationFn: () =>
+      api.post<{ item: { id: string }; jobId: string }>(`/projects/${projectId}/content-items`, {
+        prompt: prompt.trim(),
+        targetDurationSec: seconds,
+        languages: langs,
+        attachmentAssetIds: media,
+      }),
+    onSuccess: (r) => router.push(`/content/${r.item.id}?job=${r.jobId}`),
+    onError: (e) => toast('error', errorText(e)),
+  });
+
+  if (projects.isLoading) return <Loading />;
+  const canStart = !!projectId && prompt.trim().length >= 3 && !mediaBusy && langs.length > 0;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+      <div className="space-y-5">
+        <div>
+          <h1 className="text-2xl font-semibold">New video</h1>
+          <p className="text-sm text-muted">Describe any topic. The studio researches it, writes it, voices it and renders it, and you approve every step.</p>
+        </div>
+
+        <Card>
+          <form
+            className="space-y-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (canStart) start.mutate();
+            }}
+          >
+            <div>
+              <label htmlFor="prompt" className="label">
+                What is your video about?
+              </label>
+              <textarea
+                id="prompt"
+                className="input min-h-28 text-base"
+                placeholder="e.g. 5 surprising facts about how cats see at night"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                autoFocus
+              />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {EXAMPLES.map((x) => (
+                  <button key={x} type="button" onClick={() => setPrompt(x)} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs hover:bg-slate-200">
+                    {x}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <fieldset>
+                <legend className="label">Length</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {DURATIONS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={seconds === d}
+                      onClick={() => setSeconds(d)}
+                      className={`rounded-full px-3.5 py-1.5 text-sm ${seconds === d ? 'bg-brand text-white' : 'bg-slate-100 hover:bg-slate-200'}`}
+                    >
+                      {d}s
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="label">Language</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    ['en', 'English'],
+                    ['ne', 'Nepali'],
+                  ].map(([l, name]) => (
+                    <button
+                      key={l}
+                      type="button"
+                      aria-pressed={langs.includes(l!)}
+                      onClick={() => setLangs(langs.includes(l!) ? langs.filter((x) => x !== l) : [...langs, l!])}
+                      className={`rounded-full px-3.5 py-1.5 text-sm ${langs.includes(l!) ? 'bg-brand text-white' : 'bg-slate-100 hover:bg-slate-200'}`}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                {langs.length === 0 && <p className="mt-1 text-xs text-rose-700">Pick at least one language.</p>}
+              </fieldset>
+            </div>
+
+            <div>
+              <label htmlFor="project" className="label">
+                Project (channel or series)
+              </label>
+              {list.length > 0 ? (
+                <select id="project" className="input" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+                  {list.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              <div className="mt-2 flex gap-2">
+                <input
+                  className="input"
+                  aria-label="New project name"
+                  placeholder={list.length ? 'Or create a new project…' : 'Name your first project, e.g. My videos'}
+                  value={newProject}
+                  onChange={(e) => setNewProject(e.target.value)}
+                />
+                <Button type="button" variant="secondary" loading={createProject.isPending} onClick={() => createProject.mutate()}>
+                  Create
+                </Button>
+              </div>
+            </div>
+
+            <div>
+              <p className="label">Your photos & videos (optional)</p>
+              {projectId ? (
+                <MediaTray compact projectId={projectId} value={media} onChange={setMedia} onBusyChange={setMediaBusy} />
+              ) : (
+                <p className="rounded-lg bg-slate-50 p-3 text-sm text-muted">Create a project first to upload media.</p>
+              )}
+            </div>
+
+            <Button type="submit" className="w-full py-3 text-base" disabled={!canStart} loading={start.isPending}>
+              {mediaBusy ? 'Waiting for uploads…' : 'Create video →'}
+            </Button>
+          </form>
+        </Card>
+      </div>
+
+      <aside>
+        <Card title="How it works">
+          <ol className="space-y-3">
+            {FLOW.map(([t, d], i) => (
+              <li key={t} className="flex gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand">{i + 1}</span>
+                <span>
+                  <span className="block text-sm font-medium">{t}</span>
+                  <span className="block text-xs text-muted">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 text-xs text-muted">Every video is saved under “My videos”, where you can edit, regenerate or re-create it later.</p>
+        </Card>
+      </aside>
+    </div>
+  );
+}
+
+export default function CreatePage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <CreateVideo />
+    </Suspense>
+  );
+}
