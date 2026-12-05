@@ -127,8 +127,8 @@ export function ProfileMenu({ me, onSignOut, onNavigate }: { me: Me; onSignOut: 
       >
         <Avatar me={me} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-ink">{me.name ?? me.email.split('@')[0]}</span>
-          <span className="block truncate text-xs text-muted">{me.email}</span>
+          <span className="block truncate text-sm font-medium text-ink">{me.name ?? 'Add your name'}</span>
+          <span className="block truncate text-xs text-muted">My profile & settings</span>
         </span>
         <span aria-hidden="true" className="text-xs text-slate-400">
           ⋮
