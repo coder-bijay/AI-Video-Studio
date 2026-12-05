@@ -63,6 +63,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Task | Status | Where |
 | --- | --- | --- |
 | Project list/create/edit/archive/detail UI | ✅ | `apps/web/app/(app)/projects/*` |
+| ER diagram of the full data model | ✅ | `docs/er-diagram.md`: Mermaid overview of all 30 tables plus a detailed diagram per area (keys, columns, links with no FK), the real `ON DELETE` behaviour, and every enum. Found and documented a bug: `Approval.reviewerId` (and `PublishJob.socialAccountId`) are `RESTRICT`, so account deletion fails for a user who has approved a video. **Open** |
 | Category, description, audience, language, visual style | ✅ | project form |
 | Content-item list/create inside a project | ✅ | project detail page |
 | Samples: Cat Facts, Science for Kids, Motorcycle Reviews | ✅ | one-click samples in the new-project form |

@@ -86,4 +86,4 @@ To run everything in containers instead: `docker compose --profile app up -d --b
 - Web retrieval blocks private, loopback and metadata addresses on every redirect
 - User prompts and web content are fenced as untrusted input
 
-See [docs/runbooks.md](docs/runbooks.md) for operations, and [docs/platform-requirements.md](docs/platform-requirements.md) for the YouTube, Instagram and TikTok prerequisites.
+See [docs/runbooks.md](docs/runbooks.md) for operations, [docs/platform-requirements.md](docs/platform-requirements.md) for the YouTube, Instagram and TikTok prerequisites, and [docs/er-diagram.md](docs/er-diagram.md) for the full data model (ER diagrams).
