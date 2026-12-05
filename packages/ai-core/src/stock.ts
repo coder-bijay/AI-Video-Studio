@@ -12,6 +12,7 @@
  * use the URL Openverse returns, then download it through the SSRF-safe fetch.
  */
 import { z } from 'zod';
+import { providerBaseUrl } from './provider-url';
 
 /** Licences that allow commercial use and modification. */
 export const COMMERCIAL_SAFE_LICENSES = ['cc0', 'pdm', 'by', 'by-sa'] as const;
@@ -202,9 +203,13 @@ export class OpenverseProvider implements StockImageProvider {
 }
 
 /** STOCK_IMAGE_PROVIDER=openverse (default) | none. */
-export function createStockImageProvider(env: { STOCK_IMAGE_PROVIDER?: string; OPENVERSE_USER_AGENT?: string }): StockImageProvider | null {
+export function createStockImageProvider(env: { STOCK_IMAGE_PROVIDER?: string; OPENVERSE_USER_AGENT?: string; OPENVERSE_BASE_URL?: string }): StockImageProvider | null {
   const kind = (env.STOCK_IMAGE_PROVIDER || 'openverse').toLowerCase();
   if (kind === 'none') return null;
-  if (kind === 'openverse') return new OpenverseProvider({ userAgent: env.OPENVERSE_USER_AGENT });
+  if (kind === 'openverse')
+    return new OpenverseProvider({
+      userAgent: env.OPENVERSE_USER_AGENT,
+      baseUrl: providerBaseUrl(env.OPENVERSE_BASE_URL, 'https://api.openverse.org', 'OPENVERSE_BASE_URL'),
+    });
   throw new Error(`Unknown STOCK_IMAGE_PROVIDER "${env.STOCK_IMAGE_PROVIDER}" (use openverse or none)`);
 }

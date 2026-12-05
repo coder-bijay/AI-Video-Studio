@@ -1,3 +1,4 @@
+import { DEFAULT_ELEVENLABS_BASE_URL, DEFAULT_OPENAI_BASE_URL, providerBaseUrl } from './provider-url';
 import { z } from 'zod';
 import type { ClaimType, ContentCategory, ContentType, EvidenceRelation, Language, RiskLevel, SourceType, StructuredScript } from '@avs/shared-types';
 import type { VoiceOption } from './voice';
@@ -117,15 +118,17 @@ export const StructuredScriptSchema = z.object({
 /* OpenAI adapter (JSON mode via fetch — no SDK lock-in)              */
 /* ------------------------------------------------------------------ */
 
+/** Any OpenAI-compatible chat-completions API (OpenAI itself by default). */
 export class OpenAITextProvider implements TextAIProvider {
   readonly name = 'openai';
   constructor(
     private readonly apiKey: string,
     readonly model: string,
+    private readonly baseUrl = DEFAULT_OPENAI_BASE_URL,
   ) {}
 
   private async json<T>(system: string, user: string): Promise<T> {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    const res = await fetch(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
       body: JSON.stringify({
@@ -138,7 +141,7 @@ export class OpenAITextProvider implements TextAIProvider {
         ],
       }),
     });
-    if (!res.ok) throw new Error(`OpenAI request failed with status ${res.status}`);
+    if (!res.ok) throw new Error(`Text AI request to ${new URL(this.baseUrl).host} failed with status ${res.status}`);
     const data = (await res.json()) as { choices: { message: { content: string } }[] };
     return JSON.parse(data.choices[0]?.message.content ?? '{}') as T;
   }
@@ -277,10 +280,11 @@ export class ElevenLabsVoiceProvider implements VoiceProvider {
     private readonly apiKey: string,
     readonly model: string,
     private readonly timeoutMs = 60_000,
+    private readonly baseUrl = DEFAULT_ELEVENLABS_BASE_URL,
   ) {}
 
   async synthesize(text: string, opts: { voiceId: string; language: Language; pace?: number }) {
-    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(opts.voiceId)}`, {
+    const res = await fetch(`${this.baseUrl}/text-to-speech/${encodeURIComponent(opts.voiceId)}`, {
       method: 'POST',
       headers: { 'xi-api-key': this.apiKey, 'content-type': 'application/json', accept: 'audio/mpeg' },
       body: JSON.stringify({
@@ -296,7 +300,7 @@ export class ElevenLabsVoiceProvider implements VoiceProvider {
   }
 
   async listVoices(): Promise<VoiceOption[]> {
-    const res = await fetch('https://api.elevenlabs.io/v1/voices', {
+    const res = await fetch(`${this.baseUrl}/voices`, {
       headers: { 'xi-api-key': this.apiKey, accept: 'application/json' },
       signal: AbortSignal.timeout(15_000),
     });
@@ -322,14 +326,20 @@ const ElevenLabsVoicesSchema = z.object({
 });
 
 /** Null when no key is configured: narration is then silent and the UI says so. */
-export function createVoiceProvider(env: { ELEVENLABS_API_KEY?: string; ELEVENLABS_MODEL?: string }): VoiceProvider | null {
-  return env.ELEVENLABS_API_KEY ? new ElevenLabsVoiceProvider(env.ELEVENLABS_API_KEY, env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2') : null;
+export function createVoiceProvider(env: { ELEVENLABS_API_KEY?: string; ELEVENLABS_MODEL?: string; ELEVENLABS_BASE_URL?: string }): VoiceProvider | null {
+  if (!env.ELEVENLABS_API_KEY) return null;
+  const base = providerBaseUrl(env.ELEVENLABS_BASE_URL, DEFAULT_ELEVENLABS_BASE_URL, 'ELEVENLABS_BASE_URL');
+  return new ElevenLabsVoiceProvider(env.ELEVENLABS_API_KEY, env.ELEVENLABS_MODEL || 'eleven_multilingual_v2', 60_000, base);
 }
 
-export function createTextProvider(env: { OPENAI_API_KEY?: string; OPENAI_MODEL?: string }): TextAIProvider {
-  return env.OPENAI_API_KEY ? new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL ?? 'gpt-4o-mini') : new MockTextProvider();
+/** OPENAI_BASE_URL points at any OpenAI-compatible API; without OPENAI_API_KEY the mock provider runs. */
+export function createTextProvider(env: { OPENAI_API_KEY?: string; OPENAI_MODEL?: string; OPENAI_BASE_URL?: string }): TextAIProvider {
+  if (!env.OPENAI_API_KEY) return new MockTextProvider();
+  const base = providerBaseUrl(env.OPENAI_BASE_URL, DEFAULT_OPENAI_BASE_URL, 'OPENAI_BASE_URL');
+  return new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL || 'gpt-4o-mini', base);
 }
 export * from './context';
+export * from './provider-url';
 export * from './duration';
 export * from './search';
 export * from './stock';

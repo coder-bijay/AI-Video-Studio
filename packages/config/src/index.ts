@@ -20,8 +20,12 @@ const EnvSchema = z.object({
   S3_SECRET_KEY: z.string().default('minioadmin'),
   OPENAI_API_KEY: z.string().optional().default(''),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
+  /** Any OpenAI-compatible API; empty = https://api.openai.com/v1 (validated by the provider factory). */
+  OPENAI_BASE_URL: z.string().optional().default(''),
   ELEVENLABS_API_KEY: z.string().optional().default(''),
   ELEVENLABS_MODEL: z.string().default('eleven_multilingual_v2'),
+  ELEVENLABS_BASE_URL: z.string().optional().default(''),
+  OPENVERSE_BASE_URL: z.string().optional().default(''),
   /** Phase 8 — free stock images (Openverse, no key). none hides the stock search. */
   STOCK_IMAGE_PROVIDER: z.enum(['openverse', 'none']).default('openverse'),
   OPENVERSE_USER_AGENT: z.string().optional().default(''),

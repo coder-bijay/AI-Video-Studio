@@ -37,7 +37,8 @@ Each phase maps the plan's tasks to the code that implements them.
 | Docker Compose: PostgreSQL, Redis, MinIO with health checks + volumes | ✅ | `docker-compose.yml` (MinIO: `bitnamilegacy/minio`, same as prod — `minio/minio` is no longer on Docker Hub; bucket created private via `MINIO_DEFAULT_BUCKETS`; override with `MINIO_IMAGE`) |
 | Independent Dockerfiles per service | ✅ | `apps/*/Dockerfile` (turbo prune) |
 | Video-worker image with FFmpeg, Chromium/Remotion deps, fonts | ✅ | `apps/video-worker/Dockerfile` (Noto incl. Devanagari) |
-| Env var docs + local setup | ✅ | `.env.example`, `README.md` |
+| Env var docs + local setup | ✅ | `.env.example` (grouped; lists every local service URL and all provider URLs), `README.md` |
+| Provider base URLs | ✅ | `OPENAI_BASE_URL` (any OpenAI-compatible API: Groq, Gemini, OpenRouter, local Ollama), `ELEVENLABS_BASE_URL`, `OPENVERSE_BASE_URL`; validated at startup by `providerBaseUrl` (https only, plain http only for localhost; no credentials/query in the URL) |
 | CI: frozen install, lint, typecheck, build | ✅ | `.github/workflows/ci.yml` |
 | Unit/integration test conventions + test DB | ✅ | `node:test` per package; CI Postgres service + `prisma db push` |
 
