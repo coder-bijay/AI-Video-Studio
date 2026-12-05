@@ -100,7 +100,7 @@ async function render(p: RenderPayload, ctx: JobContext) {
       if (voice && s.narration.trim()) {
         // Pronunciation changes only what is spoken; subtitles keep the script's words.
         const spoken = applyPronunciation(s.narration, voiceSettings.pronunciation);
-        const prompt = narrationKey(lang, voiceSettings, spoken);
+        const prompt = narrationKey(voice.model, lang, voiceSettings, spoken);
         const existing = await db.asset.findFirst({ where: { ownerId: p.ownerId, type: 'AUDIO', provider: voice.name, prompt, confirmed: true } });
         let audio: Buffer;
         if (existing) audio = await storage.getBuffer(existing.storageKey);

@@ -67,10 +67,11 @@ test('applyPronunciation escapes regex characters in keys', () => {
   assert.equal(applyPronunciation('anything', {}), 'anything');
 });
 
-test('narration reuse key changes with voice, pace and spoken text', () => {
-  const a = narrationKey('en', { voiceId: 'v', pace: 1 }, 'hi');
-  assert.notEqual(a, narrationKey('en', { voiceId: 'v', pace: 1.1 }, 'hi'));
-  assert.notEqual(a, narrationKey('en', { voiceId: 'w', pace: 1 }, 'hi'));
-  assert.notEqual(a, narrationKey('ne', { voiceId: 'v', pace: 1 }, 'hi'));
-  assert.equal(a, narrationKey('en', { voiceId: 'v', pace: 1 }, 'hi'));
+test('narration reuse key changes with voice model, voice, pace and spoken text', () => {
+  const a = narrationKey('eleven_v4', 'en', { voiceId: 'v', pace: 1 }, 'hi');
+  assert.notEqual(a, narrationKey('eleven_v4', 'en', { voiceId: 'v', pace: 1.1 }, 'hi'));
+  assert.notEqual(a, narrationKey('eleven_v4', 'en', { voiceId: 'w', pace: 1 }, 'hi'));
+  assert.notEqual(a, narrationKey('eleven_v4', 'ne', { voiceId: 'v', pace: 1 }, 'hi'));
+  assert.notEqual(a, narrationKey('eleven_v3', 'en', { voiceId: 'v', pace: 1 }, 'hi'));
+  assert.equal(a, narrationKey('eleven_v4', 'en', { voiceId: 'v', pace: 1 }, 'hi'));
 });

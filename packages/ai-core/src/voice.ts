@@ -97,7 +97,7 @@ export function applyPronunciation(text: string, map: Record<string, string>): s
   return text.replace(re, (m) => lookup.get(m.toLocaleLowerCase()) ?? m);
 }
 
-/** Reuse key for generated narration: same language, voice, pace and spoken text ⇒ same audio. */
-export function narrationKey(language: string, voice: Pick<ResolvedVoice, 'voiceId' | 'pace'>, spokenText: string): string {
-  return `${language}|${voice.voiceId}|pace=${voice.pace}|${spokenText}`;
+/** Reuse key for generated narration: same voice model, language, voice, pace and spoken text ⇒ same audio. */
+export function narrationKey(model: string, language: string, voice: Pick<ResolvedVoice, 'voiceId' | 'pace'>, spokenText: string): string {
+  return `${model}|${language}|${voice.voiceId}|pace=${voice.pace}|${spokenText}`;
 }
