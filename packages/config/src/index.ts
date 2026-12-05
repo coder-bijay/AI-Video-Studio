@@ -33,8 +33,14 @@ const EnvSchema = z.object({
   S3_BUCKET: z.string().default('universal-video-assets'),
   S3_ACCESS_KEY: z.string().default('minioadmin'),
   S3_SECRET_KEY: z.string().default('minioadmin'),
-  /** Text AI: gemini | openai | mock. Empty = gemini if GEMINI_API_KEY, else openai if OPENAI_API_KEY, else mock. */
-  AI_PROVIDER: z.enum(['', 'gemini', 'openai', 'mock']).default(''),
+  /**
+   * Text AI: gemini | openai | ollama | mock. Empty = gemini if GEMINI_API_KEY, else openai if OPENAI_API_KEY, else mock.
+   * ollama = a free local model server (no key), only where Ollama runs.
+   */
+  AI_PROVIDER: z.enum(['', 'gemini', 'openai', 'ollama', 'mock']).default(''),
+  /** AI_PROVIDER=ollama: model name and server (empty = llama3.2 at http://localhost:11434/v1). */
+  OLLAMA_MODEL: z.string().optional().default(''),
+  OLLAMA_BASE_URL: z.string().optional().default(''),
   /** Free key from Google AI Studio (aistudio.google.com); uses Gemini's OpenAI-compatible endpoint. */
   GEMINI_API_KEY: z.string().optional().default(''),
   /** Empty = gemini-3.5-flash-lite (free tier). */
@@ -43,6 +49,11 @@ const EnvSchema = z.object({
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
   /** Any OpenAI-compatible API; empty = https://api.openai.com/v1 (validated by the provider factory). */
   OPENAI_BASE_URL: z.string().optional().default(''),
+  /**
+   * Narration: elevenlabs | macos | none. Empty = elevenlabs when ELEVENLABS_API_KEY is set, else none (silent).
+   * macos = the free built-in `say` voices (child voice "Junior"), only where the workers run on a Mac.
+   */
+  VOICE_PROVIDER: z.enum(['', 'elevenlabs', 'macos', 'none']).default(''),
   ELEVENLABS_API_KEY: z.string().optional().default(''),
   ELEVENLABS_MODEL: z.string().default('eleven_multilingual_v2'),
   ELEVENLABS_BASE_URL: z.string().optional().default(''),

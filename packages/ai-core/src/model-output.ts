@@ -1,0 +1,76 @@
+import { z } from 'zod';
+import { ClaimType, ContentCategory, ContentType, EvidenceRelation, RiskLevel } from '@avs/shared-types';
+
+/**
+ * Models (small local ones especially) answer with "Animals & Nature", "low", "true" or leave
+ * fields out. Their replies are normalised here before anything reaches the database, and every
+ * fallback leans to the stricter side: unknown claims count as FACTUAL and mandatory (they need a
+ * source), unknown risk is MEDIUM, and an unclear evidence verdict is only CONTEXT, never support.
+ */
+const code = (v: unknown) => (typeof v === 'string' ? v.trim().toUpperCase().replace(/[^A-Z]+/g, '_').replace(/^_|_$/g, '') : v);
+const looseEnum = <T extends string>(values: readonly [T, ...T[]], fallback: T) => z.preprocess(code, z.enum(values)).catch(fallback);
+const values = <T extends Record<string, string>>(o: T) => Object.values(o) as [T[keyof T], ...T[keyof T][]];
+const bool = (fallback: boolean) =>
+  z.preprocess((v) => (typeof v === 'string' ? ['true', 'yes', '1'].includes(v.trim().toLowerCase()) : v), z.boolean()).catch(fallback);
+
+const CATEGORY_ALIASES: Record<string, ContentCategory> = {
+  ANIMALS: 'ANIMALS_NATURE',
+  NATURE: 'ANIMALS_NATURE',
+  ANIMALS_AND_NATURE: 'ANIMALS_NATURE',
+  WILDLIFE: 'ANIMALS_NATURE',
+  EDUCATION: 'CHILDRENS_EDUCATION',
+  CHILDREN_S_EDUCATION: 'CHILDRENS_EDUCATION',
+  KIDS: 'CHILDRENS_EDUCATION',
+  SCIENCE: 'SCIENCE_TECHNOLOGY',
+  TECHNOLOGY: 'SCIENCE_TECHNOLOGY',
+  HISTORY: 'HISTORY_CULTURE',
+  CULTURE: 'HISTORY_CULTURE',
+  FICTION: 'FICTION_STORYTELLING',
+  STORY: 'FICTION_STORYTELLING',
+  STORYTELLING: 'FICTION_STORYTELLING',
+};
+const category = z
+  .preprocess((v) => {
+    const c = code(v);
+    return typeof c === 'string' ? (CATEGORY_ALIASES[c] ?? c) : c;
+  }, z.enum(values(ContentCategory)))
+  .catch('OTHER');
+
+export const ClassificationReplySchema = (prompt: string) =>
+  z.object({
+    contentType: looseEnum(values(ContentType), 'FACTUAL'),
+    category,
+    audience: z.string().min(1).catch('general'),
+    language: z.preprocess((v) => (typeof v === 'string' ? v.trim().toLowerCase().slice(0, 2) : v), z.enum(['en', 'ne'])).catch('en'),
+    timeSensitive: bool(false),
+    riskLevel: looseEnum(values(RiskLevel), 'MEDIUM'),
+    topic: z.string().min(1).catch(prompt.slice(0, 80)),
+    needsClarification: bool(false),
+  });
+
+const ClaimReply = z.object({
+  text: z.string().trim().min(3).max(500),
+  type: looseEnum(values(ClaimType), 'FACTUAL'),
+  mandatory: bool(true),
+  riskLevel: looseEnum(values(RiskLevel), 'MEDIUM'),
+  timeSensitive: bool(false),
+});
+export type ClaimReply = z.infer<typeof ClaimReply>;
+
+/** Keeps the well-formed claims; a reply with none left is an error, not an empty fact list. */
+export function parseClaimsReply(raw: unknown): ClaimReply[] {
+  const list = z.object({ claims: z.array(z.unknown()) }).catch({ claims: [] }).parse(raw).claims;
+  const claims = list.flatMap((c) => {
+    // Some models answer with bare strings instead of objects.
+    const r = ClaimReply.safeParse(typeof c === 'string' ? { text: c } : c);
+    return r.success ? [r.data] : [];
+  });
+  if (list.length > 0 && claims.length === 0) throw new Error('The text AI returned no usable facts; try again');
+  return claims;
+}
+
+export const EvidenceReplySchema = z.object({
+  relation: looseEnum(values(EvidenceRelation), 'CONTEXT'),
+  summary: z.string().catch(''),
+  locator: z.string().optional().catch(undefined),
+});

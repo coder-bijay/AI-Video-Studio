@@ -26,7 +26,7 @@ export class SettingsController {
         // "none": "Find sources" cannot search; each fact needs a link added by hand.
         search: { name: createSearchProvider(config).name },
         storage: { configured: storageConfigured(config) },
-        voice: { configured: Boolean(config.ELEVENLABS_API_KEY) },
+        voice: { configured: !!this.ai.voice, name: this.ai.voice?.name ?? null },
         // No AI image provider is chosen yet (owner decision); stock images and uploads cover visuals.
         image: { configured: false },
       },

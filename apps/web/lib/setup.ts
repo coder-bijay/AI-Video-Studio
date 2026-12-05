@@ -8,7 +8,7 @@ export interface GlobalSettings {
   output: Record<string, unknown>;
   providers: {
     text: { name: string; model: string };
-    voice: { configured: boolean };
+    voice: { configured: boolean; name?: string | null };
     image: { configured: boolean };
     /** Older servers leave these out. */
     search?: { name: string };
@@ -50,7 +50,7 @@ export function setupGaps(g: GlobalSettings | undefined): SetupGap[] {
       key: 'voice',
       title: 'No voice-over',
       effect: 'Videos are rendered silent.',
-      fix: 'Add ELEVENLABS_API_KEY on the server.',
+      fix: 'Add ELEVENLABS_API_KEY on the server (or VOICE_PROVIDER=macos when running on a Mac).',
     });
   if (g.providers.storage && !g.providers.storage.configured)
     gaps.push({

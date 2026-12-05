@@ -70,7 +70,7 @@ export class Storage {
 @Injectable()
 export class AI {
   readonly text = createTextProvider(config);
-  /** Null when ELEVENLABS_API_KEY is unset. */
+  /** Null when no voice is set up (VOICE_PROVIDER / ELEVENLABS_API_KEY). */
   readonly voice = createVoiceProvider(config);
   /** Null when STOCK_IMAGE_PROVIDER=none. */
   readonly stock = createStockImageProvider(config);

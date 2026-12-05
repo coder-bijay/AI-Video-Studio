@@ -1,6 +1,16 @@
-import { DEFAULT_ELEVENLABS_BASE_URL, DEFAULT_GEMINI_BASE_URL, DEFAULT_GEMINI_MODEL, DEFAULT_OPENAI_BASE_URL, providerBaseUrl } from './provider-url';
+import { MacSayVoiceProvider } from './mac-voice';
+import { ClassificationReplySchema, EvidenceReplySchema, parseClaimsReply } from './model-output';
+import {
+  DEFAULT_ELEVENLABS_BASE_URL,
+  DEFAULT_GEMINI_BASE_URL,
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_OLLAMA_BASE_URL,
+  DEFAULT_OLLAMA_MODEL,
+  DEFAULT_OPENAI_BASE_URL,
+  providerBaseUrl,
+} from './provider-url';
 import { z } from 'zod';
-import type { ClaimType, ContentCategory, ContentType, EvidenceRelation, Language, RiskLevel, SourceType, StructuredScript } from '@avs/shared-types';
+import { ContentCategory, type ClaimType, type ContentType, type EvidenceRelation, type Language, type RiskLevel, type SourceType, type StructuredScript } from '@avs/shared-types';
 import type { VoiceOption } from './voice';
 
 /* ------------------------------------------------------------------ */
@@ -73,6 +83,8 @@ export interface SearchProvider {
 export interface VoiceProvider {
   readonly name: string;
   readonly model: string;
+  /** The provider's own default voice, when the platform default (an ElevenLabs id) means nothing to it. */
+  readonly defaultVoiceId?: string;
   synthesize(text: string, opts: { voiceId: string; language: Language; pace?: number }): Promise<Buffer>;
   listVoices(): Promise<VoiceOption[]>;
 }
@@ -100,7 +112,13 @@ export const StructuredScriptSchema = z.object({
       visualPrompt: z.string().optional(),
       motionPrompt: z.string().optional(),
       transition: z.string().optional(),
-      mode: z.enum(['AI_IMAGE', 'AI_ANIMATION', 'TEMPLATE_MOTION', 'USER_ASSET']),
+      // Models often write "image" or "Animated text"; unknown modes become plain animated text.
+      mode: z
+        .preprocess(
+          (v) => (typeof v === 'string' ? v.trim().toUpperCase().replace(/[^A-Z]+/g, '_') : v),
+          z.enum(['AI_IMAGE', 'AI_ANIMATION', 'TEMPLATE_MOTION', 'USER_ASSET']),
+        )
+        .catch('TEMPLATE_MOTION'),
       claimIds: z.array(z.string()),
     }),
   ),
@@ -146,21 +164,24 @@ export class OpenAITextProvider implements TextAIProvider {
     return parseJsonReply<T>(data.choices[0]?.message.content);
   }
 
-  classify(prompt: string, projectContext: string) {
-    return this.json<Classification>(
+  async classify(prompt: string, projectContext: string): Promise<Classification> {
+    const raw = await this.json<unknown>(
       'Classify the video request. Return JSON with contentType (FACTUAL|FICTIONAL|MIXED|OPINION|INSTRUCTIONAL), ' +
-        'category, audience, language (en|ne), timeSensitive, riskLevel (LOW|MEDIUM|HIGH), topic, needsClarification.',
+        `category (${Object.keys(ContentCategory).join('|')}), audience, language (en|ne), timeSensitive (true|false), ` +
+        'riskLevel (LOW|MEDIUM|HIGH), topic (a short title), needsClarification (true|false).',
       `Project context: ${projectContext}\nRequest: ${prompt}`,
     );
+    return ClassificationReplySchema(prompt).parse(raw);
   }
 
   async extractClaims(prompt: string, c: Classification) {
-    const r = await this.json<{ claims: ExtractedClaim[] }>(
+    const raw = await this.json<unknown>(
       'Extract atomic claims a short video on this request would assert. Mark invented story events as CREATIVE. ' +
-        'Return {"claims":[{text,type,mandatory,riskLevel,timeSensitive}]}. Never invent facts or sources.',
+        'Return {"claims":[{"text":string,"type":"FACTUAL|CREATIVE|OPINION|INSTRUCTIONAL","mandatory":boolean,' +
+        '"riskLevel":"LOW|MEDIUM|HIGH","timeSensitive":boolean}]}. Never invent facts or sources.',
       `Classification: ${JSON.stringify(c)}\nRequest: ${prompt}`,
     );
-    return r.claims ?? [];
+    return parseClaimsReply(raw);
   }
 
   async planResearch(claims: ExtractedClaim[]) {
@@ -171,18 +192,20 @@ export class OpenAITextProvider implements TextAIProvider {
     return r.queries ?? [];
   }
 
-  judgeEvidence(claim: string, source: FoundSource) {
-    return this.json<EvidenceJudgement>(
+  async judgeEvidence(claim: string, source: FoundSource): Promise<EvidenceJudgement> {
+    const raw = await this.json<unknown>(
       'Does the source excerpt SUPPORT, CONTRADICT or only give CONTEXT for the claim? ' +
         'Return {relation, summary (one sentence, your own words), locator}.',
       `Claim: ${claim}\nSource: ${source.title} (${source.publisher})\nExcerpt: ${source.excerpt}`,
     );
+    return EvidenceReplySchema.parse(raw);
   }
 
   async generateScript(req: ScriptRequest) {
     const raw = await this.json<unknown>(
       'Write a structured short-form vertical video script as JSON {title,hook,intro,keyPoints,scenes[{order,durationSec,' +
-        'narration,onScreenText,visualPrompt,motionPrompt,transition,mode,claimIds}],cta,ending,metadata{description,caption,' +
+        'narration,onScreenText,visualPrompt,motionPrompt,transition,mode (AI_IMAGE|AI_ANIMATION|TEMPLATE_MOTION|USER_ASSET),claimIds}],' +
+        'cta,ending,metadata{description,caption,' +
         'hashtags,thumbnailText}}. Only assert facts from the verified claim list and cite their ids in claimIds. ' +
         'Scene durationSec values must add up to targetDurationSec; write about 2.5 spoken words per second of narration. ' +
         'metadata.hashtags: 8-15 relevant hashtags, each starting with #, mixing a few broad ones with specific ones for the topic.',
@@ -318,9 +341,24 @@ const ElevenLabsVoicesSchema = z.object({
   ),
 });
 
-/** Null when no key is configured: narration is then silent and the UI says so. */
-export function createVoiceProvider(env: { ELEVENLABS_API_KEY?: string; ELEVENLABS_MODEL?: string; ELEVENLABS_BASE_URL?: string }): VoiceProvider | null {
-  if (!env.ELEVENLABS_API_KEY) return null;
+export interface VoiceProviderEnv {
+  /** elevenlabs | macos | none. Empty = elevenlabs when ELEVENLABS_API_KEY is set, else none. */
+  VOICE_PROVIDER?: string;
+  ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_MODEL?: string;
+  ELEVENLABS_BASE_URL?: string;
+  /** macos: converts `say` output to MP3. */
+  FFMPEG_PATH?: string;
+  TEMP_STORAGE_PATH?: string;
+}
+
+/** Null when no voice is configured: narration is then silent and the UI says so. */
+export function createVoiceProvider(env: VoiceProviderEnv): VoiceProvider | null {
+  const kind = (env.VOICE_PROVIDER || (env.ELEVENLABS_API_KEY ? 'elevenlabs' : 'none')).toLowerCase();
+  if (kind === 'none') return null;
+  if (kind === 'macos') return new MacSayVoiceProvider({ ffmpegPath: env.FFMPEG_PATH || 'ffmpeg', tmpDir: env.TEMP_STORAGE_PATH || '/tmp/universal-video' });
+  if (kind !== 'elevenlabs') throw new Error(`Unknown VOICE_PROVIDER "${env.VOICE_PROVIDER}" (use elevenlabs, macos or none)`);
+  if (!env.ELEVENLABS_API_KEY) throw new Error('VOICE_PROVIDER=elevenlabs needs ELEVENLABS_API_KEY');
   const base = providerBaseUrl(env.ELEVENLABS_BASE_URL, DEFAULT_ELEVENLABS_BASE_URL, 'ELEVENLABS_BASE_URL');
   return new ElevenLabsVoiceProvider(env.ELEVENLABS_API_KEY, env.ELEVENLABS_MODEL || 'eleven_multilingual_v2', 60_000, base);
 }
@@ -337,8 +375,10 @@ export function parseJsonReply<T>(content: string | null | undefined): T {
 }
 
 export interface TextProviderEnv {
-  /** gemini | openai | mock. Empty = gemini if GEMINI_API_KEY is set, else openai if OPENAI_API_KEY, else mock. */
+  /** gemini | openai | ollama | mock. Empty = gemini if GEMINI_API_KEY is set, else openai if OPENAI_API_KEY, else mock. */
   AI_PROVIDER?: string;
+  OLLAMA_MODEL?: string;
+  OLLAMA_BASE_URL?: string;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
   OPENAI_API_KEY?: string;
@@ -358,7 +398,12 @@ export function createTextProvider(env: TextProviderEnv): TextAIProvider {
     const base = providerBaseUrl(env.OPENAI_BASE_URL, DEFAULT_OPENAI_BASE_URL, 'OPENAI_BASE_URL');
     return new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL || 'gpt-4o-mini', base);
   }
-  throw new Error(`Unknown AI_PROVIDER "${env.AI_PROVIDER}" (use gemini, openai or mock)`);
+  if (kind === 'ollama') {
+    // Ollama ignores the key, but the OpenAI wire format wants one.
+    const base = providerBaseUrl(env.OLLAMA_BASE_URL, DEFAULT_OLLAMA_BASE_URL, 'OLLAMA_BASE_URL');
+    return new OpenAITextProvider('ollama', env.OLLAMA_MODEL || DEFAULT_OLLAMA_MODEL, base, 'ollama');
+  }
+  throw new Error(`Unknown AI_PROVIDER "${env.AI_PROVIDER}" (use gemini, openai, ollama or mock)`);
 }
 export * from './context';
 export * from './provider-url';
@@ -366,3 +411,5 @@ export * from './duration';
 export * from './search';
 export * from './stock';
 export * from './voice';
+export * from './mac-voice';
+export * from './model-output';

@@ -143,7 +143,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
             <p className="font-medium">Voice-over is off for now</p>
             <p className="mt-1 text-amber-800">
               Videos still render, just without a spoken voice (captions still show). To turn on the ElevenLabs narrator, add your key as{' '}
-              <code className="rounded bg-white/70 px-1">ELEVENLABS_API_KEY</code> in <code className="rounded bg-white/70 px-1">.env</code> and restart the app.
+              <code className="rounded bg-white/70 px-1">ELEVENLABS_API_KEY</code> in <code className="rounded bg-white/70 px-1">.env</code> and restart the app. On a Mac, <code className="rounded bg-white/70 px-1">VOICE_PROVIDER=macos</code> uses the free built-in voices instead (including a child voice, Junior).
             </p>
           </div>
         )}
