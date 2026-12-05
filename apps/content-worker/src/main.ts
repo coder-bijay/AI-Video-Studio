@@ -20,9 +20,16 @@ const cfg = loadConfig();
 const log = createLogger('content-worker');
 const db = getPrisma();
 const ai = createTextProvider(cfg);
-// Wikipedia (free, no key) once WIKIPEDIA_USER_AGENT names an operator contact; otherwise none.
-// Neither ever fabricates sources: with none, evidence is added by hand.
-const search: SearchProvider = createSearchProvider(cfg);
+// The writing AI suggests pages; each is opened through the SSRF-safe fetcher and only pages that
+// load count (Wikipedia is the fallback). Nothing is ever fabricated: with none, evidence is added by hand.
+const search: SearchProvider = createSearchProvider(cfg, { ai, openPage });
+
+async function openPage(url: string) {
+  const page = await safeFetch(url);
+  const html = page.contentType?.includes('html') ?? false;
+  const title = html ? /<title[^>]*>([^<]{1,300})<\/title>/i.exec(page.text)?.[1]?.trim() : undefined;
+  return { accessible: page.accessible && (html || (page.contentType?.startsWith('text/') ?? false)), url: page.url, title, text: html ? extractText(page.text) : page.text.slice(0, 4000) };
+}
 const reports = prismaResearchReportStore(db);
 const redis = createRedis(cfg.REDIS_URL);
 const queue = new QueueClient(createRedis(cfg.REDIS_URL));
@@ -138,12 +145,14 @@ async function research(p: ResearchPayload, ctx: JobContext) {
         // Retrieve through the SSRF-safe fetcher; record inaccessible sources instead of dropping them.
         let accessible = true;
         let excerpt = src.excerpt;
-        try {
-          const page = await safeFetch(src.url);
-          accessible = page.accessible;
-          if (page.accessible && !src.excerptComplete && page.contentType?.includes('html')) excerpt = extractText(page.text) || excerpt;
-        } catch {
-          accessible = false;
+        if (!src.retrieved) {
+          try {
+            const page = await safeFetch(src.url);
+            accessible = page.accessible;
+            if (page.accessible && !src.excerptComplete && page.contentType?.includes('html')) excerpt = extractText(page.text) || excerpt;
+          } catch {
+            accessible = false;
+          }
         }
         const source = await db.source.upsert({
           where: { ownerId_fingerprint: { ownerId: p.ownerId, fingerprint: fingerprint(src.url) } },

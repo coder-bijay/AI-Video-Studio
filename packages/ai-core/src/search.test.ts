@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSearchProvider, DEFAULT_WIKIPEDIA_USER_AGENT, NoSearchProvider, SearchRateLimitedError, WikipediaSearchProvider } from './search';
+import { MockTextProvider, type TextAIProvider } from './index';
+import {
+  AiSourceSearchProvider,
+  createSearchProvider,
+  DEFAULT_WIKIPEDIA_USER_AGENT,
+  FallbackSearchProvider,
+  NoSearchProvider,
+  SearchRateLimitedError,
+  sourceTypeFromHost,
+  WikipediaSearchProvider,
+  type OpenedPage,
+} from './search';
+import { parseSuggestedPages } from './model-output';
 
 const page = (over: Record<string, unknown> = {}) => ({
   pageid: 1,
@@ -108,10 +120,76 @@ test('requests from one process are spaced out', async () => {
   assert.ok(f.calls[1]!.at - f.calls[0]!.at >= 110 && f.calls[2]!.at - f.calls[1]!.at >= 110);
 });
 
-test('factory: Wikipedia only with an operator user agent (or explicitly), none otherwise, unknown refused', () => {
-  assert.ok(createSearchProvider({}) instanceof NoSearchProvider);
-  assert.ok(createSearchProvider({ WIKIPEDIA_USER_AGENT: 'Studio/1 (ops@example.test)' }) instanceof WikipediaSearchProvider);
-  assert.ok(createSearchProvider({ SEARCH_PROVIDER: 'wikipedia' }) instanceof WikipediaSearchProvider);
-  assert.ok(createSearchProvider({ SEARCH_PROVIDER: 'none', WIKIPEDIA_USER_AGENT: 'x' }) instanceof NoSearchProvider);
-  assert.throws(() => createSearchProvider({ SEARCH_PROVIDER: 'google' }), /Unknown SEARCH_PROVIDER/);
+const longText = 'Lions live in prides. '.repeat(20);
+const fakeAi = (urls: string[]) => ({ name: 'gemini', model: 'g', suggestSources: async () => urls.map((url) => ({ url, title: 'Suggested' })) }) as unknown as TextAIProvider;
+const noPages = async (): Promise<OpenedPage> => ({ accessible: false, url: '', text: '' });
+
+test('factory: the writing AI finds sources (Wikipedia as fallback); without one, Wikipedia or none', () => {
+  const mock = new MockTextProvider();
+  const ai = fakeAi([]);
+  assert.ok(createSearchProvider({}, { ai: mock, openPage: noPages }) instanceof NoSearchProvider);
+  assert.ok(createSearchProvider({ WIKIPEDIA_USER_AGENT: 'Studio/1 (ops@example.test)' }, { ai: mock, openPage: noPages }) instanceof WikipediaSearchProvider);
+  assert.ok(createSearchProvider({}, { ai, openPage: noPages }) instanceof AiSourceSearchProvider);
+  const both = createSearchProvider({ WIKIPEDIA_USER_AGENT: 'x' }, { ai, openPage: noPages });
+  assert.ok(both instanceof FallbackSearchProvider);
+  assert.equal(both.name, 'ai+wikipedia');
+  assert.ok(createSearchProvider({ SEARCH_PROVIDER: 'wikipedia' }, { ai, openPage: noPages }) instanceof WikipediaSearchProvider);
+  assert.ok(createSearchProvider({ SEARCH_PROVIDER: 'none' }, { ai, openPage: noPages }) instanceof NoSearchProvider);
+  assert.throws(() => createSearchProvider({ SEARCH_PROVIDER: 'ai' }, { ai: mock, openPage: noPages }), /OPENAI_API_KEY or GEMINI_API_KEY/);
+  assert.throws(() => createSearchProvider({ SEARCH_PROVIDER: 'google' }, { ai, openPage: noPages }), /Unknown SEARCH_PROVIDER/);
+});
+
+test('AI-suggested pages count only when they open; the excerpt is the page text, never the model', async () => {
+  const opened: string[] = [];
+  const pages: Record<string, OpenedPage> = {
+    'https://www.nationalgeographic.com/lion': { accessible: true, url: 'https://www.nationalgeographic.com/animals/lion', title: 'African lion', text: longText },
+    'https://made-up.example.org/lion': { accessible: false, url: 'https://made-up.example.org/lion', text: '' },
+    'https://zoo.example.edu/empty': { accessible: true, url: 'https://zoo.example.edu/empty', text: 'Cookie banner' },
+  };
+  const p = new AiSourceSearchProvider(fakeAi([...Object.keys(pages), 'https://throws.example.com/x']), async (u) => {
+    opened.push(u);
+    const page = pages[u];
+    if (!page) throw new Error('network');
+    return page;
+  });
+  const r = await p.search('  how loud is a lion roar ');
+  assert.equal(opened.length, 4);
+  assert.deepEqual(
+    r.map((s) => [s.url, s.title, s.publisher, s.type, s.retrieved]),
+    [['https://www.nationalgeographic.com/animals/lion', 'African lion', 'nationalgeographic.com', 'REFERENCE', true]],
+  );
+  assert.equal(r[0]!.excerpt, longText);
+  assert.deepEqual(await p.search('   '), []);
+});
+
+test('the fallback runs only when the first provider finds nothing', async () => {
+  const one = { name: 'ai', search: async (q: string) => (q === 'hit' ? [{ url: 'https://a.example.com', title: 'A', publisher: 'a', type: 'OTHER' as const, excerpt: '' }] : []) };
+  let second = 0;
+  const two = { name: 'wikipedia', search: async () => (second++, []) };
+  const f = new FallbackSearchProvider(one, two);
+  assert.equal((await f.search('hit')).length, 1);
+  assert.equal(second, 0);
+  await f.search('miss');
+  assert.equal(second, 1);
+});
+
+test('suggested pages: https only, no credentials, at most five, duplicates and junk dropped; demo AI suggests none', async () => {
+  const r = parseSuggestedPages({
+    sources: [
+      { url: 'https://en.wikipedia.org/wiki/Lion#Roar', title: 'Lion' },
+      { url: 'https://en.wikipedia.org/wiki/Lion', title: 'dup' },
+      { url: 'http://insecure.example.com/x', title: 'x' },
+      { url: 'https://user:pw@example.com/x', title: 'x' },
+      { url: 'not a url' },
+      'https://string-only.example.com',
+      { url: 'https://localhost/x', title: 'x' },
+      ...['a', 'b', 'c', 'd', 'e'].map((x) => ({ url: `https://${x}.example.com/`, title: x })),
+    ],
+  });
+  assert.deepEqual(r.map((x) => x.url), ['https://en.wikipedia.org/wiki/Lion', 'https://a.example.com/', 'https://b.example.com/', 'https://c.example.com/', 'https://d.example.com/']);
+  assert.deepEqual(parseSuggestedPages({ nope: 1 }), []);
+  assert.deepEqual(await new MockTextProvider().suggestSources(), []);
+  assert.equal(sourceTypeFromHost('www.nps.gov'), 'OFFICIAL_DOCUMENTATION');
+  assert.equal(sourceTypeFromHost('ox.ac.uk'), 'INSTITUTION');
+  assert.equal(sourceTypeFromHost('blog.example.com'), 'OTHER');
 });

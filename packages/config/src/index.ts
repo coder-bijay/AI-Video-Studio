@@ -47,8 +47,12 @@ const EnvSchema = z.object({
   ELEVENLABS_MODEL: z.string().default('eleven_multilingual_v2'),
   ELEVENLABS_BASE_URL: z.string().optional().default(''),
   OPENVERSE_BASE_URL: z.string().optional().default(''),
-  /** Fact-check search: wikipedia | none. Empty = wikipedia when WIKIPEDIA_USER_AGENT is set, else none. */
-  SEARCH_PROVIDER: z.enum(['', 'wikipedia', 'none']).default(''),
+  /**
+   * Fact-check sources: ai | wikipedia | none. Empty = ai (the writing AI suggests pages, which are
+   * opened and judged) when OpenAI or Gemini is configured, with Wikipedia as the fallback when
+   * WIKIPEDIA_USER_AGENT is set; else wikipedia when WIKIPEDIA_USER_AGENT is set; else none.
+   */
+  SEARCH_PROVIDER: z.enum(['', 'ai', 'wikipedia', 'none']).default(''),
   WIKIPEDIA_USER_AGENT: z.string().optional().default(''),
   WIKIPEDIA_LANG: z.string().default('en'),
   /** Social publishing (YouTube via Google OAuth; Instagram/TikTok stay review-gated until approved). */

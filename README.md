@@ -58,7 +58,7 @@ pnpm dev                          # web :3000, api :4000, all workers
 
 Open http://localhost:3000 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 
-**Writing (facts, scripts):** set `OPENAI_API_KEY` to use ChatGPT (paid), or `GEMINI_API_KEY` for Gemini's free tier (`gemini-3.5-flash-lite` by default); OpenAI wins when both are set. **Voice-over:** `ELEVENLABS_API_KEY` (free plan available). With no keys, built-in demo providers run the whole pipeline and videos are silent. Sources are never invented: with no search available, add evidence by hand in the fact-check step. **Free stock images** (Openverse, no key) are searchable from the Media Library; only licences that allow commercial use are offered, and required credits are added to the publish description.
+**Writing (facts, scripts):** set `OPENAI_API_KEY` to use ChatGPT (paid), or `GEMINI_API_KEY` for Gemini's free tier (`gemini-3.5-flash-lite` by default); OpenAI wins when both are set. **Voice-over:** `ELEVENLABS_API_KEY` (free plan available). With no keys, built-in demo providers run the whole pipeline and videos are silent. **Fact-check sources:** the writing AI suggests pages for each fact; the app opens every page and only pages that load are judged (from their real text), so a model's memory never verifies anything. Wikipedia is the fallback once `WIKIPEDIA_USER_AGENT` is set. Sources are never invented: with no search available, add evidence by hand in the fact-check step. **Free stock images** (Openverse, no key) are searchable from the Media Library; only licences that allow commercial use are offered, and required credits are added to the publish description.
 
 To run everything in containers instead: `docker compose --profile app up -d --build`.
 

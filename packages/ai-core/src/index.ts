@@ -1,4 +1,4 @@
-import { ClassificationReplySchema, EvidenceReplySchema, parseClaimsReply } from './model-output';
+import { ClassificationReplySchema, EvidenceReplySchema, parseClaimsReply, parseSuggestedPages } from './model-output';
 import {
   DEFAULT_ELEVENLABS_BASE_URL,
   DEFAULT_GEMINI_BASE_URL,
@@ -43,6 +43,14 @@ export interface FoundSource {
   excerpt: string;
   /** The provider's excerpt is already clean article text: keep it rather than scraping the page. */
   excerptComplete?: boolean;
+  /** The provider already opened this page (it loaded): no second fetch needed. */
+  retrieved?: boolean;
+}
+
+/** A page the writing AI thinks states the facts; only a candidate until it is opened. */
+export interface SuggestedPage {
+  url: string;
+  title: string;
 }
 
 export interface EvidenceJudgement {
@@ -68,6 +76,8 @@ export interface TextAIProvider {
   classify(prompt: string, projectContext: string): Promise<Classification>;
   extractClaims(prompt: string, classification: Classification): Promise<ExtractedClaim[]>;
   planResearch(claims: ExtractedClaim[]): Promise<string[]>;
+  /** Candidate source pages for a query. Never evidence by itself: each page is opened and judged. */
+  suggestSources(query: string): Promise<SuggestedPage[]>;
   judgeEvidence(claim: string, source: FoundSource): Promise<EvidenceJudgement>;
   generateScript(req: ScriptRequest): Promise<StructuredScript>;
 }
@@ -188,10 +198,23 @@ export class OpenAITextProvider implements TextAIProvider {
     return r.queries ?? [];
   }
 
+  async suggestSources(query: string) {
+    const raw = await this.json<unknown>(
+      'You help a fact-checker find real web pages to open. For the search query, list up to 5 specific pages ' +
+        '(full https URLs) from reliable publishers: encyclopedias, government agencies, universities, museums, ' +
+        'scientific journals, established news or official sites, that state the facts directly. ' +
+        'Only list pages you are confident exist at that exact URL; never guess or invent one. ' +
+        'Return {"sources":[{"url":"","title":""}]}.',
+      query,
+    );
+    return parseSuggestedPages(raw);
+  }
+
   async judgeEvidence(claim: string, source: FoundSource): Promise<EvidenceJudgement> {
     const raw = await this.json<unknown>(
-      'Does the source excerpt SUPPORT, CONTRADICT or only give CONTEXT for the claim? ' +
-        'Return {relation, summary (one sentence, your own words), locator}.',
+      'Decide whether the source excerpt SUPPORTS the claim, CONTRADICTS it, or only gives CONTEXT. ' +
+        'SUPPORTS only when the excerpt itself states the claim. ' +
+        'Return {"relation":"SUPPORTS"|"CONTRADICTS"|"CONTEXT","summary":"one sentence, your own words","locator":"section or heading"}.',
       `Claim: ${claim}\nSource: ${source.title} (${source.publisher})\nExcerpt: ${source.excerpt}`,
     );
     return EvidenceReplySchema.parse(raw);
@@ -251,6 +274,11 @@ export class MockTextProvider implements TextAIProvider {
 
   async planResearch(claims: ExtractedClaim[]) {
     return claims.filter((c) => c.type !== 'CREATIVE').map((c) => c.text);
+  }
+
+  /** The demo provider knows no real pages, so it suggests none (sources are never invented). */
+  async suggestSources(): Promise<SuggestedPage[]> {
+    return [];
   }
 
   async judgeEvidence(): Promise<EvidenceJudgement> {

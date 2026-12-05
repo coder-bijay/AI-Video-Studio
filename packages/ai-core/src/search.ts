@@ -16,7 +16,8 @@
  *   429 is reported with its Retry-After instead of being retried in a tight loop.
  */
 import { z } from 'zod';
-import type { FoundSource, SearchProvider } from './index';
+import type { SourceType } from '@avs/shared-types';
+import type { FoundSource, SearchProvider, TextAIProvider } from './index';
 
 export const DEFAULT_WIKIPEDIA_USER_AGENT = 'AI-Video-Studio/0.1 (self-hosted research tool; https://www.mediawiki.org/wiki/API:Etiquette)';
 const LANG_RE = /^[a-z]{2,3}(-[a-z]+)?$/;
@@ -162,13 +163,107 @@ export class NoSearchProvider implements SearchProvider {
   }
 }
 
+/** What opening a page found: the address it ended on, its title and readable text. */
+export interface OpenedPage {
+  accessible: boolean;
+  url: string;
+  title?: string;
+  text: string;
+}
+
+const REFERENCE_HOSTS = /(^|\.)(wikipedia\.org|britannica\.com|nationalgeographic\.com|worldbookonline\.com)$/;
+
+/** A rough source type from the address; ranking only, never verification. */
+export function sourceTypeFromHost(host: string): SourceType {
+  const h = host.toLowerCase();
+  if (/(^|\.)(gov|mil)(\.[a-z]{2})?$/.test(h) || /(^|\.)gov\.[a-z]{2}$/.test(h) || /(^|\.)(europa\.eu|who\.int|un\.org)$/.test(h)) return 'OFFICIAL_DOCUMENTATION';
+  if (/(^|\.)(edu|ac\.[a-z]{2}|edu\.[a-z]{2})$/.test(h) || /(^|\.)(si\.edu|nhm\.ac\.uk|amnh\.org)$/.test(h)) return 'INSTITUTION';
+  if (REFERENCE_HOSTS.test(h)) return 'REFERENCE';
+  return 'OTHER';
+}
+
 /**
- * SEARCH_PROVIDER=wikipedia | none. Unset: Wikipedia when WIKIPEDIA_USER_AGENT is configured
- * (an operator contact, which Wikimedia requires to avoid throttling), otherwise none.
+ * The writing AI (ChatGPT or Gemini) names pages it thinks state the facts. A suggestion is only
+ * a candidate: each page is opened, and only pages that load are returned, with their real text
+ * as the excerpt. Evidence is then judged from that text, so a model's memory never verifies a
+ * claim, and an address the model got wrong is dropped instead of being recorded as a source.
  */
-export function createSearchProvider(env: { SEARCH_PROVIDER?: string; WIKIPEDIA_LANG?: string; WIKIPEDIA_USER_AGENT?: string }): SearchProvider {
-  const kind = (env.SEARCH_PROVIDER || (env.WIKIPEDIA_USER_AGENT ? 'wikipedia' : 'none')).toLowerCase();
-  if (kind === 'none') return new NoSearchProvider();
-  if (kind === 'wikipedia') return new WikipediaSearchProvider({ lang: env.WIKIPEDIA_LANG || 'en', userAgent: env.WIKIPEDIA_USER_AGENT });
-  throw new Error(`Unknown SEARCH_PROVIDER "${env.SEARCH_PROVIDER}" (use wikipedia or none)`);
+export class AiSourceSearchProvider implements SearchProvider {
+  readonly name = 'ai';
+  constructor(
+    private readonly ai: Pick<TextAIProvider, 'suggestSources'>,
+    private readonly openPage: (url: string) => Promise<OpenedPage>,
+  ) {}
+
+  async search(query: string): Promise<FoundSource[]> {
+    const q = query.trim();
+    if (!q) return [];
+    const found: FoundSource[] = [];
+    for (const s of await this.ai.suggestSources(q)) {
+      let page: OpenedPage;
+      try {
+        page = await this.openPage(s.url);
+      } catch {
+        continue;
+      }
+      if (!page.accessible || page.text.trim().length < 200) continue;
+      const host = new URL(page.url).hostname.replace(/^www\./, '');
+      found.push({
+        url: page.url,
+        title: (page.title || s.title || host).slice(0, 300),
+        publisher: host,
+        type: sourceTypeFromHost(host),
+        excerpt: page.text,
+        excerptComplete: true,
+        retrieved: true,
+      });
+    }
+    return found;
+  }
+}
+
+/** Uses the second provider only when the first finds nothing (Wikipedia as the fallback). */
+export class FallbackSearchProvider implements SearchProvider {
+  readonly name: string;
+  constructor(
+    private readonly first: SearchProvider,
+    private readonly second: SearchProvider,
+  ) {
+    this.name = `${first.name}+${second.name}`;
+  }
+
+  async search(query: string): Promise<FoundSource[]> {
+    const r = await this.first.search(query);
+    return r.length ? r : this.second.search(query);
+  }
+}
+
+export interface SearchProviderEnv {
+  SEARCH_PROVIDER?: string;
+  WIKIPEDIA_LANG?: string;
+  WIKIPEDIA_USER_AGENT?: string;
+}
+
+/**
+ * Which search runs. SEARCH_PROVIDER=ai | wikipedia | none; unset = the writing AI when a real one
+ * is configured (with Wikipedia as its fallback when WIKIPEDIA_USER_AGENT is set), else Wikipedia
+ * when WIKIPEDIA_USER_AGENT is set, else none. Wikimedia requires an operator contact.
+ */
+export function searchProviderName(env: SearchProviderEnv, textProviderName: string): string {
+  const kind = (env.SEARCH_PROVIDER || (textProviderName !== 'mock' ? 'ai' : env.WIKIPEDIA_USER_AGENT ? 'wikipedia' : 'none')).toLowerCase();
+  if (!['ai', 'wikipedia', 'none'].includes(kind)) throw new Error(`Unknown SEARCH_PROVIDER "${env.SEARCH_PROVIDER}" (use ai, wikipedia or none)`);
+  if (kind === 'ai' && textProviderName === 'mock') throw new Error('SEARCH_PROVIDER=ai needs OPENAI_API_KEY or GEMINI_API_KEY');
+  return kind === 'ai' && env.WIKIPEDIA_USER_AGENT ? 'ai+wikipedia' : kind;
+}
+
+export function createSearchProvider(
+  env: SearchProviderEnv,
+  deps: { ai: TextAIProvider; openPage: (url: string) => Promise<OpenedPage> },
+): SearchProvider {
+  const name = searchProviderName(env, deps.ai.name);
+  const wikipedia = () => new WikipediaSearchProvider({ lang: env.WIKIPEDIA_LANG || 'en', userAgent: env.WIKIPEDIA_USER_AGENT });
+  if (name === 'none') return new NoSearchProvider();
+  if (name === 'wikipedia') return wikipedia();
+  const ai = new AiSourceSearchProvider(deps.ai, deps.openPage);
+  return name === 'ai+wikipedia' ? new FallbackSearchProvider(ai, wikipedia()) : ai;
 }

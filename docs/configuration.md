@@ -30,7 +30,7 @@ See `.env.example`.
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | any OpenAI-compatible API (https, or http on localhost) |
 | `ELEVENLABS_MODEL` | `eleven_multilingual_v2` | voice model |
 | `ELEVENLABS_BASE_URL` | ElevenLabs API | proxy / alternative endpoint |
-| `SEARCH_PROVIDER` | auto | `wikipedia` / `none`; auto = wikipedia when `WIKIPEDIA_USER_AGENT` is set |
+| `SEARCH_PROVIDER` | auto | `ai` / `wikipedia` / `none`; auto = `ai` (the writing AI suggests pages, each is opened and judged; Wikipedia is the fallback when `WIKIPEDIA_USER_AGENT` is set) when OpenAI or Gemini is configured, else wikipedia when `WIKIPEDIA_USER_AGENT` is set, else none |
 | `WIKIPEDIA_LANG` | `en` | Wikipedia language |
 | `STOCK_IMAGE_PROVIDER` | `openverse` | free stock images; `none` hides them |
 | `OPENVERSE_USER_AGENT`, `OPENVERSE_BASE_URL` | built in | Openverse client settings |

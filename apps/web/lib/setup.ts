@@ -43,7 +43,7 @@ export function setupGaps(g: GlobalSettings | undefined): SetupGap[] {
       key: 'search',
       title: 'Automatic source search is off',
       effect: 'The fact-check cannot look anything up, so paste a link for each fact yourself.',
-      fix: 'Set WIKIPEDIA_USER_AGENT on the server to turn on Wikipedia search.',
+      fix: 'Add OPENAI_API_KEY or GEMINI_API_KEY (or WIKIPEDIA_USER_AGENT) on the server.',
     });
   if (!g.providers.voice.configured)
     gaps.push({

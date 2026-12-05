@@ -24,6 +24,9 @@ test('unknown values fall back to the stricter choice', () => {
   assert.equal(c.category, 'OTHER');
   assert.equal(c.riskLevel, 'MEDIUM');
   assert.equal(EvidenceReplySchema.parse({ relation: 'probably supports' }).relation, 'CONTEXT');
+  assert.equal(EvidenceReplySchema.parse({ relation: 'SUPPORT' }).relation, 'SUPPORTS');
+  assert.equal(EvidenceReplySchema.parse({ relation: 'contradict' }).relation, 'CONTRADICTS');
+  assert.equal(EvidenceReplySchema.parse({ relation: 'Supports' }).relation, 'SUPPORTS');
 });
 
 test('claims: strings and partial objects become mandatory factual claims; junk is dropped', () => {

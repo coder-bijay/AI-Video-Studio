@@ -69,8 +69,40 @@ export function parseClaimsReply(raw: unknown): ClaimReply[] {
   return claims;
 }
 
+const RELATION_ALIASES: Record<string, EvidenceRelation> = { SUPPORT: 'SUPPORTS', SUPPORTED: 'SUPPORTS', CONTRADICT: 'CONTRADICTS', CONTRADICTED: 'CONTRADICTS' };
+
 export const EvidenceReplySchema = z.object({
-  relation: looseEnum(values(EvidenceRelation), 'CONTEXT'),
+  relation: z.preprocess((v) => {
+    const c = code(v);
+    return typeof c === 'string' ? (RELATION_ALIASES[c] ?? c) : c;
+  }, z.enum(values(EvidenceRelation))).catch('CONTEXT'),
   summary: z.string().catch(''),
   locator: z.string().optional().catch(undefined),
 });
+
+const SuggestedPageSchema = z.object({ url: z.string().trim(), title: z.string().trim().catch('') });
+
+/** Keeps only well-formed public https page URLs (at most 5, no duplicates); anything else is dropped. */
+export function parseSuggestedPages(raw: unknown): { url: string; title: string }[] {
+  const list = z.object({ sources: z.array(z.unknown()) }).safeParse(raw);
+  if (!list.success) return [];
+  const seen = new Set<string>();
+  const out: { url: string; title: string }[] = [];
+  for (const item of list.data.sources) {
+    const p = SuggestedPageSchema.safeParse(item);
+    if (!p.success) continue;
+    let u: URL;
+    try {
+      u = new URL(p.data.url);
+    } catch {
+      continue;
+    }
+    if (u.protocol !== 'https:' || u.username || u.password || !u.hostname.includes('.')) continue;
+    u.hash = '';
+    if (seen.has(u.href)) continue;
+    seen.add(u.href);
+    out.push({ url: u.href, title: p.data.title });
+    if (out.length === 5) break;
+  }
+  return out;
+}
