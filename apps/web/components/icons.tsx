@@ -11,6 +11,7 @@ const PATHS = {
   out: 'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10',
   menu: 'M4 6h16M4 12h16M4 18h16',
   check: 'M5 12.5 10 17 19 7',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0',
 } as const;
 export type IconName = keyof typeof PATHS;
 

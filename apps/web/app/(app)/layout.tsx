@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/icons';
+import { ProfileMenu } from '@/components/profile-menu';
 import { Button, Loading } from '@/components/ui';
 import { api, useMe } from '@/lib/api';
 
@@ -49,7 +50,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">
         Skip to main content
       </a>
-      <aside id="app-nav" className={`${open ? 'block' : 'hidden'} border-b border-line bg-white md:block md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r`}>
+      <aside
+        id="app-nav"
+        className={`${open ? 'block' : 'hidden'} border-b border-line bg-white md:block md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r`}
+      >
         <div className="px-5 py-5 text-lg font-semibold">
           <span aria-hidden="true">🎬 </span>Video Studio
         </div>
@@ -87,11 +91,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
-        <div className="mt-6 border-t border-line px-5 py-4 text-xs text-muted">
-          <p className="truncate">{me.data?.email}</p>
-          <Button variant="ghost" className="-ml-3 mt-1" onClick={logout}>
-            <Icon name="out" /> Sign out
-          </Button>
+        <div className="mt-6 border-t border-line p-3 md:sticky md:bottom-0 md:mt-auto md:bg-white">
+          {me.data && <ProfileMenu me={me.data} onSignOut={logout} onNavigate={() => setOpen(false)} />}
         </div>
       </aside>
       <div className="flex-1">
