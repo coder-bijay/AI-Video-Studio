@@ -1,11 +1,26 @@
 import { z } from 'zod';
+import { loadRootEnv } from './env-file';
 
+const bool = (d: 'true' | 'false') =>
+  z
+    .enum(['true', 'false'])
+    .default(d)
+    .transform((v) => v === 'true');
+
+/**
+ * Every setting the backend reads, in one validated place. Values come from the root .env
+ * (loaded automatically) or the real environment. Only a few need setting; see .env.example
+ * for those and docs/configuration.md for the full list with defaults.
+ */
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(4000),
   DATABASE_URL: z.string().default('postgresql://postgres:postgres@localhost:5432/universal_video'),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   WEB_URL: z.string().default('http://localhost:3000'),
+  /** Where the Next.js server forwards /api/v1 (read by apps/web/next.config.mjs). */
+  API_INTERNAL_URL: z.string().default('http://localhost:4000'),
+  LOG_LEVEL: z.enum(['debug', 'info']).default('info'),
   ADMIN_EMAIL: z.string().email().default('admin@example.com'),
   ADMIN_PASSWORD: z.string().default('change-me'),
   JWT_ACCESS_SECRET: z.string().min(8).default('dev-access-secret-change-me'),
@@ -26,6 +41,19 @@ const EnvSchema = z.object({
   ELEVENLABS_MODEL: z.string().default('eleven_multilingual_v2'),
   ELEVENLABS_BASE_URL: z.string().optional().default(''),
   OPENVERSE_BASE_URL: z.string().optional().default(''),
+  /** Fact-check search: wikipedia | none. Empty = wikipedia when WIKIPEDIA_USER_AGENT is set, else none. */
+  SEARCH_PROVIDER: z.enum(['', 'wikipedia', 'none']).default(''),
+  WIKIPEDIA_USER_AGENT: z.string().optional().default(''),
+  WIKIPEDIA_LANG: z.string().default('en'),
+  /** Social publishing (YouTube via Google OAuth; Instagram/TikTok stay review-gated until approved). */
+  GOOGLE_CLIENT_ID: z.string().optional().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
+  INSTAGRAM_CLIENT_ID: z.string().optional().default(''),
+  INSTAGRAM_CLIENT_SECRET: z.string().optional().default(''),
+  TIKTOK_CLIENT_KEY: z.string().optional().default(''),
+  TIKTOK_CLIENT_SECRET: z.string().optional().default(''),
+  /** Local end-to-end tests only (loopback, refused in production). */
+  YOUTUBE_FAKE_BASE_URL: z.string().optional().default(''),
   /** Phase 8 — free stock images (Openverse, no key). none hides the stock search. */
   STOCK_IMAGE_PROVIDER: z.enum(['openverse', 'none']).default('openverse'),
   OPENVERSE_USER_AGENT: z.string().optional().default(''),
@@ -39,11 +67,13 @@ const EnvSchema = z.object({
   PUBLISH_WORKER_CONCURRENCY: z.coerce.number().default(2),
   FFMPEG_PATH: z.string().default('ffmpeg'),
   TEMP_STORAGE_PATH: z.string().default('/tmp/universal-video'),
+  /** drawtext fonts per script (no single Noto file covers Latin + Devanagari). */
+  FONT_FILE: z.string().default('/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf'),
+  FONT_FILE_DEVANAGARI: z.string().default('/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf'),
+  /** Default for "burn in captions" when a render does not say. */
+  BURN_SUBTITLES: bool('false'),
   /** Retention sweep. false = dry run: it only reports what it would delete. */
-  RETENTION_ENABLED: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((v) => v === 'true'),
+  RETENTION_ENABLED: bool('false'),
   RETENTION_SWEEP_INTERVAL_HOURS: z.coerce.number().min(1).max(168).default(6),
   RETENTION_UNCONFIRMED_UPLOAD_HOURS: z.coerce.number().min(1).default(24),
   RETENTION_UNAPPROVED_RENDER_DAYS: z.coerce.number().min(7).default(90),
@@ -54,6 +84,8 @@ const EnvSchema = z.object({
   METRICS_TOKEN: z.string().optional().default(''),
   /** Reverse proxies in front of the API (Express "trust proxy"); sets which X-Forwarded-For entry is the client. */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+  /** OpenTelemetry traces (OTLP/HTTP). Off when empty; the OTel SDK also reads its standard OTEL_* variables. */
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional().default(''),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;
@@ -62,6 +94,7 @@ let cached: AppConfig | null = null;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (cached) return cached;
+  if (env === process.env) loadRootEnv();
   const parsed = EnvSchema.safeParse(env);
   if (!parsed.success) {
     // Only print field names, never values (could be secrets).
@@ -79,3 +112,4 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return cached;
 }
 export * from './crypto';
+export { findRepoRoot, loadRootEnv } from './env-file';

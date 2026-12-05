@@ -22,7 +22,7 @@ const db = getPrisma();
 const ai = createTextProvider(cfg);
 // Wikipedia (free, no key) once WIKIPEDIA_USER_AGENT names an operator contact; otherwise none.
 // Neither ever fabricates sources: with none, evidence is added by hand.
-const search: SearchProvider = createSearchProvider(process.env);
+const search: SearchProvider = createSearchProvider(cfg);
 const reports = prismaResearchReportStore(db);
 const redis = createRedis(cfg.REDIS_URL);
 const queue = new QueueClient(createRedis(cfg.REDIS_URL));

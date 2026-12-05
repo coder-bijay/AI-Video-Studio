@@ -1,3 +1,12 @@
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// One place for keys: the repo-root .env (Next only reads apps/web/.env* by itself).
+// Real environment variables win, so Vercel/Docker settings are never overridden.
+const rootEnv = join(dirname(fileURLToPath(import.meta.url)), '../../.env');
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+
 /** @type {import('next').NextConfig} */
 const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
 

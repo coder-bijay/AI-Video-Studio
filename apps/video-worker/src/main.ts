@@ -50,8 +50,8 @@ const scanner =
   cfg.MALWARE_SCAN === 'clamav' ? (data: AsyncIterable<Uint8Array> | Uint8Array) => scanStream(data, { host: cfg.CLAMAV_HOST, port: cfg.CLAMAV_PORT }) : null;
 // drawtext fonts per script: Noto Sans has no Devanagari and Noto Sans Devanagari has no Latin letters.
 const FONTS = {
-  latin: process.env.FONT_FILE ?? '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
-  devanagari: process.env.FONT_FILE_DEVANAGARI ?? '/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf',
+  latin: cfg.FONT_FILE,
+  devanagari: cfg.FONT_FILE_DEVANAGARI,
 };
 
 async function render(p: RenderPayload, ctx: JobContext) {
@@ -166,7 +166,7 @@ async function render(p: RenderPayload, ctx: JobContext) {
       output,
       fonts: FONTS,
       template: output.template,
-      subtitlesPath: (output.captions ?? process.env.BURN_SUBTITLES === 'true') ? vttPath : undefined,
+      subtitlesPath: (output.captions ?? cfg.BURN_SUBTITLES) ? vttPath : undefined,
       onScene: (i) => ctx.progress(60 + (30 * i) / inputs.length, `Rendering scene ${i + 1}`),
     });
 

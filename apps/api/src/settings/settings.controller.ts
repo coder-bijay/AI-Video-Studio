@@ -21,7 +21,8 @@ export class SettingsController {
       providers: {
         text: { name: this.ai.text.name, model: this.ai.text.model },
         voice: { configured: Boolean(config.ELEVENLABS_API_KEY) },
-        image: { configured: Boolean(process.env.IMAGE_PROVIDER_API_KEY) },
+        // No AI image provider is chosen yet (owner decision); stock images and uploads cover visuals.
+        image: { configured: false },
       },
     };
   }

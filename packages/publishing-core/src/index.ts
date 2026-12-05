@@ -126,7 +126,7 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
  * (YOUTUBE_FAKE_BASE_URL). Tokens are sent wherever this points, so it is refused in
  * production and accepted only for a loopback http(s) URL.
  */
-export function googleEndpoints(env: Record<string, string | undefined>): GoogleEndpoints {
+export function googleEndpoints(env: { YOUTUBE_FAKE_BASE_URL?: string; NODE_ENV?: string }): GoogleEndpoints {
   const raw = env.YOUTUBE_FAKE_BASE_URL;
   if (!raw) return GOOGLE_ENDPOINTS;
   if (env.NODE_ENV === 'production') throw new Error('YOUTUBE_FAKE_BASE_URL must not be set in production');
@@ -312,7 +312,19 @@ class ReviewGatedAdapter implements PlatformAdapter {
   }
 }
 
-export function createAdapters(env: Record<string, string | undefined>): Record<Platform, PlatformAdapter> {
+/** Platform credentials as @avs/config provides them (also accepts process.env). */
+export interface AdapterEnv {
+  NODE_ENV?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  INSTAGRAM_CLIENT_ID?: string;
+  INSTAGRAM_CLIENT_SECRET?: string;
+  TIKTOK_CLIENT_KEY?: string;
+  TIKTOK_CLIENT_SECRET?: string;
+  YOUTUBE_FAKE_BASE_URL?: string;
+}
+
+export function createAdapters(env: AdapterEnv): Record<Platform, PlatformAdapter> {
   return {
     YOUTUBE: new YouTubeAdapter(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, googleEndpoints(env)),
     INSTAGRAM: new ReviewGatedAdapter(

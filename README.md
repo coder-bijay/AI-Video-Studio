@@ -46,7 +46,7 @@ packages/
 Requirements: Node 22+, pnpm 9, Docker, and FFmpeg (only if you run the video worker outside Docker).
 
 ```bash
-cp .env.example .env              # then set ADMIN_PASSWORD and secrets
+cp .env.example .env              # the one place for keys; then set ADMIN_PASSWORD and secrets
 pnpm install
 pnpm infra:up                     # PostgreSQL, Redis, MinIO (+ bucket)
 pnpm db:generate
@@ -63,6 +63,8 @@ Open http://localhost:3000 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 To run everything in containers instead: `docker compose --profile app up -d --build`.
 
 **Malware scanning (optional):** `docker compose --profile scan up -d clamav` and `MALWARE_SCAN=clamav`; uploads are usable only after ClamAV finds them clean.
+
+**Configuration:** every key lives in the root `.env`, which all apps, workers, Prisma and the web server load by themselves; `.env.example` holds only the keys you normally set, and [docs/configuration.md](docs/configuration.md) lists every optional setting with its default.
 
 **Self-hosting on one server:** `deploy/compose.prod.yml` runs the whole stack behind Caddy (automatic HTTPS, private networks, private bucket via signed URLs). Copy `deploy/.env.prod.example` to `deploy/.env.prod`, fill it in, then follow [Self-hosted deployment](docs/runbooks.md#self-hosted-deployment-docker-compose-free-tools).
 

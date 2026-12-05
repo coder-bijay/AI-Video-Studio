@@ -15,6 +15,7 @@ import {
 import type { z } from 'zod';
 import { encryptSecret } from '@avs/config';
 import { Platform } from '@avs/shared-types';
+import { loadConfig } from '@avs/config';
 import { checkThumbnail, createAdapters, idempotencyKey, pkce, PlatformNotReadyError, requiredCredits, withCredits } from '@avs/publishing-core';
 import { checkPlatformMetadata, PublishSchema, ScheduleSchema } from '@avs/validation';
 import { isPublishable } from '@avs/verification-core';
@@ -22,7 +23,7 @@ import { config, CurrentUser, Db, JobsService, Public, ZodPipe, type AuthUser } 
 import { audit } from '../common/audit';
 import { ownedVideo } from '../common/ownership';
 
-const adapters = createAdapters(process.env);
+const adapters = createAdapters(loadConfig());
 const redirectUri = (p: string) => `${config.WEB_URL.replace(/\/$/, '')}/api/v1/social-accounts/${p.toLowerCase()}/callback`;
 const toPlatform = (p: string): Platform => {
   const up = p.toUpperCase();

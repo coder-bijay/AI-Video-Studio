@@ -17,7 +17,7 @@ import { isPublishable } from '@avs/verification-core';
 const cfg = loadConfig();
 const log = createLogger('publishing-worker');
 const db = getPrisma();
-const adapters = createAdapters(process.env);
+const adapters = createAdapters(cfg);
 const storage = new ObjectStorage({
   endpoint: cfg.S3_ENDPOINT,
   region: cfg.S3_REGION,

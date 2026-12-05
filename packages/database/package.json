@@ -8,9 +8,9 @@
     "generate": "prisma generate",
     "build": "prisma generate && tsc -p tsconfig.json",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
-    "migrate": "prisma migrate dev",
-    "migrate:deploy": "prisma migrate deploy",
-    "seed": "node dist/seed.js",
+    "migrate": "node --env-file-if-exists=../../.env node_modules/prisma/build/index.js migrate dev",
+    "migrate:deploy": "node --env-file-if-exists=../../.env node_modules/prisma/build/index.js migrate deploy",
+    "seed": "node --env-file-if-exists=../../.env dist/seed.js",
     "lint": "eslint src",
     "test": "prisma generate && tsc -p tsconfig.test.json && node --test 'dist-test/**/*.test.js'"
   },

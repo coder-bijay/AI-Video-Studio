@@ -1,0 +1,47 @@
+# Configuration
+
+All keys live in **one file: the repo-root `.env`** (copy `.env.example`). It is loaded
+automatically by the API, every worker, the web server (`next.config.mjs`), Prisma
+(`pnpm db:migrate`, `db:seed`) and the ops/e2e tools. Variables already set in the real
+environment win, so on a host (Render, Vercel, Docker) you set the same names in its
+dashboard and no `.env` file is needed.
+
+The schema and defaults are in `packages/config/src/index.ts` (Zod-validated at startup;
+errors name the key, never the value). Production refuses to start with the `change-me`
+secrets or without `ENCRYPTION_KEY`.
+
+## Required / commonly set
+See `.env.example`.
+
+## Optional (defaults shown)
+
+| Key | Default | What it does |
+|---|---|---|
+| `NODE_ENV` | `development` | `production` enables the secret checks |
+| `PORT` | `4000` | API port |
+| `API_INTERNAL_URL` | `http://localhost:4000` | where the web server forwards `/api/v1` |
+| `LOG_LEVEL` | `info` | `debug` for verbose logs |
+| `TRUST_PROXY_HOPS` | `1` | reverse proxies in front of the API |
+| `S3_REGION` | `us-east-1` | object storage region |
+| `S3_PUBLIC_ENDPOINT` | = `S3_ENDPOINT` | host used in signed URLs given to browsers |
+| `OPENAI_MODEL` | `gpt-4o-mini` | text model id |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | any OpenAI-compatible API (https, or http on localhost) |
+| `ELEVENLABS_MODEL` | `eleven_multilingual_v2` | voice model |
+| `ELEVENLABS_BASE_URL` | ElevenLabs API | proxy / alternative endpoint |
+| `SEARCH_PROVIDER` | auto | `wikipedia` / `none`; auto = wikipedia when `WIKIPEDIA_USER_AGENT` is set |
+| `WIKIPEDIA_LANG` | `en` | Wikipedia language |
+| `STOCK_IMAGE_PROVIDER` | `openverse` | free stock images; `none` hides them |
+| `OPENVERSE_USER_AGENT`, `OPENVERSE_BASE_URL` | built in | Openverse client settings |
+| `INSTAGRAM_CLIENT_ID/SECRET`, `TIKTOK_CLIENT_KEY/SECRET` | empty | review-gated platforms |
+| `MALWARE_SCAN` | `off` | `clamav` to scan uploads (`CLAMAV_HOST` `localhost`, `CLAMAV_PORT` `3310`) |
+| `*_WORKER_CONCURRENCY` | content 2, verification 2, video 1, publish 2 | jobs per worker |
+| `FFMPEG_PATH` | `ffmpeg` | FFmpeg binary |
+| `FONT_FILE`, `FONT_FILE_DEVANAGARI` | Noto fonts under `/usr/share/fonts/truetype/noto/` | caption fonts |
+| `BURN_SUBTITLES` | `false` | default for burned-in captions |
+| `TEMP_STORAGE_PATH` | `/tmp/universal-video` | render scratch space |
+| `METRICS_TOKEN` | empty (endpoint off) | bearer token for `/api/v1/ops/metrics` (≥24 chars in production) |
+| `RETENTION_ENABLED` | `false` (dry run) | retention sweep; `RETENTION_*` tune ages |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | empty (off) | OpenTelemetry traces |
+| `YOUTUBE_FAKE_BASE_URL` | empty | local e2e only; refused in production |
+
+Test-only variables (`TEST_DATABASE_URL`, `E2E_*`) are described in `docs/runbooks.md`.

@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
     "test": "tsc -p tsconfig.test.json && node --test 'dist-test/**/*.test.js'",
-    "e2e": "tsc -p tsconfig.test.json && node --test --test-concurrency=1 dist-test/live.e2e.js dist-test/factual.e2e.js"
+    "e2e": "tsc -p tsconfig.test.json && node --env-file-if-exists=../../.env --test --test-concurrency=1 dist-test/live.e2e.js dist-test/factual.e2e.js"
   },
   "devDependencies": {
     "@avs/eslint-config": "workspace:*",

@@ -9,7 +9,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
     "test": "tsc -p tsconfig.test.json && node --test 'dist-test/**/*.test.js'",
-    "drill": "node dist/main.js drill"
+    "drill": "node --env-file-if-exists=../../.env dist/main.js drill"
   },
   "dependencies": {
     "@avs/database": "workspace:*",

@@ -149,7 +149,7 @@ Publishing uses the real YouTube adapter against a fake Google that the test sta
 Start the stack with these extra settings, then run the test as a local test user:
 
 ```bash
-set -a; . ./.env; set +a
+# the root .env is loaded automatically (real env vars win)
 export GOOGLE_CLIENT_ID=e2e-client GOOGLE_CLIENT_SECRET=e2e-secret YOUTUBE_FAKE_BASE_URL=http://127.0.0.1:4599
 export FFMPEG_PATH=/path/to/ffmpeg   # FFmpeg with Noto fonts; the worker image has both
 pnpm dev
@@ -183,7 +183,7 @@ It also reports row counts.
 **Locally**, Postgres runs in Docker:
 
 ```bash
-set -a; . ./.env; set +a
+# the root .env is loaded automatically (real env vars win)
 RESTORE_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/universal_video_restore_drill \
 PG_DUMP_CMD="docker exec -i -e PGPASSWORD ai-video-studio-postgres-1 pg_dump" \
 PG_RESTORE_CMD="docker exec -i -e PGPASSWORD ai-video-studio-postgres-1 pg_restore" \
