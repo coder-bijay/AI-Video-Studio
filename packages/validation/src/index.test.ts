@@ -38,7 +38,7 @@ test('project audience "None" (empty string) means no profile', () => {
 });
 
 test('render options default to the clean template with captions and a title strip', () => {
-  assert.deepEqual(RenderOptionsSchema.parse({}), { template: 'clean', captions: true, titleCard: true });
+  assert.deepEqual(RenderOptionsSchema.parse({}), { template: 'clean', captions: true, titleCard: true, useItemMedia: true });
   assert.equal(RenderOptionsSchema.safeParse({ template: 'remotion' }).success, false);
   assert.equal(RenderOptionsSchema.safeParse({ template: 'kids', width: 4000 }).success, false, 'output size cannot be set from the request');
 });

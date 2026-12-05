@@ -40,6 +40,8 @@ export class ContentController {
         prompt: body.prompt,
         languages: body.languages ?? project.languages,
         targetDurationSec: body.targetDurationSec ?? null,
+        // Photos and clips become scene visuals when the video is generated (other files stay chat context).
+        mediaAssetIds: await this.visualMedia(u.id, attach),
         conversations: {
           create: {
             projectId,
@@ -77,7 +79,24 @@ export class ContentController {
   @Patch('content-items/:id')
   async update(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(PatchItem)) body: z.infer<typeof PatchItem>) {
     await ownedContentItem(this.db.client, u.id, id);
+    if (body.mediaAssetIds) {
+      const wanted = [...new Set(body.mediaAssetIds)];
+      // Owner's own, usable photos/videos only; anything else is a 404 like a missing asset.
+      if ((await this.visualMedia(u.id, wanted)).length !== wanted.length) throw new NotFoundException('Photo or video not found');
+      body = { ...body, mediaAssetIds: wanted };
+    }
     return this.db.client.contentItem.update({ where: { id }, data: body });
+  }
+
+  /** The ids (in the given order) that are this owner's confirmed photos or videos. */
+  private async visualMedia(ownerId: string, ids: string[]): Promise<string[]> {
+    if (!ids.length) return [];
+    const ok = await this.db.client.asset.findMany({
+      where: { id: { in: ids }, ownerId, confirmed: true, type: { in: ['IMAGE', 'VIDEO'] } },
+      select: { id: true },
+    });
+    const set = new Set(ok.map((a) => a.id));
+    return ids.filter((i) => set.has(i));
   }
 
   @Post('content-items/:id/conversations')

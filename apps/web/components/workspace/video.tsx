@@ -4,15 +4,9 @@ import { useEffect, useState } from 'react';
 import { Badge, Button, Card, Empty, Loading, Progress } from '@/components/ui';
 import { api, fmtDate, useJob } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
-import type { Scene, Video } from './types';
+import { SceneEditor, type SceneEdits } from './scene-editor';
+import type { Video } from './types';
 
-interface Asset {
-  id: string;
-  type: string;
-  mimeType: string;
-  tags: string[];
-  createdAt: string;
-}
 
 /** Phases 9–10 — scene timeline, render progress, preview, revisions, exact-revision approval. */
 export function VideoPanel({
@@ -64,16 +58,21 @@ export function VideoPanel({
     setTrackUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [captions.data]);
-  const assets = useQuery({ queryKey: ['assets', projectId], queryFn: () => api.get<Asset[]>(`/assets?projectId=${projectId}`) });
 
-  const [edits, setEdits] = useState<Record<number, Partial<Scene>>>({});
   const [notes, setNotes] = useState('');
-  useEffect(() => setEdits({}), [videoId]);
 
   const rerender = useMutation({
-    mutationFn: () =>
+    mutationFn: (edits: SceneEdits) =>
       api.patch<{ videoId: string; jobId: string }>(`/videos/${videoId}/scenes`, {
-        scenes: Object.entries(edits).map(([order, e]) => ({ order: Number(order), ...e })),
+        scenes: Object.entries(edits).map(([order, e]) => ({
+          order: Number(order),
+          ...(e.durationSec !== undefined && { durationSec: e.durationSec }),
+          ...(e.narration !== undefined && { narration: e.narration }),
+          ...(e.onScreenText !== undefined && { onScreenText: e.onScreenText ?? '' }),
+          ...(e.transition !== undefined && { transition: e.transition ?? '' }),
+          ...(e.mode !== undefined && { mode: e.mode }),
+          ...(e.assetId !== undefined && { assetId: e.assetId }),
+        })),
       }),
     onSuccess: (r) => {
       setVideoId(r.videoId);
@@ -196,69 +195,16 @@ export function VideoPanel({
             </div>
           </Card>
 
-          <Card
-            title="Scene timeline"
-            className="lg:col-span-3"
-            actions={
-              Object.keys(edits).length > 0 && (
-                <Button loading={rerender.isPending} onClick={() => rerender.mutate()}>
-                  Render revision {Math.max(...(list.data?.map((x) => x.revision) ?? [v.revision])) + 1}
-                </Button>
-              )
-            }
-          >
-            <div className="mb-4 flex h-3 overflow-hidden rounded-full" aria-hidden>
-              {v.scenes.map((s, i) => (
-                <div key={s.id} style={{ flex: s.durationSec }} className={i % 2 ? 'bg-indigo-300' : 'bg-indigo-500'} title={`Scene ${s.order}`} />
-              ))}
-            </div>
-            <ol className="space-y-3">
-              {v.scenes.map((s) => {
-                const e = edits[s.order] ?? {};
-                const set = (patch: Partial<Scene>) => setEdits({ ...edits, [s.order]: { ...e, ...patch } });
-                return (
-                  <li key={s.id} className="rounded-lg border border-line p-3 text-sm">
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="font-medium">
-                        Scene {s.order} · {s.durationSec}s
-                      </span>
-                      {s.claimIds.length > 0 && <Badge tone="green">VERIFIED CLAIMS</Badge>}
-                    </div>
-                    <p className="mb-2 text-muted">{s.narration}</p>
-                    <div className="grid gap-2 md:grid-cols-3">
-                      <select className="input" aria-label="Mode" value={e.mode ?? s.mode} onChange={(x) => set({ mode: x.target.value })}>
-                        <option>TEMPLATE_MOTION</option>
-                        <option>AI_IMAGE</option>
-                        <option>AI_ANIMATION</option>
-                        <option>USER_ASSET</option>
-                      </select>
-                      <input
-                        className="input"
-                        aria-label="On-screen text"
-                        value={e.onScreenText ?? s.onScreenText ?? ''}
-                        onChange={(x) => set({ onScreenText: x.target.value })}
-                      />
-                      <select
-                        className="input"
-                        aria-label="Asset"
-                        value={e.assetId ?? s.assetId ?? ''}
-                        onChange={(x) => set({ assetId: x.target.value || null })}
-                      >
-                        <option value="">No asset</option>
-                        {assets.data
-                          ?.filter((a) => a.type === 'IMAGE' || a.type === 'VIDEO')
-                          .map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.type.toLowerCase()} {a.tags.join(', ')} ({a.id.slice(-5)})
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </Card>
+          <div className="lg:col-span-3">
+            <SceneEditor
+              key={v.id}
+              scenes={v.scenes}
+              projectId={projectId}
+              nextRevision={Math.max(...(list.data?.map((x) => x.revision) ?? [v.revision])) + 1}
+              rendering={rerender.isPending}
+              onRender={(edits) => rerender.mutate(edits)}
+            />
+          </div>
         </div>
       )}
     </div>

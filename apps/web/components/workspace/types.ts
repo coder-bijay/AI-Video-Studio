@@ -29,6 +29,10 @@ export interface ContentItem {
   languages: string[];
   safetyChecked: boolean;
   status: string;
+  /** Requested length (seconds); null uses the project's setting. */
+  targetDurationSec: number | null;
+  /** The owner's photos/clips for this video, in scene order. */
+  mediaAssetIds: string[];
   project: { id: string; name: string; settings: Record<string, unknown> };
   conversations: { id: string; messages: Message[] }[];
   researchReports: { id: string; status: string; snapshotId: string | null; _count: { claims: number } }[];

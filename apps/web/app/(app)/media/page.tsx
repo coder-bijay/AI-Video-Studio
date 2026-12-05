@@ -5,6 +5,7 @@ import { StockSearch } from '@/components/stock-search';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Loading } from '@/components/ui';
 import { api, fmtDate } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
+import { uploadAsset } from '@/lib/upload';
 
 interface Asset {
   id: string;
@@ -29,11 +30,6 @@ interface Project {
   name: string;
 }
 
-async function sha256Hex(file: File) {
-  const buf = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 /** Phase 8 — Media Library: upload (signed URL), tags, provenance, reuse. */
 export default function MediaPage() {
   const toast = useUI((s) => s.toast);
@@ -54,22 +50,14 @@ export default function MediaPage() {
   });
 
   const upload = useMutation({
-    mutationFn: async () => {
-      const f = form.file!;
-      const { assetId, uploadUrl } = await api.post<{ assetId: string; uploadUrl: string }>('/assets/upload-url', {
-        projectId: form.projectId,
-        mimeType: f.type,
-        size: f.size,
-        license: form.license || undefined,
+    mutationFn: () =>
+      uploadAsset(form.projectId, form.file!, {
+        license: form.license,
         tags: form.tags
           .split(',')
           .map((t) => t.trim())
           .filter(Boolean),
-      });
-      const put = await fetch(uploadUrl, { method: 'PUT', body: f, headers: { 'content-type': f.type } });
-      if (!put.ok) throw new Error('Upload to storage failed');
-      return api.post<Asset>('/assets/confirm', { assetId, checksum: await sha256Hex(f) });
-    },
+      }),
     onSuccess: (a) => {
       toast('success', a.scanStatus === 'PENDING' ? 'Uploaded — checking it for malware before it can be used' : 'Uploaded');
       setForm({ ...form, file: null });

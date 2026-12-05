@@ -107,7 +107,7 @@ export class AssetsController {
   async url(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     const a = await this.db.client.asset.findFirst({ where: { id, ownerId: u.id, confirmed: true } });
     if (!a) throw new NotFoundException('Asset not found');
-    return { url: await this.storage.client.downloadUrl(a.storageKey, 600), expiresInSec: 600 };
+    return { url: await this.storage.client.downloadUrl(a.storageKey, 600), expiresInSec: 600, type: a.type, mimeType: a.mimeType };
   }
 
   @Delete(':id')

@@ -73,7 +73,7 @@ export const CreateContentItemSchema = z.object({
   prompt: z.string().trim().min(3).max(4000),
   languages: z.array(Lang).min(1).optional(),
   targetDurationSec: z.number().int().min(10).max(600).optional(),
-  attachmentAssetIds: z.array(z.string()).max(10).default([]),
+  attachmentAssetIds: z.array(z.string()).max(30).default([]),
 });
 export const PatchContentItemSchema = z.object({
   topic: z.string().max(200).optional(),
@@ -81,6 +81,8 @@ export const PatchContentItemSchema = z.object({
   safetyChecked: z.boolean().optional(),
   /** Length for the next script; null goes back to the project's setting. Existing scripts are unchanged. */
   targetDurationSec: z.number().int().min(10).max(600).nullable().optional(),
+  /** The owner's own photos/clips for this video, in scene order (replaces the list). */
+  mediaAssetIds: z.array(z.string().min(1)).max(30).optional(),
 });
 export const MessageSchema = z.object({ content: z.string().trim().min(1).max(4000) });
 
@@ -194,6 +196,8 @@ export const RenderOptionsSchema = z
     template: z.enum(TEMPLATE_IDS).default('clean'),
     captions: z.boolean().default(true),
     titleCard: z.boolean().default(true),
+    /** Place the video idea's own photos/clips onto its scenes, in order. */
+    useItemMedia: z.boolean().default(true),
   })
   .strict();
 

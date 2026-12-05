@@ -6,6 +6,7 @@ import { Suspense, useState } from 'react';
 import { Badge, ErrorBox, Loading } from '@/components/ui';
 import { ChatPanel } from '@/components/workspace/chat';
 import { ExportPanel } from '@/components/workspace/export';
+import { ItemMedia } from '@/components/workspace/item-media';
 import { PublishPanel } from '@/components/workspace/publish';
 import { ResearchPanel } from '@/components/workspace/research';
 import { ScriptPanel } from '@/components/workspace/script';
@@ -82,6 +83,7 @@ function Workspace() {
         {tab === 'Video & Review' && (
           <div className="space-y-6">
             <VoicePicker scope="item" id={it.id} projectId={it.projectId} languages={it.languages} />
+            <ItemMedia item={it} onChange={refetch} />
             <VideoPanel
               scriptVersionId={latestScript?.id ?? null}
               projectId={it.projectId}

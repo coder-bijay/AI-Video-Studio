@@ -302,6 +302,8 @@ model ContentItem {
   voiceSettings Json?
   /// Requested video length for this item (seconds); null uses the project's setting.
   targetDurationSec Int?
+  /// The owner's own photos/clips for this video, in the order they should appear in scenes.
+  mediaAssetIds String[]          @default([])
   status        ContentItemStatus @default(DRAFT)
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt

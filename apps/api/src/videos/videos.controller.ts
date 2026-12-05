@@ -4,6 +4,7 @@ import { DecisionSchema as Decision, RenderOptionsSchema, SceneEditSchema as Sce
 import { DEFAULT_OUTPUT, type StructuredScript } from '@avs/shared-types';
 import { CurrentUser, Db, JobsService, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedScriptVersion, ownedVideo } from '../common/ownership';
+import { placeMedia } from './place-media';
 
 @Controller()
 export class VideosController {
@@ -18,15 +19,29 @@ export class VideosController {
   async generate(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(RenderOptionsSchema)) opts: z.infer<typeof RenderOptionsSchema>) {
     const v = await ownedScriptVersion(this.db.client, u.id, id);
     const script = v.content as unknown as StructuredScript;
+    const { useItemMedia, ...output } = opts;
+    // The idea's own photos/clips, re-checked now (deleted or another owner's ids simply drop out).
+    const item = useItemMedia ? await this.db.client.contentItem.findUnique({ where: { id: v.script.contentItemId }, select: { mediaAssetIds: true } }) : null;
+    const usable = item?.mediaAssetIds.length
+      ? await this.db.client.asset.findMany({
+          where: { id: { in: item.mediaAssetIds }, ownerId: u.id, confirmed: true, type: { in: ['IMAGE', 'VIDEO'] } },
+          select: { id: true },
+        })
+      : [];
+    const usableIds = new Set(usable.map((a) => a.id));
+    const scenes = placeMedia(
+      script.scenes.map((s) => ({ ...s, assetId: null as string | null })),
+      (item?.mediaAssetIds ?? []).filter((x) => usableIds.has(x)),
+    );
     const last = await this.db.client.video.findFirst({ where: { scriptVersionId: id }, orderBy: { revision: 'desc' } });
     const video = await this.db.client.video.create({
       data: {
         scriptVersionId: id,
         revision: (last?.revision ?? 0) + 1,
         // Stored on the revision: re-renders from scene edits keep the same look.
-        outputSettings: { ...DEFAULT_OUTPUT, targetDurationSec: script.scenes.reduce((s, x) => s + x.durationSec, 0), ...opts },
+        outputSettings: { ...DEFAULT_OUTPUT, targetDurationSec: script.scenes.reduce((s, x) => s + x.durationSec, 0), ...output },
         scenes: {
-          create: script.scenes.map((s) => ({
+          create: scenes.map((s) => ({
             order: s.order,
             durationSec: s.durationSec,
             narration: s.narration,
@@ -36,6 +51,7 @@ export class VideosController {
             transition: s.transition,
             mode: s.mode,
             claimIds: s.claimIds,
+            assetId: s.assetId,
           })),
         },
       },

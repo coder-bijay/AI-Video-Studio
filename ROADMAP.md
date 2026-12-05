@@ -187,6 +187,8 @@ Each phase maps the plan's tasks to the code that implements them.
 | New render invalidates approval | ✅ | approvals never transfer |
 | Tests: approve N, render N+1 ⇒ N+1 not approved | ✅ | `gate.test.ts`, `gate-bypass.test.ts` |
 | Scene visuals owner-scoped (fixed 2026-12-04) | ✅ | Scene edits accepted any `assetId`, so another owner's image could be rendered into a video. Now only the owner's own confirmed IMAGE/VIDEO assets; anything else is a 404 like a missing asset (`scene-assets.test.ts`). The render worker refuses a foreign or unconfirmed asset too, a publish thumbnail must be a confirmed upload, and chat attachments (`attachmentAssetIds`) are checked the same way. Verified live |
+| Your own photos & videos in the video | ✅ | Drop/pick files when creating an idea or in the workspace (`components/media-tray.tsx`: upload straight away, waits for the malware scan, reorder/remove, drag tiles). Kept per item as `ContentItem.mediaAssetIds` (migration backfills it from first-message attachments; `PATCH /content-items/:id` replaces it, own confirmed IMAGE/VIDEO only). `generate-video` places them on scenes 1, 2, 3… (`placeMedia`, re-checked at render time; `useItemMedia: false` to skip); other scenes use template motion |
+| Scene editor | ✅ | `components/workspace/scene-editor.tsx`: per scene, a photo/clip slot (drag a tile or file, upload, library pick, remove), narration (read-only for scenes that state verified claims), on-screen text, seconds, transition. A live timeline; "Render revision N+1" sends only the changed fields. Edits always create a new revision that needs its own approval |
 
 ## Phase 11 — Social account integrations
 

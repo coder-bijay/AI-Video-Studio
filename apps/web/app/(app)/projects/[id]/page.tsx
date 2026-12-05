@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Loading } from '@/components/ui';
+import { MediaTray } from '@/components/media-tray';
 import { VoicePicker } from '@/components/voice-picker';
 import { api, fmtDate } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
@@ -44,6 +45,8 @@ export default function ProjectPage() {
   const qc = useQueryClient();
   const toast = useUI((s) => s.toast);
   const [prompt, setPrompt] = useState('');
+  const [media, setMedia] = useState<string[]>([]);
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [overrideJson, setOverrideJson] = useState('{\n  "tone": "calm",\n  "extraRules": ["Mention one fun fact per scene"]\n}');
   const [ruleSetId, setRuleSetId] = useState('');
@@ -53,7 +56,7 @@ export default function ProjectPage() {
   const resolved = useQuery({ queryKey: ['resolved', id], queryFn: () => api.get<Resolved>(`/projects/${id}/resolved-settings`) });
 
   const create = useMutation({
-    mutationFn: () => api.post<{ item: Item; jobId: string }>(`/projects/${id}/content-items`, { prompt }),
+    mutationFn: () => api.post<{ item: Item; jobId: string }>(`/projects/${id}/content-items`, { prompt, attachmentAssetIds: media }),
     onSuccess: (r) => router.push(`/content/${r.item.id}?job=${r.jobId}`),
     onError: (e) => toast('error', errorText(e)),
   });
@@ -111,7 +114,8 @@ export default function ProjectPage() {
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
           />
-          <Button type="submit" disabled={prompt.trim().length < 3} loading={create.isPending}>
+          <MediaTray compact projectId={id} value={media} onChange={setMedia} onBusyChange={setMediaBusy} />
+          <Button type="submit" disabled={prompt.trim().length < 3 || mediaBusy} loading={create.isPending}>
             Start
           </Button>
         </form>
