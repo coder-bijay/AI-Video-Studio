@@ -34,7 +34,7 @@ Each phase maps the plan's tasks to the code that implements them.
 | Shared packages: types, validation, API client, database, queue, storage, AI/research/verification/video/publishing core, logger, config | ✅ | `packages/*` |
 | Shared TypeScript, ESLint, Prettier, package boundaries | ✅ | `packages/typescript-config`, `packages/eslint-config` (`no-restricted-imports` blocks app→app imports), `.prettierrc.json` |
 | Root scripts: dev, build, lint, typecheck, test, affected builds | ✅ | root `package.json` (`build:affected`) |
-| Docker Compose: PostgreSQL, Redis, MinIO with health checks + volumes | ✅ | `docker-compose.yml` |
+| Docker Compose: PostgreSQL, Redis, MinIO with health checks + volumes | ✅ | `docker-compose.yml` (MinIO: `bitnamilegacy/minio`, same as prod — `minio/minio` is no longer on Docker Hub; bucket created private via `MINIO_DEFAULT_BUCKETS`; override with `MINIO_IMAGE`) |
 | Independent Dockerfiles per service | ✅ | `apps/*/Dockerfile` (turbo prune) |
 | Video-worker image with FFmpeg, Chromium/Remotion deps, fonts | ✅ | `apps/video-worker/Dockerfile` (Noto incl. Devanagari) |
 | Env var docs + local setup | ✅ | `.env.example`, `README.md` |

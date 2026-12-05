@@ -44,28 +44,20 @@ services:
       retries: 20
 
   minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
+    # minio/minio and minio/mc are no longer pullable from Docker Hub; this is the same image
+    # deploy/compose.prod.yml uses. It creates the private bucket itself (MINIO_DEFAULT_BUCKETS).
+    image: ${MINIO_IMAGE:-bitnamilegacy/minio:2025.5.24}
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_DEFAULT_BUCKETS: universal-video-assets
     ports: ['9000:9000', '9001:9001']
-    volumes: [miniodata:/data]
+    volumes: [miniodata:/bitnami/minio/data]
     healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:9000/minio/health/live']
       interval: 5s
       timeout: 3s
       retries: 20
-
-  # Creates the private bucket once MinIO is healthy.
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      minio: { condition: service_healthy }
-    entrypoint: >
-      /bin/sh -c "mc alias set local http://minio:9000 minioadmin minioadmin &&
-                  mc mb --ignore-existing local/universal-video-assets &&
-                  mc anonymous set none local/universal-video-assets"
 
   # Optional trace viewer (Apache-2.0). Set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
   # (or http://jaeger:4318 for the app profile). UI: http://localhost:16686
