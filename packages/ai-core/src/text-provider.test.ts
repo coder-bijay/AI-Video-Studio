@@ -50,3 +50,24 @@ test('JSON replies: plain or fenced objects parse, anything else is an error', (
   assert.deepEqual(parseJsonReply(undefined), {});
   assert.throws(() => parseJsonReply('Sure! Here is the JSON: {"a":1}'));
 });
+
+test('every script opens with its greeting and closes with its sign-off, never twice', async () => {
+  const { withGreetingAndEnding, MockTextProvider } = await import('./index');
+  const base = { greeting: 'Hi friends!', ending: 'Thanks for watching, follow for more!', scenes: [{ narration: 'Dogs can smell fear.' }, { narration: 'Dogs love walks.' }] };
+  const fixed = withGreetingAndEnding(base);
+  assert.equal(fixed.scenes[0]!.narration, 'Hi friends! Dogs can smell fear.');
+  assert.equal(fixed.scenes[1]!.narration, 'Dogs love walks. Thanks for watching, follow for more!');
+  assert.equal(base.scenes[0]!.narration, 'Dogs can smell fear.', 'input untouched');
+  // Already said (any case or punctuation): left alone.
+  const said = withGreetingAndEnding({ ...base, scenes: [{ narration: 'hi friends - dogs can smell fear.' }, { narration: 'Dogs love walks. Thanks for watching; follow for more' }] });
+  assert.equal(said.scenes[0]!.narration, 'hi friends - dogs can smell fear.');
+  assert.equal(said.scenes[1]!.narration, 'Dogs love walks. Thanks for watching; follow for more');
+  // Works for other scripts too (Nepali).
+  const ne = withGreetingAndEnding({ greeting: 'नमस्ते साथीहरू!', ending: 'हेर्नुभएकोमा धन्यवाद!', scenes: [{ narration: 'कुकुरहरू साथी हुन्।' }] });
+  assert.equal(ne.scenes[0]!.narration, 'नमस्ते साथीहरू! कुकुरहरू साथी हुन्। हेर्नुभएकोमा धन्यवाद!');
+  // One scene, nothing to add, empty script: no crash.
+  assert.deepEqual(withGreetingAndEnding({ scenes: [] }).scenes, []);
+  const mock = await new MockTextProvider().generateScript({ topic: 'Dogs', verifiedClaims: [], language: 'en', targetDurationSec: 30 } as never);
+  assert.match(mock.scenes[0]!.narration, /^Hi friends!/);
+  assert.match(mock.scenes.at(-1)!.narration, /Thanks for watching\.$/);
+});

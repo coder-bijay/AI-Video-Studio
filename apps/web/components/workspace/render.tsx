@@ -1,12 +1,14 @@
 'use client';
 import { languageName, TEMPLATE_IDS, type TemplateId } from '@avs/shared-types';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button, Card, Empty } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fmtSeconds } from '@/lib/flow';
 import { errorText, useUI } from '@/lib/store';
-import type { ContentItem } from './types';
+import { RenderPreview } from './render-preview';
+import { RevisionChoice, type RenderTarget } from './revision-choice';
+import type { ContentItem, Video } from './types';
 
 const TEMPLATES: Record<TemplateId, { label: string; hint: string }> = {
   clean: { label: 'Clean', hint: 'Dark, soft fades' },
@@ -27,9 +29,22 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
     titleCard: true,
     useItemMedia: true,
   });
+  const [asking, setAsking] = useState(false);
+  // Revisions already made from this script version: a new render asks whether to replace the latest.
+  const existing = useQuery({
+    queryKey: ['videos', latest?.id],
+    queryFn: () => api.get<Video[]>(`/script-versions/${latest!.id}/videos`),
+    enabled: !!latest,
+  });
+  const newest = existing.data?.[0] ?? null;
   const render = useMutation({
-    mutationFn: () => api.post<{ videoId: string; jobId: string }>(`/script-versions/${latest!.id}/generate-video`, opts),
-    onSuccess: (r) => onStarted(r.videoId, r.jobId),
+    mutationFn: (target: RenderTarget) =>
+      api.post<{ videoId: string; jobId: string; sameRevision?: boolean }>(`/script-versions/${latest!.id}/generate-video`, { ...opts, target }),
+    onSuccess: (r) => {
+      setAsking(false);
+      if (r.sameRevision) toast('info', 'Updating the existing revision');
+      onStarted(r.videoId, r.jobId);
+    },
     onError: (e) => toast('error', errorText(e)),
   });
 
@@ -74,23 +89,53 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <label className="flex items-center gap-1.5">
-            <input type="checkbox" checked={opts.captions} onChange={(e) => setOpts({ ...opts, captions: e.target.checked })} />
-            Burn in captions
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input type="checkbox" checked={opts.titleCard} onChange={(e) => setOpts({ ...opts, titleCard: e.target.checked })} />
-            Title strip
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input type="checkbox" checked={opts.useItemMedia} onChange={(e) => setOpts({ ...opts, useItemMedia: e.target.checked })} />
-            Use my photos & videos ({item.mediaAssetIds.length})
-          </label>
+        <div className="flex flex-col gap-5 sm:flex-row">
+          <div className="flex-1 space-y-3 text-sm">
+            {(
+              [
+                ['captions', 'Burn in captions', 'The spoken words appear at the bottom, small, on a soft strip. Most people watch muted, so keep this on. They are part of the video file.'],
+                ['titleCard', 'Title strip', `A band near the top for the first few seconds: “${item.project.name}” and the video title. Turn off for a cleaner start.`],
+                [
+                  'useItemMedia',
+                  `Use my photos & videos (${item.mediaAssetIds.length})`,
+                  item.mediaAssetIds.length
+                    ? 'Your own photos and clips go on the first scenes, in the order you added them. Off: every scene uses the animated background.'
+                    : 'You added no photos or clips to this video, so scenes use the animated background. Add some in the Idea step or swap any scene later.',
+                ],
+              ] as const
+            ).map(([key, label, hint]) => (
+              <label key={key} className="flex items-start gap-2">
+                <input type="checkbox" className="mt-1" checked={opts[key]} onChange={(e) => setOpts({ ...opts, [key]: e.target.checked })} />
+                <span>
+                  <span className="font-medium">{label}</span>
+                  <span className="block text-xs text-muted">{hint}</span>
+                </span>
+              </label>
+            ))}
+            <p className="text-xs text-muted">The big bold line in the preview is each scene’s headline; you can change it per scene after rendering.</p>
+          </div>
+          <RenderPreview
+            template={opts.template}
+            captions={opts.captions}
+            titleCard={opts.titleCard}
+            photoId={opts.useItemMedia ? (item.mediaAssetIds[0] ?? null) : null}
+            projectName={item.project.name}
+            title={latest.content.title}
+            headline={latest.content.scenes[0]?.onScreenText ?? latest.content.title}
+            narration={latest.content.scenes[0]?.narration ?? ''}
+          />
         </div>
-        <Button className="w-full sm:w-auto" loading={render.isPending} onClick={() => render.mutate()}>
+        <Button className="w-full sm:w-auto" loading={render.isPending} onClick={() => (newest ? setAsking(true) : render.mutate('new'))}>
           🎬 Make the video
         </Button>
+        <RevisionChoice
+          open={asking}
+          current={newest}
+          nextRevision={Math.max(0, ...(existing.data ?? []).map((v) => v.revision)) + 1}
+          loading={render.isPending}
+          onChoose={(target) => render.mutate(target)}
+          onClose={() => setAsking(false)}
+        />
         <p className="text-xs text-muted">Rendering runs in the background (usually under a minute). You can change any scene afterwards.</p>
       </div>
     </Card>

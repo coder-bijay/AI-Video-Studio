@@ -276,6 +276,8 @@ export const SceneEditSchema = z.object({
       }),
     )
     .min(1),
+  /** same: render this revision again in place (only while it is not approved or posted); new: a new revision. */
+  target: z.enum(['new', 'same']).default('new'),
 });
 export const DecisionSchema = z.object({ notes: z.string().max(2000).optional() });
 
@@ -287,6 +289,8 @@ export const RenderOptionsSchema = z
     titleCard: z.boolean().default(true),
     /** Place the video idea's own photos/clips onto its scenes, in order. */
     useItemMedia: z.boolean().default(true),
+    /** same: replace this script version's latest revision (only while it is not approved or posted); new: add one. */
+    target: z.enum(['new', 'same']).default('new'),
   })
   .strict();
 

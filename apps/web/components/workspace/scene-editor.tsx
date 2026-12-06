@@ -313,12 +313,12 @@ function MediaSlot({
 
 /**
  * Phase 10 — scene editor: per-scene photo/clip (drag, upload, library), on-screen text, length and
- * transition. Edits never change a rendered revision; they render a new one that needs its own approval.
+ * transition. Saving asks whether to update the current revision (while it is not approved or posted)
+ * or render a new one; an approved or posted revision never changes.
  */
 export function SceneEditor({
   scenes,
   projectId,
-  nextRevision,
   rendering,
   onRender,
   targetSec,
@@ -326,7 +326,6 @@ export function SceneEditor({
 }: {
   scenes: Scene[];
   projectId: string;
-  nextRevision: number;
   rendering: boolean;
   onRender: (edits: SceneEdits) => void;
   /** The video's length; the scenes must add up to about this. Defaults to the rendered total. */
@@ -403,7 +402,7 @@ export function SceneEditor({
             </Button>
           )}
           <Button disabled={!changed || blocking.length > 0} title={blocking[0]?.message} loading={rendering} onClick={() => onRender(edits)}>
-            {changed ? `Render revision ${nextRevision} (${changed} scene${changed > 1 ? 's' : ''} changed)` : 'No changes'}
+            {changed ? `Save & render (${changed} scene${changed > 1 ? 's' : ''} changed)` : 'No changes'}
           </Button>
         </div>
       }

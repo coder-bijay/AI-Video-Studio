@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Badge, Button, Card, Empty, Loading, Progress } from '@/components/ui';
 import { api, fmtDate, useJob } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
+import { RevisionChoice, type RenderTarget } from './revision-choice';
 import { SceneEditor, type SceneEdits } from './scene-editor';
 import type { Video } from './types';
 
@@ -62,10 +63,13 @@ export function VideoPanel({
   }, [captions.data]);
 
   const [notes, setNotes] = useState('');
+  const [pendingEdits, setPendingEdits] = useState<SceneEdits | null>(null);
+  const [showOlder, setShowOlder] = useState(false);
 
   const rerender = useMutation({
-    mutationFn: (edits: SceneEdits) =>
-      api.patch<{ videoId: string; jobId: string }>(`/videos/${videoId}/scenes`, {
+    mutationFn: ({ edits, target }: { edits: SceneEdits; target: RenderTarget }) =>
+      api.patch<{ videoId: string; jobId: string; sameRevision?: boolean }>(`/videos/${videoId}/scenes`, {
+        target,
         scenes: Object.entries(edits).map(([order, e]) => ({
           order: Number(order),
           ...(e.durationSec !== undefined && { durationSec: e.durationSec }),
@@ -77,9 +81,11 @@ export function VideoPanel({
         })),
       }),
     onSuccess: (r) => {
+      setPendingEdits(null);
       setVideoId(r.videoId);
       setJob(r.jobId);
-      toast('info', 'Rendering a new revision — it will need its own approval');
+      void list.refetch();
+      toast('info', r.sameRevision ? 'Updating this revision — rendering again' : 'Rendering a new revision — it will need its own approval');
     },
     onError: (e) => toast('error', errorText(e)),
   });
@@ -98,18 +104,35 @@ export function VideoPanel({
   if (list.isLoading) return <Loading />;
   if (!list.data?.length && !job) return <Empty title="No renders yet">Use “Render video” in the Script tab.</Empty>;
   const v = video.data;
-  const approval = v?.approvals.find((a) => a.revision === v.revision);
+  // Matched on the exact file too: an updated revision never shows the old render's decision.
+  const approval = v?.approvals.find((a) => a.revision === v.revision && a.checksum === v.checksum);
+  const all = list.data ?? [];
+  // Newest three (plus the one open) are shown; older ones fold away.
+  const shown = showOlder ? all : all.filter((r, i) => i < 3 || r.id === videoId);
+  const hidden = all.length - shown.length;
+  const nextRevision = Math.max(0, ...all.map((x) => x.revision)) + 1;
+  const current = all.find((r) => r.id === videoId) ?? null;
 
   return (
     <div className="space-y-6">
       <Card title="Revisions">
-        <div className="flex flex-wrap gap-2">
-          {list.data?.map((r) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {shown.map((r) => (
             <Button key={r.id} variant={r.id === videoId ? 'primary' : 'secondary'} onClick={() => setVideoId(r.id)}>
               Rev {r.revision} · {r.renderStatus.toLowerCase()}
               {r.approvals.some((a) => a.revision === r.revision && a.decision === 'APPROVED') ? ' ✓' : ''}
             </Button>
           ))}
+          {hidden > 0 && (
+            <button className="text-sm text-muted hover:text-ink" onClick={() => setShowOlder(true)}>
+              + {hidden} older
+            </button>
+          )}
+          {showOlder && all.length > 3 && (
+            <button className="text-sm text-muted hover:text-ink" onClick={() => setShowOlder(false)}>
+              Show fewer
+            </button>
+          )}
         </div>
         <div className="mt-3">
           <Progress job={progress} />
@@ -203,15 +226,22 @@ export function VideoPanel({
               key={v.id}
               scenes={v.scenes}
               projectId={projectId}
-              nextRevision={Math.max(...(list.data?.map((x) => x.revision) ?? [v.revision])) + 1}
               rendering={rerender.isPending}
-              onRender={(edits) => rerender.mutate(edits)}
+              onRender={(edits) => setPendingEdits(edits)}
               targetSec={v.outputSettings?.targetDurationSec ?? null}
               topic={topic}
             />
           </div>
         </div>
       )}
+      <RevisionChoice
+        open={!!pendingEdits}
+        current={current}
+        nextRevision={nextRevision}
+        loading={rerender.isPending}
+        onChoose={(target) => pendingEdits && rerender.mutate({ edits: pendingEdits, target })}
+        onClose={() => setPendingEdits(null)}
+      />
     </div>
   );
 }

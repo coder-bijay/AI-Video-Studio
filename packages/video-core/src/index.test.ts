@@ -158,13 +158,30 @@ test('scene text in a complex script is drawn by libass with shaping, not drawte
   const scene = { order: 1, durationSec: 4, onScreenText: 'सिंहहरू {ठूला}', lowerThird: { title: 'जंगलको राजा', subtitle: 'Lions' } };
   const ass = sceneTextAss(scene, DEFAULT_OUTPUT, TEMPLATES.kids);
   assert.match(ass, /PlayResX: 1080\nPlayResY: 1920/);
-  assert.match(ass, /Style: Text,Noto Sans,95,&H00FFFFFF,&H00FFFFFF,&H198A3A1E,&H198A3A1E,0,0,0,0,100,100,0,0,3,24,/);
-  assert.match(ass, /\{\\an8\\pos\(540,807\)\\fnNoto Sans Devanagari\\fs95\}सिंहहरू ठूला/);
+  assert.match(ass, /Style: Text,Noto Sans,120,&H00FFFFFF,&H00FFFFFF,&H198A3A1E,&H198A3A1E,-1,0,0,0,100,100,0,0,3,20,/);
+  assert.match(ass, /\{\\an8\\pos\(540,519\)\\fnNoto Sans Devanagari\\fs120\}सिंहहरू ठूला/);
   assert.match(ass, /Dialogue: 1,0:00:00\.30,0:00:03\.80,Lower,.*\\fad\(500,500\)\\fnNoto Sans Devanagari.*जंगलको राजा/);
   const args = ffmpegSceneArgs(scene, '/o.mp4', undefined, undefined, TEMPLATES.kids, undefined, '/w/scene-001.ass').join(' ');
   assert.match(args, /ass=\/w\/scene-001\.ass:shaping=complex/);
   assert.doesNotMatch(args, /drawtext/);
   assert.match(args, /drawbox/);
+});
+
+test('a long headline wraps to three lines and stays bigger than the captions', () => {
+  const long = "It's 25-150 Hz: 100% vibration, which is a surprisingly long sentence for a phone screen";
+  const two = fitText(long, 84, 1080 * 0.86);
+  const three = fitText(long, 84, 1080 * 0.86, 3);
+  assert.equal(three.lines.length, 3);
+  assert.ok(three.fontSize > two.fontSize);
+  assert.ok(three.fontSize > (10 / 288) * 1920 / 1.36, 'still above the caption size');
+});
+
+test('captions are about half the headline size in every template (they support it, never compete)', () => {
+  for (const t of Object.values(TEMPLATES)) {
+    const captionPx = (t.captions.fontSize / 288) * 1920 / 1.36; // libass line height → em, on a 1920-tall frame
+    const headlinePx = t.text.fontSize; // design px on a 1080-wide frame
+    assert.ok(captionPx < headlinePx * 0.65, `${t.id}: caption ${captionPx.toFixed(0)} vs headline ${headlinePx}`);
+  }
 });
 
 test('captions become an ASS script with the template style and each cue in its script font', () => {
@@ -173,7 +190,7 @@ test('captions become an ASS script with the template style and each cue in its 
     { durationSec: 2, narration: 'नमस्ते साथीहरू' },
   ]);
   const ass = captionsAss(vtt, TEMPLATES.kids);
-  assert.match(ass, /Style: Caption,Noto Sans,15,&H00FFFFFF,&H00FFFFFF,&H00803A1E,&H00803A1E,0,0,0,0,100,100,0,0,3,2,0,2,10,10,62,1/);
+  assert.match(ass, /Style: Caption,Noto Sans,10,&H00FFFFFF,&H00FFFFFF,&H00803A1E,&H00803A1E,0,0,0,0,100,100,0,0,3,2,0,2,10,10,56,1/);
   assert.match(ass, /Dialogue: 0,0:00:00\.00,0:00:03\.00,Caption,,0,0,0,,\{\\fnNoto Sans\}Hi friends!/);
   assert.match(ass, /Dialogue: 0,0:00:03\.00,0:00:05\.00,Caption,,0,0,0,,\{\\fnNoto Sans Devanagari\}नमस्ते साथीहरू/);
 });

@@ -189,6 +189,11 @@ export function fontFor(text: string, fontFile?: string): string {
   return fontFile ? `fontfile='${fontFile}':` : `font='${fontFamily(text)}':`;
 }
 
+/** Headlines sit in the upper third: below the title strip, well above the captions and the apps' own buttons. */
+export const HEADLINE_TOP = 0.27;
+/** A long headline wraps onto up to three lines instead of shrinking below the captions' size. */
+export const HEADLINE_LINES = 3;
+
 /**
  * Scripts whose letters change shape or order when joined (Indic vowel signs and conjuncts,
  * Arabic joining, right-to-left). drawtext draws them wrong, so text in these scripts goes
@@ -244,12 +249,13 @@ export function sceneTextAss(s: Pick<SceneRenderInput, 'durationSec' | 'onScreen
   const events: string[] = [];
   const d = s.durationSec;
   if (s.onScreenText) {
-    const { lines, fontSize } = fitText(s.onScreenText, t.fontSize, 1080 * 0.86);
-    const lineH = fontSize * 1.25;
-    lines.forEach((line, i) => {
-      const y = Math.round(o.height * 0.42) + px(i * lineH);
-      events.push(`Dialogue: 0,${assTime(0)},${assTime(d)},Text,,0,0,0,,{\\an8\\pos(${Math.round(o.width / 2)},${y})\\fn${fontFamily(line)}\\fs${fs(fontSize)}}${escapeAss(line)}`);
-    });
+    const { lines, fontSize } = fitText(s.onScreenText, t.fontSize, 1080 * 0.86, HEADLINE_LINES);
+    // One event with line breaks: libass lays every line's backing box down before any text,
+    // so a box never covers the line above it.
+    const y = Math.round(o.height * HEADLINE_TOP) + px(0);
+    events.push(
+      `Dialogue: 0,${assTime(0)},${assTime(d)},Text,,0,0,0,,{\\an8\\pos(${Math.round(o.width / 2)},${y})\\fn${fontFamily(s.onScreenText)}\\fs${fs(fontSize)}}${lines.map(escapeAss).join('\\N')}`,
+    );
   }
   if (s.lowerThird?.title) {
     const end = r2(Math.max(1, Math.min(4, d - 0.2)));
@@ -274,7 +280,7 @@ export function sceneTextAss(s: Pick<SceneRenderInput, 'durationSec' | 'onScreen
     '',
     '[V4+ Styles]',
     ASS_STYLE_FORMAT,
-    `Style: Text,Noto Sans,${fs(t.fontSize)},${assColor(t.color)},${assColor(t.color)},${assColor(t.borderColor)},${assColor(t.borderColor)},0,0,0,0,100,100,0,0,${box ? 3 : 1},${box ? px(24) : px(4)},0,8,0,0,0,1`,
+    `Style: Text,Noto Sans,${fs(t.fontSize)},${assColor(t.color)},${assColor(t.color)},${assColor(t.borderColor)},${assColor(t.borderColor)},-1,0,0,0,100,100,0,0,${box ? 3 : 1},${box ? px(20) : px(5)},0,8,0,0,0,1`,
     `Style: Lower,Noto Sans,${fs(52)},${assColor(lt.titleColor)},${assColor(lt.titleColor)},&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1`,
     '',
     '[Events]',
@@ -379,13 +385,13 @@ export function ffmpegSceneArgs(
   const px = (n: number) => Math.max(1, Math.round(n * k));
   if (s.onScreenText && !textAssPath) {
     const t = template.text;
-    const { lines, fontSize } = fitText(s.onScreenText, t.fontSize, 1080 * 0.86);
-    const box = t.box ? `:box=1:boxcolor=${t.borderColor}:boxborderw=${px(24)}` : '';
+    const { lines, fontSize } = fitText(s.onScreenText, t.fontSize, 1080 * 0.86, HEADLINE_LINES);
+    const box = t.box ? `:box=1:boxcolor=${t.borderColor}:boxborderw=${px(20)}` : '';
     const lineH = fontSize * 1.25;
     lines.forEach((line, i) => {
-      // Upper middle of the safe area: clear of the title strip above and the captions below.
-      const y = `h*0.42+${px(i * lineH)}`;
-      v += `,drawtext=${fontFor(line, fontFile)}expansion=none:text='${escapeDrawtext(line)}':fontcolor=${t.color}:fontsize=${px(fontSize)}:borderw=${px(4)}:bordercolor=${t.borderColor}${box}:x=(w-text_w)/2:y=${y}`;
+      // Upper third of the safe area: clear of the title strip above and the captions below.
+      const y = `h*${HEADLINE_TOP}+${px(i * lineH)}`;
+      v += `,drawtext=${fontFor(line, fontFile)}expansion=none:text='${escapeDrawtext(line)}':fontcolor=${t.color}:fontsize=${px(fontSize)}:borderw=${t.box ? 0 : px(5)}:bordercolor=${t.borderColor}${box}:x=(w-text_w)/2:y=${y}`;
     });
   }
   if (s.lowerThird?.title) {
@@ -485,7 +491,10 @@ export async function renderScenes(
     const base = `${workDir}/scene-${String(s.order).padStart(3, '0')}`;
     const f = `${base}.mp4`;
     let textAss: string | undefined;
-    if (needsShaping([s.onScreenText, s.lowerThird?.title, s.lowerThird?.subtitle].filter(Boolean).join(' '))) {
+    // Scene text goes through libass: it draws the headline bold and shapes every script the same way.
+    // drawtext (which cannot pick a bold face) is only the fallback for a FONT_FILE override.
+    const text = [s.onScreenText, s.lowerThird?.title, s.lowerThird?.subtitle].filter(Boolean).join(' ');
+    if (text && (!opts.fontFile || needsShaping(text))) {
       textAss = `${base}.ass`;
       await fs.writeFile(textAss, sceneTextAss(s, opts.output ?? DEFAULT_OUTPUT, template));
     }

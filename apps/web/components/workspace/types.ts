@@ -144,4 +144,6 @@ export interface Video {
   createdAt: string;
   scenes: Scene[];
   approvals: Approval[];
+  /** In the revision list: how many posts were made from it. */
+  _count?: { publishJobs: number };
 }

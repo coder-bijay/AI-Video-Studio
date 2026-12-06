@@ -18,12 +18,18 @@ export interface Template {
   label: string;
   /** Background of scenes without an image or clip, plus a slow sliding accent band. */
   background: { base: string; band: string; bandOpacity: number };
+  /**
+   * The scene's headline (on-screen text): the biggest, boldest text, in the upper third.
+   * fontSize is in 1080-wide design pixels; with box, borderColor is the backing box.
+   */
   text: { fontSize: number; color: string; borderColor: string; box: boolean };
   lowerThird: { boxColor: string; titleColor: string; subtitleColor: string };
   transition: { kind: TransitionKind; seconds: number };
   /**
    * libass style for burned-in captions (captionsAss) (colours are &HAABBGGRR). Sizes and margins are in
-   * libass script units: the frame is 288 units tall whatever the video size.
+   * libass script units: the frame is 288 units tall whatever the video size (10 ≈ 67 px line on 1920).
+   * Captions are deliberately about half the headline's size: they support it, never compete with it.
+   * borderStyle 3 = a translucent box behind each caption (readable on busy pictures).
    */
   captions: { fontSize: number; primary: string; outline: string; borderStyle: 1 | 3; marginV: number };
 }
@@ -33,28 +39,28 @@ export const TEMPLATES: Record<TemplateId, Template> = {
     id: 'clean',
     label: 'Clean',
     background: { base: '0x111827', band: '0x4F46E5', bandOpacity: 0.35 },
-    text: { fontSize: 64, color: 'white', borderColor: 'black@0.6', box: false },
+    text: { fontSize: 84, color: 'white', borderColor: 'black@0.45', box: true },
     lowerThird: { boxColor: 'black@0.55', titleColor: 'white', subtitleColor: '0xC7D2FE' },
     transition: { kind: 'fade', seconds: 0.25 },
-    captions: { fontSize: 14, primary: '&H00FFFFFF', outline: '&H80000000', borderStyle: 1, marginV: 62 },
+    captions: { fontSize: 10, primary: '&H00FFFFFF', outline: '&H59000000', borderStyle: 3, marginV: 56 },
   },
   bold: {
     id: 'bold',
     label: 'Bold',
     background: { base: '0x0B0B0B', band: '0xF59E0B', bandOpacity: 0.45 },
-    text: { fontSize: 76, color: '0xFDE68A', borderColor: 'black@0.8', box: false },
+    text: { fontSize: 92, color: '0xFDE68A', borderColor: 'black@0.85', box: false },
     lowerThird: { boxColor: '0xF59E0B@0.9', titleColor: 'black', subtitleColor: '0x1F2937' },
     transition: { kind: 'cut', seconds: 0 },
-    captions: { fontSize: 16, primary: '&H0000E6FF', outline: '&H00000000', borderStyle: 1, marginV: 62 },
+    captions: { fontSize: 11, primary: '&H0000E6FF', outline: '&H00000000', borderStyle: 1, marginV: 56 },
   },
   kids: {
     id: 'kids',
     label: 'Kids',
     background: { base: '0x0EA5E9', band: '0xFDE047', bandOpacity: 0.4 },
-    text: { fontSize: 70, color: 'white', borderColor: '0x1E3A8A@0.9', box: true },
+    text: { fontSize: 88, color: 'white', borderColor: '0x1E3A8A@0.9', box: true },
     lowerThird: { boxColor: '0x1E3A8A@0.85', titleColor: 'white', subtitleColor: '0xFDE047' },
     transition: { kind: 'fade', seconds: 0.3 },
-    captions: { fontSize: 15, primary: '&H00FFFFFF', outline: '&H00803A1E', borderStyle: 3, marginV: 62 },
+    captions: { fontSize: 10, primary: '&H00FFFFFF', outline: '&H00803A1E', borderStyle: 3, marginV: 56 },
   },
 };
 

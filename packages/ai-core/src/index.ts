@@ -118,6 +118,8 @@ export interface ImageProvider {
 
 export const StructuredScriptSchema = z.object({
   title: z.string(),
+  /** A short, warm hello to the viewers; spoken at the start of scene 1. */
+  greeting: z.string().default(''),
   hook: z.string(),
   intro: z.string().default(''),
   keyPoints: z.array(z.string()).default([]),
@@ -245,18 +247,40 @@ export class OpenAITextProvider implements TextAIProvider {
 
   async generateScript(req: ScriptRequest) {
     const raw = await this.json<unknown>(
-      'Write a structured short-form vertical video script as JSON {title,hook,intro,keyPoints,scenes[{order,durationSec,' +
+      'Write a structured short-form vertical video script as JSON {title,greeting,hook,intro,keyPoints,scenes[{order,durationSec,' +
         'narration,onScreenText,visualPrompt,motionPrompt,transition,mode (AI_IMAGE|AI_ANIMATION|TEMPLATE_MOTION|USER_ASSET),claimIds}],' +
         'cta,ending,metadata{description,caption,' +
         'hashtags,thumbnailText}}. Only assert facts from the verified claim list and cite their ids in claimIds. ' +
         'Scene durationSec values must add up to targetDurationSec; write about 2.5 spoken words per second of narration. ' +
         'metadata.hashtags: 8-15 relevant hashtags, each starting with #, mixing a few broad ones with specific ones for the topic. ' +
+        'greeting: a short, warm hello to the viewers that suits the audience (for example "Hi friends!" for kids). ' +
+        'ending: a short friendly sign-off that thanks the viewers and invites them to follow for more. ' +
+        'The first scene\'s narration must START with the greeting word for word, and the last scene\'s narration must END with the ending word for word; ' +
+        'count both in the word budget. ' +
         `Write every spoken and on-screen word (title, hook, narration, onScreenText, cta, ending, metadata) in ${languageName(req.language)}, ` +
         'natural and conversational as a native speaker would say it aloud.',
       JSON.stringify(req),
     );
-    return StructuredScriptSchema.parse(raw);
+    return withGreetingAndEnding(StructuredScriptSchema.parse(raw));
   }
+}
+
+/** Plain words only, for "is this line already said?" checks across languages. */
+const spokenKey = (t: string) => t.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * Every video opens with its greeting and closes with its sign-off: when the model forgot to say
+ * them in the first or last scene's narration, they are added there (never twice).
+ */
+export function withGreetingAndEnding<T extends { greeting?: string; ending?: string; scenes: { narration: string }[] }>(script: T): T {
+  const scenes = script.scenes.map((s) => ({ ...s }));
+  const first = scenes[0];
+  const last = scenes[scenes.length - 1];
+  const greeting = (script.greeting ?? '').trim();
+  const ending = (script.ending ?? '').trim();
+  if (first && greeting && !spokenKey(first.narration).includes(spokenKey(greeting))) first.narration = `${greeting} ${first.narration}`.trim();
+  if (last && ending && !spokenKey(last.narration).includes(spokenKey(ending))) last.narration = `${last.narration} ${ending}`.trim();
+  return { ...script, scenes };
 }
 
 /* ------------------------------------------------------------------ */
@@ -322,8 +346,9 @@ export class MockTextProvider implements TextAIProvider {
       transition: 'crossfade',
       claimIds: [c.id],
     }));
-    return {
+    return withGreetingAndEnding<StructuredScript>({
       title: req.topic,
+      greeting: 'Hi friends!',
       hook: `Did you know this about ${req.topic}?`,
       intro: `Here's a quick look at ${req.topic}.`,
       keyPoints: req.verifiedClaims.map((c) => c.text),
@@ -335,7 +360,7 @@ export class MockTextProvider implements TextAIProvider {
       cta: 'Follow for more!',
       ending: 'Thanks for watching.',
       metadata: { description: req.topic, caption: req.topic, hashtags: ['#shorts'], thumbnailText: req.topic.slice(0, 30) },
-    };
+    });
   }
 }
 

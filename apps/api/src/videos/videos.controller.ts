@@ -6,6 +6,7 @@ import { DEFAULT_OUTPUT, type StructuredScript } from '@avs/shared-types';
 import { CurrentUser, Db, JobsService, requireStorage, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedScriptVersion, ownedVideo } from '../common/ownership';
 import { placeMedia } from '@avs/video-core';
+import { clearRenderOutput, sameRevisionBlocked } from './revision-target';
 
 @Controller()
 export class VideosController {
@@ -21,7 +22,7 @@ export class VideosController {
     requireStorage();
     const v = await ownedScriptVersion(this.db.client, u.id, id);
     const script = v.content as unknown as StructuredScript;
-    const { useItemMedia, ...output } = opts;
+    const { useItemMedia, target, ...output } = opts;
     // The idea's own photos/clips, re-checked now (deleted or another owner's ids simply drop out).
     const item = useItemMedia ? await this.db.client.contentItem.findUnique({ where: { id: v.script.contentItemId }, select: { mediaAssetIds: true } }) : null;
     const usable = item?.mediaAssetIds.length
@@ -35,27 +36,43 @@ export class VideosController {
       script.scenes.map((s) => ({ ...s, assetId: null as string | null })),
       (item?.mediaAssetIds ?? []).filter((x) => usableIds.has(x)),
     );
-    const last = await this.db.client.video.findFirst({ where: { scriptVersionId: id }, orderBy: { revision: 'desc' } });
+    const last = await this.db.client.video.findFirst({
+      where: { scriptVersionId: id },
+      orderBy: { revision: 'desc' },
+      include: { approvals: { select: { revision: true, decision: true } }, _count: { select: { publishJobs: true } } },
+    });
+    // Stored on the revision: re-renders from scene edits keep the same look.
+    const outputSettings = { ...DEFAULT_OUTPUT, targetDurationSec: script.scenes.reduce((s, x) => s + x.durationSec, 0), ...output };
+    const sceneRows = scenes.map((s) => ({
+      order: s.order,
+      durationSec: s.durationSec,
+      narration: s.narration,
+      onScreenText: s.onScreenText,
+      visualPrompt: s.visualPrompt,
+      motionPrompt: s.motionPrompt,
+      transition: s.transition,
+      mode: s.mode,
+      claimIds: s.claimIds,
+      assetId: s.assetId,
+    }));
+    if (target === 'same' && last) {
+      const blocked = sameRevisionBlocked({ ...last, publishJobs: last._count.publishJobs });
+      if (blocked) throw new ConflictException(blocked);
+      await clearRenderOutput(this.db.client, this.storage.client, u.id, last.id);
+      await this.db.client.$transaction([
+        this.db.client.videoScene.deleteMany({ where: { videoId: last.id } }),
+        this.db.client.video.update({ where: { id: last.id }, data: { outputSettings, scenes: { create: sceneRows } } }),
+      ]);
+      await this.db.client.contentItem.update({ where: { id: v.script.contentItemId }, data: { status: 'PRODUCING' } });
+      const job = await this.jobs.start(u.id, 'RENDER', 'render', { type: 'Video', id: last.id }, { videoId: last.id });
+      return { videoId: last.id, revision: last.revision, sameRevision: true, ...job };
+    }
     const video = await this.db.client.video.create({
       data: {
         scriptVersionId: id,
         revision: (last?.revision ?? 0) + 1,
-        // Stored on the revision: re-renders from scene edits keep the same look.
-        outputSettings: { ...DEFAULT_OUTPUT, targetDurationSec: script.scenes.reduce((s, x) => s + x.durationSec, 0), ...output },
-        scenes: {
-          create: scenes.map((s) => ({
-            order: s.order,
-            durationSec: s.durationSec,
-            narration: s.narration,
-            onScreenText: s.onScreenText,
-            visualPrompt: s.visualPrompt,
-            motionPrompt: s.motionPrompt,
-            transition: s.transition,
-            mode: s.mode,
-            claimIds: s.claimIds,
-            assetId: s.assetId,
-          })),
-        },
+        outputSettings,
+        scenes: { create: sceneRows },
       },
     });
     await this.db.client.contentItem.update({ where: { id: v.script.contentItemId }, data: { status: 'PRODUCING' } });
@@ -66,7 +83,12 @@ export class VideosController {
   @Get('script-versions/:id/videos')
   async listForScript(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     await ownedScriptVersion(this.db.client, u.id, id);
-    return this.db.client.video.findMany({ where: { scriptVersionId: id }, orderBy: { revision: 'desc' }, include: { approvals: true } });
+    return this.db.client.video.findMany({
+      where: { scriptVersionId: id },
+      orderBy: { revision: 'desc' },
+      // Post count: the editor only offers "update this revision" while it was never posted.
+      include: { approvals: true, _count: { select: { publishJobs: true } } },
+    });
   }
 
   @Get('videos/:id')
@@ -134,6 +156,20 @@ export class VideosController {
       u.id,
       b.scenes.map((s) => s.assetId),
     );
+    const merge = (s: (typeof v.scenes)[number]) => {
+      const e = edits.get(s.order) ?? {};
+      return Object.fromEntries(Object.entries(e).filter(([, val]) => val !== undefined));
+    };
+    if (b.target === 'same') {
+      const blocked = sameRevisionBlocked({ ...v, publishJobs: await this.db.client.publishJob.count({ where: { videoId: v.id } }) });
+      if (blocked) throw new ConflictException(blocked);
+      await clearRenderOutput(this.db.client, this.storage.client, u.id, v.id);
+      await this.db.client.$transaction(
+        v.scenes.filter((s) => edits.has(s.order)).map((s) => this.db.client.videoScene.update({ where: { id: s.id }, data: merge(s) })),
+      );
+      const job = await this.jobs.start(u.id, 'RENDER', 'render', { type: 'Video', id: v.id }, { videoId: v.id });
+      return { videoId: v.id, revision: v.revision, sameRevision: true, ...job };
+    }
     const last = await this.db.client.video.findFirst({ where: { scriptVersionId: v.scriptVersionId }, orderBy: { revision: 'desc' } });
     const next = await this.db.client.video.create({
       data: {
@@ -141,10 +177,7 @@ export class VideosController {
         revision: (last?.revision ?? v.revision) + 1,
         outputSettings: v.outputSettings as object,
         scenes: {
-          create: v.scenes.map(({ id: _id, videoId: _v, ...s }) => {
-            const e = edits.get(s.order) ?? {};
-            return { ...s, ...Object.fromEntries(Object.entries(e).filter(([, val]) => val !== undefined)) };
-          }),
+          create: v.scenes.map(({ id: _id, videoId: _v, ...s }) => ({ ...s, ...merge({ ...s, id: _id, videoId: _v }) })),
         },
       },
     });

@@ -287,6 +287,8 @@ export interface ScriptScene {
 
 export interface StructuredScript {
   title: string;
+  /** A short hello to the viewers, spoken at the start of scene 1 (older scripts may lack it). */
+  greeting?: string;
   hook: string;
   intro: string;
   keyPoints: string[];
