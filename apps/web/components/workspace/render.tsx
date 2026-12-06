@@ -93,8 +93,12 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
           <div className="flex-1 space-y-3 text-sm">
             {(
               [
-                ['captions', 'Burn in captions', 'The spoken words appear at the bottom, small, on a soft strip. Most people watch muted, so keep this on. They are part of the video file.'],
-                ['titleCard', 'Title strip', `A band near the top for the first few seconds: “${item.project.name}” and the video title. Turn off for a cleaner start.`],
+                [
+                  'captions',
+                  'Burn in captions',
+                  'The spoken words appear at the bottom, small, on a soft strip. Most people watch muted, so keep this on. They are part of the video file.',
+                ],
+                ['titleCard', 'Title strip', 'A band near the top for the first few seconds with the video’s title. Turn off for a cleaner start.'],
                 [
                   'useItemMedia',
                   `Use my photos & videos (${item.mediaAssetIds.length})`,
@@ -119,7 +123,6 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
             captions={opts.captions}
             titleCard={opts.titleCard}
             photoId={opts.useItemMedia ? (item.mediaAssetIds[0] ?? null) : null}
-            projectName={item.project.name}
             title={latest.content.title}
             headline={latest.content.scenes[0]?.onScreenText ?? latest.content.title}
             narration={latest.content.scenes[0]?.narration ?? ''}

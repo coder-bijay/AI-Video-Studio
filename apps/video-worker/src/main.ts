@@ -8,7 +8,17 @@
 import './tracing';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { applyPronunciation, createImageGen, createVideoGen, createStockImageProvider, findPublicDomainPhoto, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
+import {
+  applyPronunciation,
+  createImageGen,
+  createVideoGen,
+  createStockImageProvider,
+  findPublicDomainPhoto,
+  createVoiceProvider,
+  narrationKey,
+  resolveVoiceSettings,
+  type VoiceSettingsInput,
+} from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -33,7 +43,18 @@ import { prismaAssetScanStore, runAssetScan } from './asset-scan';
 import { prismaRetentionStore, runRetention } from './retention';
 import { prepareVideo, ProduceError } from './produce';
 import { importStockImage, prismaStockImportStore, STOCK_MAX_BYTES, StockImportError, type StockImportDeps } from './stock-import';
-import { buildVtt, extractFrame, fitFrame, makeThumbnail, probe, renderScenes, thumbnailTime, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
+import {
+  buildVtt,
+  extractFrame,
+  fitFrame,
+  makeThumbnail,
+  probe,
+  renderScenes,
+  thumbnailTime,
+  validateOutput,
+  validateVtt,
+  type SceneRenderInput,
+} from '@avs/video-core';
 
 const cfg = loadConfig();
 const log = createLogger('video-worker');
@@ -89,9 +110,22 @@ function stockDeps(provider: NonNullable<typeof stock>, progress?: StockImportDe
  * Auto thumbnail for every validated render: a frame plus the script's thumbnail text, stored as an
  * image in the project's library (tagged "thumbnail"). Never fails the render.
  */
-async function storeThumbnail(o: { ownerId: string; projectId: string; videoId: string; revision: number; videoPath: string; durationSec: number; text: string; work: string }) {
+async function storeThumbnail(o: {
+  ownerId: string;
+  projectId: string;
+  videoId: string;
+  revision: number;
+  videoPath: string;
+  durationSec: number;
+  text: string;
+  work: string;
+}) {
   try {
-    const out = await makeThumbnail(o.videoPath, join(o.work, 'thumb.jpg'), o.text, { atSec: thumbnailTime(o.durationSec), ffmpeg: cfg.FFMPEG_PATH, fontFile: cfg.FONT_FILE || undefined });
+    const out = await makeThumbnail(o.videoPath, join(o.work, 'thumb.jpg'), o.text, {
+      atSec: thumbnailTime(o.durationSec),
+      ffmpeg: cfg.FFMPEG_PATH,
+      fontFile: cfg.FONT_FILE || undefined,
+    });
     const buf = await readFile(out);
     if (sniffMime(buf.subarray(0, 16)) !== 'image/jpeg') throw new Error('Thumbnail is not a JPEG');
     const key = storage.keyFor(o.ownerId, o.projectId, 'jpg');
@@ -177,9 +211,7 @@ async function produce(p: ProducePayload, ctx: JobContext) {
               warn: (m, d) => log.warn(m, { ...d, scriptVersionId: p.scriptVersionId }),
             })
         : undefined,
-    findStock: stock
-      ? async (sceneText, topic, exclude) => (await findPublicDomainPhoto(stock, sceneText, topic, exclude))?.id ?? null
-      : undefined,
+    findStock: stock ? async (sceneText, topic, exclude) => (await findPublicDomainPhoto(stock, sceneText, topic, exclude))?.id ?? null : undefined,
     importStock: stock
       ? async (ownerId, projectId, externalId) => (await importStockImage({ ownerId, projectId, externalId, publicDomainOnly: true }, stockDeps(stock))).assetId
       : undefined,
@@ -208,7 +240,7 @@ async function render(p: RenderPayload, ctx: JobContext) {
   const lang = video.scriptVersion.language as 'en' | 'ne';
   // Same resolver as the API preview: item → rule override → project → default.
   const [project, overrides] = await Promise.all([
-    db.project.findUniqueOrThrow({ where: { id: item.projectId }, select: { settings: true, name: true } }),
+    db.project.findUniqueOrThrow({ where: { id: item.projectId }, select: { settings: true } }),
     db.projectRuleOverride.findMany({ where: { projectId: item.projectId } }),
   ]);
   const voiceSettings = resolveVoiceSettings({
@@ -228,8 +260,9 @@ async function render(p: RenderPayload, ctx: JobContext) {
       await ctx.progress((60 * i) / video.scenes.length, `Preparing scene ${s.order}`);
       const input: SceneRenderInput = { order: s.order, durationSec: s.durationSec, onScreenText: s.onScreenText, transition: s.transition };
       if (i === 0 && output.titleCard !== false) {
-        const title = (video.scriptVersion.content as unknown as { title?: string }).title;
-        input.lowerThird = { title: project.name, subtitle: title ?? null };
+        // Only the video's own title: the project name is the owner's folder, not part of the video.
+        const title = (video.scriptVersion.content as unknown as { title?: string }).title?.trim();
+        if (title) input.lowerThird = { title, subtitle: null };
       }
 
       // Visual: user/AI asset if attached (re-sniffed by magic bytes), else template motion.
@@ -379,10 +412,17 @@ async function render(p: RenderPayload, ctx: JobContext) {
       },
     });
     if (issues.length && item.mode === 'AUTO') {
-      await stopAuto(item.id, `The video did not pass its checks: ${issues.map((i) => i.message).join('; ').slice(0, 300)}. Open the Video & review step to edit a scene and render again.`);
+      await stopAuto(
+        item.id,
+        `The video did not pass its checks: ${issues
+          .map((i) => i.message)
+          .join('; ')
+          .slice(0, 300)}. Open the Video & review step to edit a scene and render again.`,
+      );
     }
     // Auto mode stops here: approval is always the owner's own decision.
-    if (!issues.length) await db.contentItem.update({ where: { id: item.id }, data: { status: 'IN_REVIEW', ...(item.mode === 'AUTO' ? { autoStage: 'review' } : {}) } });
+    if (!issues.length)
+      await db.contentItem.update({ where: { id: item.id }, data: { status: 'IN_REVIEW', ...(item.mode === 'AUTO' ? { autoStage: 'review' } : {}) } });
   } catch (e) {
     await db.video.update({ where: { id: video.id }, data: { renderStatus: 'FAILED', error: e instanceof Error ? e.message.slice(0, 500) : 'Render failed' } });
     throw e;
@@ -400,7 +440,10 @@ createWorker(
       await trackJob(db, p.jobId, p.ownerId, async (ctx) => {
         if (!stock) throw new Error('Stock images are turned off (STOCK_IMAGE_PROVIDER=none)');
         const started = Date.now();
-        const r = await importStockImage(p, stockDeps(stock, (pct, msg) => ctx.progress(pct, msg))).catch((e: unknown) => {
+        const r = await importStockImage(
+          p,
+          stockDeps(stock, (pct, msg) => ctx.progress(pct, msg)),
+        ).catch((e: unknown) => {
           // Retrying cannot fix these; network errors and 429s are retried with backoff.
           if (e instanceof StockImportError || e instanceof UnsafeUrlError || e instanceof DownloadTooLargeError || e instanceof ScanRefusedError)
             throw new UnrecoverableError(e.message);
@@ -416,7 +459,8 @@ createWorker(
       const p = job.data as ProducePayload;
       log.info('auto produce started', { jobId: p.jobId, scriptVersionId: p.scriptVersionId, correlationId: p.correlationId });
       await trackJob(db, p.jobId, p.ownerId, (ctx) => produce(p, ctx)).catch(async (e: unknown) => {
-        if (lastAttempt || e instanceof UnrecoverableError) await stopAuto(p.entityId, `Making the video did not finish: ${failureText(e)}. Press “Continue automatically” to try again.`);
+        if (lastAttempt || e instanceof UnrecoverableError)
+          await stopAuto(p.entityId, `Making the video did not finish: ${failureText(e)}. Press “Continue automatically” to try again.`);
         throw e;
       });
       return;
@@ -425,8 +469,12 @@ createWorker(
     log.info('render started', { jobId: p.jobId, videoId: p.videoId, correlationId: p.correlationId });
     await trackJob(db, p.jobId, p.ownerId, (ctx) => render(p, ctx)).catch(async (e: unknown) => {
       if (lastAttempt) {
-        const v = await db.video.findUnique({ where: { id: p.videoId }, select: { scriptVersion: { select: { script: { select: { contentItemId: true } } } } } });
-        if (v) await stopAuto(v.scriptVersion.script.contentItemId, `Rendering did not finish: ${failureText(e)}. Open the Video & review step to render again.`);
+        const v = await db.video.findUnique({
+          where: { id: p.videoId },
+          select: { scriptVersion: { select: { script: { select: { contentItemId: true } } } } },
+        });
+        if (v)
+          await stopAuto(v.scriptVersion.script.contentItemId, `Rendering did not finish: ${failureText(e)}. Open the Video & review step to render again.`);
       }
       throw e;
     });
