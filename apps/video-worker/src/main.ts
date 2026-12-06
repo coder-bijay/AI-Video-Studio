@@ -8,7 +8,7 @@
 import './tracing';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { applyPronunciation, createStockImageProvider, findPublicDomainPhoto, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
+import { applyPronunciation, createImageGen, createStockImageProvider, findPublicDomainPhoto, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -27,6 +27,7 @@ import type { AccountDeletionPayload, AssetScanPayload, ImportAssetPayload, Outp
 import { DownloadTooLargeError, safeFetch, ScanRefusedError, scanStream, UnsafeUrlError } from '@avs/net';
 import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
 import { prismaAccountDeletionStore, runAccountDeletion } from './account-deletion';
+import { makeSceneImage, prismaAiImageStore } from './ai-image';
 import { prismaAssetScanStore, runAssetScan } from './asset-scan';
 import { prismaRetentionStore, runRetention } from './retention';
 import { prepareVideo, ProduceError } from './produce';
@@ -46,6 +47,9 @@ const storage = new ObjectStorage({
 const voice = createVoiceProvider(cfg);
 const stock = createStockImageProvider(cfg);
 const stockStore = prismaStockImportStore(db);
+/** Null when IMAGE_PROVIDER=none or no OpenAI/Gemini key is set. */
+const imageGen = createImageGen(cfg);
+const aiImageStore = prismaAiImageStore(db);
 /** Null when MALWARE_SCAN=off. */
 const scanner =
   cfg.MALWARE_SCAN === 'clamav' ? (data: AsyncIterable<Uint8Array> | Uint8Array) => scanStream(data, { host: cfg.CLAMAV_HOST, port: cfg.CLAMAV_PORT }) : null;
@@ -104,12 +108,25 @@ async function stopAuto(itemId: string, reason: string) {
 }
 const failureText = (e: unknown) => (e instanceof Error ? e.message.slice(0, 300) : 'unknown error');
 
-/** Auto mode: script → scene media (own photos, then free stock photos) → render. */
+/** Auto mode: script → scene media (own photos, then checked AI pictures, then free stock photos) → render. */
 async function produce(p: ProducePayload, ctx: JobContext) {
   await ctx.progress(2, 'Finding photos for each scene');
   const started = Date.now();
   const prepared = await prepareVideo(p, {
     db,
+    aiImage: imageGen
+      ? (scene, brief) =>
+          makeSceneImage(scene, brief, {
+            ...imageGen,
+            store: aiImageStore,
+            keyFor: (o, pr, ext) => storage.keyFor(o, pr, ext),
+            put: async (key, body, type) => {
+              await storage.put(key, body, type);
+            },
+            scan: scanner ?? undefined,
+            warn: (m, d) => log.warn(m, { ...d, scriptVersionId: p.scriptVersionId }),
+          })
+      : undefined,
     findStock: stock
       ? async (sceneText, topic, exclude) => (await findPublicDomainPhoto(stock, sceneText, topic, exclude))?.id ?? null
       : undefined,
@@ -121,6 +138,9 @@ async function produce(p: ProducePayload, ctx: JobContext) {
     if (e instanceof ProduceError) throw new UnrecoverableError(e.message);
     throw e;
   });
+  if (prepared.aiGenerated && imageGen) {
+    await ctx.usage({ provider: imageGen.generator.name, operation: 'image-generate', units: prepared.aiGenerated, latencyMs: Date.now() - started });
+  }
   if (prepared.stockScenes) await ctx.usage({ provider: 'openverse', operation: 'stock-import', units: prepared.stockScenes, latencyMs: Date.now() - started });
   await render({ ...p, videoId: prepared.videoId }, ctx);
 }

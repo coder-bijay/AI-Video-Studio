@@ -2,21 +2,29 @@
  * Auto mode: turns a script into a video revision ready to render, without the owner placing media.
  *
  *   1. the owner's own photos/clips for this idea go on the first scenes, in order (as in manual mode);
- *   2. every other scene gets a public domain photo (CC0 or Public Domain Mark, from curated
+ *   2. when AI images are on (IMAGE_PROVIDER), every other scene gets a picture made for it from
+ *      the topic, the scene and the VERIFIED facts it states, checked by the AI before use
+ *      (see ai-image.ts); a key without image access turns this off for the rest of the video;
+ *   3. every scene still without a picture gets a public domain photo (CC0 or Public Domain Mark, from curated
  *      collections, never self-labelled uploads) that best matches the scene's visual description,
  *      falling back to the topic. Nothing is copyrighted, so nothing can be claimed; the source
  *      and licence are still stored with the photo (provenance);
- *   3. a scene with no usable photo keeps the animated template background.
+ *   4. a scene with no usable photo keeps the animated template background.
  *
  * Idempotent: a re-delivered job reuses the revision it already created for this script version.
  */
 import type { PrismaClient } from '@avs/database';
 import { DEFAULT_OUTPUT, fitNarration, type StructuredScript } from '@avs/shared-types';
-import { StockRateLimitedError } from '@avs/ai-core';
+import { ImageGenUnavailableError, StockRateLimitedError, type SceneImageBrief } from '@avs/ai-core';
 import { autoTransitions, placeMedia } from '@avs/video-core';
 
 export interface ProduceDeps {
   db: PrismaClient;
+  /** A checked AI picture for one scene (null when none passed the check); see ai-image.ts. */
+  aiImage?(
+    scene: { ownerId: string; projectId: string; contentItemId: string; scriptVersionId: string; sceneOrder: number },
+    brief: SceneImageBrief,
+  ): Promise<{ assetId: string | null; generated: number }>;
   /** Best public domain photo for a scene (scene text, then topic) not already used; null when none. */
   findStock?(sceneText: string, topic: string, exclude: ReadonlySet<string>): Promise<string | null>;
   /** Imports one public domain work into the project's library (refusing anything else); returns the asset id. */
@@ -31,7 +39,7 @@ export { stockQueries } from '@avs/ai-core';
 export async function prepareVideo(
   p: { ownerId: string; scriptVersionId: string },
   deps: ProduceDeps,
-): Promise<{ videoId: string; stockScenes: number; reused: boolean }> {
+): Promise<{ videoId: string; stockScenes: number; aiScenes: number; aiGenerated: number; reused: boolean }> {
   const { db } = deps;
   const version = await db.scriptVersion.findFirst({
     where: { id: p.scriptVersionId, script: { contentItem: { project: { ownerId: p.ownerId } } } },
@@ -39,7 +47,7 @@ export async function prepareVideo(
   });
   if (!version) throw new ProduceError('Script not found');
   const existing = await db.video.findFirst({ where: { scriptVersionId: version.id }, orderBy: { revision: 'desc' } });
-  if (existing) return { videoId: existing.id, stockScenes: 0, reused: true };
+  if (existing) return { videoId: existing.id, stockScenes: 0, aiScenes: 0, aiGenerated: 0, reused: true };
 
   const item = version.script.contentItem;
   const script = version.content as unknown as StructuredScript;
@@ -55,10 +63,54 @@ export async function prepareVideo(
     item.mediaAssetIds.filter((id) => ownIds.has(id)),
   );
 
+  const topic = item.topic ?? item.prompt.slice(0, 80);
+  let aiScenes = 0;
+  let aiGenerated = 0;
+  if (deps.aiImage) {
+    const project = await db.project.findUnique({ where: { id: item.projectId }, select: { visualStyle: true } });
+    // Only facts that passed verification describe the picture; the rest of the claims never do.
+    const wanted = [...new Set(scenes.flatMap((s) => s.claimIds))];
+    const verified = wanted.length
+      ? await db.factClaim.findMany({
+          where: { id: { in: wanted }, status: 'VERIFIED', removed: false, report: { contentItemId: item.id } },
+          select: { id: true, text: true },
+        })
+      : [];
+    const factText = new Map(verified.map((c) => [c.id, c.text]));
+    for (const s of scenes) {
+      if (s.assetId) continue;
+      try {
+        const r = await deps.aiImage(
+          { ownerId: p.ownerId, projectId: item.projectId, contentItemId: item.id, scriptVersionId: version.id, sceneOrder: s.order },
+          {
+            topic,
+            contentType: item.contentType,
+            audience: item.audience,
+            visual: s.visualPrompt ?? '',
+            narration: s.narration,
+            facts: s.claimIds.flatMap((id) => factText.get(id) ?? []),
+            style: project?.visualStyle,
+          },
+        );
+        aiGenerated += r.generated;
+        if (!r.assetId) continue;
+        s.assetId = r.assetId;
+        s.mode = 'AI_IMAGE';
+        aiScenes++;
+      } catch (e) {
+        if (e instanceof ImageGenUnavailableError) {
+          // No billing / no access: say so once and use free photos for the rest.
+          deps.warn?.('AI images unavailable, using public domain photos', { err: e.message });
+          break;
+        }
+        deps.warn?.('AI image skipped', { scene: s.order, err: (e as Error).message });
+      }
+    }
+  }
+
   let stockScenes = 0;
   if (deps.findStock && deps.importStock) {
     const used = new Set<string>();
-    const topic = item.topic ?? item.prompt.slice(0, 80);
     for (const s of scenes) {
       if (s.assetId) continue;
       try {
@@ -113,5 +165,5 @@ export async function prepareVideo(
     },
   });
   await db.contentItem.update({ where: { id: item.id }, data: { status: 'PRODUCING' } });
-  return { videoId: video.id, stockScenes, reused: false };
+  return { videoId: video.id, stockScenes, aiScenes, aiGenerated, reused: false };
 }

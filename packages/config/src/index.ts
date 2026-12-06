@@ -67,6 +67,14 @@ const EnvSchema = z.object({
   YOUTUBE_FAKE_BASE_URL: z.string().optional().default(''),
   /** Phase 8 — free stock images (Openverse, no key). none hides the stock search. */
   STOCK_IMAGE_PROVIDER: z.enum(['openverse', 'none']).default('openverse'),
+  /**
+   * Auto mode — AI pictures for scenes, made from the topic and the scene's verified facts and checked
+   * before use: openai (gpt-image) | gemini (Gemini image models) | none. Empty = the text AI's provider, else
+   * whichever key is set. Needs an API key with image access (paid on both); without it, public domain photos.
+   */
+  IMAGE_PROVIDER: z.enum(['', 'openai', 'gemini', 'none']).default(''),
+  /** Image model id. Empty = gpt-image-1 (OpenAI) or gemini-2.5-flash-image (Gemini). */
+  IMAGE_MODEL: z.string().optional().default(''),
   OPENVERSE_USER_AGENT: z.string().optional().default(''),
   /** Phase 14 — malware scanning of uploads and stock imports (ClamAV, free). off | clamav. */
   MALWARE_SCAN: z.enum(['off', 'clamav']).default('off'),

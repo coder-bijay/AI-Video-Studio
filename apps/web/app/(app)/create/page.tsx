@@ -208,7 +208,8 @@ function CreateVideo() {
                 <div className="mt-3 space-y-2 rounded-lg border border-line p-3 text-sm">
                   <p className="text-xs text-muted">
                     Only facts that real sources back are used, written in the app’s own words; any other fact is left out, never guessed. Scenes without your own
-                    photos get public domain photos (no copyright, no credit needed) or an animated background the app draws. Nothing comes from YouTube, TikTok or
+                    photos get a picture made by AI for that scene from its checked facts (when your OpenAI or Gemini key can make images, and only if a second check
+                    confirms it shows the topic), else public domain photos (no copyright, no credit needed) or an animated background the app draws. Nothing comes from YouTube, TikTok or
                     Instagram. Auto mode stops at the review step: nothing is posted until you approve it.
                   </p>
                   <label className="flex items-start gap-2">

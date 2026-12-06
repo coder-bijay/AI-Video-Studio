@@ -21,7 +21,7 @@ const NOW: Record<string, string> = {
   RESEARCHING: 'Finding real sources for each fact…',
   VERIFYING: 'Checking each fact against its sources…',
   READY_FOR_SCRIPT: 'Writing the script from the checked facts…',
-  SCRIPTED: 'Finding free photos for each scene, recording the voice and rendering…',
+  SCRIPTED: 'Making a picture for each scene, recording the voice and rendering…',
   PRODUCING: 'Recording the voice and rendering the video…',
   IN_REVIEW: 'Your turn: watch the video and approve it (or edit a scene).',
   APPROVED: 'Approved. Export it or post it.',

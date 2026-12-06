@@ -1,4 +1,5 @@
 import { ClassificationReplySchema, EvidenceReplySchema, parseClaimsReply, parseSuggestedPages } from './model-output';
+import { parseJsonReply } from './json-reply';
 import {
   DEFAULT_ELEVENLABS_BASE_URL,
   DEFAULT_ELEVENLABS_MODEL,
@@ -407,16 +408,6 @@ export function createVoiceProvider(env: {
 }
 
 /** OPENAI_BASE_URL points at any OpenAI-compatible API; without OPENAI_API_KEY the mock provider runs. */
-/**
- * Reads a model's JSON reply. Some OpenAI-compatible APIs ignore JSON mode and wrap the
- * object in a ```json fence, so that fence is removed first. Anything else is an error.
- */
-export function parseJsonReply<T>(content: string | null | undefined): T {
-  const text = (content ?? '').trim();
-  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(text);
-  return JSON.parse(fenced ? fenced[1]! : text || '{}') as T;
-}
-
 export interface TextProviderEnv {
   /** openai | gemini | mock. Empty = openai if OPENAI_API_KEY is set, else gemini if GEMINI_API_KEY, else mock. */
   AI_PROVIDER?: string;
@@ -451,3 +442,5 @@ export * from './limits';
 import { configureProviderLimits, politely, providerLimits } from './limits';
 export * from './voice';
 export * from './model-output';
+export * from './json-reply';
+export * from './image-gen';

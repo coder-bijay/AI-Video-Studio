@@ -6,18 +6,18 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
-import { StockRateLimitedError } from '@avs/ai-core';
+import { ImageGenUnavailableError, StockRateLimitedError } from '@avs/ai-core';
 import { PrismaClient } from '@avs/database';
 import { prepareVideo, ProduceError, type ProduceDeps } from './produce';
 
 const url = process.env.TEST_DATABASE_URL;
-const scene = (order: number, visualPrompt?: string) => ({
+const scene = (order: number, visualPrompt?: string, claimIds: string[] = []) => ({
   order,
   durationSec: 5,
   narration: `scene ${order}`,
   visualPrompt,
   mode: 'TEMPLATE_MOTION',
-  claimIds: [],
+  claimIds,
 });
 
 describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not set' }, () => {
@@ -112,7 +112,7 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
     );
 
     const again = await prepareVideo({ ownerId: owner, scriptVersionId: version.id }, { db, ...deps });
-    assert.deepEqual(again, { videoId: r.videoId, stockScenes: 0, reused: true }, 'a re-delivered job reuses the revision');
+    assert.deepEqual(again, { videoId: r.videoId, stockScenes: 0, aiScenes: 0, aiGenerated: 0, reused: true }, 'a re-delivered job reuses the revision');
   });
 
   test('a failed photo keeps the animated background; stock off still makes the video', async () => {
@@ -130,6 +130,52 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
     const off = await setup(owner, [scene(1, 'a')]);
     const r2 = await prepareVideo({ ownerId: owner, scriptVersionId: off.version.id }, { db });
     assert.equal(r2.stockScenes, 0);
+  });
+
+  test('AI pictures come before stock, are told only VERIFIED facts, and a key without image access falls back', async () => {
+    const owner = users[0]!;
+    const project = await db.project.create({ data: { ownerId: owner, name: 'Lions', visualStyle: 'natural photo' } });
+    const item = await db.contentItem.create({
+      data: { projectId: project.id, prompt: 'Lions for kids', topic: 'lions', contentType: 'FACTUAL', status: 'SCRIPTED', mode: 'AUTO' },
+    });
+    const report = await db.researchReport.create({ data: { contentItemId: item.id } });
+    const ok = await db.factClaim.create({ data: { reportId: report.id, text: 'Lions live in prides.', normalizedText: 'lions live in prides', status: 'VERIFIED' } });
+    const open = await db.factClaim.create({ data: { reportId: report.id, text: 'Lions sleep 30 hours.', normalizedText: 'lions sleep 30 hours', status: 'UNVERIFIED' } });
+    const script = await db.script.create({ data: { contentItemId: item.id } });
+    const scenes = [scene(1, 'pride', [ok.id, open.id]), scene(2, 'cub'), scene(3, 'savanna')];
+    const version = await db.scriptVersion.create({ data: { scriptId: script.id, version: 1, content: { title: 'Lions', scenes } } });
+
+    const briefs: { facts: string[]; style?: string | null; contentType: string | null }[] = [];
+    const { deps: stock, queries } = fakeStock({ cub: ['s1'], savanna: ['s2'] });
+    let calls = 0;
+    const r = await prepareVideo(
+      { ownerId: owner, scriptVersionId: version.id },
+      {
+        db,
+        ...stock,
+        async aiImage(sc, brief) {
+          briefs.push(brief);
+          calls++;
+          if (calls === 2) throw new ImageGenUnavailableError('no billing');
+          const a = await db.asset.create({
+            data: { ownerId: sc.ownerId, projectId: sc.projectId, type: 'IMAGE', storageKey: `${owner}/${tag}-${++n}.png`, mimeType: 'image/png', size: 1, checksum: 'c', confirmed: true, license: 'AI-generated' },
+          });
+          return { assetId: a.id, generated: 1 };
+        },
+      },
+    );
+    assert.equal(r.aiScenes, 1);
+    assert.equal(r.aiGenerated, 1);
+    assert.equal(calls, 2, 'no more AI calls after the key was refused');
+    assert.deepEqual(briefs[0]!.facts, ['Lions live in prides.'], 'unverified facts never describe a picture');
+    assert.equal(briefs[0]!.style, 'natural photo');
+    assert.equal(briefs[0]!.contentType, 'FACTUAL');
+    assert.deepEqual(queries, ['cub', 'savanna'], 'the remaining scenes get free photos');
+    const v = await db.videoScene.findMany({ where: { videoId: r.videoId }, orderBy: { order: 'asc' } });
+    assert.deepEqual(
+      v.map((s) => s.mode),
+      ['AI_IMAGE', 'USER_ASSET', 'USER_ASSET'],
+    );
   });
 
   test('a busy photo library is retried later: the error goes up and no revision is made', async () => {
