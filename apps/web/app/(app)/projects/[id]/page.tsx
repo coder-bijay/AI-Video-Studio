@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { DeleteProjectDialog } from '@/components/delete-project';
-import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Loading } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDialog, ErrorBox, Field, Loading } from '@/components/ui';
+import { VideoLibrary } from '@/components/video-library';
 import { VoicePicker } from '@/components/voice-picker';
-import { api, fmtDate } from '@/lib/api';
-import { stage } from '@/lib/flow';
+import { api } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
 
 interface Project {
@@ -26,12 +26,6 @@ interface Project {
 }
 interface Item {
   id: string;
-  prompt: string;
-  topic: string | null;
-  contentType: string | null;
-  status: string;
-  riskLevel: string | null;
-  createdAt: string;
 }
 interface Resolved {
   settings: Record<string, unknown>;
@@ -123,31 +117,20 @@ export default function ProjectPage() {
         </Link>
       </div>
 
-      <Card title="Videos in this project">
-        {items.isLoading ? (
-          <Loading />
-        ) : !items.data?.items.length ? (
-          <Empty title="No videos yet">Use “New video” above to get started.</Empty>
-        ) : (
-          <ul className="divide-y divide-line">
-            {items.data.items.map((i) => (
-              <li key={i.id}>
-                <Link href={`/content/${i.id}`} className="flex items-center justify-between gap-3 py-3 hover:bg-slate-50">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{i.topic ?? i.prompt}</p>
-                    <p className="text-xs text-muted">{fmtDate(i.createdAt)}</p>
-                  </div>
-                  <div className="flex shrink-0 gap-2">
-                    {i.contentType && <Badge tone="gray">{i.contentType}</Badge>}
-                    {i.riskLevel && <Badge>{i.riskLevel}</Badge>}
-                    <Badge tone={stage(i.status).tone}>{stage(i.status).label}</Badge>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <section aria-labelledby="project-videos" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="project-videos" className="text-lg font-semibold">
+              Videos in this project
+            </h2>
+            <p className="text-sm text-muted">Edit a video to change facts, script, scenes or voice, or re-create it as a new version.</p>
+          </div>
+          <Link href={`/library?project=${p.id}`} className="text-sm text-brand hover:underline">
+            Open in My videos →
+          </Link>
+        </div>
+        <VideoLibrary lockedProjectId={p.id} />
+      </section>
 
       <VoicePicker scope="project" id={p.id} projectId={p.id} languages={p.languages} />
 

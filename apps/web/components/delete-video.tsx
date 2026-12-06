@@ -44,6 +44,7 @@ export function DeleteVideoDialog({
       void qc.invalidateQueries({ queryKey: ['library'] });
       void qc.invalidateQueries({ queryKey: ['projects'] });
       void qc.invalidateQueries({ queryKey: ['project'] });
+      void qc.invalidateQueries({ queryKey: ['items'] });
       qc.removeQueries({ queryKey: ['item', video.id] });
       setSure(false);
       onClose();
