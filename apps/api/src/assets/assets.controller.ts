@@ -100,6 +100,8 @@ export class AssetsController {
       },
       orderBy: { createdAt: 'desc' },
       take: 200,
+      // How many video scenes use each file: the library shows "used in a video" and only offers Delete when unused.
+      include: { _count: { select: { scenes: true } } },
     });
   }
 

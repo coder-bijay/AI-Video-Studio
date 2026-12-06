@@ -47,7 +47,14 @@ function CreateVideo() {
   const [prompt, setPrompt] = useState('');
   const [seconds, setSeconds] = useState<number>(30);
   const [langs, setLangs] = useState<Language[]>(['en']);
-  const [media, setMedia] = useState<string[]>([]);
+  // "Make a video with this" on Photos & clips opens here with ?media=<id>,<id>.
+  const [media, setMedia] = useState<string[]>(() =>
+    (search.get('media') ?? '')
+      .split(',')
+      .map((m) => m.trim())
+      .filter(Boolean)
+      .slice(0, 20),
+  );
   const [mediaBusy, setMediaBusy] = useState(false);
   const [mode, setMode] = useState<'MANUAL' | 'AUTO'>('MANUAL');
   const [autoPost, setAutoPost] = useState(true);

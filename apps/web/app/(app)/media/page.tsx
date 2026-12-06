@@ -1,5 +1,6 @@
 'use client';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/icons';
 import { StockSearch } from '@/components/stock-search';
@@ -25,6 +26,8 @@ interface Asset {
   generation: { stock?: { attribution?: string; creator?: string | null; landingUrl?: string | null; attributionRequired?: boolean } } | null;
   createdAt: string;
   projectId: string | null;
+  /** Video scenes using this file (any revision). */
+  _count?: { scenes: number };
 }
 interface Project {
   id: string;
@@ -34,8 +37,14 @@ interface Project {
 /** Files the studio writes itself (renders, captions, narration): shown, never deleted from here. */
 const STUDIO_PROVIDERS = new Set(['ffmpeg', 'avs', 'elevenlabs']);
 const isStudio = (a: Asset) => !!a.provider && STUDIO_PROVIDERS.has(a.provider);
+const isAi = (a: Asset) => a.license === 'AI-generated';
+/** Pictures the app found (free stock) or made (AI) for you, as opposed to your own uploads. */
+const isFound = (a: Asset) => !isStudio(a) && (a.provider === 'openverse' || isAi(a));
+const usedIn = (a: Asset) => a._count?.scenes ?? 0;
 const origin = (a: Asset) =>
-  a.provider === 'openverse'
+  isAi(a)
+    ? 'AI picture'
+    : a.provider === 'openverse'
     ? 'Free stock photo'
     : a.provider === 'ffmpeg'
       ? 'Rendered video'
@@ -48,22 +57,33 @@ const usable = (a: Asset) => a.confirmed && (a.scanStatus === 'CLEAN' || a.scanS
 const blocked = (a: Asset) => a.scanStatus === 'INFECTED' || a.scanStatus === 'FAILED';
 const fmtSize = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-const KINDS = [
+const PICTURE_KINDS = [
   { id: '', label: 'All' },
   { id: 'IMAGE', label: 'Photos' },
   { id: 'VIDEO', label: 'Videos' },
-  { id: 'AUDIO', label: 'Audio' },
-  { id: 'SUBTITLE', label: 'Subtitles' },
 ] as const;
+const STUDIO_KINDS = [
+  { id: '', label: 'All' },
+  { id: 'VIDEO', label: 'Videos' },
+  { id: 'AUDIO', label: 'Narration' },
+  { id: 'SUBTITLE', label: 'Captions' },
+] as const;
+
+type Tab = 'mine' | 'found' | 'stock' | 'studio';
 
 /** What the upload endpoint accepts (kept in step with ALLOWED_UPLOAD_MIME in @avs/storage). */
 const UPLOAD_MIME = ['image/png', 'image/jpeg', 'image/webp', 'video/mp4', 'audio/mpeg', 'audio/wav', 'text/vtt'];
 const MAX_BYTES = 500 * 1024 * 1024;
 
-/** Phase 8/10 — Photos & clips: everything you can put in a video, with previews, upload and stock search. */
+/**
+ * Phase 8/10 — Photos & clips: the pictures and clips your videos are built from. Uploads, free
+ * stock photos and AI pictures can all be placed in scenes; the studio's own output files are kept
+ * apart so they never get in the way.
+ */
 export default function MediaPage() {
+  const router = useRouter();
   const toast = useUI((s) => s.toast);
-  const [tab, setTab] = useState<'mine' | 'studio' | 'stock'>('mine');
+  const [tab, setTab] = useState<Tab>('mine');
   const [kind, setKind] = useState('');
   const [projectId, setProjectId] = useState('');
   const [q, setQ] = useState('');
@@ -94,9 +114,11 @@ export default function MediaPage() {
   });
 
   const all = assets.data ?? [];
-  const mine = all.filter((a) => !isStudio(a));
+  const mine = all.filter((a) => !isStudio(a) && !isFound(a));
+  const found = all.filter(isFound);
   const studio = all.filter(isStudio);
-  const source = tab === 'studio' ? studio : mine;
+  const source = tab === 'studio' ? studio : tab === 'found' ? found : mine;
+  const kinds = tab === 'studio' ? STUDIO_KINDS : PICTURE_KINDS;
   const needle = q.trim().toLowerCase();
   const scoped = source.filter((a) => !projectId || a.projectId === projectId);
   const shown = scoped.filter(
@@ -113,15 +135,31 @@ export default function MediaPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Photos & clips</h1>
-        <p className="mt-1 text-sm text-muted">Your photos and videos for scenes, free stock photos, and everything the studio has made for you.</p>
+        <p className="mt-1 text-sm text-muted">The pictures and clips your videos are built from. Add them once here, then use them in any video.</p>
+        <ol className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+          {[
+            ['1', 'Add', 'Upload your own photos or clips, or pick free photos.'],
+            ['2', 'Use', 'Choose them on “New video”, or swap a scene’s picture in the video editor.'],
+            ['3', 'Auto mode', 'Uses a video’s own photos first, then AI or free photos for the rest.'],
+          ].map(([n, t, d]) => (
+            <li key={n} className="flex gap-2.5 rounded-lg border border-line bg-white p-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand">{n}</span>
+              <span>
+                <span className="font-medium">{t}</span>
+                <span className="block text-xs text-muted">{d}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <div role="tablist" aria-label="Media sections" className="flex flex-wrap gap-1 border-b border-line">
         {(
           [
-            ['mine', 'Your media', mine.length],
-            ['stock', 'Free stock photos', null],
-            ['studio', 'Made by the studio', studio.length],
+            ['mine', 'Your uploads', mine.length],
+            ['found', 'Found & made for you', found.length],
+            ['stock', 'Find free photos', null],
+            ['studio', 'Voice & video files', studio.length],
           ] as const
         ).map(([id, label, n]) => (
           <button
@@ -145,21 +183,26 @@ export default function MediaPage() {
           projects={projects.data?.items ?? []}
           onImported={() => {
             void assets.refetch();
-            toast('success', 'Added to Your media');
+            toast('success', 'Added — see “Found & made for you”');
           }}
         />
       ) : (
         <>
           {tab === 'mine' && <UploadZone projects={projects.data?.items ?? []} defaultProjectId={projectId} onUploaded={() => void assets.refetch()} />}
+          {tab === 'found' && (
+            <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-muted">
+              Free stock photos you picked, and pictures auto mode found or made with AI for your scenes. Every one can be reused in any video.
+            </p>
+          )}
           {tab === 'studio' && (
             <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-muted">
-              Rendered videos, captions and narration are kept with the video they belong to. Preview or download them here; manage them from the video itself.
+              Finished videos, voice-overs and captions the studio made. They belong to their video: preview or download them here, manage them from the video.
             </p>
           )}
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by kind">
-              {KINDS.map((k) => (
+              {kinds.map((k) => (
                 <button
                   key={k.id}
                   aria-pressed={kind === k.id}
@@ -200,15 +243,19 @@ export default function MediaPage() {
             <ErrorBox error={assets.error} />
           ) : shown.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line px-6 py-14 text-center">
-              <p className="font-medium">{source.length === 0 ? (tab === 'mine' ? 'No photos or clips yet' : 'Nothing made yet') : 'Nothing matches'}</p>
+              <p className="font-medium">
+                {source.length === 0 ? (tab === 'mine' ? 'No uploads yet' : tab === 'found' ? 'No found or AI pictures yet' : 'Nothing made yet') : 'Nothing matches'}
+              </p>
               <p className="mt-1 text-sm text-muted">
                 {source.length === 0
                   ? tab === 'mine'
-                    ? 'Drop files above, or grab a free stock photo.'
-                    : 'Rendered videos and captions show up here after you make a video.'
+                    ? 'Drop your photos or clips above.'
+                    : tab === 'found'
+                      ? 'Pick one under “Find free photos”, or make a video in auto mode.'
+                      : 'Finished videos, voice-overs and captions show up here after you make a video.'
                   : 'Try another filter or search.'}
               </p>
-              {source.length === 0 && tab === 'mine' && (
+              {source.length === 0 && tab !== 'studio' && (
                 <Button variant="secondary" className="mt-4" onClick={() => setTab('stock')}>
                   Browse free stock photos
                 </Button>
@@ -230,6 +277,11 @@ export default function MediaPage() {
           project={preview.projectId ? projectName.get(preview.projectId) : undefined}
           onClose={() => setPreview(null)}
           onDelete={isStudio(preview) ? undefined : () => setToDelete(preview)}
+          onUse={
+            !isStudio(preview) && usable(preview) && (preview.type === 'IMAGE' || preview.type === 'VIDEO')
+              ? () => router.push(`/create?${new URLSearchParams({ media: preview.id, ...(preview.projectId ? { project: preview.projectId } : {}) })}`)
+              : undefined
+          }
         />
       )}
       <ConfirmDialog
@@ -241,7 +293,7 @@ export default function MediaPage() {
         onConfirm={() => toDelete && remove.mutate(toDelete.id)}
         onClose={() => setToDelete(null)}
       >
-        It is removed from storage and can’t be recovered. Files already used in a rendered video can’t be deleted.
+        It is removed from storage and can’t be recovered.
       </ConfirmDialog>
     </div>
   );
@@ -311,6 +363,9 @@ function MediaCard({ asset: a, project, onOpen }: { asset: Asset; project?: stri
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white">▶</span>
             </span>
           )}
+          {usedIn(a) > 0 && (
+            <span className="absolute bottom-2 left-2 rounded-full bg-emerald-600/90 px-2 py-0.5 text-[11px] font-medium text-white">Used in a video</span>
+          )}
           {a.generation?.stock?.attributionRequired && (
             <span
               className="absolute right-2 top-2 rounded-full bg-amber-400/90 px-2 py-0.5 text-[11px] font-medium text-amber-950"
@@ -333,7 +388,20 @@ function MediaCard({ asset: a, project, onOpen }: { asset: Asset; project?: stri
   );
 }
 
-function PreviewDialog({ asset: a, project, onClose, onDelete }: { asset: Asset; project?: string; onClose: () => void; onDelete?: () => void }) {
+function PreviewDialog({
+  asset: a,
+  project,
+  onClose,
+  onDelete,
+  onUse,
+}: {
+  asset: Asset;
+  project?: string;
+  onClose: () => void;
+  onDelete?: () => void;
+  onUse?: () => void;
+}) {
+  const inUse = usedIn(a) > 0;
   const url = useAssetUrl(a.id, usable(a));
   const stock = a.generation?.stock;
   const rows: [string, ReactNode][] = [
@@ -343,7 +411,9 @@ function PreviewDialog({ asset: a, project, onClose, onDelete }: { asset: Asset;
     ['Size', fmtSize(a.size)],
     ['Added', fmtDate(a.createdAt)],
     ['Licence / rights', a.license ?? '—'],
+    ['Used in videos', inUse ? 'Yes' : 'Not yet'],
   ];
+  if (isAi(a) && a.prompt) rows.push(['Made from', <span className="line-clamp-4 text-xs">{a.prompt}</span>]);
   if (stock) rows.push(['Creator', stock.creator ?? 'Unknown']);
   if (a.tags.length) rows.push(['Tags', a.tags.map((t) => `#${t}`).join(' ')]);
   return (
@@ -355,10 +425,17 @@ function PreviewDialog({ asset: a, project, onClose, onDelete }: { asset: Asset;
       footer={
         <>
           {onDelete && (
-            <Button variant="danger" className="mr-auto" onClick={onDelete}>
+            <Button
+              variant="danger"
+              className="mr-auto"
+              disabled={inUse}
+              title={inUse ? 'Used in a video, so it is kept. Delete the video first to remove it.' : undefined}
+              onClick={onDelete}
+            >
               Delete
             </Button>
           )}
+          {onUse && <Button onClick={onUse}>Make a video with this</Button>}
           {url.data && (
             <a
               href={url.data.url}
@@ -369,7 +446,7 @@ function PreviewDialog({ asset: a, project, onClose, onDelete }: { asset: Asset;
               Open original
             </a>
           )}
-          <Button onClick={onClose} autoFocus>
+          <Button variant={onUse ? 'secondary' : 'primary'} onClick={onClose} autoFocus>
             Close
           </Button>
         </>
@@ -481,8 +558,8 @@ function UploadZone({ projects, defaultProjectId, onUploaded }: { projects: Proj
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand">
           <Icon name="image" className="h-5 w-5" />
         </span>
-        <p className="text-sm font-medium">Drop photos, videos, audio or subtitles here</p>
-        <p className="text-xs text-muted">PNG, JPEG, WebP, MP4, MP3, WAV or VTT · up to 500 MB each · several at once</p>
+        <p className="text-sm font-medium">Drop your photos or video clips here</p>
+        <p className="text-xs text-muted">PNG, JPEG, WebP or MP4 · up to 500 MB each · several at once · also MP3/WAV audio and VTT captions</p>
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
           <label htmlFor={inputId} className="cursor-pointer rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
             Choose files
