@@ -76,7 +76,9 @@ export function sceneImagePrompt(b: SceneImageBrief, retryNote?: string): string
   if (b.audience) lines.push(`Suitable for this audience: ${clip(oneLine(b.audience), 80)}.`);
   lines.push(
     'Rules: no words, letters, captions or numbers in the image; no logos, brands or watermarks; ' +
-      'no real, famous or identifiable people; nothing violent, frightening or unsafe; family-friendly.',
+      'no real, famous or identifiable people; nothing violent, frightening or unsafe; family-friendly. ' +
+      'Copyright: an original design and composition only; never a copyrighted character, mascot, ' +
+      'cartoon or film still, famous artwork or photograph, or anything in a living artist’s recognisable style.',
   );
   if (retryNote) lines.push(`A previous attempt was rejected because: ${clip(oneLine(retryNote), 200)}. Fix that.`);
   return lines.join('\n');
@@ -200,7 +202,8 @@ export class VisionImageJudge implements ImageJudge {
                 role: 'system',
                 content:
                   'You review pictures made for a video scene. Answer JSON {"matchesTopic":boolean,"matchesFacts":boolean,' +
-                  '"hasTextOrLogos":boolean,"hasRealPeople":boolean,"unsafe":boolean,"reason":"one short sentence"}. ' +
+                  '"hasTextOrLogos":boolean,"hasRealPeople":boolean,"copiesProtectedWork":boolean,"unsafe":boolean,"reason":"one short sentence"}. ' +
+                  'copiesProtectedWork: it shows or closely imitates a copyrighted character, mascot, cartoon, film/game still, famous artwork or photograph. ' +
                   'matchesTopic: the main subject of the picture is clearly the scene subject. matchesFacts: nothing in it ' +
                   'contradicts the facts (true when no facts are given). hasRealPeople: a real, famous or identifiable person.',
               },
@@ -234,6 +237,7 @@ export function readImageCheck(raw: unknown): ImageCheck {
   if (r.matchesFacts !== true) return { ok: false, reason: `does not agree with the facts: ${reason}` };
   if (r.hasTextOrLogos !== false) return { ok: false, reason: `has text or logos: ${reason}` };
   if (r.hasRealPeople !== false) return { ok: false, reason: `shows a real person: ${reason}` };
+  if (r.copiesProtectedWork !== false) return { ok: false, reason: `looks like someone else's protected work: ${reason}` };
   if (r.unsafe !== false) return { ok: false, reason: `not safe: ${reason}` };
   return { ok: true, reason };
 }

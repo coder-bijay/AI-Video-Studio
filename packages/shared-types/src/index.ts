@@ -313,7 +313,8 @@ export interface QueuePayloadBase {
   tracestate?: string;
 }
 export type ClassifyPayload = QueuePayloadBase;
-export type ResearchPayload = QueuePayloadBase & { reportId: string };
+/** deeper: auto mode's second round (each unbacked fact searched on its own). Optional, so v1 payloads stay valid. */
+export type ResearchPayload = QueuePayloadBase & { reportId: string; deeper?: boolean };
 export type VerifyPayload = QueuePayloadBase & { reportId: string };
 export type ScriptPayload = QueuePayloadBase & { language: Language; reportId?: string };
 export type RenderPayload = QueuePayloadBase & { videoId: string };

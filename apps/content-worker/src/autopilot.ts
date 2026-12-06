@@ -3,9 +3,11 @@
  * pressing each button. It is kicked after every step finishes, looks at where the idea is, and
  * starts the next step. It never weakens a rule the manual path enforces:
  *
- *   - Facts: only claims that the verification policy already marked VERIFIED are used. Anything
- *     else (unverified, contradicted, needs a human) is LEFT OUT, never approved; each omission is
- *     recorded as a SYSTEM review. A factual video with no backed fact stops for the owner.
+ *   - Facts: only claims that the verification policy already marked VERIFIED are used. When fewer
+ *     than half of the facts found a source, research runs once more, deeper (every fact searched
+ *     on its own). Anything still not backed (unverified, contradicted, needs a human) is LEFT OUT,
+ *     never approved; each omission is recorded as a SYSTEM review. A factual video with no backed
+ *     fact stops for the owner.
  *   - The script gate is evaluated exactly as in the API and the script worker.
  *   - Safety: the owner attests when choosing auto mode; without it, auto mode stops.
  *   - It stops at review: approval (and any posting) is always the owner's own action.
@@ -35,6 +37,8 @@ export type AutopilotResult =
   | { action: 'stopped'; reason: string };
 
 export const AUTO_STOPPED = 'stopped';
+/** autoStage of the one deeper research round per run. */
+export const DEEPER_RESEARCH = 'research-deeper';
 const LEFT_OUT = 'Auto mode: left out of the script because no source backed it. Add a source and approve it to use it.';
 
 export async function runAutopilot(itemId: string, deps: AutopilotDeps): Promise<AutopilotResult> {
@@ -103,6 +107,13 @@ export async function runAutopilot(itemId: string, deps: AutopilotDeps): Promise
       if (report.status !== 'AWAITING_REVIEW' || item.status !== 'VERIFYING') return { action: 'waiting' };
       const busy = await db.generationJob.count({ where: { entityType: 'ResearchReport', entityId: report.id, type: { in: ['RESEARCH', 'VERIFY'] }, status: { in: ['QUEUED', 'RUNNING'] } } });
       if (busy) return { action: 'waiting' };
+      // Too few facts backed: one more, deeper round on the same report before leaving facts out.
+      if (item.autoStage !== DEEPER_RESEARCH && (await needsDeeperResearch(db, report.id)) && (await claim(DEEPER_RESEARCH))) {
+        await db.researchReport.update({ where: { id: report.id }, data: { status: 'PENDING' } });
+        await db.contentItem.update({ where: { id: item.id }, data: { status: 'RESEARCHING' } });
+        await deps.start('research', 'RESEARCH', ownerId, { type: 'ResearchReport', id: report.id }, { reportId: report.id, deeper: true });
+        return { action: 'research', id: report.id };
+      }
       const outcome = await settleFacts(db, item.id, report.id, (item.contentType ?? 'FACTUAL') as ContentType, item.safetyChecked);
       if (!outcome.ok) return stop(outcome.reason);
       return startScript(report.id);
@@ -146,6 +157,13 @@ export async function runAutopilot(itemId: string, deps: AutopilotDeps): Promise
     default:
       return { action: 'waiting' };
   }
+}
+
+/** True when under half of the factual claims are VERIFIED (so a deeper search may find more). */
+export async function needsDeeperResearch(db: PrismaClient, reportId: string): Promise<boolean> {
+  const factual = await db.factClaim.findMany({ where: { reportId, removed: false, type: { not: 'CREATIVE' } }, select: { status: true } });
+  if (!factual.length) return false;
+  return factual.filter((c) => c.status === 'VERIFIED').length * 2 < factual.length;
 }
 
 /**

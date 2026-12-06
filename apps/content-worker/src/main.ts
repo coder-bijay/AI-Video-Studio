@@ -15,6 +15,7 @@ import { dedupeSources, extractText, fingerprint, isCreatorPlatformUrl, passageH
 import type { AutopilotPayload, ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
 import { runAutopilot, stopAutopilot, type AutopilotDeps } from './autopilot';
+import { deeperQueries } from './research-plan';
 import { copiedFromSources, CopiedWordingError, ORIGINALITY_RULES, rewriteRule, storedPassages } from './originality';
 import { prismaResearchReportStore, trackResearch } from './research-status';
 
@@ -67,14 +68,17 @@ async function classify(p: ClassifyPayload, ctx: JobContext) {
       riskLevel: c.riskLevel,
       timeSensitive: c.timeSensitive,
       audience: c.audience,
-      status: c.needsClarification ? 'DRAFT' : 'CLASSIFIED',
+      // Auto mode never waits for an answer: it goes ahead with the AI's best reading of the idea.
+      status: c.needsClarification && item.mode !== 'AUTO' ? 'DRAFT' : 'CLASSIFIED',
       // The safety review never auto-passes: in manual mode it is ticked after classification;
       // in auto mode the owner attested to it when choosing auto mode.
       safetyChecked: item.mode === 'AUTO' ? item.safetyChecked : false,
     },
   });
   if (conv) {
-    const text = c.needsClarification
+    const text = c.needsClarification && item.mode === 'AUTO'
+      ? `Auto mode: going ahead with my best reading of your idea — a ${c.contentType.toLowerCase()} video about “${c.topic}” for ${c.audience}. Edit the idea and re-create it if that is not what you meant.`
+      : c.needsClarification
       ? 'I need a bit more detail before researching. What topic, audience and angle do you want for this video?'
       : `Understood: a ${c.contentType.toLowerCase()} video about “${c.topic}” for ${c.audience}. Risk: ${c.riskLevel.toLowerCase()}${c.timeSensitive ? ', time-sensitive' : ''}.` +
         (c.contentType === 'FICTIONAL' ? ' Story events will skip factual sourcing but still need a safety review.' : ' Next step: run research.');
@@ -136,8 +140,12 @@ async function research(p: ResearchPayload, ctx: JobContext) {
   const factual = created.filter((c) => c.type !== 'CREATIVE');
   if (factual.length) {
     await ctx.progress(30, 'Planning research');
-    const plan = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'plan_research', projectId: item.projectId }, () => ai.planResearch(claims));
-    await db.researchReport.update({ where: { id: report.id }, data: { researchPlan: plan } });
+    const planned = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'plan_research', projectId: item.projectId }, () => ai.planResearch(claims));
+    // Deeper round (auto mode, when few facts were backed): also search every still-unbacked fact
+    // on its own, plus the topic, and keep the queries already tried out of it.
+    const tried = new Set(Array.isArray(report.researchPlan) ? (report.researchPlan as unknown[]).filter((q): q is string => typeof q === 'string') : []);
+    const plan = p.deeper ? deeperQueries(planned, factual, classification.topic, tried) : planned;
+    await db.researchReport.update({ where: { id: report.id }, data: { researchPlan: p.deeper ? [...tried, ...plan] : plan } });
 
     let done = 0;
     for (const query of plan) {

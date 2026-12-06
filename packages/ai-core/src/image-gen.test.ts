@@ -41,6 +41,7 @@ test('the prompt is built from the topic, the scene and only its verified facts,
   assert.match(p, /accurate and true to life/);
   assert.match(p, /no words, letters/);
   assert.match(p, /no real, famous or identifiable people/);
+  assert.match(p, /never a copyrighted character/);
   assert.match(p, /bright, natural photo/);
   assert.doesNotMatch(p, /previous attempt/);
   assert.match(sceneImagePrompt(brief, 'shows a tiger'), /rejected because: shows a tiger/);
@@ -121,20 +122,22 @@ test('isUnavailable: auth, billing, unknown model and quota-429 only', () => {
 });
 
 test('the check passes only an explicit yes on every point', () => {
-  const good = { matchesTopic: true, matchesFacts: true, hasTextOrLogos: false, hasRealPeople: false, unsafe: false, reason: 'A lion pride.' };
+  const good = { matchesTopic: true, matchesFacts: true, hasTextOrLogos: false, hasRealPeople: false, copiesProtectedWork: false, unsafe: false, reason: 'A lion pride.' };
   assert.deepEqual(readImageCheck(good), { ok: true, reason: 'A lion pride.' });
   assert.equal(readImageCheck({ ...good, matchesTopic: false, reason: 'It is a tiger' }).ok, false);
   assert.match(readImageCheck({ ...good, matchesTopic: false, reason: 'It is a tiger' }).reason, /does not show the topic: It is a tiger/);
   assert.equal(readImageCheck({ ...good, matchesFacts: false }).ok, false);
   assert.equal(readImageCheck({ ...good, hasTextOrLogos: true }).ok, false);
   assert.equal(readImageCheck({ ...good, hasRealPeople: true }).ok, false);
+  assert.match(readImageCheck({ ...good, copiesProtectedWork: true, reason: 'a famous cartoon lion' }).reason, /protected work: a famous cartoon lion/);
+  assert.equal(readImageCheck({ ...good, copiesProtectedWork: undefined }).ok, false, 'not answered = not passed');
   assert.equal(readImageCheck({ ...good, unsafe: undefined }).ok, false);
   assert.equal(readImageCheck(null).ok, false);
   assert.equal(readImageCheck('yes').ok, false);
 });
 
 test('the judge sends the picture as an image and the facts as fenced data', async () => {
-  const reply = { matchesTopic: true, matchesFacts: true, hasTextOrLogos: false, hasRealPeople: false, unsafe: false, reason: 'ok' };
+  const reply = { matchesTopic: true, matchesFacts: true, hasTextOrLogos: false, hasRealPeople: false, copiesProtectedWork: false, unsafe: false, reason: 'ok' };
   const { fn, calls } = fakeFetch([{ status: 200, body: { choices: [{ message: { content: JSON.stringify(reply) } }] } }]);
   const j = new VisionImageJudge('k', 'gpt-4o-mini', 'https://api.openai.com/v1', fn);
   const r = await j.check(Buffer.from('img'), 'image/png', brief);

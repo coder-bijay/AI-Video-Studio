@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 import { PrismaClient } from '@avs/database';
-import { runAutopilot, stopAutopilot, type AutopilotDeps } from './autopilot';
+import { DEEPER_RESEARCH, runAutopilot, stopAutopilot, type AutopilotDeps } from './autopilot';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -34,10 +34,13 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
   });
 
   type Status = 'DRAFT' | 'CLASSIFIED' | 'VERIFYING' | 'READY_FOR_SCRIPT' | 'SCRIPTED' | 'PRODUCING' | 'IN_REVIEW';
-  async function item(status: Status, over: { contentType?: 'FACTUAL' | 'FICTIONAL' | 'MIXED' | null; safetyChecked?: boolean; mode?: 'AUTO' | 'MANUAL' } = {}) {
+  async function item(
+    status: Status,
+    over: { contentType?: 'FACTUAL' | 'FICTIONAL' | 'MIXED' | null; safetyChecked?: boolean; mode?: 'AUTO' | 'MANUAL'; autoStage?: string } = {},
+  ) {
     const project = await db.project.create({ data: { ownerId: userId, name: `P-${randomBytes(3).toString('hex')}` } });
     return db.contentItem.create({
-      data: { projectId: project.id, prompt: 'Lions for kids', status, mode: over.mode ?? 'AUTO', contentType: over.contentType === null ? null : (over.contentType ?? 'FACTUAL'), safetyChecked: over.safetyChecked ?? true },
+      data: { projectId: project.id, prompt: 'Lions for kids', status, mode: over.mode ?? 'AUTO', contentType: over.contentType === null ? null : (over.contentType ?? 'FACTUAL'), safetyChecked: over.safetyChecked ?? true, autoStage: over.autoStage ?? null },
     });
   }
   async function claim(reportId: string, text: string, status: 'VERIFIED' | 'UNVERIFIED' | 'NEEDS_HUMAN_REVIEW' | 'CONTRADICTED', type: 'FACTUAL' | 'CREATIVE' = 'FACTUAL') {
@@ -98,7 +101,8 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
 
   test('after verification: verified facts are kept, the rest left out, facts locked, script started', async () => {
     reset();
-    const i = await item('VERIFYING');
+    // The deeper round already ran for this item.
+    const i = await item('VERIFYING', { autoStage: DEEPER_RESEARCH });
     const report = await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW' } });
     const ok = await claim(report.id, 'Lions live in prides', 'VERIFIED');
     const weak = await claim(report.id, 'Lions sleep 20 hours', 'UNVERIFIED');
@@ -130,9 +134,38 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
     assert.equal((await db.contentItem.findUniqueOrThrow({ where: { id: i.id } })).status, 'READY_FOR_SCRIPT');
   });
 
-  test('a factual idea with no backed fact stops and changes nothing', async () => {
+  test('few facts backed → one deeper research round on the same report, never twice', async () => {
     reset();
     const i = await item('VERIFYING');
+    const report = await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW' } });
+    await claim(report.id, 'Lions live in prides', 'VERIFIED');
+    await claim(report.id, 'Lions sleep 20 hours', 'UNVERIFIED');
+    await claim(report.id, 'Lions roar 8 km', 'UNVERIFIED');
+    assert.deepEqual(await runAutopilot(i.id, deps), { action: 'research', id: report.id });
+    assert.deepEqual(started, [{ name: 'research', extra: { reportId: report.id, deeper: true } }]);
+    assert.equal((await db.contentItem.findUniqueOrThrow({ where: { id: i.id } })).status, 'RESEARCHING');
+    assert.equal((await db.researchReport.findUniqueOrThrow({ where: { id: report.id } })).status, 'PENDING');
+    assert.deepEqual(await runAutopilot(i.id, deps), { action: 'waiting' }, 'a second kick waits for the running round');
+
+    // The deeper round finished: whatever is still unbacked is left out, and the script starts.
+    await db.researchReport.update({ where: { id: report.id }, data: { status: 'AWAITING_REVIEW' } });
+    await db.contentItem.update({ where: { id: i.id }, data: { status: 'VERIFYING' } });
+    reset();
+    assert.equal((await runAutopilot(i.id, deps)).action, 'script');
+  });
+
+  test('half or more backed → no extra round', async () => {
+    reset();
+    const i = await item('VERIFYING');
+    const report = await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW' } });
+    await claim(report.id, 'Lions live in prides', 'VERIFIED');
+    await claim(report.id, 'Lions sleep 20 hours', 'UNVERIFIED');
+    assert.equal((await runAutopilot(i.id, deps)).action, 'script');
+  });
+
+  test('a factual idea with no backed fact stops (after the deeper round) and changes nothing', async () => {
+    reset();
+    const i = await item('VERIFYING', { autoStage: DEEPER_RESEARCH });
     const report = await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW' } });
     const c = await claim(report.id, 'Unbacked claim', 'CONTRADICTED');
     const r = await runAutopilot(i.id, deps);
