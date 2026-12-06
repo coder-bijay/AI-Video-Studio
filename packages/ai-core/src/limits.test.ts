@@ -76,3 +76,52 @@ test('the same stock search twice reaches the library once', async () => {
   await p.search('fox', { publicDomainOnly: true });
   assert.equal(calls, 2);
 });
+
+test('text AI calls wait out a per-minute limit (about two minutes) before giving up', async () => {
+  const { TEXT_RETRY } = await import('./index');
+  const waits: number[] = [];
+  let calls = 0;
+  const res = await politely(async () => ({ status: ++calls < 6 ? 429 : 200, headers: null }), {
+    ...TEXT_RETRY,
+    sleep: async (ms) => void waits.push(ms),
+    random: () => 0.5,
+  });
+  assert.equal(res.status, 200, 'the sixth try gets through');
+  assert.deepEqual(waits, [5_000, 10_000, 20_000, 40_000, 60_000]);
+  assert.ok(waits.reduce((a, b) => a + b) >= 60_000, 'covers a full one-minute window');
+});
+
+test('a dropped connection is retried like a busy answer; other errors are not', async () => {
+  let calls = 0;
+  const res = await politely(
+    async () => {
+      if (++calls < 3) throw new TypeError('fetch failed');
+      return { status: 200 };
+    },
+    { sleep: async () => undefined },
+  );
+  assert.equal(res.status, 200);
+  assert.equal(calls, 3);
+  await assert.rejects(
+    politely(
+      async () => {
+        throw new TypeError('fetch failed');
+      },
+      { retries: 1, sleep: async () => undefined },
+    ),
+    /fetch failed/,
+    'gives up after the last try',
+  );
+  let other = 0;
+  await assert.rejects(
+    politely(
+      async () => {
+        other++;
+        throw new Error('bad key');
+      },
+      { sleep: async () => undefined },
+    ),
+    /bad key/,
+  );
+  assert.equal(other, 1);
+});

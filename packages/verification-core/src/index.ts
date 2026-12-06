@@ -88,6 +88,15 @@ export function evaluateScriptGate(input: GateInput): GateResult {
         });
       }
     }
+    // Removing every fact must not open the gate: with no backed fact the writer would fill the
+    // script with unchecked ones. A factual video needs at least one source-backed fact.
+    const backed = input.claims.some((c) => !c.removed && c.type !== ClaimType.CREATIVE && ALLOWED_STATUSES.has(c.status));
+    if (!backed && !blockers.some((b) => b.kind === 'claim')) {
+      blockers.push({
+        kind: 'claim',
+        reason: 'No checked fact is left. A factual video needs at least one fact backed by a source: add a source to a fact, or find facts again.',
+      });
+    }
   }
 
   return { allowed: blockers.length === 0, blockers, policyVersion: POLICY_VERSION };

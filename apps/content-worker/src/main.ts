@@ -6,12 +6,22 @@
  */
 import './tracing';
 import { randomUUID } from 'node:crypto';
-import { assembleContext, createSearchProvider, fitSceneDurations, createTextProvider, type SearchProvider } from '@avs/ai-core';
+import { assembleContext, createSearchProvider, fitSceneDurations, createTextProvider, type ExtractedClaim, type SearchProvider } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
 import { createRedis, createWorker, enqueueAutopilot, QUEUES, QueueClient, type Job, type JobMap } from '@avs/queue';
-import { dedupeSources, extractText, fingerprint, isCreatorPlatformUrl, passageHashes, rankSources, safeFetch } from '@avs/research-core';
+import {
+  dedupeSources,
+  extractText,
+  fingerprint,
+  isCreatorPlatformUrl,
+  PAGE_TEXT_MAX,
+  passageHashes,
+  rankSources,
+  relevantExcerpt,
+  safeFetch,
+} from '@avs/research-core';
 import type { AutopilotPayload, ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
 import { runAutopilot, stopAutopilot, type AutopilotDeps } from './autopilot';
@@ -33,7 +43,12 @@ async function openPage(url: string) {
   const page = await safeFetch(url);
   const html = page.contentType?.includes('html') ?? false;
   const title = html ? /<title[^>]*>([^<]{1,300})<\/title>/i.exec(page.text)?.[1]?.trim() : undefined;
-  return { accessible: page.accessible && (html || (page.contentType?.startsWith('text/') ?? false)), url: page.url, title, text: html ? extractText(page.text) : page.text.slice(0, 4000) };
+  return {
+    accessible: page.accessible && (html || (page.contentType?.startsWith('text/') ?? false)),
+    url: page.url,
+    title,
+    text: html ? extractText(page.text, PAGE_TEXT_MAX) : page.text.slice(0, PAGE_TEXT_MAX),
+  };
 }
 const reports = prismaResearchReportStore(db);
 const redis = createRedis(cfg.REDIS_URL);
@@ -76,12 +91,13 @@ async function classify(p: ClassifyPayload, ctx: JobContext) {
     },
   });
   if (conv) {
-    const text = c.needsClarification && item.mode === 'AUTO'
-      ? `Auto mode: going ahead with my best reading of your idea — a ${c.contentType.toLowerCase()} video about “${c.topic}” for ${c.audience}. Edit the idea and re-create it if that is not what you meant.`
-      : c.needsClarification
-      ? 'I need a bit more detail before researching. What topic, audience and angle do you want for this video?'
-      : `Understood: a ${c.contentType.toLowerCase()} video about “${c.topic}” for ${c.audience}. Risk: ${c.riskLevel.toLowerCase()}${c.timeSensitive ? ', time-sensitive' : ''}.` +
-        (c.contentType === 'FICTIONAL' ? ' Story events will skip factual sourcing but still need a safety review.' : ' Next step: run research.');
+    const text =
+      c.needsClarification && item.mode === 'AUTO'
+        ? `Auto mode: going ahead with my best reading of your idea — a ${c.contentType.toLowerCase()} video about “${c.topic}” for ${c.audience}. Edit the idea and re-create it if that is not what you meant.`
+        : c.needsClarification
+          ? 'I need a bit more detail before researching. What topic, audience and angle do you want for this video?'
+          : `Understood: a ${c.contentType.toLowerCase()} video about “${c.topic}” for ${c.audience}. Risk: ${c.riskLevel.toLowerCase()}${c.timeSensitive ? ', time-sensitive' : ''}.` +
+            (c.contentType === 'FICTIONAL' ? ' Story events will skip factual sourcing but still need a safety review.' : ' Next step: run research.');
     await db.message.create({ data: { conversationId: conv.id, role: 'ASSISTANT', content: text, attachments: { classification: { ...c } } } });
   }
 }
@@ -103,13 +119,16 @@ async function research(p: ResearchPayload, ctx: JobContext) {
     needsClarification: false,
   };
 
-  await ctx.progress(10, 'Extracting claims');
-  const claims = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'extract_claims', projectId: item.projectId }, () =>
-    ai.extractClaims(item.prompt, classification),
-  );
-  // A retry reuses the claims an earlier attempt already stored (with any evidence on them)
-  // instead of adding duplicates.
-  const existing = new Map((await db.factClaim.findMany({ where: { reportId: report.id } })).map((c) => [c.normalizedText, c]));
+  // A retry or a deeper round works on the claims this report already has (with their evidence):
+  // extracting again would add the same facts in new words.
+  const stored = await db.factClaim.findMany({ where: { reportId: report.id } });
+  await ctx.progress(10, stored.length ? 'Using the facts found before' : 'Extracting claims');
+  const claims: ExtractedClaim[] = stored.length
+    ? stored.filter((c) => !c.removed)
+    : await timed(ctx, { provider: ai.name, model: ai.model, operation: 'extract_claims', projectId: item.projectId }, () =>
+        ai.extractClaims(item.prompt, classification),
+      );
+  const existing = new Map(stored.map((c) => [c.normalizedText, c]));
   const seen = new Set<string>();
   const created = [];
   for (const c of claims) {
@@ -140,7 +159,9 @@ async function research(p: ResearchPayload, ctx: JobContext) {
   const factual = created.filter((c) => c.type !== 'CREATIVE');
   if (factual.length) {
     await ctx.progress(30, 'Planning research');
-    const planned = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'plan_research', projectId: item.projectId }, () => ai.planResearch(claims));
+    const planned = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'plan_research', projectId: item.projectId }, () =>
+      ai.planResearch(claims),
+    );
     // Deeper round (auto mode, when few facts were backed): also search every still-unbacked fact
     // on its own, plus the topic, and keep the queries already tried out of it.
     const tried = new Set(Array.isArray(report.researchPlan) ? (report.researchPlan as unknown[]).filter((q): q is string => typeof q === 'string') : []);
@@ -164,7 +185,7 @@ async function research(p: ResearchPayload, ctx: JobContext) {
           try {
             const page = await safeFetch(src.url);
             accessible = page.accessible;
-            if (page.accessible && !src.excerptComplete && page.contentType?.includes('html')) excerpt = extractText(page.text) || excerpt;
+            if (page.accessible && !src.excerptComplete && page.contentType?.includes('html')) excerpt = extractText(page.text, PAGE_TEXT_MAX) || excerpt;
           } catch {
             accessible = false;
           }
@@ -188,8 +209,9 @@ async function research(p: ResearchPayload, ctx: JobContext) {
         });
         if (!accessible) continue;
         for (const claim of factual) {
+          // The parts of the page about this claim (menus at the top no longer crowd out the article).
           const j = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'judge_evidence', projectId: item.projectId }, () =>
-            ai.judgeEvidence(claim.text, { ...src, excerpt }),
+            ai.judgeEvidence(claim.text, { ...src, excerpt: relevantExcerpt(excerpt ?? '', claim.text) }),
           );
           await db.claimEvidence.upsert({
             where: { claimId_sourceId: { claimId: claim.id, sourceId: source.id } },
@@ -367,7 +389,10 @@ createWorker(
     const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
     const onFinalFailure = async (e: unknown) => {
       if (!lastAttempt) return;
-      const what = ({ classify: 'Understanding the idea', research: 'Research', script: 'Writing the script', autopilot: 'Auto mode' } as Record<string, string>)[job.name] ?? 'A step';
+      const what =
+        ({ classify: 'Understanding the idea', research: 'Research', script: 'Writing the script', autopilot: 'Auto mode' } as Record<string, string>)[
+          job.name
+        ] ?? 'A step';
       const itemId =
         job.name === 'research'
           ? (await db.researchReport.findUnique({ where: { id: (p as ResearchPayload).reportId }, select: { contentItemId: true } }))?.contentItemId

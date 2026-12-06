@@ -46,7 +46,15 @@ test('blocking reasons are plain words, never raw status codes', () => {
 });
 
 test('removed claims no longer block', () => {
-  assert.equal(gate([claim({ status: 'CONTRADICTED', removed: true })]).allowed, true);
+  assert.equal(gate([claim({ status: 'CONTRADICTED', removed: true }), claim({ status: 'VERIFIED' })]).allowed, true);
+});
+
+test('a factual video with every fact removed stays blocked (nothing checked to say)', () => {
+  const r = gate([claim({ status: 'UNVERIFIED', removed: true }), claim({ status: 'CONTRADICTED', removed: true })]);
+  assert.equal(r.allowed, false);
+  assert.match(r.blockers[0]!.reason, /No checked fact is left/);
+  assert.equal(gate([]).allowed, false, 'no facts at all');
+  assert.equal(gate([], { contentType: 'FICTIONAL' }).allowed, true, 'fiction needs no facts');
 });
 
 test('needs-human-review blocks until a decision is recorded', () => {

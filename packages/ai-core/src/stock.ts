@@ -271,7 +271,7 @@ export function createStockImageProvider(env: {
 }
 
 const FILLER = new Set(
-  'a an the and or of in on at by to for with from into onto over under near across around through its it this that these those is are was were be being very some each who which while as up down out off cute little small big tiny gentle gently softly peacefully calm cozy beautiful bright glowing soft warm close closeup shot view scene showing image photo picture illustration style cinematic realistic animated cartoon edge surrounded sitting standing swimming resting walking running looking playing holding lying flying'.split(
+  'a an the and or of in on at by to for with from into onto over under near across around through its it this that these those is are was were be being very some each who which while as up down out off cute little small big tiny gentle gently softly peacefully calm cozy beautiful bright glowing soft warm close closeup shot view scene showing image photo picture illustration style cinematic realistic animated cartoon edge surrounded sitting standing swimming resting walking running looking playing holding lying flying playful cheerful joyful happy fun funny lively whimsical magical dreamy adorable lovely pretty vivid vibrant colorful colourful colors colours pastel sparkling shining shiny bubbly warmly brightly friendly kid-friendly winding pouring floating flowing'.split(
     ' ',
   ),
 );
@@ -294,6 +294,12 @@ export function stockQueries(text: string): string[] {
   const k = keywords(text);
   return [...new Set([k.slice(0, 4), k.slice(0, 2), k.slice(0, 1)].map((w) => w.join(' ')).filter(Boolean))];
 }
+
+/** True when the photo shares a word with the video's topic (a one-word match must be on topic). */
+const onTopic = (img: Pick<StockImage, 'title' | 'tags'>, topic: string) => {
+  const t = stems(topic);
+  return [...stems(`${img.title} ${img.tags.join(' ')}`)].some((w) => t.has(w));
+};
 
 /** A word's simple base form, so "trees" matches "tree" and "snowy" matches "snow". */
 function stem(w: string): string {
@@ -361,11 +367,15 @@ export async function findPublicDomainPhoto(
     for (const orientation of ['tall', undefined] as const) {
       const r = await provider.search(q, { pageSize: 20, publicDomainOnly: true, ...(orientation && { orientation }) });
       const found = bestOf(r.results, fit, exclude);
-      if (found && (!best || found.score > best.score)) best = found;
+      // Equal matches: the one on the video's topic wins.
+      const better = found && (!best || found.score > best.score || (found.score === best.score && !onTopic(best.img, topic) && onTopic(found.img, topic)));
+      if (found && better) best = found;
       if (best && best.score >= strong) return best.img;
     }
   }
-  return best?.img ?? null;
+  // A photo sharing just one word is used only when that word is the topic's ("ocean" for a video
+  // about the ocean), never a passing word of the description: a puppy is not a river.
+  return best && (best.score >= strong || onTopic(best.img, topic)) ? best.img : null;
 }
 
 /**

@@ -51,7 +51,13 @@ test('page retrieval refuses private targets before any request', async () => {
 
 test('creator platforms are recognised, including subdomains, and nothing else', async () => {
   const { isCreatorPlatformUrl } = await import('./index');
-  for (const u of ['https://www.youtube.com/watch?v=1', 'https://youtu.be/1', 'https://m.tiktok.com/@a/video/1', 'https://www.instagram.com/reel/x', 'https://vm.tiktok.com/x'])
+  for (const u of [
+    'https://www.youtube.com/watch?v=1',
+    'https://youtu.be/1',
+    'https://m.tiktok.com/@a/video/1',
+    'https://www.instagram.com/reel/x',
+    'https://vm.tiktok.com/x',
+  ])
     assert.equal(isCreatorPlatformUrl(u), true, u);
   for (const u of ['https://en.wikipedia.org/wiki/Owl', 'https://notyoutube.com/x', 'not a url']) assert.equal(isCreatorPlatformUrl(u), false, u);
 });
@@ -64,4 +70,20 @@ test('copied passages: ten words in a row from a source are found and merged; re
   assert.deepEqual(copied, ['the lion is a large cat of the genus panthera native to africa and india']);
   assert.deepEqual(copiedPassages('Lions are big cats that live in Africa and a small part of India.', hashes), []);
   assert.deepEqual(copiedPassages('short', hashes), []);
+});
+
+test('a claim gets the part of the page about it, not the menus at the top', async () => {
+  const { relevantExcerpt } = await import('./index');
+  const menu = 'Home About Contact Official websites use .gov Secure websites use HTTPS. '.repeat(80);
+  const body = 'Rain erodes rocks on land and rivers carry the dissolved minerals and salts into the ocean. ';
+  const tail = 'Related pages and footer links. '.repeat(60);
+  const page = menu + body + tail;
+  assert.ok(page.indexOf(body) > 4000, 'the article starts after the first 4000 characters');
+  const ex = relevantExcerpt(page, 'Rivers and streams carry the dissolved minerals and salts into the ocean.', 4000);
+  assert.ok(ex.length <= 4000);
+  assert.match(ex, /rivers carry the dissolved minerals/);
+  assert.equal(relevantExcerpt('short page', 'anything'), 'short page', 'short text is passed whole');
+  assert.equal(relevantExcerpt(menu, 'Volcanoes erupt', 300), menu.slice(0, 300), 'nothing matches: the start');
+  const ne = 'मेनु '.repeat(2000) + 'नदीहरूले नुन समुद्रमा पुर्‍याउँछन्। ' + 'अन्त '.repeat(500);
+  assert.match(relevantExcerpt(ne, 'नदीहरूले नुन समुद्रमा पुर्‍याउँछन्', 1000), /नदीहरूले नुन/, 'works in Nepali too');
 });

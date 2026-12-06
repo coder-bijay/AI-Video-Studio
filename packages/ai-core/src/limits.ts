@@ -70,14 +70,23 @@ export async function politely<R extends Answer>(attempt: () => Promise<R>, opts
   const base = opts.baseDelayMs ?? 2_000;
   const sleep = opts.sleep ?? realSleep;
   const random = opts.random ?? Math.random;
-  let res = await attempt();
-  for (let i = 0; i < retries && BUSY.has(res.status); i++) {
-    const told = retryAfterMs(res.headers?.get('retry-after'));
+  // A dropped connection (fetch's "fetch failed" TypeError) counts as busy; other errors are not retried.
+  const once = async (last: boolean): Promise<R | null> => {
+    try {
+      return await attempt();
+    } catch (e) {
+      if (last || !(e instanceof TypeError)) throw e;
+      return null;
+    }
+  };
+  let res = await once(retries === 0);
+  for (let i = 0; i < retries && (res === null || BUSY.has(res.status)); i++) {
+    const told = res && retryAfterMs(res.headers?.get('retry-after'));
     const wait = Math.min(maxWait, told ?? base * 2 ** i * (0.75 + random() / 2));
     await sleep(wait);
-    res = await attempt();
+    res = await once(i === retries - 1);
   }
-  return res;
+  return res!;
 }
 
 /** Small time-limited cache; the oldest entry goes first when full. */

@@ -89,6 +89,28 @@ test('public domain search: keywords from the scene, then the topic; always publ
   assert.equal(await findPublicDomainPhoto(provider, 'nothing here', 'none'), null);
 });
 
+test('a one-word match on a passing word is not used; on the topic it is', async () => {
+  const library: Record<string, ReturnType<typeof img>[]> = {
+    'blue river mountains sea': [img('pup', 'A playful puppy on a bed', ['dog', 'blue'])],
+    blue: [img('pup', 'A playful puppy on a bed', ['dog', 'blue'])],
+    ocean: [img('waves', 'Ocean waves at dawn', ['ocean', 'water'])],
+  };
+  const provider: StockImageProvider = {
+    name: 'fake',
+    async search(q) {
+      const results = library[q] ?? [];
+      return { results, page: 1, pageCount: 1, total: results.length };
+    },
+    async get() {
+      return null;
+    },
+  };
+  const scene = 'A playful animated blue river winding through mountains and flowing into a sparkling sea, vibrant colors';
+  assert.deepEqual(stockQueries(scene)[0], 'blue river mountains sea', 'mood and style words are not search words');
+  assert.equal((await findPublicDomainPhoto(provider, scene, 'ocean'))?.id, 'waves', 'the on-topic photo wins');
+  assert.equal(await findPublicDomainPhoto(provider, scene, 'salt'), null, 'only "blue" in common: animated background instead');
+});
+
 test('suggestions: matching public domain photos only, best first, none twice', async () => {
   const provider: StockImageProvider = {
     name: 'fake',

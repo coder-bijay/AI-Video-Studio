@@ -29,7 +29,16 @@ export interface ProduceDeps {
   ): Promise<{ assetId: string | null; generated: number }>;
   /** A checked AI clip made from the scene's AI picture (null when none passed); see ai-clip.ts. */
   aiClip?(
-    scene: { ownerId: string; projectId: string; contentItemId: string; scriptVersionId: string; sceneOrder: number; pictureAssetId: string; durationSec: number; motion?: string | null },
+    scene: {
+      ownerId: string;
+      projectId: string;
+      contentItemId: string;
+      scriptVersionId: string;
+      sceneOrder: number;
+      pictureAssetId: string;
+      durationSec: number;
+      motion?: string | null;
+    },
     brief: SceneImageBrief,
   ): Promise<{ assetId: string | null; generated: number }>;
   /** Most AI clip attempts per video (clips are expensive; a rejected one counts too). */
@@ -173,8 +182,12 @@ export async function prepareVideo(
       revision: 1,
       // When the words needed longer than the script planned, the video's length is what they need,
       // so the scene editor does not start out flagging the auto-made video.
+      // Same defaults as the "Make the video" card: captions (most people watch muted) and the title strip.
       outputSettings: {
         ...DEFAULT_OUTPUT,
+        template: 'clean',
+        captions: true,
+        titleCard: true,
         targetDurationSec: Math.max(
           targetSec,
           timed.reduce((n, x) => n + x.durationSec, 0),

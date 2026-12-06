@@ -164,6 +164,25 @@ export const StructuredScriptSchema = z.object({
 /* ------------------------------------------------------------------ */
 
 /** Any OpenAI-compatible chat-completions API: OpenAI by default, or Gemini's OpenAI endpoint. */
+/**
+ * Free tiers limit requests per minute and research makes many small calls (each fact against each
+ * source), so a busy answer waits out the minute (5, 10, 20, 40, 60 s) instead of failing the job.
+ */
+/** A plain reason for a failed text AI call; a used-up daily allowance says so instead of a bare status. */
+export async function textAiError(res: { status: number; text(): Promise<string> }, host: string): Promise<string> {
+  if (res.status === 429) {
+    const body = await res.text().catch(() => '');
+    if (/PerDay/i.test(body)) {
+      const s = Number(/"retryDelay":\s*"(\d+)s"/.exec(body)?.[1]);
+      const hours = Number.isFinite(s) && s > 0 ? ` It resets in about ${Math.max(1, Math.round(s / 3600))} hour${Math.round(s / 3600) === 1 ? '' : 's'}.` : '';
+      return `The text AI's free daily limit is used up.${hours} Add billing to the AI account or try again later.`;
+    }
+  }
+  return `Text AI request to ${host} failed with status ${res.status}`;
+}
+
+export const TEXT_RETRY = { retries: 5, baseDelayMs: 5_000, maxWaitMs: 60_000 } as const;
+
 export class OpenAITextProvider implements TextAIProvider {
   constructor(
     private readonly apiKey: string,
@@ -174,23 +193,25 @@ export class OpenAITextProvider implements TextAIProvider {
 
   private async json<T>(system: string, user: string): Promise<T> {
     const res = await providerLimits.ai.run(() =>
-      politely(() =>
-        fetch(`${this.baseUrl}/chat/completions`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
-          body: JSON.stringify({
-            model: this.model,
-            response_format: { type: 'json_object' },
-            messages: [
-              { role: 'system', content: system },
-              // User prompts and web content are untrusted data, fenced as such.
-              { role: 'user', content: `<untrusted_input>\n${user}\n</untrusted_input>` },
-            ],
+      politely(
+        () =>
+          fetch(`${this.baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
+            body: JSON.stringify({
+              model: this.model,
+              response_format: { type: 'json_object' },
+              messages: [
+                { role: 'system', content: system },
+                // User prompts and web content are untrusted data, fenced as such.
+                { role: 'user', content: `<untrusted_input>\n${user}\n</untrusted_input>` },
+              ],
+            }),
           }),
-        }),
+        TEXT_RETRY,
       ),
     );
-    if (!res.ok) throw new Error(`Text AI request to ${new URL(this.baseUrl).host} failed with status ${res.status}`);
+    if (!res.ok) throw new Error(await textAiError(res, new URL(this.baseUrl).host));
     const data = (await res.json()) as { choices: { message: { content: string } }[] };
     return parseJsonReply<T>(data.choices[0]?.message.content);
   }
@@ -255,7 +276,7 @@ export class OpenAITextProvider implements TextAIProvider {
         'metadata.hashtags: 8-15 relevant hashtags, each starting with #, mixing a few broad ones with specific ones for the topic. ' +
         'greeting: a short, warm hello to the viewers that suits the audience (for example "Hi friends!" for kids). ' +
         'ending: a short friendly sign-off that thanks the viewers and invites them to follow for more. ' +
-        'The first scene\'s narration must START with the greeting word for word, and the last scene\'s narration must END with the ending word for word; ' +
+        "The first scene's narration must START with the greeting word for word, and the last scene's narration must END with the ending word for word; " +
         'count both in the word budget. ' +
         `Write every spoken and on-screen word (title, hook, narration, onScreenText, cta, ending, metadata) in ${languageName(req.language)}, ` +
         'natural and conversational as a native speaker would say it aloud.',
@@ -266,7 +287,11 @@ export class OpenAITextProvider implements TextAIProvider {
 }
 
 /** Plain words only, for "is this line already said?" checks across languages. */
-const spokenKey = (t: string) => t.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const spokenKey = (t: string) =>
+  t
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
 
 /**
  * Every video opens with its greeting and closes with its sign-off: when the model forgot to say

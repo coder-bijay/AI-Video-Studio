@@ -121,6 +121,54 @@ export function extractText(html: string, max = 4000): string {
     .slice(0, max);
 }
 
+/** How much page text is kept per source (the judge gets the parts that matter, see relevantExcerpt). */
+export const PAGE_TEXT_MAX = 200_000;
+
+const stemsOf = (text: string) =>
+  new Set(
+    text
+      .toLocaleLowerCase()
+      .split(/[^\p{L}\p{N}\p{M}]+/u)
+      // Short Latin words (the, and, of) carry no topic; other scripts keep shorter words.
+      .filter((w) => (/^[a-z0-9]+$/.test(w) ? w.length >= 4 : w.length >= 2))
+      .map((w) => w.slice(0, 5)),
+  );
+
+/**
+ * The parts of a page that talk about one claim, at most `max` characters, in page order.
+ * Pages often start with menus and banners, so the first few thousand characters can miss the
+ * article: windows are scored by how many of the claim's words they contain and the best kept.
+ */
+export function relevantExcerpt(text: string, claim: string, max = 4000): string {
+  if (text.length <= max) return text;
+  const want = stemsOf(claim);
+  const size = 800;
+  const step = 400;
+  const windows: { start: number; score: number }[] = [];
+  for (let start = 0; start < text.length; start += step) {
+    const seen = stemsOf(text.slice(start, start + size));
+    let score = 0;
+    for (const w of want) if (seen.has(w)) score++;
+    windows.push({ start, score });
+    if (start + size >= text.length) break;
+  }
+  if (!windows.some((w) => w.score > 0)) return text.slice(0, max);
+  const picked: { start: number; end: number }[] = [];
+  let total = 0;
+  for (const w of [...windows].sort((a, b) => b.score - a.score || a.start - b.start)) {
+    if (w.score === 0 || total >= max) break;
+    const end = Math.min(text.length, w.start + size);
+    if (picked.some((p) => w.start < p.end && end > p.start)) continue;
+    picked.push({ start: w.start, end });
+    total += end - w.start;
+  }
+  return picked
+    .sort((a, b) => a.start - b.start)
+    .map((p) => text.slice(p.start, p.end).trim())
+    .join(' … ')
+    .slice(0, max);
+}
+
 /* --------------------------- copyright safety --------------------------- */
 
 export { CREATOR_PLATFORM_HOSTS, isCreatorPlatformUrl } from '@avs/shared-types';

@@ -97,6 +97,11 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
     const r = await prepareVideo({ ownerId: owner, scriptVersionId: version.id }, { db, ...deps });
     assert.equal(r.stockScenes, 3);
     const v = await db.video.findUniqueOrThrow({ where: { id: r.videoId }, include: { scenes: { orderBy: { order: 'asc' }, include: { asset: true } } } });
+    assert.deepEqual(
+      (({ template, captions, titleCard }) => ({ template, captions, titleCard }))(v.outputSettings as Record<string, unknown>),
+      { template: 'clean', captions: true, titleCard: true },
+      'auto videos get captions and the title strip, like the Make the video card',
+    );
     assert.equal(v.scenes[0]!.assetId, media[0]!.id, 'the owner’s photo goes first');
     assert.deepEqual(
       v.scenes.slice(1).map((s) => s.asset?.tags[0]),
@@ -112,7 +117,11 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
     );
 
     const again = await prepareVideo({ ownerId: owner, scriptVersionId: version.id }, { db, ...deps });
-    assert.deepEqual(again, { videoId: r.videoId, stockScenes: 0, aiScenes: 0, aiGenerated: 0, aiClips: 0, aiClipsGenerated: 0, reused: true }, 'a re-delivered job reuses the revision');
+    assert.deepEqual(
+      again,
+      { videoId: r.videoId, stockScenes: 0, aiScenes: 0, aiGenerated: 0, aiClips: 0, aiClipsGenerated: 0, reused: true },
+      'a re-delivered job reuses the revision',
+    );
   });
 
   test('a failed photo keeps the animated background; stock off still makes the video', async () => {
@@ -139,8 +148,12 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
       data: { projectId: project.id, prompt: 'Lions for kids', topic: 'lions', contentType: 'FACTUAL', status: 'SCRIPTED', mode: 'AUTO' },
     });
     const report = await db.researchReport.create({ data: { contentItemId: item.id } });
-    const ok = await db.factClaim.create({ data: { reportId: report.id, text: 'Lions live in prides.', normalizedText: 'lions live in prides', status: 'VERIFIED' } });
-    const open = await db.factClaim.create({ data: { reportId: report.id, text: 'Lions sleep 30 hours.', normalizedText: 'lions sleep 30 hours', status: 'UNVERIFIED' } });
+    const ok = await db.factClaim.create({
+      data: { reportId: report.id, text: 'Lions live in prides.', normalizedText: 'lions live in prides', status: 'VERIFIED' },
+    });
+    const open = await db.factClaim.create({
+      data: { reportId: report.id, text: 'Lions sleep 30 hours.', normalizedText: 'lions sleep 30 hours', status: 'UNVERIFIED' },
+    });
     const script = await db.script.create({ data: { contentItemId: item.id } });
     const scenes = [scene(1, 'pride', [ok.id, open.id]), scene(2, 'cub'), scene(3, 'savanna')];
     const version = await db.scriptVersion.create({ data: { scriptId: script.id, version: 1, content: { title: 'Lions', scenes } } });
@@ -158,7 +171,17 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
           calls++;
           if (calls === 2) throw new ImageGenUnavailableError('no billing');
           const a = await db.asset.create({
-            data: { ownerId: sc.ownerId, projectId: sc.projectId, type: 'IMAGE', storageKey: `${owner}/${tag}-${++n}.png`, mimeType: 'image/png', size: 1, checksum: 'c', confirmed: true, license: 'AI-generated' },
+            data: {
+              ownerId: sc.ownerId,
+              projectId: sc.projectId,
+              type: 'IMAGE',
+              storageKey: `${owner}/${tag}-${++n}.png`,
+              mimeType: 'image/png',
+              size: 1,
+              checksum: 'c',
+              confirmed: true,
+              license: 'AI-generated',
+            },
           });
           return { assetId: a.id, generated: 1 };
         },
@@ -184,7 +207,16 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
     const asset = async (type: 'IMAGE' | 'VIDEO') =>
       (
         await db.asset.create({
-          data: { ownerId: owner, type, storageKey: `${owner}/${tag}-${++n}.${type === 'IMAGE' ? 'png' : 'mp4'}`, mimeType: type === 'IMAGE' ? 'image/png' : 'video/mp4', size: 1, checksum: 'c', confirmed: true, license: 'AI-generated' },
+          data: {
+            ownerId: owner,
+            type,
+            storageKey: `${owner}/${tag}-${++n}.${type === 'IMAGE' ? 'png' : 'mp4'}`,
+            mimeType: type === 'IMAGE' ? 'image/png' : 'video/mp4',
+            size: 1,
+            checksum: 'c',
+            confirmed: true,
+            license: 'AI-generated',
+          },
         })
       ).id;
     const fromPictures: string[] = [];

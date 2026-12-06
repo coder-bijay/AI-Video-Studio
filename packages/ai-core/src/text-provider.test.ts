@@ -53,13 +53,20 @@ test('JSON replies: plain or fenced objects parse, anything else is an error', (
 
 test('every script opens with its greeting and closes with its sign-off, never twice', async () => {
   const { withGreetingAndEnding, MockTextProvider } = await import('./index');
-  const base = { greeting: 'Hi friends!', ending: 'Thanks for watching, follow for more!', scenes: [{ narration: 'Dogs can smell fear.' }, { narration: 'Dogs love walks.' }] };
+  const base = {
+    greeting: 'Hi friends!',
+    ending: 'Thanks for watching, follow for more!',
+    scenes: [{ narration: 'Dogs can smell fear.' }, { narration: 'Dogs love walks.' }],
+  };
   const fixed = withGreetingAndEnding(base);
   assert.equal(fixed.scenes[0]!.narration, 'Hi friends! Dogs can smell fear.');
   assert.equal(fixed.scenes[1]!.narration, 'Dogs love walks. Thanks for watching, follow for more!');
   assert.equal(base.scenes[0]!.narration, 'Dogs can smell fear.', 'input untouched');
   // Already said (any case or punctuation): left alone.
-  const said = withGreetingAndEnding({ ...base, scenes: [{ narration: 'hi friends - dogs can smell fear.' }, { narration: 'Dogs love walks. Thanks for watching; follow for more' }] });
+  const said = withGreetingAndEnding({
+    ...base,
+    scenes: [{ narration: 'hi friends - dogs can smell fear.' }, { narration: 'Dogs love walks. Thanks for watching; follow for more' }],
+  });
   assert.equal(said.scenes[0]!.narration, 'hi friends - dogs can smell fear.');
   assert.equal(said.scenes[1]!.narration, 'Dogs love walks. Thanks for watching; follow for more');
   // Works for other scripts too (Nepali).
@@ -70,4 +77,27 @@ test('every script opens with its greeting and closes with its sign-off, never t
   const mock = await new MockTextProvider().generateScript({ topic: 'Dogs', verifiedClaims: [], language: 'en', targetDurationSec: 30 } as never);
   assert.match(mock.scenes[0]!.narration, /^Hi friends!/);
   assert.match(mock.scenes.at(-1)!.narration, /Thanks for watching\.$/);
+});
+
+test('model JSON with a trailing comma is repaired; other junk still fails', async () => {
+  const { parseJsonReply } = await import('./json-reply');
+  assert.deepEqual(parseJsonReply('{\n  "claims": [\n    {"text": "a, b"},\n  ],\n}'), { claims: [{ text: 'a, b' }] });
+  assert.deepEqual(parseJsonReply('{"queries": ["x,]", "y",]}'), { queries: ['x,]', 'y'] }, 'commas inside strings stay');
+  assert.deepEqual(parseJsonReply('```json\n{"a": [1, 2,]}\n```'), { a: [1, 2] });
+  assert.throws(() => parseJsonReply('{"a": }'));
+  assert.throws(() => parseJsonReply('no json here'));
+});
+
+test('a used-up daily AI allowance is explained plainly; other failures keep the status', async () => {
+  const { textAiError } = await import('./index');
+  const daily = {
+    status: 429,
+    text: async () => '{"error":{"details":[{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"},{"retryDelay": "83050s"}]}}',
+  };
+  assert.equal(
+    await textAiError(daily, 'x'),
+    "The text AI's free daily limit is used up. It resets in about 23 hours. Add billing to the AI account or try again later.",
+  );
+  assert.equal(await textAiError({ status: 429, text: async () => 'slow down' }, 'api.example'), 'Text AI request to api.example failed with status 429');
+  assert.equal(await textAiError({ status: 500, text: async () => '' }, 'api.example'), 'Text AI request to api.example failed with status 500');
 });
