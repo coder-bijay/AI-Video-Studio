@@ -218,7 +218,10 @@ export function assColor(c: string): string {
 
 /** Text for an ASS Dialogue line: no override braces, no backslashes, emoji dropped. */
 export function escapeAss(t: string): string {
-  return stripEmoji(t).replace(/[{}]/g, '').replace(/\\/g, '/').replace(/[\r\n]+/g, ' ');
+  return stripEmoji(t)
+    .replace(/[{}]/g, '')
+    .replace(/\\/g, '/')
+    .replace(/[\r\n]+/g, ' ');
 }
 
 const assTime = (sec: number) => {
@@ -290,6 +293,69 @@ export function sceneTextAss(s: Pick<SceneRenderInput, 'durationSec' | 'onScreen
   ].join('\n');
 }
 
+/** An optional mark in a bottom corner for the whole video: the owner's text (e.g. a channel name) or logo. */
+export interface Watermark {
+  text?: string | null;
+  /** Local path of the owner's logo image (PNG/JPEG/WebP). Takes the place of the text when given. */
+  logoPath?: string | null;
+  corner: 'bottom-right' | 'bottom-left';
+}
+
+/** Gap from the frame edge, as a share of the width; low enough to stay below the captions. */
+const MARK_MARGIN = 0.04;
+
+/** The text watermark as ASS: small, semi-transparent white with a soft outline, for the whole video. */
+export function watermarkAss(text: string, corner: Watermark['corner'], o: OutputSettings): string {
+  const k = o.width / 1080;
+  const margin = Math.round(o.width * MARK_MARGIN);
+  const clean = text.replace(/\s+/g, ' ').trim().slice(0, 40);
+  return [
+    '[Script Info]',
+    'ScriptType: v4.00+',
+    `PlayResX: ${o.width}`,
+    `PlayResY: ${o.height}`,
+    'WrapStyle: 2',
+    'ScaledBorderAndShadow: yes',
+    '',
+    '[V4+ Styles]',
+    ASS_STYLE_FORMAT,
+    // 30 % transparent text (&H4D alpha), thin dark outline so it reads on light and dark pictures.
+    `Style: Mark,Noto Sans,${Math.round(34 * ASS_EM * k)},&H4DFFFFFF,&H4DFFFFFF,&H80000000,&H00000000,-1,0,0,0,100,100,0,0,1,${Math.max(1, Math.round(2 * k))},0,${corner === 'bottom-left' ? 1 : 3},${margin},${margin},${margin},1`,
+    '',
+    '[Events]',
+    ASS_EVENT_FORMAT,
+    // Ends far past any video: libass simply shows it until the last frame.
+    `Dialogue: 0,${assTime(0)},9:59:59.00,Mark,,0,0,0,,{\\fn${fontFamily(clean)}}${escapeAss(clean)}`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * The last pass over the joined scenes: burned-in captions and/or the watermark (text through
+ * libass, a logo as a scaled, 70 % opaque overlay). Audio is copied untouched.
+ */
+export function finishArgs(
+  joined: string,
+  out: string,
+  o: OutputSettings,
+  parts: { captionsAss?: string | null; markAss?: string | null; logoPath?: string | null; corner?: Watermark['corner'] },
+): string[] {
+  const text = [parts.captionsAss && `ass=${parts.captionsAss}:shaping=complex`, parts.markAss && `ass=${parts.markAss}:shaping=complex`]
+    .filter(Boolean)
+    .join(',');
+  const enc = ['-c:a', 'copy', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', out];
+  if (!parts.logoPath) return ['-y', '-i', joined, '-vf', text || 'null', ...enc];
+  const margin = Math.round(o.width * MARK_MARGIN);
+  const logoW = Math.round(o.width * 0.16);
+  const x = parts.corner === 'bottom-left' ? `${margin}` : `W-w-${margin}`;
+  const graph = [
+    `[1:v]scale=${logoW}:-1,format=rgba,colorchannelmixer=aa=0.7[logo]`,
+    `[0:v]${text || 'null'}[base]`,
+    `[base][logo]overlay=${x}:H-h-${margin}:format=auto,format=yuv420p[v]`,
+  ].join(';');
+  return ['-y', '-i', joined, '-i', parts.logoPath, '-filter_complex', graph, '-map', '[v]', '-map', '0:a?', ...enc];
+}
+
 /** Burned-in captions as ASS with the template's caption style (same look as the old subtitles filter). */
 export function captionsAss(vtt: string, template: Template): string {
   const c = template.captions;
@@ -304,7 +370,10 @@ export function captionsAss(vtt: string, template: Template): string {
       const i = lines.findIndex((l) => l.includes('-->'));
       if (i < 0) return null;
       const [a, b] = lines[i]!.split('-->');
-      const text = lines.slice(i + 1).join(' ').trim();
+      const text = lines
+        .slice(i + 1)
+        .join(' ')
+        .trim();
       return text ? `Dialogue: 0,${assTime(toSec(a!))},${assTime(toSec(b!))},Caption,,0,0,0,,{\\fn${fontFamily(text)}}${escapeAss(text)}` : null;
     })
     .filter((x): x is string => !!x);
@@ -406,7 +475,8 @@ export function ffmpegSceneArgs(
     const titleH = px(title.fontSize * 1.2);
     const subH = sub ? px(sub.fontSize * 1.3) : 0;
     v += `,drawbox=x=0:y=${top}:w=iw:h=${pad * 2 + titleH + subH}:color=${lt.boxColor}:t=fill:${on}`;
-    if (!textAssPath) v += `,drawtext=${fontFor(title.lines[0]!, fontFile)}expansion=none:text='${escapeDrawtext(title.lines[0]!)}':fontcolor=${lt.titleColor}:fontsize=${px(title.fontSize)}:x=w*0.06:y=${top + pad}:${alpha}:${on}`;
+    if (!textAssPath)
+      v += `,drawtext=${fontFor(title.lines[0]!, fontFile)}expansion=none:text='${escapeDrawtext(title.lines[0]!)}':fontcolor=${lt.titleColor}:fontsize=${px(title.fontSize)}:x=w*0.06:y=${top + pad}:${alpha}:${on}`;
     if (sub && !textAssPath)
       v += `,drawtext=${fontFor(sub.lines[0]!, fontFile)}expansion=none:text='${escapeDrawtext(sub.lines[0]!)}':fontcolor=${lt.subtitleColor}:fontsize=${px(sub.fontSize)}:x=w*0.06:y=${top + pad + titleH}:${alpha}:${on}`;
   }
@@ -477,6 +547,7 @@ export async function renderScenes(
     fontFile?: string;
     subtitlesPath?: string;
     template?: string | null;
+    watermark?: Watermark | null;
     onScene?: (i: number) => Promise<void>;
   } = {},
 ) {
@@ -505,27 +576,24 @@ export async function renderScenes(
   await fs.writeFile(list, files.map((f) => `file '${f.replace(/'/g, "'\\''")}'`).join('\n'));
   const joined = `${workDir}/joined.mp4`;
   await run(ffmpeg, ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', joined]);
-  if (!opts.subtitlesPath) return joined;
+  const mark = opts.watermark;
+  const logoPath = mark?.logoPath || null;
+  const markText = !logoPath && mark?.text?.trim() ? mark.text.trim() : null;
+  if (!opts.subtitlesPath && !logoPath && !markText) return joined;
+  const output = opts.output ?? DEFAULT_OUTPUT;
   // Captions go through libass with HarfBuzz shaping so every script (Devanagari, Arabic…) joins correctly.
-  const captions = `${workDir}/captions.ass`;
-  await fs.writeFile(captions, captionsAss(await fs.readFile(opts.subtitlesPath, 'utf8'), template));
+  let captions: string | null = null;
+  if (opts.subtitlesPath) {
+    captions = `${workDir}/captions.ass`;
+    await fs.writeFile(captions, captionsAss(await fs.readFile(opts.subtitlesPath, 'utf8'), template));
+  }
+  let markAss: string | null = null;
+  if (markText) {
+    markAss = `${workDir}/watermark.ass`;
+    await fs.writeFile(markAss, watermarkAss(markText, mark!.corner, output));
+  }
   const out = `${workDir}/output.mp4`;
-  await run(ffmpeg, [
-    '-y',
-    '-i',
-    joined,
-    '-vf',
-    `ass=${captions}:shaping=complex`,
-    '-c:a',
-    'copy',
-    '-c:v',
-    'libx264',
-    '-preset',
-    'veryfast',
-    '-pix_fmt',
-    'yuv420p',
-    out,
-  ]);
+  await run(ffmpeg, finishArgs(joined, out, output, { captionsAss: captions, markAss, logoPath, corner: mark?.corner }));
   return out;
 }
 

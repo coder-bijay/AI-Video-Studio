@@ -2,7 +2,8 @@
 import 'reflect-metadata';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { projectWatermark } from '@avs/shared-types';
 import { RenderOptionsSchema } from '@avs/validation';
 import type { Db, JobsService, Storage } from '../common/common';
 import { VideosController } from './videos.controller';
@@ -29,6 +30,13 @@ function setup(mediaAssetIds: string[] = []) {
     },
     contentItem: { update: async () => ({}), findUnique: async () => ({ mediaAssetIds }) },
     asset: {
+      findFirst: async ({ where }: { where: { id: string; ownerId: string; confirmed: boolean; type: string } }) =>
+        [
+          { id: 'img', ownerId: 'u1', confirmed: true, type: 'IMAGE' },
+          { id: 'clip', ownerId: 'u1', confirmed: true, type: 'VIDEO' },
+          { id: 'theirs', ownerId: 'u2', confirmed: true, type: 'IMAGE' },
+          { id: 'scanning', ownerId: 'u1', confirmed: false, type: 'IMAGE' },
+        ].find((a) => a.id === where.id && a.ownerId === where.ownerId && a.confirmed === where.confirmed && a.type === where.type) ?? null,
       findMany: async ({ where }: { where: { id: { in: string[] }; ownerId: string; confirmed: boolean; type: { in: string[] } } }) =>
         [
           { id: 'img', ownerId: 'u1', confirmed: true, type: 'IMAGE' },
@@ -80,4 +88,25 @@ test('useItemMedia: false renders template visuals only', async () => {
     [null, 'TEMPLATE_MOTION'],
     [null, 'TEMPLATE_MOTION'],
   ]);
+});
+
+test('a watermark is stored with the revision; a logo must be one of your own checked images', async () => {
+  const { ctrl, created } = setup();
+  await ctrl.generate({ id: 'u1', email: 'a@b.c' }, 'sv1', RenderOptionsSchema.parse({ watermark: { text: '@LittleExplorers', corner: 'bottom-left' } }));
+  assert.deepEqual((created[0]!.outputSettings as Record<string, unknown>).watermark, { text: '@LittleExplorers', corner: 'bottom-left' });
+  await ctrl.generate({ id: 'u1', email: 'a@b.c' }, 'sv1', RenderOptionsSchema.parse({ watermark: { logoAssetId: 'img' } }));
+  assert.deepEqual((created[1]!.outputSettings as Record<string, unknown>).watermark, { logoAssetId: 'img', corner: 'bottom-right' });
+  for (const bad of ['theirs', 'clip', 'scanning', 'missing'])
+    await assert.rejects(
+      ctrl.generate({ id: 'u1', email: 'a@b.c' }, 'sv1', RenderOptionsSchema.parse({ watermark: { logoAssetId: bad } })),
+      BadRequestException,
+      bad,
+    );
+  assert.equal(created.length, 2, 'nothing was made for a refused logo');
+});
+
+test("the project's default watermark is read safely from its settings", () => {
+  assert.deepEqual(projectWatermark({ watermark: { text: ' @Kids ', corner: 'bottom-left' } }), { text: '@Kids', corner: 'bottom-left' });
+  assert.deepEqual(projectWatermark({ watermark: { logoAssetId: 'a1', corner: 'top' } }), { logoAssetId: 'a1', corner: 'bottom-right' });
+  for (const none of [null, {}, { watermark: null }, { watermark: { text: '  ' } }, { watermark: 'x' }]) assert.equal(projectWatermark(none), null);
 });

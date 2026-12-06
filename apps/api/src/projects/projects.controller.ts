@@ -2,7 +2,16 @@ import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, P
 import type { z } from 'zod';
 import { assembleContext } from '@avs/ai-core';
 import { POLICY_VERSION } from '@avs/verification-core';
-import { DeleteProjectSchema, MotorcycleSchema, PageQuery, ProjectPatchSchema, ProjectSchema, RuleOverrideSchema } from '@avs/validation';
+import {
+  DeleteProjectSchema,
+  MotorcycleSchema,
+  PageQuery,
+  ProjectPatchSchema,
+  ProjectSchema,
+  ProjectWatermarkSchema,
+  RuleOverrideSchema,
+} from '@avs/validation';
+import { assertOwnLogo } from '../videos/watermark';
 import { CurrentUser, Db, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { audit } from '../common/audit';
 import { ownedContentItem, ownedProject } from '../common/ownership';
@@ -54,6 +63,24 @@ export class ProjectsController {
     const p = await this.db.client.project.update({ where: { id }, data: { ...body, settings: body.settings as object | undefined } });
     await audit(this.db.client, u.id, 'Project', id, 'updated', { fields: Object.keys(body) });
     return p;
+  }
+
+  /**
+   * The project's default watermark (Make the video starts with it; auto mode uses it). Only this
+   * key of the settings changes, so the rest of the project's settings are kept.
+   */
+  @Put('projects/:id/watermark')
+  async setWatermark(
+    @CurrentUser() u: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodPipe(ProjectWatermarkSchema)) body: z.infer<typeof ProjectWatermarkSchema>,
+  ) {
+    const p = await ownedProject(this.db.client, u.id, id);
+    await assertOwnLogo(this.db.client, u.id, body.watermark);
+    const settings = { ...((p.settings as Record<string, unknown> | null) ?? {}), watermark: body.watermark };
+    await this.db.client.project.update({ where: { id }, data: { settings } });
+    await audit(this.db.client, u.id, 'Project', id, 'watermark_set', { on: body.watermark !== null });
+    return { watermark: body.watermark };
   }
 
   /** Archive rather than hard-delete, so approved artifacts are never lost. */

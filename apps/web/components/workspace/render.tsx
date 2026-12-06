@@ -1,5 +1,5 @@
 'use client';
-import { languageName, TEMPLATE_IDS, type TemplateId } from '@avs/shared-types';
+import { languageName, projectWatermark, TEMPLATE_IDS, type TemplateId, type WatermarkSetting } from '@avs/shared-types';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button, Card, Empty } from '@/components/ui';
@@ -9,6 +9,7 @@ import { errorText, useUI } from '@/lib/store';
 import { RenderPreview } from './render-preview';
 import { RevisionChoice, type RenderTarget } from './revision-choice';
 import type { ContentItem, Video } from './types';
+import { WatermarkOption } from './watermark-option';
 
 const TEMPLATES: Record<TemplateId, { label: string; hint: string }> = {
   clean: { label: 'Clean', hint: 'Dark, soft fades' },
@@ -29,6 +30,9 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
     titleCard: true,
     useItemMedia: true,
   });
+  // Starts with the project's default watermark (none unless the owner saved one).
+  const projectMark = projectWatermark(item.project.settings);
+  const [watermark, setWatermark] = useState<WatermarkSetting | null>(projectMark);
   const [asking, setAsking] = useState(false);
   // Revisions already made from this script version: a new render asks whether to replace the latest.
   const existing = useQuery({
@@ -39,7 +43,7 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
   const newest = existing.data?.[0] ?? null;
   const render = useMutation({
     mutationFn: (target: RenderTarget) =>
-      api.post<{ videoId: string; jobId: string; sameRevision?: boolean }>(`/script-versions/${latest!.id}/generate-video`, { ...opts, target }),
+      api.post<{ videoId: string; jobId: string; sameRevision?: boolean }>(`/script-versions/${latest!.id}/generate-video`, { ...opts, watermark, target }),
     onSuccess: (r) => {
       setAsking(false);
       if (r.sameRevision) toast('info', 'Updating the existing revision');
@@ -116,12 +120,14 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
                 </span>
               </label>
             ))}
+            <WatermarkOption projectId={item.projectId} value={watermark} onChange={setWatermark} projectDefault={projectMark} />
             <p className="text-xs text-muted">The big bold line in the preview is each scene’s headline; you can change it per scene after rendering.</p>
           </div>
           <RenderPreview
             template={opts.template}
             captions={opts.captions}
             titleCard={opts.titleCard}
+            watermark={watermark}
             photoId={opts.useItemMedia ? (item.mediaAssetIds[0] ?? null) : null}
             title={latest.content.title}
             headline={latest.content.scenes[0]?.onScreenText ?? latest.content.title}

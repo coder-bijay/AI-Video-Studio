@@ -38,7 +38,7 @@ test('project audience "None" (empty string) means no profile', () => {
 });
 
 test('render options default to the clean template with captions and a title strip', () => {
-  assert.deepEqual(RenderOptionsSchema.parse({}), { template: 'clean', captions: true, titleCard: true, useItemMedia: true, target: 'new' });
+  assert.deepEqual(RenderOptionsSchema.parse({}), { template: 'clean', captions: true, titleCard: true, useItemMedia: true, target: 'new', watermark: null });
   assert.equal(RenderOptionsSchema.safeParse({ template: 'remotion' }).success, false);
   assert.equal(RenderOptionsSchema.safeParse({ template: 'kids', width: 4000 }).success, false, 'output size cannot be set from the request');
 });
@@ -70,4 +70,13 @@ test('social platform links are refused as evidence or as where an upload came f
   const up = { projectId: 'p', mimeType: 'video/mp4', size: 1 };
   assert.equal(UploadUrlSchema.safeParse({ ...up, sourceUrl: 'https://www.tiktok.com/@a/video/1' }).success, false);
   assert.equal(UploadUrlSchema.safeParse(up).success, true);
+});
+
+test('watermark: text or a logo, bottom corner, nothing else', () => {
+  assert.deepEqual(RenderOptionsSchema.parse({ watermark: { text: '  @LittleExplorers ' } }).watermark, { text: '@LittleExplorers', corner: 'bottom-right' });
+  assert.equal(RenderOptionsSchema.parse({ watermark: { logoAssetId: 'a1', corner: 'bottom-left' } }).watermark?.corner, 'bottom-left');
+  assert.equal(RenderOptionsSchema.safeParse({ watermark: {} }).success, false, 'needs text or a logo');
+  assert.equal(RenderOptionsSchema.safeParse({ watermark: { text: 'x'.repeat(41) } }).success, false, 'short text only');
+  assert.equal(RenderOptionsSchema.safeParse({ watermark: { text: 'a', corner: 'top-left' } }).success, false, 'bottom corners only');
+  assert.equal(RenderOptionsSchema.safeParse({ watermark: { text: 'a', url: 'https://x' } }).success, false, 'no extra fields');
 });

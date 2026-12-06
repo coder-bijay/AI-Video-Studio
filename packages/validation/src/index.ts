@@ -239,6 +239,18 @@ const VoiceId = z
 /** ElevenLabs speed range. Kept in step with PACE_MIN/PACE_MAX in @avs/ai-core. */
 const Pace = z.number().min(0.7).max(1.2);
 
+/** Optional mark in a bottom corner: short text (a channel name) or one of the owner's images as a logo. */
+export const WatermarkSchema = z
+  .object({
+    text: z.string().trim().min(1).max(40).optional(),
+    logoAssetId: z.string().min(1).max(64).optional(),
+    corner: z.enum(['bottom-right', 'bottom-left']).default('bottom-right'),
+  })
+  .strict()
+  .refine((w) => w.text || w.logoAssetId, { message: 'Add watermark text or pick a logo image', path: ['text'] });
+/** The project's default watermark (also used by auto mode); null removes it. */
+export const ProjectWatermarkSchema = z.object({ watermark: WatermarkSchema.nullable() }).strict();
+
 /** Project default voice, stored at Project.settings.voice. */
 export const VoiceSettingsSchema = z.object({
   voiceId: VoiceId,
@@ -291,6 +303,8 @@ export const RenderOptionsSchema = z
     useItemMedia: z.boolean().default(true),
     /** same: replace this script version's latest revision (only while it is not approved or posted); new: add one. */
     target: z.enum(['new', 'same']).default('new'),
+    /** Optional watermark for the whole video; null = none. */
+    watermark: WatermarkSchema.nullable().default(null),
   })
   .strict();
 

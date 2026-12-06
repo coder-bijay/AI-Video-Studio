@@ -54,6 +54,7 @@ import {
   validateOutput,
   validateVtt,
   type SceneRenderInput,
+  type Watermark,
 } from '@avs/video-core';
 
 const cfg = loadConfig();
@@ -338,11 +339,27 @@ async function render(p: RenderPayload, ctx: JobContext) {
     await writeFile(vttPath, vtt);
 
     await db.video.update({ where: { id: video.id }, data: { renderStatus: 'RENDERING' } });
+    // Watermark: text as is; a logo only when it is still the owner's own checked image.
+    let watermark: Watermark | null = null;
+    const mark = output.watermark;
+    if (mark?.logoAssetId) {
+      const logo = await db.asset.findFirst({ where: { id: mark.logoAssetId, ownerId: p.ownerId, confirmed: true, type: 'IMAGE' } });
+      const buf = logo ? await storage.getBuffer(logo.storageKey) : null;
+      const mime = buf ? sniffMime(buf.subarray(0, 16)) : null;
+      if (buf && mime?.startsWith('image/')) {
+        const logoPath = join(work, 'watermark-logo');
+        await writeFile(logoPath, buf);
+        watermark = { logoPath, corner: mark.corner };
+      } else if (mark.text) watermark = { text: mark.text, corner: mark.corner };
+      else log.warn('watermark logo is no longer available; rendering without it', { videoId: video.id });
+    } else if (mark?.text) watermark = { text: mark.text, corner: mark.corner };
+
     const outPath = await renderScenes(inputs, work, {
       ffmpeg: cfg.FFMPEG_PATH,
       output,
       fontFile: cfg.FONT_FILE || undefined,
       template: output.template,
+      watermark,
       subtitlesPath: (output.captions ?? cfg.BURN_SUBTITLES) ? vttPath : undefined,
       onScene: (i) => ctx.progress(60 + (30 * i) / inputs.length, `Rendering scene ${i + 1}`),
     });

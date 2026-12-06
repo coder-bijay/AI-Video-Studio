@@ -173,12 +173,12 @@ test('a long headline wraps to three lines and stays bigger than the captions', 
   const three = fitText(long, 84, 1080 * 0.86, 3);
   assert.equal(three.lines.length, 3);
   assert.ok(three.fontSize > two.fontSize);
-  assert.ok(three.fontSize > (10 / 288) * 1920 / 1.36, 'still above the caption size');
+  assert.ok(three.fontSize > ((10 / 288) * 1920) / 1.36, 'still above the caption size');
 });
 
 test('captions are about half the headline size in every template (they support it, never compete)', () => {
   for (const t of Object.values(TEMPLATES)) {
-    const captionPx = (t.captions.fontSize / 288) * 1920 / 1.36; // libass line height → em, on a 1920-tall frame
+    const captionPx = ((t.captions.fontSize / 288) * 1920) / 1.36; // libass line height → em, on a 1920-tall frame
     const headlinePx = t.text.fontSize; // design px on a 1080-wide frame
     assert.ok(captionPx < headlinePx * 0.65, `${t.id}: caption ${captionPx.toFixed(0)} vs headline ${headlinePx}`);
   }
@@ -193,4 +193,26 @@ test('captions become an ASS script with the template style and each cue in its 
   assert.match(ass, /Style: Caption,Noto Sans,10,&H00FFFFFF,&H00FFFFFF,&H00803A1E,&H00803A1E,0,0,0,0,100,100,0,0,3,2,0,2,10,10,56,1/);
   assert.match(ass, /Dialogue: 0,0:00:00\.00,0:00:03\.00,Caption,,0,0,0,,\{\\fnNoto Sans\}Hi friends!/);
   assert.match(ass, /Dialogue: 0,0:00:03\.00,0:00:05\.00,Caption,,0,0,0,,\{\\fnNoto Sans Devanagari\}नमस्ते साथीहरू/);
+});
+
+test('watermark: text in the chosen bottom corner, logo as a 70 % overlay, captions in the same pass', async () => {
+  const { watermarkAss, finishArgs } = await import('./index');
+  const o = { width: 1080, height: 1920, fps: 30, container: 'mp4', videoCodec: 'h264', audioCodec: 'aac', targetDurationSec: 30 };
+  const right = watermarkAss('  @Little   Explorers ', 'bottom-right', o);
+  assert.match(right, /Style: Mark,Noto Sans,46,&H4DFFFFFF/);
+  assert.match(right, /,3,43,43,43,1$/m, 'alignment 3 = bottom right, margins 4 % of the width');
+  assert.match(right, /Mark,,0,0,0,,\{\\fnNoto Sans\}@Little Explorers$/m, 'spaces tidied');
+  assert.match(watermarkAss('नमस्ते', 'bottom-left', o), /,1,43,43,43,1$/m);
+  assert.match(watermarkAss('नमस्ते', 'bottom-left', o), /\\fnNoto Sans Devanagari/);
+  assert.equal(watermarkAss('x'.repeat(80), 'bottom-left', o).match(/x+$/m)![0].length, 40, 'at most 40 characters');
+
+  const both = finishArgs('/j.mp4', '/o.mp4', o, { captionsAss: '/c.ass', markAss: '/m.ass' }).join(' ');
+  assert.match(both, /-vf ass=\/c\.ass:shaping=complex,ass=\/m\.ass:shaping=complex -c:a copy/);
+  const logo = finishArgs('/j.mp4', '/o.mp4', o, { captionsAss: '/c.ass', logoPath: '/logo.png', corner: 'bottom-left' }).join(' ');
+  assert.match(
+    logo,
+    /-i \/logo\.png -filter_complex \[1:v\]scale=173:-1,format=rgba,colorchannelmixer=aa=0\.7\[logo\];\[0:v\]ass=\/c\.ass:shaping=complex\[base\];\[base\]\[logo\]overlay=43:H-h-43/,
+  );
+  assert.match(logo, /-map \[v\] -map 0:a\?/);
+  assert.match(finishArgs('/j.mp4', '/o.mp4', o, { logoPath: '/l.png' }).join(' '), /\[0:v\]null\[base\].*overlay=W-w-43:H-h-43/, 'bottom right by default');
 });

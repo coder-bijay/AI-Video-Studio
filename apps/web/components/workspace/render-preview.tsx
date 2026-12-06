@@ -1,5 +1,5 @@
 'use client';
-import type { TemplateId } from '@avs/shared-types';
+import type { TemplateId, WatermarkSetting } from '@avs/shared-types';
 import { useAssetUrl } from '@/lib/upload';
 
 /**
@@ -49,6 +49,7 @@ export function RenderPreview({
   template,
   captions,
   titleCard,
+  watermark = null,
   photoId,
   title,
   headline,
@@ -57,6 +58,7 @@ export function RenderPreview({
   template: TemplateId;
   captions: boolean;
   titleCard: boolean;
+  watermark?: WatermarkSetting | null;
   /** The first own photo/clip, shown when "Use my photos & videos" is on. */
   photoId: string | null;
   title: string;
@@ -65,6 +67,8 @@ export function RenderPreview({
 }) {
   const l = LOOK[template];
   const photo = useAssetUrl(photoId, !!photoId);
+  const logo = useAssetUrl(watermark?.logoAssetId, !!watermark?.logoAssetId);
+  const corner = watermark?.corner === 'bottom-left' ? 'left-[4%]' : 'right-[4%]';
   const firstWords = narration.split(/\s+/).slice(0, 8).join(' ');
   return (
     <figure className="mx-auto w-44 shrink-0" aria-label="Preview of the first scene">
@@ -108,6 +112,17 @@ export function RenderPreview({
             </span>
           </p>
         )}
+        {watermark &&
+          (watermark.logoAssetId ? (
+            logo.data && <img src={logo.data.url} alt="" className={`absolute bottom-[2.5%] w-[16%] opacity-70 ${corner}`} />
+          ) : (
+            <p
+              className={`absolute bottom-[2.5%] max-w-[60%] truncate text-[7px] font-bold text-white/70 ${corner}`}
+              style={{ textShadow: '0 0 2px rgba(0,0,0,.6)' }}
+            >
+              {watermark.text}
+            </p>
+          ))}
       </div>
       <figcaption className="mt-1.5 text-center text-xs text-muted">First scene, roughly</figcaption>
     </figure>

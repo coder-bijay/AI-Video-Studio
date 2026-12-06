@@ -267,9 +267,29 @@ export type OutputSettings = {
   template?: TemplateId;
   /** Burn captions into the picture. Absent → the worker's BURN_SUBTITLES default. */
   captions?: boolean;
-  /** Title strip (project name + video title) over the first scene. */
+  /** Title strip (the video's title) over the first scene. */
   titleCard?: boolean;
+  /** Optional mark in a bottom corner for the whole video: text, or the owner's logo image. */
+  watermark?: WatermarkSetting | null;
 };
+
+export type WatermarkCorner = 'bottom-right' | 'bottom-left';
+/** Stored on a revision and as the project default (Project.settings.watermark). */
+export type WatermarkSetting = {
+  text?: string;
+  logoAssetId?: string;
+  corner: WatermarkCorner;
+};
+
+/** The project's default watermark from its settings, or null when none (or not a valid one) is set. */
+export function projectWatermark(settings: unknown): WatermarkSetting | null {
+  const w = (settings as { watermark?: unknown } | null)?.watermark as Record<string, unknown> | null | undefined;
+  if (!w || typeof w !== 'object') return null;
+  const text = typeof w.text === 'string' && w.text.trim() ? w.text.trim().slice(0, 40) : undefined;
+  const logoAssetId = typeof w.logoAssetId === 'string' && w.logoAssetId ? w.logoAssetId : undefined;
+  if (!text && !logoAssetId) return null;
+  return { ...(text && { text }), ...(logoAssetId && { logoAssetId }), corner: w.corner === 'bottom-left' ? 'bottom-left' : 'bottom-right' };
+}
 
 /** Structured script (spec §6). */
 export interface ScriptScene {

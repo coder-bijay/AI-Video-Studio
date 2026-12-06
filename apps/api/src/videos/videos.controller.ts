@@ -7,6 +7,7 @@ import { CurrentUser, Db, JobsService, requireStorage, Storage, ZodPipe, type Au
 import { ownedScriptVersion, ownedVideo } from '../common/ownership';
 import { placeMedia } from '@avs/video-core';
 import { clearRenderOutput, sameRevisionBlocked } from './revision-target';
+import { assertOwnLogo } from './watermark';
 
 @Controller()
 export class VideosController {
@@ -23,6 +24,7 @@ export class VideosController {
     const v = await ownedScriptVersion(this.db.client, u.id, id);
     const script = v.content as unknown as StructuredScript;
     const { useItemMedia, target, ...output } = opts;
+    await assertOwnLogo(this.db.client, u.id, output.watermark);
     // The idea's own photos/clips, re-checked now (deleted or another owner's ids simply drop out).
     const item = useItemMedia ? await this.db.client.contentItem.findUnique({ where: { id: v.script.contentItemId }, select: { mediaAssetIds: true } }) : null;
     const usable = item?.mediaAssetIds.length

@@ -124,6 +124,20 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
     );
   });
 
+  test("auto videos carry the project's default watermark; without one there is none", async () => {
+    const owner = users[0]!;
+    const { version, project } = await setup(owner, [scene(1, 'lion cub')], 0);
+    await db.project.update({ where: { id: project.id }, data: { settings: { watermark: { text: '@LionFacts', corner: 'bottom-left' } } } });
+    const { deps } = fakeStock({});
+    const r = await prepareVideo({ ownerId: owner, scriptVersionId: version.id }, { db, ...deps });
+    const v = await db.video.findUniqueOrThrow({ where: { id: r.videoId } });
+    assert.deepEqual((v.outputSettings as { watermark: unknown }).watermark, { text: '@LionFacts', corner: 'bottom-left' });
+    const plain = await setup(owner, [scene(1, 'lion cub')], 0);
+    const r2 = await prepareVideo({ ownerId: owner, scriptVersionId: plain.version.id }, { db, ...deps });
+    const v2 = await db.video.findUniqueOrThrow({ where: { id: r2.videoId } });
+    assert.equal((v2.outputSettings as { watermark: unknown }).watermark, null);
+  });
+
   test('a failed photo keeps the animated background; stock off still makes the video', async () => {
     const owner = users[0]!;
     const one = await setup(owner, [scene(1, 'apple'), scene(2, 'banana')]);

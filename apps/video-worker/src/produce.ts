@@ -16,7 +16,7 @@
  * Idempotent: a re-delivered job reuses the revision it already created for this script version.
  */
 import type { PrismaClient } from '@avs/database';
-import { DEFAULT_OUTPUT, fitNarration, type StructuredScript } from '@avs/shared-types';
+import { DEFAULT_OUTPUT, fitNarration, projectWatermark, type StructuredScript } from '@avs/shared-types';
 import { ImageGenUnavailableError, StockRateLimitedError, type SceneImageBrief } from '@avs/ai-core';
 import { autoTransitions, placeMedia } from '@avs/video-core';
 
@@ -188,6 +188,8 @@ export async function prepareVideo(
         template: 'clean',
         captions: true,
         titleCard: true,
+        // The project's default watermark, if the owner set one (a logo is re-checked at render).
+        watermark: projectWatermark((await db.project.findUnique({ where: { id: item.projectId }, select: { settings: true } }))?.settings),
         targetDurationSec: Math.max(
           targetSec,
           timed.reduce((n, x) => n + x.durationSec, 0),
