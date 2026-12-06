@@ -22,7 +22,9 @@ export function rightsOf(asset: UploadedAsset | undefined, assetId: string | nul
   if (!assetId) return { label: 'Made by the app', tone: 'green', title: 'Animated background drawn by the app: no one else’s work.' };
   if (!asset) return { label: 'Your media', tone: 'gray', title: 'From your library.' };
   if (asset.license === 'AI-generated') {
-    return { label: 'AI picture', tone: 'green', title: 'Made for this scene by AI from the topic and its checked facts, then checked before use. No one else’s work.' };
+    return asset.type === 'VIDEO'
+      ? { label: 'AI clip', tone: 'green', title: 'Animated by AI from this scene’s checked AI picture, then checked again before use. No one else’s work.' }
+      : { label: 'AI picture', tone: 'green', title: 'Made for this scene by AI from the topic and its checked facts, then checked before use. No one else’s work.' };
   }
   if (asset.provider === 'openverse') {
     const pd = /^(CC0|Public Domain)/i.test(asset.license ?? '');

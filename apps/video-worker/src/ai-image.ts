@@ -27,6 +27,7 @@ export interface AiImageScene {
 }
 
 export interface AiImageRow {
+  type?: 'IMAGE' | 'VIDEO';
   ownerId: string;
   projectId: string;
   storageKey: string;
@@ -140,12 +141,14 @@ export async function makeSceneImage(scene: AiImageScene, brief: SceneImageBrief
   return { assetId: null, generated, reused: false };
 }
 
-export function prismaAiImageStore(db: PrismaClient): AiImageStore {
+/** AI pictures (IMAGE) or the clips made from them (VIDEO), one per script version + scene. */
+export function prismaAiImageStore(db: PrismaClient, type: 'IMAGE' | 'VIDEO' = 'IMAGE'): AiImageStore {
   return {
     async existing(s) {
       const a = await db.asset.findFirst({
         where: {
           ownerId: s.ownerId,
+          type,
           confirmed: true,
           license: AI_IMAGE_LICENSE,
           AND: [
@@ -161,7 +164,7 @@ export function prismaAiImageStore(db: PrismaClient): AiImageStore {
       const a = await db.asset.create({
         data: {
           ...row,
-          type: 'IMAGE',
+          type,
           checksum: '',
           confirmed: false,
           license: AI_IMAGE_LICENSE,

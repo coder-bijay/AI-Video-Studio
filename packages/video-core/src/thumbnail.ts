@@ -44,3 +44,23 @@ export async function makeThumbnail(video: string, out: string, text: string, op
   await run(opts.ffmpeg ?? 'ffmpeg', thumbnailArgs(video, out, text, opts), { maxBuffer: 8 * 1024 * 1024 });
   return out;
 }
+
+/** A picture cropped/scaled to exactly width×height (the first frame an AI clip starts from). */
+export function fitFrameArgs(input: string, out: string, width: number, height: number): string[] {
+  return ['-y', '-v', 'error', '-i', input, '-vf', `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}`, '-frames:v', '1', out];
+}
+
+/** One still from a clip (to check what an AI clip shows, like a picture). */
+export function frameArgs(video: string, out: string, atSec: number): string[] {
+  return ['-y', '-v', 'error', '-ss', String(Math.max(0, atSec)), '-i', video, '-frames:v', '1', '-vf', 'scale=768:-2', out];
+}
+
+export async function fitFrame(input: string, out: string, width: number, height: number, ffmpeg = 'ffmpeg') {
+  await run(ffmpeg, fitFrameArgs(input, out, width, height), { maxBuffer: 8 * 1024 * 1024 });
+  return out;
+}
+
+export async function extractFrame(video: string, out: string, atSec: number, ffmpeg = 'ffmpeg') {
+  await run(ffmpeg, frameArgs(video, out, atSec), { maxBuffer: 8 * 1024 * 1024 });
+  return out;
+}

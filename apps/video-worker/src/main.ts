@@ -8,7 +8,7 @@
 import './tracing';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { applyPronunciation, createImageGen, createStockImageProvider, findPublicDomainPhoto, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
+import { applyPronunciation, createImageGen, createVideoGen, createStockImageProvider, findPublicDomainPhoto, createVoiceProvider, narrationKey, resolveVoiceSettings, type VoiceSettingsInput } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -28,11 +28,12 @@ import { DownloadTooLargeError, safeFetch, ScanRefusedError, scanStream, UnsafeU
 import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
 import { prismaAccountDeletionStore, runAccountDeletion } from './account-deletion';
 import { makeSceneImage, prismaAiImageStore } from './ai-image';
+import { makeSceneClip } from './ai-clip';
 import { prismaAssetScanStore, runAssetScan } from './asset-scan';
 import { prismaRetentionStore, runRetention } from './retention';
 import { prepareVideo, ProduceError } from './produce';
 import { importStockImage, prismaStockImportStore, STOCK_MAX_BYTES, StockImportError, type StockImportDeps } from './stock-import';
-import { buildVtt, makeThumbnail, probe, renderScenes, thumbnailTime, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
+import { buildVtt, extractFrame, fitFrame, makeThumbnail, probe, renderScenes, thumbnailTime, validateOutput, validateVtt, type SceneRenderInput } from '@avs/video-core';
 
 const cfg = loadConfig();
 const log = createLogger('video-worker');
@@ -50,6 +51,20 @@ const stockStore = prismaStockImportStore(db);
 /** Null when IMAGE_PROVIDER=none or no OpenAI/Gemini key is set. */
 const imageGen = createImageGen(cfg);
 const aiImageStore = prismaAiImageStore(db);
+/** Null when clips are off (VIDEO_PROVIDER=none, no AI pictures, or AI_VIDEO_MAX_SCENES=0). */
+const videoGen = cfg.AI_VIDEO_MAX_SCENES > 0 ? createVideoGen(cfg, imageGen?.generator.name ?? null) : null;
+const aiClipStore = prismaAiImageStore(db, 'VIDEO');
+
+/** Runs one FFmpeg step on in-memory bytes in a throwaway folder. */
+async function withTemp<T>(fn: (dir: string) => Promise<T>): Promise<T> {
+  await mkdir(cfg.TEMP_STORAGE_PATH, { recursive: true });
+  const dir = await mkdtemp(join(cfg.TEMP_STORAGE_PATH, 'clip-'));
+  try {
+    return await fn(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
 /** Null when MALWARE_SCAN=off. */
 const scanner =
   cfg.MALWARE_SCAN === 'clamav' ? (data: AsyncIterable<Uint8Array> | Uint8Array) => scanStream(data, { host: cfg.CLAMAV_HOST, port: cfg.CLAMAV_PORT }) : null;
@@ -127,6 +142,41 @@ async function produce(p: ProducePayload, ctx: JobContext) {
             warn: (m, d) => log.warn(m, { ...d, scriptVersionId: p.scriptVersionId }),
           })
       : undefined,
+    maxClips: cfg.AI_VIDEO_MAX_SCENES,
+    aiClip:
+      imageGen && videoGen
+        ? (scene, brief) =>
+            makeSceneClip(scene, brief, {
+              generator: videoGen,
+              judge: imageGen.judge,
+              store: aiClipStore,
+              picture: async (assetId) => {
+                const a = await db.asset.findFirstOrThrow({ where: { id: assetId, ownerId: p.ownerId, confirmed: true, type: 'IMAGE' } });
+                return { data: await storage.getBuffer(a.storageKey), mimeType: a.mimeType };
+              },
+              fitFrame: (picture, width, height) =>
+                withTemp(async (dir) => {
+                  await writeFile(join(dir, 'in'), picture);
+                  await fitFrame(join(dir, 'in'), join(dir, 'frame.png'), width, height, cfg.FFMPEG_PATH);
+                  return readFile(join(dir, 'frame.png'));
+                }),
+              inspect: (clip) =>
+                withTemp(async (dir) => {
+                  const file = join(dir, 'clip.mp4');
+                  await writeFile(file, clip);
+                  const info = await probe(file, cfg.FFMPEG_PATH.replace(/ffmpeg$/, 'ffprobe'));
+                  if (!info.width || !info.height) throw new Error('no video stream');
+                  await extractFrame(file, join(dir, 'still.png'), info.durationSec / 2, cfg.FFMPEG_PATH);
+                  return { durationSec: info.durationSec, frame: await readFile(join(dir, 'still.png')) };
+                }),
+              keyFor: (o, pr, ext) => storage.keyFor(o, pr, ext),
+              put: async (key, body, type) => {
+                await storage.put(key, body, type);
+              },
+              scan: scanner ?? undefined,
+              warn: (m, d) => log.warn(m, { ...d, scriptVersionId: p.scriptVersionId }),
+            })
+        : undefined,
     findStock: stock
       ? async (sceneText, topic, exclude) => (await findPublicDomainPhoto(stock, sceneText, topic, exclude))?.id ?? null
       : undefined,
@@ -140,6 +190,9 @@ async function produce(p: ProducePayload, ctx: JobContext) {
   });
   if (prepared.aiGenerated && imageGen) {
     await ctx.usage({ provider: imageGen.generator.name, operation: 'image-generate', units: prepared.aiGenerated, latencyMs: Date.now() - started });
+  }
+  if (prepared.aiClipsGenerated && videoGen) {
+    await ctx.usage({ provider: videoGen.name, operation: 'video-generate', units: prepared.aiClipsGenerated, latencyMs: Date.now() - started });
   }
   if (prepared.stockScenes) await ctx.usage({ provider: 'openverse', operation: 'stock-import', units: prepared.stockScenes, latencyMs: Date.now() - started });
   await render({ ...p, videoId: prepared.videoId }, ctx);

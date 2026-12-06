@@ -5,6 +5,8 @@
  *   2. when AI images are on (IMAGE_PROVIDER), every other scene gets a picture made for it from
  *      the topic, the scene and the VERIFIED facts it states, checked by the AI before use
  *      (see ai-image.ts); a key without image access turns this off for the rest of the video;
+ *      the first few of those pictures (AI_VIDEO_MAX_SCENES) are then animated into short clips
+ *      made from the checked picture and checked again (see ai-clip.ts); a failed clip keeps the picture;
  *   3. every scene still without a picture gets a public domain photo (CC0 or Public Domain Mark, from curated
  *      collections, never self-labelled uploads) that best matches the scene's visual description,
  *      falling back to the topic. Nothing is copyrighted, so nothing can be claimed; the source
@@ -25,6 +27,13 @@ export interface ProduceDeps {
     scene: { ownerId: string; projectId: string; contentItemId: string; scriptVersionId: string; sceneOrder: number },
     brief: SceneImageBrief,
   ): Promise<{ assetId: string | null; generated: number }>;
+  /** A checked AI clip made from the scene's AI picture (null when none passed); see ai-clip.ts. */
+  aiClip?(
+    scene: { ownerId: string; projectId: string; contentItemId: string; scriptVersionId: string; sceneOrder: number; pictureAssetId: string; durationSec: number; motion?: string | null },
+    brief: SceneImageBrief,
+  ): Promise<{ assetId: string | null; generated: number }>;
+  /** Most AI clip attempts per video (clips are expensive; a rejected one counts too). */
+  maxClips?: number;
   /** Best public domain photo for a scene (scene text, then topic) not already used; null when none. */
   findStock?(sceneText: string, topic: string, exclude: ReadonlySet<string>): Promise<string | null>;
   /** Imports one public domain work into the project's library (refusing anything else); returns the asset id. */
@@ -39,7 +48,7 @@ export { stockQueries } from '@avs/ai-core';
 export async function prepareVideo(
   p: { ownerId: string; scriptVersionId: string },
   deps: ProduceDeps,
-): Promise<{ videoId: string; stockScenes: number; aiScenes: number; aiGenerated: number; reused: boolean }> {
+): Promise<{ videoId: string; stockScenes: number; aiScenes: number; aiGenerated: number; aiClips: number; aiClipsGenerated: number; reused: boolean }> {
   const { db } = deps;
   const version = await db.scriptVersion.findFirst({
     where: { id: p.scriptVersionId, script: { contentItem: { project: { ownerId: p.ownerId } } } },
@@ -47,7 +56,7 @@ export async function prepareVideo(
   });
   if (!version) throw new ProduceError('Script not found');
   const existing = await db.video.findFirst({ where: { scriptVersionId: version.id }, orderBy: { revision: 'desc' } });
-  if (existing) return { videoId: existing.id, stockScenes: 0, aiScenes: 0, aiGenerated: 0, reused: true };
+  if (existing) return { videoId: existing.id, stockScenes: 0, aiScenes: 0, aiGenerated: 0, aiClips: 0, aiClipsGenerated: 0, reused: true };
 
   const item = version.script.contentItem;
   const script = version.content as unknown as StructuredScript;
@@ -66,6 +75,10 @@ export async function prepareVideo(
   const topic = item.topic ?? item.prompt.slice(0, 80);
   let aiScenes = 0;
   let aiGenerated = 0;
+  let aiClips = 0;
+  let aiClipsGenerated = 0;
+  let clipsOn = !!deps.aiClip && (deps.maxClips ?? 0) > 0;
+  let clipTries = 0;
   if (deps.aiImage) {
     const project = await db.project.findUnique({ where: { id: item.projectId }, select: { visualStyle: true } });
     // Only facts that passed verification describe the picture; the rest of the claims never do.
@@ -79,19 +92,18 @@ export async function prepareVideo(
     const factText = new Map(verified.map((c) => [c.id, c.text]));
     for (const s of scenes) {
       if (s.assetId) continue;
+      const where = { ownerId: p.ownerId, projectId: item.projectId, contentItemId: item.id, scriptVersionId: version.id, sceneOrder: s.order };
+      const brief: SceneImageBrief = {
+        topic,
+        contentType: item.contentType,
+        audience: item.audience,
+        visual: s.visualPrompt ?? '',
+        narration: s.narration,
+        facts: s.claimIds.flatMap((id) => factText.get(id) ?? []),
+        style: project?.visualStyle,
+      };
       try {
-        const r = await deps.aiImage(
-          { ownerId: p.ownerId, projectId: item.projectId, contentItemId: item.id, scriptVersionId: version.id, sceneOrder: s.order },
-          {
-            topic,
-            contentType: item.contentType,
-            audience: item.audience,
-            visual: s.visualPrompt ?? '',
-            narration: s.narration,
-            facts: s.claimIds.flatMap((id) => factText.get(id) ?? []),
-            style: project?.visualStyle,
-          },
-        );
+        const r = await deps.aiImage(where, brief);
         aiGenerated += r.generated;
         if (!r.assetId) continue;
         s.assetId = r.assetId;
@@ -104,6 +116,26 @@ export async function prepareVideo(
           break;
         }
         deps.warn?.('AI image skipped', { scene: s.order, err: (e as Error).message });
+        continue;
+      }
+      // Motion for the first scenes: made from the picture that just passed its check.
+      // The cap counts attempts, not successes: a rejected clip was still paid for.
+      if (clipsOn && deps.aiClip && clipTries < (deps.maxClips ?? 0)) {
+        clipTries++;
+        try {
+          const c = await deps.aiClip({ ...where, pictureAssetId: s.assetId, durationSec: s.durationSec, motion: s.motionPrompt }, brief);
+          aiClipsGenerated += c.generated;
+          if (c.assetId) {
+            s.assetId = c.assetId;
+            s.mode = 'AI_ANIMATION';
+            aiClips++;
+          }
+        } catch (e) {
+          if (e instanceof ImageGenUnavailableError) {
+            deps.warn?.('AI clips unavailable, keeping still pictures', { err: e.message });
+            clipsOn = false;
+          } else deps.warn?.('AI clip skipped', { scene: s.order, err: (e as Error).message });
+        }
       }
     }
   }
@@ -165,5 +197,5 @@ export async function prepareVideo(
     },
   });
   await db.contentItem.update({ where: { id: item.id }, data: { status: 'PRODUCING' } });
-  return { videoId: video.id, stockScenes, aiScenes, aiGenerated, reused: false };
+  return { videoId: video.id, stockScenes, aiScenes, aiGenerated, aiClips, aiClipsGenerated, reused: false };
 }

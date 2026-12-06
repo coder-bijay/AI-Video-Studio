@@ -43,7 +43,9 @@ const isFound = (a: Asset) => !isStudio(a) && (a.provider === 'openverse' || isA
 const usedIn = (a: Asset) => a._count?.scenes ?? 0;
 const origin = (a: Asset) =>
   isAi(a)
-    ? 'AI picture'
+    ? a.type === 'VIDEO'
+      ? 'AI clip'
+      : 'AI picture'
     : a.provider === 'openverse'
     ? 'Free stock photo'
     : a.provider === 'ffmpeg'

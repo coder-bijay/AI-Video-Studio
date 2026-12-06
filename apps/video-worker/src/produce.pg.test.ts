@@ -112,7 +112,7 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
     );
 
     const again = await prepareVideo({ ownerId: owner, scriptVersionId: version.id }, { db, ...deps });
-    assert.deepEqual(again, { videoId: r.videoId, stockScenes: 0, aiScenes: 0, aiGenerated: 0, reused: true }, 'a re-delivered job reuses the revision');
+    assert.deepEqual(again, { videoId: r.videoId, stockScenes: 0, aiScenes: 0, aiGenerated: 0, aiClips: 0, aiClipsGenerated: 0, reused: true }, 'a re-delivered job reuses the revision');
   });
 
   test('a failed photo keeps the animated background; stock off still makes the video', async () => {
@@ -176,6 +176,55 @@ describe('auto mode scene media on Postgres', { skip: url ? false : 'TEST_DATABA
       v.map((s) => s.mode),
       ['AI_IMAGE', 'USER_ASSET', 'USER_ASSET'],
     );
+  });
+
+  test('AI clips animate the first AI pictures, at most maxClips attempts; no access keeps the pictures', async () => {
+    const owner = users[0]!;
+    const { version } = await setup(owner, [scene(1, 'a'), scene(2, 'b'), scene(3, 'c'), scene(4, 'd')]);
+    const asset = async (type: 'IMAGE' | 'VIDEO') =>
+      (
+        await db.asset.create({
+          data: { ownerId: owner, type, storageKey: `${owner}/${tag}-${++n}.${type === 'IMAGE' ? 'png' : 'mp4'}`, mimeType: type === 'IMAGE' ? 'image/png' : 'video/mp4', size: 1, checksum: 'c', confirmed: true, license: 'AI-generated' },
+        })
+      ).id;
+    const fromPictures: string[] = [];
+    let clipCalls = 0;
+    const r = await prepareVideo(
+      { ownerId: owner, scriptVersionId: version.id },
+      {
+        db,
+        maxClips: 2,
+        aiImage: async () => ({ assetId: await asset('IMAGE'), generated: 1 }),
+        async aiClip(sc) {
+          clipCalls++;
+          fromPictures.push(sc.pictureAssetId);
+          return clipCalls === 1 ? { assetId: await asset('VIDEO'), generated: 1 } : { assetId: null, generated: 1 };
+        },
+      },
+    );
+    assert.equal(r.aiScenes, 4);
+    assert.equal(r.aiClips, 1);
+    assert.equal(r.aiClipsGenerated, 2, 'the cap counts attempts: a rejected clip was paid for too');
+    const modes = (await db.videoScene.findMany({ where: { videoId: r.videoId }, orderBy: { order: 'asc' } })).map((s) => s.mode);
+    assert.deepEqual(modes, ['AI_ANIMATION', 'AI_IMAGE', 'AI_IMAGE', 'AI_IMAGE']);
+    assert.equal(fromPictures.length, 2);
+
+    const again = await setup(owner, [scene(1, 'a'), scene(2, 'b')]);
+    let calls = 0;
+    const r2 = await prepareVideo(
+      { ownerId: owner, scriptVersionId: again.version.id },
+      {
+        db,
+        maxClips: 5,
+        aiImage: async () => ({ assetId: await asset('IMAGE'), generated: 1 }),
+        aiClip: async () => {
+          calls++;
+          throw new ImageGenUnavailableError('no video access');
+        },
+      },
+    );
+    assert.equal(calls, 1, 'no more clip calls after the key was refused');
+    assert.equal(r2.aiScenes, 2, 'pictures kept');
   });
 
   test('a busy photo library is retried later: the error goes up and no revision is made', async () => {

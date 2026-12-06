@@ -75,6 +75,15 @@ const EnvSchema = z.object({
   IMAGE_PROVIDER: z.enum(['', 'openai', 'gemini', 'none']).default(''),
   /** Image model id. Empty = gpt-image-1 (OpenAI) or gemini-2.5-flash-image (Gemini). */
   IMAGE_MODEL: z.string().optional().default(''),
+  /**
+   * Auto mode — short AI clips made from a scene's checked AI picture: gemini (Veo) | openai (Sora) | none.
+   * Empty = the AI picture provider. Paid on both; without access the still pictures are kept.
+   */
+  VIDEO_PROVIDER: z.enum(['', 'openai', 'gemini', 'none']).default(''),
+  /** Clip model id. Empty = veo-3.0-fast-generate-001 (Gemini) or sora-2 (OpenAI). */
+  VIDEO_MODEL: z.string().optional().default(''),
+  /** Most AI clip attempts per video (cost cap; a rejected clip counts); 0 = no clips. */
+  AI_VIDEO_MAX_SCENES: z.coerce.number().int().min(0).max(20).default(2),
   OPENVERSE_USER_AGENT: z.string().optional().default(''),
   /** Phase 14 — malware scanning of uploads and stock imports (ClamAV, free). off | clamav. */
   MALWARE_SCAN: z.enum(['off', 'clamav']).default('off'),

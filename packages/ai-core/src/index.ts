@@ -444,3 +444,4 @@ export * from './voice';
 export * from './model-output';
 export * from './json-reply';
 export * from './image-gen';
+export * from './video-gen';

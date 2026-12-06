@@ -34,6 +34,9 @@ See `.env.example`.
 | `WIKIPEDIA_LANG` | `en` | Wikipedia language |
 | `IMAGE_PROVIDER` | auto | AI pictures for auto-mode scenes: `openai` (gpt-image) / `gemini` (Gemini image models) / `none`; auto = the text AI's provider, else whichever key is set. Each picture is made from the topic, the scene and its verified facts, then checked by the AI (shows the topic, agrees with the facts, no text/logos/real people) before use. Needs image access on the key (paid on both); without it, scenes use public domain photos |
 | `IMAGE_MODEL` | `gpt-image-1` / `gemini-2.5-flash-image` | image model id |
+| `VIDEO_PROVIDER` | auto | AI clips for the first auto-mode scenes, animated from the scene's checked AI picture: `gemini` (Veo) / `openai` (Sora) / `none`; auto = the AI picture provider. A still from each clip gets the same check as a picture; a rejected or failed clip keeps the picture. Paid on both |
+| `VIDEO_MODEL` | `veo-3.0-fast-generate-001` / `sora-2` | clip model id |
+| `AI_VIDEO_MAX_SCENES` | `2` | most clip attempts per video (cost cap; rejected clips count); `0` = no clips |
 | `STOCK_IMAGE_PROVIDER` | `openverse` | free stock images; `none` hides them |
 | `OPENVERSE_USER_AGENT`, `OPENVERSE_BASE_URL` | built in | Openverse client settings |
 | `INSTAGRAM_CLIENT_ID/SECRET`, `TIKTOK_CLIENT_KEY/SECRET` | empty | Server-wide fallback app keys. Usually left empty: each user enters keys on the Social accounts page (encrypted with `ENCRYPTION_KEY`), which win over these |

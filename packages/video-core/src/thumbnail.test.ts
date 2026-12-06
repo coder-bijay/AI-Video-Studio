@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { escapeDrawtext } from './index';
-import { thumbnailArgs, thumbnailTime } from './thumbnail';
+import { fitFrameArgs, frameArgs, thumbnailArgs, thumbnailTime } from './thumbnail';
 
 test('the frame comes a third of the way in, never past the end', () => {
   assert.equal(thumbnailTime(30), 9.9);
@@ -27,4 +27,11 @@ test('text drawtext cannot shape (Devanagari) and empty text give a picture-only
     assert.doesNotMatch(graph, /drawtext/, text);
     assert.match(graph, /overlay/);
   }
+});
+
+test('first-frame fit: scale up then centre-crop to the exact size; frame grab: one still, never before 0', () => {
+  assert.deepEqual(fitFrameArgs('in.png', 'out.png', 720, 1280).slice(5, 7), ['-vf', 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280']);
+  const f = frameArgs('clip.mp4', 'f.png', -1);
+  assert.equal(f[f.indexOf('-ss') + 1], '0');
+  assert.ok(f.includes('-frames:v'));
 });
