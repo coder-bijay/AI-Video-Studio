@@ -125,15 +125,29 @@ export function VideoLibrary({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+      {/* Search gets the whole width: topics and prompts are long. */}
+      <div className="relative">
+        <svg
+          aria-hidden
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted"
+        >
+          <circle cx="8.5" cy="8.5" r="5.5" />
+          <path d="m13 13 4.5 4.5" strokeLinecap="round" />
+        </svg>
         <input
           type="search"
-          className="input max-w-xs"
+          className="input w-full !py-3 !pl-12 text-base"
           placeholder={lockedProjectId ? 'Search topic or prompt…' : 'Search topic, prompt or project…'}
           aria-label="Search videos"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
         {!lockedProjectId && (
           <select className="input max-w-xs" aria-label="Project" value={pickedProject} onChange={(e) => pickProject(e.target.value)}>
             <option value="">All projects</option>
