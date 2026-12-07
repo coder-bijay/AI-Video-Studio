@@ -34,6 +34,7 @@ import {
   type Job,
 } from '@avs/queue';
 import type { AccountDeletionPayload, AssetScanPayload, ImportAssetPayload, OutputSettings, ProducePayload, RenderPayload } from '@avs/shared-types';
+import { sceneSecondsForAudio } from '@avs/shared-types';
 import { DownloadTooLargeError, safeFetch, ScanRefusedError, scanStream, UnsafeUrlError } from '@avs/net';
 import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
 import { prismaAccountDeletionStore, runAccountDeletion } from './account-deletion';
@@ -256,6 +257,7 @@ async function render(p: RenderPayload, ctx: JobContext) {
     await db.video.update({ where: { id: video.id }, data: { renderStatus: 'GENERATING_ASSETS', error: null } });
     const inputs: SceneRenderInput[] = [];
     const output = video.outputSettings as unknown as OutputSettings;
+    const ffprobe = cfg.FFMPEG_PATH.replace(/ffmpeg$/, 'ffprobe');
 
     for (const [i, s] of video.scenes.entries()) {
       await ctx.progress((60 * i) / video.scenes.length, `Preparing scene ${s.order}`);
@@ -329,12 +331,22 @@ async function render(p: RenderPayload, ctx: JobContext) {
         }
         input.audioPath = join(work, `voice-${s.order}.mp3`);
         await writeFile(input.audioPath, audio);
+        // The recorded words decide: a scene shorter than its narration is lengthened, never cut off.
+        const spokenSec = await probe(input.audioPath, ffprobe)
+          .then((r) => r.durationSec)
+          .catch(() => 0);
+        const fitted = sceneSecondsForAudio(s.durationSec, spokenSec);
+        if (fitted !== s.durationSec) {
+          log.info('scene lengthened to fit its narration', { videoId: video.id, scene: s.order, from: s.durationSec, to: fitted });
+          input.durationSec = fitted;
+          await db.videoScene.update({ where: { id: s.id }, data: { durationSec: fitted } });
+        }
       }
       inputs.push(input);
     }
 
-    // Subtitles (timed from scene durations), stored as their own asset.
-    const vtt = buildVtt(video.scenes);
+    // Subtitles (timed from the final scene durations), stored as their own asset.
+    const vtt = buildVtt(video.scenes.map((s, i) => ({ ...s, durationSec: inputs[i]?.durationSec ?? s.durationSec })));
     const vttPath = join(work, 'subs.vtt');
     await writeFile(vttPath, vtt);
 
@@ -365,8 +377,10 @@ async function render(p: RenderPayload, ctx: JobContext) {
     });
 
     await db.video.update({ where: { id: video.id }, data: { renderStatus: 'VALIDATING' } });
-    const info = await probe(outPath, cfg.FFMPEG_PATH.replace(/ffmpeg$/, 'ffprobe'));
-    const issues = [...validateOutput(info, output), ...validateVtt(vtt, info.durationSec)];
+    const info = await probe(outPath, ffprobe);
+    // Checked against what was rendered: scenes may have grown to fit their words.
+    const renderedSec = Math.round(inputs.reduce((n, x) => n + x.durationSec, 0) * 10) / 10;
+    const issues = [...validateOutput(info, { ...output, targetDurationSec: renderedSec }), ...validateVtt(vtt, info.durationSec)];
 
     const buf = await readFile(outPath);
     if (!issues.length) {

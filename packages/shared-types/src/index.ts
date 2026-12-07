@@ -413,6 +413,17 @@ export function isCreatorPlatformUrl(raw: string): boolean {
 
 /** Shortest scene that can still be read. */
 export const MIN_SCENE_SECONDS = 1.5;
+/** Pause kept after the last spoken word of a scene. */
+export const NARRATION_BREATH = 0.3;
+
+/**
+ * How long a scene must be for its recorded narration: the real audio length plus a short pause,
+ * rounded up to a tenth. A scene is never cut shorter than its words.
+ */
+export function sceneSecondsForAudio(plannedSec: number, audioSec: number): number {
+  if (!(audioSec > 0)) return plannedSec;
+  return Math.max(plannedSec, Math.ceil((audioSec + NARRATION_BREATH) * 10) / 10);
+}
 
 /**
  * About how long narration takes to say, in seconds: ~2.6 words a second for space-separated
@@ -463,7 +474,16 @@ export function checkSceneTiming(
   const issues: TimingIssue[] = [];
   const total = Math.round(scenes.reduce((n, s) => n + s.durationSec, 0) * 10) / 10;
   const { min, max } = durationWindow(targetSec);
-  if (total < min || total > max)
+  // What the words alone need (each scene at least its narration plus a pause).
+  const wordsNeed = Math.ceil(scenes.reduce((n, s) => n + Math.max(MIN_SCENE_SECONDS, speechSeconds(s.narration, opts.pace) + NARRATION_BREATH), 0) * 2) / 2;
+  if (total > max && total <= Math.max(max, wordsNeed + 1))
+    // Longer only because the words need it: the video simply runs longer, nothing is cut.
+    issues.push({
+      scene: null,
+      level: 'warning',
+      message: `The words need about ${wordsNeed} s, so this video runs ${total} s instead of ${targetSec} s. Shorten some narration if it must stay at ${targetSec} s.`,
+    });
+  else if (total < min || total > max)
     issues.push({
       scene: null,
       level: 'error',
@@ -473,14 +493,13 @@ export function checkSceneTiming(
     if (s.durationSec < MIN_SCENE_SECONDS) issues.push({ scene: s.order, level: 'error', message: `Scene ${s.order} is shorter than ${MIN_SCENE_SECONDS} s.` });
     if (!opts.checkNarration || opts.checkNarration.has(s.order)) {
       const need = speechSeconds(s.narration, opts.pace);
-      if (need > s.durationSec * 1.25 && need - s.durationSec >= 0.5)
+      // Never an error: the render lengthens a scene to its recorded words, so nothing is cut off.
+      if (need > s.durationSec + 0.2)
         issues.push({
           scene: s.order,
-          level: 'error',
-          message: `Scene ${s.order}'s narration needs about ${need} s but the scene is ${s.durationSec} s, so it would be cut off. Shorten the words or lengthen the scene.`,
+          level: 'warning',
+          message: `Scene ${s.order}'s words need about ${need} s; the scene (${s.durationSec} s) will be lengthened to fit them when rendered.`,
         });
-      else if (need > s.durationSec + 0.2)
-        issues.push({ scene: s.order, level: 'warning', message: `Scene ${s.order}'s narration (about ${need} s) is tight for ${s.durationSec} s.` });
     }
     if (s.clipSec != null && s.clipSec > 0) {
       if (s.clipSec + 0.2 < s.durationSec)
@@ -494,6 +513,14 @@ export function checkSceneTiming(
     }
   }
   return issues;
+}
+
+/**
+ * Automatic timing: scene lengths follow their words and add up to the video's length when the words
+ * allow it (longer only when the words need it). What the scene editor's "Auto timing" applies.
+ */
+export function autoTiming<T extends { durationSec: number; narration: string }>(scenes: readonly T[], targetSec: number, pace = 1): T[] {
+  return fitNarration(fitToDuration(scenes, targetSec), targetSec, pace);
 }
 
 /** Scales scene lengths so they add up to `targetSec` (half seconds, each at least MIN_SCENE_SECONDS). */

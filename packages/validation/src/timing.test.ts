@@ -1,7 +1,7 @@
 /** Scene timing: total vs the video's length, narration vs scene length, clips vs scene length. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSceneTiming, durationWindow, fitToDuration, speechSeconds } from '@avs/shared-types';
+import { autoTiming, checkSceneTiming, durationWindow, fitToDuration, sceneSecondsForAudio, speechSeconds } from '@avs/shared-types';
 
 const s = (order: number, durationSec: number, narration = 'Hi there.', clipSec?: number) => ({ order, durationSec, narration, clipSec });
 
@@ -22,11 +22,14 @@ test('the scenes must add up to the video length (±10 %, at least ±1.5 s)', ()
   assert.equal(checkSceneTiming([s(1, 1), s(2, 14)], 15)[0]!.scene, 1, 'too-short scene');
 });
 
-test('narration that does not fit is an error (it would be cut); tight is a warning; only checked scenes count', () => {
+test('narration longer than its scene is a note, never an error: the render lengthens the scene; only checked scenes count', () => {
   const long = 'This narration has far too many words to be spoken in the two seconds this scene has left for it.';
   const e = checkSceneTiming([s(1, 2, long), s(2, 13)], 15);
-  assert.equal(e[0]!.level, 'error');
-  assert.match(e[0]!.message, /would be cut off/);
+  assert.deepEqual(
+    e.map((x) => x.level),
+    ['warning'],
+  );
+  assert.match(e[0]!.message, /will be lengthened to fit them/);
   assert.deepEqual(checkSceneTiming([s(1, 2, long), s(2, 13)], 15, { checkNarration: new Set([2]) }), []);
   const tight = checkSceneTiming([s(1, 3, 'one two three four five six seven eight nine'), s(2, 12)], 15);
   assert.equal(tight[0]!.level, 'warning');
@@ -83,5 +86,34 @@ test('a tight fit drops the breathing room instead of making the video longer', 
   assert.deepEqual(
     checkSceneTiming(out, 15).filter((i) => i.level === 'error'),
     [],
+  );
+});
+
+test('a video longer only because its words need it is a note; padded scenes are still an error', () => {
+  const words = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen';
+  // Each scene holds ~6.2 s of words: three of them cannot fit in 15 s, so the video runs longer.
+  const r = checkSceneTiming([s(1, 6.5, words), s(2, 6.5, words), s(3, 6.5, words)], 15);
+  assert.deepEqual(
+    r.map((x) => [x.scene, x.level]),
+    [[null, 'warning']],
+  );
+  assert.match(r[0]!.message, /words need about .* so this video runs 19\.5 s instead of 15 s/);
+  assert.equal(checkSceneTiming([s(1, 10), s(2, 10)], 15)[0]!.level, 'error', 'long without the words needing it');
+});
+
+test('the recorded narration sets the scene length: never shorter than the words plus a short pause', () => {
+  assert.equal(sceneSecondsForAudio(4, 6.21), 6.6, '6.21 s of words + 0.3 s pause, rounded up');
+  assert.equal(sceneSecondsForAudio(8, 3), 8, 'a longer scene keeps its length');
+  assert.equal(sceneSecondsForAudio(4, 0), 4, 'no audio: as planned');
+});
+
+test('auto timing: scenes follow their words and keep the video length when they can', () => {
+  const words = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen';
+  const out = autoTiming([s(1, 3, words), s(2, 6, 'Hi.'), s(3, 6, 'Hi.')], 15);
+  assert.ok(out[0]!.durationSec >= speechSeconds(words), 'the wordy scene gets its time');
+  assert.equal(
+    out.reduce((n, x) => n + x.durationSec, 0),
+    15,
+    'taken from scenes with room to spare',
   );
 });

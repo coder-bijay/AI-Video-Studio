@@ -6,7 +6,7 @@ import { Badge, Button, Card } from '@/components/ui';
 import { api, useJob } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
 import { uploadAsset, visualFileProblem, VISUAL_MIME, type UploadedAsset } from '@/lib/upload';
-import { checkSceneTiming, durationWindow, fitNarration, fitToDuration, MIN_SCENE_SECONDS, speechSeconds } from '@avs/shared-types';
+import { autoTiming, checkSceneTiming, durationWindow, MIN_SCENE_SECONDS, speechSeconds } from '@avs/shared-types';
 import type { Scene } from './types';
 
 export type SceneEdits = Record<number, Partial<Scene>>;
@@ -24,7 +24,11 @@ export function rightsOf(asset: UploadedAsset | undefined, assetId: string | nul
   if (asset.license === 'AI-generated') {
     return asset.type === 'VIDEO'
       ? { label: 'AI clip', tone: 'green', title: 'Animated by AI from this scene’s checked AI picture, then checked again before use. No one else’s work.' }
-      : { label: 'AI picture', tone: 'green', title: 'Made for this scene by AI from the topic and its checked facts, then checked before use. No one else’s work.' };
+      : {
+          label: 'AI picture',
+          tone: 'green',
+          title: 'Made for this scene by AI from the topic and its checked facts, then checked before use. No one else’s work.',
+        };
   }
   if (asset.provider === 'openverse') {
     const pd = /^(CC0|Public Domain)/i.test(asset.license ?? '');
@@ -333,6 +337,8 @@ export function SceneEditor({
   topic?: string;
 }) {
   const [edits, setEdits] = useState<SceneEdits>({});
+  // Auto timing: scene lengths follow their words (re-timed on every narration change); off = set by hand.
+  const [auto, setAuto] = useState(true);
   const [clipSec, setClipSec] = useState<Record<number, number | null>>({});
   const library = useQuery({
     queryKey: ['assets', projectId, 'visuals'],
@@ -365,10 +371,13 @@ export function SceneEditor({
   // When the words alone need more than the video allows, no re-timing helps: say so instead.
   const wordsNeed = Math.round(merged.reduce((n, s) => n + Math.max(MIN_SCENE_SECONDS, speechSeconds(s.narration)), 0) * 2) / 2;
   const tooManyWords = wordsNeed > durationWindow(target).max;
-  const fit = () => {
-    // Total first, then give scenes whose words need longer the time, taken from scenes with room.
-    const fitted = fitNarration(fitToDuration(merged, target), target);
-    const next: SceneEdits = { ...edits };
+  /** The edits with every scene re-timed from its words: total first, then time for wordy scenes from scenes with room. */
+  const retimed = (from: SceneEdits): SceneEdits => {
+    const fitted = autoTiming(
+      scenes.map((s) => ({ ...s, ...(from[s.order] ?? {}) })),
+      target,
+    );
+    const next: SceneEdits = { ...from };
     for (const f of fitted) {
       const base = scenes.find((s) => s.order === f.order)!;
       const { durationSec: _old, ...rest } = next[f.order] ?? {};
@@ -376,8 +385,9 @@ export function SceneEditor({
       if (Object.keys(e).length) next[f.order] = e;
       else delete next[f.order];
     }
-    setEdits(next);
+    return next;
   };
+  const fit = () => setEdits(retimed(edits));
   // Library works shown in this video now (and before any edits), so "another photo" is really another.
   const inUse = [...scenes, ...merged].map((s) => library.data?.find((a) => a.id === s.assetId)?.generation?.stock?.externalId).filter((x): x is string => !!x);
   const total = merged.reduce((n, s) => n + s.durationSec, 0);
@@ -388,7 +398,8 @@ export function SceneEditor({
     for (const k of Object.keys(next) as (keyof Scene)[]) if (next[k] === base[k]) delete next[k];
     const all = { ...edits, [order]: next };
     if (!Object.keys(next).length) delete all[order];
-    setEdits(all);
+    // Auto timing: new words re-time the scenes straight away.
+    setEdits(auto && patch.narration !== undefined ? retimed(all) : all);
   };
 
   return (
@@ -428,7 +439,18 @@ export function SceneEditor({
           <span className="font-medium">
             Timing: {total.toFixed(1)} s of {target} s{!issues.length && ' — fits'}
           </span>
-          {!tooManyWords && (issues.some((i) => i.scene === null) || blocking.length > 0) && (
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => {
+                setAuto(e.target.checked);
+                if (e.target.checked) fit();
+              }}
+            />
+            Auto timing — scene lengths follow the words
+          </label>
+          {!auto && !tooManyWords && (issues.some((i) => i.scene === null) || blocking.length > 0) && (
             <Button variant="secondary" onClick={fit}>
               Fit to {target} s
             </Button>
@@ -500,14 +522,22 @@ export function SceneEditor({
                         min={1}
                         max={120}
                         step={0.5}
-                        className="input mt-0.5 py-1 text-xs"
+                        className="input mt-0.5 py-1 text-xs disabled:bg-slate-50 disabled:text-muted"
+                        disabled={auto}
+                        title={auto ? 'Set by Auto timing — turn it off above to set seconds yourself' : undefined}
                         value={s.durationSec}
                         onChange={(e) => {
                           const n = Number(e.target.value);
                           if (Number.isFinite(n) && n > 0 && n <= 120) set(s.order, { durationSec: n });
                         }}
                       />
-                      <span className="mt-0.5 block text-[11px]">Words need ≈ {speechSeconds(s.narration)} s</span>
+                      <span className="mt-0.5 block text-[11px]">
+                        {auto
+                          ? `Auto · words ≈ ${speechSeconds(s.narration)} s`
+                          : speechSeconds(s.narration) > s.durationSec + 0.2
+                            ? `Words ≈ ${speechSeconds(s.narration)} s — will be lengthened to fit`
+                            : `Words ≈ ${speechSeconds(s.narration)} s`}
+                      </span>
                     </label>
                     <label className="block text-xs text-muted">
                       Transition
