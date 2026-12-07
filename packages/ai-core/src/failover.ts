@@ -129,6 +129,10 @@ function combinedError(failures: { name: string; error: unknown }[]): Error {
   // mode waits for it.
   const passing = failures.find((f) => cooldownMs(f.error) < 3_600_000 && !daily.includes(f));
   const lead = passing ?? daily.sort((a, b) => cooldownMs(a.error) - cooldownMs(b.error))[0] ?? failures[0]!;
-  const rest = failures.filter((f) => f !== lead).map((f) => `${f.name}: ${msg(f.error)}`);
+  // The others in short. A used-up allowance is not quoted word for word: auto mode reads "daily
+  // limit is used up" as "wait for the reset", which must only happen when that leads.
+  const rest = failures
+    .filter((f) => f !== lead)
+    .map((f) => `${f.name}: ${daily.includes(f) ? 'free allowance used up for today' : msg(f.error).slice(0, 140)}`);
   return new Error(`${msg(lead.error)} (${lead.name}; also tried ${rest.join('; ')})`);
 }
