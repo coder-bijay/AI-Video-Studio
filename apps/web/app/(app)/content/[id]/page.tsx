@@ -21,7 +21,7 @@ import { VerificationPanel } from '@/components/workspace/verification';
 import { VideoPanel } from '@/components/workspace/video';
 import { api } from '@/lib/api';
 import { DURATIONS, stage } from '@/lib/flow';
-import { humanize } from '@/lib/labels';
+import { humanize, shortTitle } from '@/lib/labels';
 import { errorText, useUI } from '@/lib/store';
 
 const STEPS = [
@@ -221,7 +221,9 @@ function Workspace() {
           <Link href={`/projects/${it!.projectId}`} className="text-sm text-muted hover:underline">
             ← {it!.project.name}
           </Link>
-          <h1 className="text-2xl font-semibold">{latestScript?.content.title ?? it!.topic ?? it!.prompt}</h1>
+          <h1 className="break-words text-2xl font-semibold">
+            {shortTitle(latestScript?.content.title ?? it!.topic ?? it!.prompt)}
+          </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={st.tone}>{st.label}</Badge>
             {it!.contentType && <Badge tone="gray">{it!.contentType}</Badge>}
@@ -455,13 +457,13 @@ function Workspace() {
           open={postAllOpen}
           onClose={() => setPostAllOpen(false)}
           video={video}
-          title={latestScript?.content.title ?? it!.topic ?? it!.prompt}
+          title={shortTitle(latestScript?.content.title ?? it!.topic ?? it!.prompt)}
         />
       )}
       <DeleteVideoDialog
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
-        video={{ id: it!.id, title: latestScript?.content.title ?? it!.topic ?? it!.prompt }}
+        video={{ id: it!.id, title: shortTitle(latestScript?.content.title ?? it!.topic ?? it!.prompt) }}
         redirectTo="/library"
       />
       <ConfirmDialog
