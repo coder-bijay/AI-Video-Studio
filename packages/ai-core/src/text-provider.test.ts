@@ -21,7 +21,7 @@ test('picks OpenAI when its key is set, the free Gemini tier next, else the mock
 test('a chosen provider without its key fails loudly instead of silently using the mock', () => {
   assert.throws(() => createTextProvider({ AI_PROVIDER: 'gemini' }), /GEMINI_API_KEY/);
   assert.throws(() => createTextProvider({ AI_PROVIDER: 'openai' }), /OPENAI_API_KEY/);
-  assert.throws(() => createTextProvider({ AI_PROVIDER: 'claude' }), /Unknown AI_PROVIDER/);
+  assert.throws(() => createTextProvider({ AI_PROVIDER: 'claude' }), /ANTHROPIC_API_KEY/);
 });
 
 test("Gemini calls Google's OpenAI-compatible endpoint with the key as a bearer token", async () => {

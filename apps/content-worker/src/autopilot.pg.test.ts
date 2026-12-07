@@ -222,7 +222,8 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
   test('a factual idea with no backed fact stops after the fresh round and changes nothing', async () => {
     reset();
     const i = await item('VERIFYING', { autoStage: FRESH_RESEARCH });
-    await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW' } });
+    // The first round, clearly older (same-millisecond rows would make "latest" a coin toss).
+    await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW', createdAt: new Date(Date.now() - 60_000) } });
     const report = await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW' } });
     const c = await claim(report.id, 'Unbacked claim', 'CONTRADICTED');
     await db.contentItem.update({ where: { id: i.id }, data: { autoStage: DEEPER_RESEARCH } }); // deeper round on the fresh report done too

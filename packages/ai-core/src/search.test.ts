@@ -136,7 +136,7 @@ test('factory: the writing AI finds sources (Wikipedia as fallback); without one
   assert.equal(both.name, 'ai+wikipedia');
   assert.ok(createSearchProvider({ SEARCH_PROVIDER: 'wikipedia' }, { ai, openPage: noPages }) instanceof WikipediaSearchProvider);
   assert.ok(createSearchProvider({ SEARCH_PROVIDER: 'none' }, { ai, openPage: noPages }) instanceof NoSearchProvider);
-  assert.throws(() => createSearchProvider({ SEARCH_PROVIDER: 'ai' }, { ai: mock, openPage: noPages }), /OPENAI_API_KEY or GEMINI_API_KEY/);
+  assert.throws(() => createSearchProvider({ SEARCH_PROVIDER: 'ai' }, { ai: mock, openPage: noPages }), /OPENAI_API_KEY, GEMINI_API_KEY or ANTHROPIC_API_KEY/);
   assert.throws(() => createSearchProvider({ SEARCH_PROVIDER: 'google' }, { ai, openPage: noPages }), /Unknown SEARCH_PROVIDER/);
 });
 

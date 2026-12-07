@@ -1,10 +1,11 @@
 /**
  * Reads a model's JSON reply. Some OpenAI-compatible APIs ignore JSON mode and wrap the
- * object in a ```json fence or leave a trailing comma (`[1, 2,]`). Those two are repaired;
+ * object in a ```json fence or leave a trailing comma (`[1, 2,]`), and open models such as Gemma
+ * write their reasoning in <thought> tags first. Those are repaired;
  * anything else is still an error (the reply is never guessed at).
  */
 export function parseJsonReply<T>(content: string | null | undefined): T {
-  const text = (content ?? '').trim();
+  const text = (content ?? '').replace(/<(thought|think|thinking)>[\s\S]*?<\/\1>/gi, '').trim();
   const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(text);
   const body = fenced ? fenced[1]! : text || '{}';
   try {

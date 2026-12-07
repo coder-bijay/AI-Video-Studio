@@ -33,12 +33,27 @@ const EnvSchema = z.object({
   S3_BUCKET: z.string().default('universal-video-assets'),
   S3_ACCESS_KEY: z.string().default('minioadmin'),
   S3_SECRET_KEY: z.string().default('minioadmin'),
-  /** Text AI: openai | gemini | mock. Empty = openai if OPENAI_API_KEY, else gemini if GEMINI_API_KEY, else mock. */
-  AI_PROVIDER: z.enum(['', 'openai', 'gemini', 'mock']).default(''),
+  /**
+   * Text AI. Every AI with a key joins one chain (OpenAI → Gemini → Claude): a call that fails on one
+   * (daily limit, no credits, busy) goes to the next. AI_PROVIDER puts one first; mock = no AI.
+   */
+  AI_PROVIDER: z.enum(['', 'openai', 'gemini', 'claude', 'mock']).default(''),
+  /** Chain order, comma separated; empty = openai,gemini,claude. AIs without a key are skipped. */
+  AI_PROVIDERS: z.string().optional().default(''),
+  /** failover: first ready AI each time. balance: ready AIs take turns. */
+  AI_STRATEGY: z.enum(['', 'failover', 'balance']).default(''),
+  /** false = only the first AI, no fallback. */
+  AI_FAILOVER: z.enum(['', 'true', 'false']).default(''),
+  /** Claude (Anthropic API key from console.anthropic.com); last in the default chain. */
+  ANTHROPIC_API_KEY: z.string().optional().default(''),
+  /** Empty = claude-opus-5-5. */
+  ANTHROPIC_MODEL: z.string().optional().default(''),
   /** Free key from Google AI Studio (aistudio.google.com); uses Gemini's OpenAI-compatible endpoint. */
   GEMINI_API_KEY: z.string().optional().default(''),
   /** Empty = gemini-3.5-flash-lite (free tier). */
   GEMINI_MODEL: z.string().optional().default(''),
+  /** AI Studio models tried in turn (each free model has its own daily allowance); empty = the free list in ai-core. */
+  GEMINI_MODELS: z.string().optional().default(''),
   OPENAI_API_KEY: z.string().optional().default(''),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
   /** Any OpenAI-compatible API; empty = https://api.openai.com/v1 (validated by the provider factory). */

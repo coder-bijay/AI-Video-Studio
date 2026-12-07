@@ -253,7 +253,7 @@ export interface SearchProviderEnv {
 export function searchProviderName(env: SearchProviderEnv, textProviderName: string): string {
   const kind = (env.SEARCH_PROVIDER || (textProviderName !== 'mock' ? 'ai' : env.WIKIPEDIA_USER_AGENT ? 'wikipedia' : 'none')).toLowerCase();
   if (!['ai', 'wikipedia', 'none'].includes(kind)) throw new Error(`Unknown SEARCH_PROVIDER "${env.SEARCH_PROVIDER}" (use ai, wikipedia or none)`);
-  if (kind === 'ai' && textProviderName === 'mock') throw new Error('SEARCH_PROVIDER=ai needs OPENAI_API_KEY or GEMINI_API_KEY');
+  if (kind === 'ai' && textProviderName === 'mock') throw new Error('SEARCH_PROVIDER=ai needs OPENAI_API_KEY, GEMINI_API_KEY or ANTHROPIC_API_KEY');
   return kind === 'ai' && env.WIKIPEDIA_USER_AGENT ? 'ai+wikipedia' : kind;
 }
 

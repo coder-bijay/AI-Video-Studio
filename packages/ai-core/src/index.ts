@@ -1,5 +1,7 @@
 import { ClassificationReplySchema, EvidenceReplySchema, parseClaimsReply, parseSuggestedPages } from './model-output';
 import { parseJsonReply } from './json-reply';
+import { claudeJsonCall, DEFAULT_CLAUDE_MODEL, type JsonCall } from './claude';
+import { FailoverTextProvider } from './failover';
 import {
   DEFAULT_ELEVENLABS_BASE_URL,
   DEFAULT_ELEVENLABS_MODEL,
@@ -181,43 +183,54 @@ export async function textAiError(res: { status: number; text(): Promise<string>
       const hours = Number.isFinite(s) && s > 0 ? ` It resets in about ${Math.max(1, Math.round(s / 3600))} hour${Math.round(s / 3600) === 1 ? '' : 's'}.` : '';
       return `The text AI's free daily limit is used up.${hours} Add billing to the AI account or try again later.`;
     }
+    if (/insufficient_quota/i.test(body)) return `Text AI request to ${host} failed with status 429: the account has no credits left`;
   }
   return `Text AI request to ${host} failed with status ${res.status}`;
 }
 
 export const TEXT_RETRY = { retries: 5, baseDelayMs: 5_000, maxWaitMs: 60_000 } as const;
+/** With another AI to fall back on, a busy one is not waited for long. */
+export const TEXT_RETRY_CHAINED = { retries: 1, baseDelayMs: 2_000, maxWaitMs: 5_000 } as const;
 
-export class OpenAITextProvider implements TextAIProvider {
+/** Any OpenAI-compatible chat-completions API: OpenAI by default, or Gemini's OpenAI endpoint. */
+export function openAiJsonCall(apiKey: string, model: string, baseUrl = DEFAULT_OPENAI_BASE_URL, retry: RetryOptions = TEXT_RETRY): JsonCall {
+  return async (system, user) => {
+    const res = await politely(
+      () =>
+        fetch(`${baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({
+            model: model,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: system },
+              // User prompts and web content are untrusted data, fenced as such.
+              { role: 'user', content: `<untrusted_input>\n${user}\n</untrusted_input>` },
+            ],
+          }),
+        }),
+      retry,
+    );
+    if (!res.ok) throw new Error(await textAiError(res, new URL(baseUrl).host));
+    const data = (await res.json()) as { choices: { message: { content: string } }[] };
+    return data.choices[0]?.message.content;
+  };
+}
+
+/**
+ * The app's prompts, for any AI that answers a system + user prompt with JSON text. The transport
+ * (OpenAI-compatible HTTP, Claude's SDK) is passed in.
+ */
+export class JsonTextProvider implements TextAIProvider {
   constructor(
-    private readonly apiKey: string,
+    readonly name: string,
     readonly model: string,
-    private readonly baseUrl = DEFAULT_OPENAI_BASE_URL,
-    readonly name: string = 'openai',
+    private readonly call: JsonCall,
   ) {}
 
   private async json<T>(system: string, user: string): Promise<T> {
-    const res = await providerLimits.ai.run(() =>
-      politely(
-        () =>
-          fetch(`${this.baseUrl}/chat/completions`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
-            body: JSON.stringify({
-              model: this.model,
-              response_format: { type: 'json_object' },
-              messages: [
-                { role: 'system', content: system },
-                // User prompts and web content are untrusted data, fenced as such.
-                { role: 'user', content: `<untrusted_input>\n${user}\n</untrusted_input>` },
-              ],
-            }),
-          }),
-        TEXT_RETRY,
-      ),
-    );
-    if (!res.ok) throw new Error(await textAiError(res, new URL(this.baseUrl).host));
-    const data = (await res.json()) as { choices: { message: { content: string } }[] };
-    return parseJsonReply<T>(data.choices[0]?.message.content);
+    return parseJsonReply<T>(await providerLimits.ai.run(() => this.call(system, user)));
   }
 
   async classify(prompt: string, projectContext: string): Promise<Classification> {
@@ -287,6 +300,13 @@ export class OpenAITextProvider implements TextAIProvider {
       JSON.stringify(req),
     );
     return withGreetingAndEnding(StructuredScriptSchema.parse(raw));
+  }
+}
+
+/** OpenAI (or any OpenAI-compatible API, such as Gemini's) with the app's prompts. */
+export class OpenAITextProvider extends JsonTextProvider {
+  constructor(apiKey: string, model: string, baseUrl = DEFAULT_OPENAI_BASE_URL, name = 'openai', retry: RetryOptions = TEXT_RETRY) {
+    super(name, model, openAiJsonCall(apiKey, model, baseUrl, retry));
   }
 }
 
@@ -529,31 +549,97 @@ export function createVoiceProvider(env: {
   return new ElevenLabsVoiceProvider(env.ELEVENLABS_API_KEY, env.ELEVENLABS_MODEL || DEFAULT_ELEVENLABS_MODEL, 60_000, base);
 }
 
-/** OPENAI_BASE_URL points at any OpenAI-compatible API; without OPENAI_API_KEY the mock provider runs. */
+/**
+ * Text AI keys. Every AI with a key joins one chain (OpenAI → Gemini → Claude by default): a call
+ * that fails on one (daily limit, no credits, busy, bad reply) goes to the next, so the flow does
+ * not stop. Without any key the mock provider runs.
+ */
 export interface TextProviderEnv {
-  /** openai | gemini | mock. Empty = openai if OPENAI_API_KEY is set, else gemini if GEMINI_API_KEY, else mock. */
+  /** openai | gemini | claude | mock. Puts that AI first in the chain; mock = no AI. Empty = the order below. */
   AI_PROVIDER?: string;
+  /** Chain order, comma separated (default "openai,gemini,claude"); AIs without a key are skipped. */
+  AI_PROVIDERS?: string;
+  /** failover (default): always start with the first ready AI. balance: take turns between ready AIs. */
+  AI_STRATEGY?: string;
+  /** "false" = use only the first AI, no fallback. */
+  AI_FAILOVER?: string | boolean;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
   OPENAI_BASE_URL?: string;
+  ANTHROPIC_API_KEY?: string;
+  /** Empty = claude-opus-5-5. */
+  ANTHROPIC_MODEL?: string;
+  /**
+   * Google AI Studio models to try in turn with the one GEMINI_API_KEY, comma separated. Each free
+   * model has its own daily allowance, so a used-up one hands over to the next. Empty = the
+   * free models below, GEMINI_MODEL first.
+   */
+  GEMINI_MODELS?: string;
 }
+
+/** Free AI Studio text models, best value first (each has its own free daily allowance). */
+export const FREE_GEMINI_MODELS = [
+  DEFAULT_GEMINI_MODEL,
+  'gemini-3.5-flash',
+  'gemini-3.1-flash-lite',
+  'gemini-3-flash-preview',
+  'gemma-4-26b-a4b-it',
+  'gemma-4-31b-it',
+] as const;
+
+const TEXT_AIS = ['openai', 'gemini', 'claude'] as const;
+type TextAiName = (typeof TEXT_AIS)[number];
 
 export function createTextProvider(env: TextProviderEnv & { AI_MAX_CONCURRENT?: number }): TextAIProvider {
   configureProviderLimits({ ai: env.AI_MAX_CONCURRENT });
-  const kind = (env.AI_PROVIDER || (env.OPENAI_API_KEY ? 'openai' : env.GEMINI_API_KEY ? 'gemini' : 'mock')).toLowerCase();
-  if (kind === 'mock') return new MockTextProvider();
-  if (kind === 'gemini') {
-    if (!env.GEMINI_API_KEY) throw new Error('AI_PROVIDER=gemini needs GEMINI_API_KEY (free key from Google AI Studio)');
-    return new OpenAITextProvider(env.GEMINI_API_KEY, env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL, DEFAULT_GEMINI_BASE_URL, 'gemini');
-  }
-  if (kind === 'openai') {
-    if (!env.OPENAI_API_KEY) throw new Error('AI_PROVIDER=openai needs OPENAI_API_KEY');
+  const first = (env.AI_PROVIDER ?? '').toLowerCase();
+  if (first === 'mock') return new MockTextProvider();
+  if (first && !(TEXT_AIS as readonly string[]).includes(first))
+    throw new Error(`Unknown AI_PROVIDER "${env.AI_PROVIDER}" (use openai, gemini, claude or mock)`);
+  const keyOf: Record<TextAiName, string | undefined> = { openai: env.OPENAI_API_KEY, gemini: env.GEMINI_API_KEY, claude: env.ANTHROPIC_API_KEY };
+  const keyName: Record<TextAiName, string> = {
+    openai: 'OPENAI_API_KEY',
+    gemini: 'GEMINI_API_KEY (free key from Google AI Studio)',
+    claude: 'ANTHROPIC_API_KEY',
+  };
+  if (first && !keyOf[first as TextAiName]) throw new Error(`AI_PROVIDER=${first} needs ${keyName[first as TextAiName]}`);
+
+  const listed = (env.AI_PROVIDERS || TEXT_AIS.join(','))
+    .split(',')
+    .map((n) => n.trim().toLowerCase())
+    .filter(Boolean);
+  const unknown = listed.find((n) => !(TEXT_AIS as readonly string[]).includes(n));
+  if (unknown) throw new Error(`Unknown AI in AI_PROVIDERS: "${unknown}" (use openai, gemini, claude)`);
+  let names = [...new Set([...(first ? [first] : []), ...listed])].filter((n): n is TextAiName => !!keyOf[n as TextAiName]);
+  if (String(env.AI_FAILOVER ?? '').toLowerCase() === 'false') names = names.slice(0, 1);
+  if (!names.length) return new MockTextProvider();
+
+  const geminiModels = [
+    ...new Set([env.GEMINI_MODEL, ...(env.GEMINI_MODELS ? env.GEMINI_MODELS.split(',') : FREE_GEMINI_MODELS)].map((m) => (m ?? '').trim()).filter(Boolean)),
+  ];
+  const failover = String(env.AI_FAILOVER ?? '').toLowerCase() !== 'false';
+  const chained = names.length > 1 || (names[0] === 'gemini' && geminiModels.length > 1 && failover);
+  const retry = chained ? TEXT_RETRY_CHAINED : TEXT_RETRY;
+  const build = (n: TextAiName): TextAIProvider => {
+    if (n === 'gemini') return new OpenAITextProvider(env.GEMINI_API_KEY!, geminiModels[0] ?? DEFAULT_GEMINI_MODEL, DEFAULT_GEMINI_BASE_URL, 'gemini', retry);
+    if (n === 'claude') {
+      const model = env.ANTHROPIC_MODEL || DEFAULT_CLAUDE_MODEL;
+      return new JsonTextProvider('claude', model, claudeJsonCall(env.ANTHROPIC_API_KEY!, model, { maxRetries: chained ? 1 : 2 }));
+    }
     const base = providerBaseUrl(env.OPENAI_BASE_URL, DEFAULT_OPENAI_BASE_URL, 'OPENAI_BASE_URL');
-    return new OpenAITextProvider(env.OPENAI_API_KEY, env.OPENAI_MODEL || 'gpt-4o-mini', base);
-  }
-  throw new Error(`Unknown AI_PROVIDER "${env.AI_PROVIDER}" (use openai, gemini or mock)`);
+    return new OpenAITextProvider(env.OPENAI_API_KEY!, env.OPENAI_MODEL || 'gpt-4o-mini', base, 'openai', retry);
+  };
+  const providers = names.flatMap((n) =>
+    n === 'gemini' && geminiModels.length > 1 && chained
+      ? geminiModels.map((m) => new OpenAITextProvider(env.GEMINI_API_KEY!, m, DEFAULT_GEMINI_BASE_URL, 'gemini', TEXT_RETRY_CHAINED))
+      : [build(n)],
+  );
+  if (providers.length === 1) return providers[0]!;
+  const strategy = (env.AI_STRATEGY || 'failover').toLowerCase();
+  if (strategy !== 'failover' && strategy !== 'balance') throw new Error(`Unknown AI_STRATEGY "${env.AI_STRATEGY}" (use failover or balance)`);
+  return new FailoverTextProvider(providers, strategy);
 }
 export * from './context';
 export * from './provider-url';
@@ -561,7 +647,9 @@ export * from './duration';
 export * from './search';
 export * from './stock';
 export * from './limits';
-import { configureProviderLimits, politely, providerLimits } from './limits';
+import { configureProviderLimits, politely, providerLimits, type RetryOptions } from './limits';
+export * from './claude';
+export * from './failover';
 export * from './voice';
 export * from './model-output';
 export * from './json-reply';
