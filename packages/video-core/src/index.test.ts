@@ -216,3 +216,17 @@ test('watermark: text in the chosen bottom corner, logo as a 70 % overlay, capti
   assert.match(logo, /-map \[v\] -map 0:a\?/);
   assert.match(finishArgs('/j.mp4', '/o.mp4', o, { logoPath: '/l.png' }).join(' '), /\[0:v\]null\[base\].*overlay=W-w-43:H-h-43/, 'bottom right by default');
 });
+
+test('captions keep pace with the voice: spread over the spoken part, the last line held briefly', () => {
+  const vtt = buildVtt([
+    { durationSec: 13.5, narration: 'Parrots live in warm places like tropical forests.', spokenSec: 3.4 },
+    { durationSec: 4, narration: 'They eat fruit.', spokenSec: 1.2 },
+  ]);
+  const times = [...vtt.matchAll(/(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})/g)].map((m) => [m[1], m[2]]);
+  const scene1 = times.filter(([start]) => start! < '00:00:13.500');
+  assert.ok(scene1.length >= 2, 'the long sentence is split into lines');
+  assert.equal(scene1.at(-1)![1], '00:00:03.800', 'words end at 3.4 s, last line held 0.4 s, not stretched to 13.5 s');
+  assert.deepEqual(times.at(-1), ['00:00:13.500', '00:00:15.100'], 'the next scene starts at its own boundary');
+  const old = buildVtt([{ durationSec: 4, narration: 'They eat fruit.' }]);
+  assert.match(old, /00:00:00\.000 --> 00:00:04\.000/, 'unknown voice length: the whole scene');
+});

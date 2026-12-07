@@ -306,6 +306,8 @@ async function render(p: RenderPayload, ctx: JobContext) {
     const inputs: SceneRenderInput[] = [];
     const output = video.outputSettings as unknown as OutputSettings;
     const ffprobe = cfg.FFMPEG_PATH.replace(/ffmpeg$/, 'ffprobe');
+    /** Seconds of recorded narration per scene (0 = none), so captions follow the voice. */
+    const spokenSecs: number[] = [];
 
     for (const [i, s] of video.scenes.entries()) {
       await ctx.progress((60 * i) / video.scenes.length, `Preparing scene ${s.order}`);
@@ -383,9 +385,11 @@ async function render(p: RenderPayload, ctx: JobContext) {
         const spokenSec = await probe(input.audioPath, ffprobe)
           .then((r) => r.durationSec)
           .catch(() => 0);
-        const fitted = sceneSecondsForAudio(s.durationSec, spokenSec);
+        spokenSecs[i] = spokenSec;
+        // Words decide the length both ways; a video clip keeps a longer planned length.
+        const fitted = sceneSecondsForAudio(s.durationSec, spokenSec, { keepLonger: !!input.videoPath });
         if (fitted !== s.durationSec) {
-          log.info('scene lengthened to fit its narration', { videoId: video.id, scene: s.order, from: s.durationSec, to: fitted });
+          log.info('scene timed to its narration', { videoId: video.id, scene: s.order, from: s.durationSec, to: fitted });
           input.durationSec = fitted;
           await db.videoScene.update({ where: { id: s.id }, data: { durationSec: fitted } });
         }
@@ -394,7 +398,7 @@ async function render(p: RenderPayload, ctx: JobContext) {
     }
 
     // Subtitles (timed from the final scene durations), stored as their own asset.
-    const vtt = buildVtt(video.scenes.map((s, i) => ({ ...s, durationSec: inputs[i]?.durationSec ?? s.durationSec })));
+    const vtt = buildVtt(video.scenes.map((s, i) => ({ ...s, durationSec: inputs[i]?.durationSec ?? s.durationSec, spokenSec: spokenSecs[i] })));
     const vttPath = join(work, 'subs.vtt');
     await writeFile(vttPath, vtt);
 

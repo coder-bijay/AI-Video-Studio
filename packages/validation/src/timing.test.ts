@@ -1,7 +1,7 @@
 /** Scene timing: total vs the video's length, narration vs scene length, clips vs scene length. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoTiming, checkSceneTiming, durationWindow, fitToDuration, sceneSecondsForAudio, speechSeconds } from '@avs/shared-types';
+import { autoTiming, checkSceneTiming, durationWindow, fitToDuration, narrationShortfall, sceneSecondsForAudio, speechSeconds } from '@avs/shared-types';
 
 const s = (order: number, durationSec: number, narration = 'Hi there.', clipSec?: number) => ({ order, durationSec, narration, clipSec });
 
@@ -101,19 +101,35 @@ test('a video longer only because its words need it is a note; padded scenes are
   assert.equal(checkSceneTiming([s(1, 10), s(2, 10)], 15)[0]!.level, 'error', 'long without the words needing it');
 });
 
-test('the recorded narration sets the scene length: never shorter than the words plus a short pause', () => {
-  assert.equal(sceneSecondsForAudio(4, 6.21), 6.6, '6.21 s of words + 0.3 s pause, rounded up');
-  assert.equal(sceneSecondsForAudio(8, 3), 8, 'a longer scene keeps its length');
+test('the recorded narration sets the scene length both ways: words plus a short pause', () => {
+  assert.equal(sceneSecondsForAudio(4, 6.21), 6.8, '6.21 s of words + 0.5 s pause, rounded up: never cut off');
+  assert.equal(sceneSecondsForAudio(13.5, 3.4), 3.9, 'no long silence after the words');
+  assert.equal(sceneSecondsForAudio(13.5, 3.4, { keepLonger: true }), 13.5, 'a video clip keeps its planned length');
+  assert.equal(sceneSecondsForAudio(4, 0.4), 1.5, 'never shorter than a readable scene');
   assert.equal(sceneSecondsForAudio(4, 0), 4, 'no audio: as planned');
 });
 
-test('auto timing: scenes follow their words and keep the video length when they can', () => {
+test('auto timing: each narrated scene lasts its words plus a pause; silent scenes keep their length', () => {
   const words = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen';
-  const out = autoTiming([s(1, 3, words), s(2, 6, 'Hi.'), s(3, 6, 'Hi.')], 15);
-  assert.ok(out[0]!.durationSec >= speechSeconds(words), 'the wordy scene gets its time');
-  assert.equal(
-    out.reduce((n, x) => n + x.durationSec, 0),
-    15,
-    'taken from scenes with room to spare',
+  const out = autoTiming([s(1, 3, words), s(2, 13.5, 'Parrots live in warm places.'), s(3, 4, '')]);
+  assert.deepEqual(
+    out.map((x) => x.durationSec),
+    [7, 2.5, 4],
   );
+});
+
+test('narration far too short for the video is flagged with the words it should have', () => {
+  const few = [s(1, 13, 'Parrots live in warm places like tropical forests.'), s(2, 13, 'Some parrots can copy sounds.')];
+  assert.deepEqual(narrationShortfall(few, 90), { spokenSec: 6, wantWords: 225 });
+  assert.equal(narrationShortfall(few, 6), null);
+});
+
+test('a video shorter only because it has few words is a note, not an error', () => {
+  const r = checkSceneTiming([s(1, 2.5, 'Parrots live in warm places.'), s(2, 2.5, 'They eat fruit and seeds.')], 60);
+  assert.deepEqual(
+    r.map((x) => x.level),
+    ['warning'],
+  );
+  assert.match(r[0]!.message, /words fill about .* so this video runs 5 s instead of 60 s/);
+  assert.equal(checkSceneTiming([s(1, 10, 'Hi.'), s(2, 10, 'Hi.')], 60)[0]!.level, 'error', 'short and not because of the words');
 });

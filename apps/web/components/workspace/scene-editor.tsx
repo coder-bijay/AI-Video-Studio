@@ -6,7 +6,7 @@ import { Badge, Button, Card } from '@/components/ui';
 import { api, useJob } from '@/lib/api';
 import { errorText, useUI } from '@/lib/store';
 import { uploadAsset, visualFileProblem, VISUAL_MIME, type UploadedAsset } from '@/lib/upload';
-import { autoTiming, checkSceneTiming, durationWindow, MIN_SCENE_SECONDS, speechSeconds } from '@avs/shared-types';
+import { autoTiming, checkSceneTiming, durationWindow, fitNarration, fitToDuration, MIN_SCENE_SECONDS, speechSeconds } from '@avs/shared-types';
 import type { Scene } from './types';
 
 export type SceneEdits = Record<number, Partial<Scene>>;
@@ -371,12 +371,11 @@ export function SceneEditor({
   // When the words alone need more than the video allows, no re-timing helps: say so instead.
   const wordsNeed = Math.round(merged.reduce((n, s) => n + Math.max(MIN_SCENE_SECONDS, speechSeconds(s.narration)), 0) * 2) / 2;
   const tooManyWords = wordsNeed > durationWindow(target).max;
-  /** The edits with every scene re-timed from its words: total first, then time for wordy scenes from scenes with room. */
-  const retimed = (from: SceneEdits): SceneEdits => {
-    const fitted = autoTiming(
-      scenes.map((s) => ({ ...s, ...(from[s.order] ?? {}) })),
-      target,
-    );
+  /** The edits re-timed: by words (each scene its narration + a pause, as rendered) or stretched to the video length. */
+  const retimed = (from: SceneEdits, how: 'words' | 'length' = 'words'): SceneEdits => {
+    const all = scenes.map((s) => ({ ...s, ...(from[s.order] ?? {}) }));
+    // words: each scene its words + a pause (as rendered). length: stretch to the video length.
+    const fitted = how === 'words' ? autoTiming(all) : fitNarration(fitToDuration(all, target), target);
     const next: SceneEdits = { ...from };
     for (const f of fitted) {
       const base = scenes.find((s) => s.order === f.order)!;
@@ -387,7 +386,7 @@ export function SceneEditor({
     }
     return next;
   };
-  const fit = () => setEdits(retimed(edits));
+  const fit = () => setEdits(retimed(edits, auto ? 'words' : 'length'));
   // Library works shown in this video now (and before any edits), so "another photo" is really another.
   const inUse = [...scenes, ...merged].map((s) => library.data?.find((a) => a.id === s.assetId)?.generation?.stock?.externalId).filter((x): x is string => !!x);
   const total = merged.reduce((n, s) => n + s.durationSec, 0);

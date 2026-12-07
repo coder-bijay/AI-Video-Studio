@@ -22,7 +22,16 @@ import {
   relevantExcerpt,
   safeFetch,
 } from '@avs/research-core';
-import type { AutopilotPayload, ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
+import {
+  narrationShortfall,
+  speechSeconds,
+  type AutopilotPayload,
+  type ClassifyPayload,
+  type ContentCategory,
+  type ContentType,
+  type ResearchPayload,
+  type ScriptPayload,
+} from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
 import { runAutopilot, stopOrRetry, type AutopilotDeps } from './autopilot';
 import { deeperQueries } from './research-plan';
@@ -329,6 +338,18 @@ async function script(p: ScriptPayload, ctx: JobContext) {
     out = await write([rewriteRule(copied)]);
     copied = copiedFromSources(out, hashes);
     if (copied.length) throw new CopiedWordingError(copied);
+  }
+
+  // Far too few words for the length (the picture would sit in silence): ask once for fuller narration.
+  const short = narrationShortfall(out.scenes, targetDurationSec);
+  if (short) {
+    await ctx.progress(70, 'Adding narration so the words fill the video');
+    const longer = await write([
+      `Your last draft's narration only fills about ${short.spokenSec} s of this ${targetDurationSec} s video. Write about ${short.wantWords} words of narration in total (about 2.5 spoken words per second), spread over the scenes so each scene's words fill its durationSec. Explain more, add examples and the greeting/ending; do not add facts that are not in the verified list.`,
+    ]);
+    // Keep the new draft only if it says more and copies no source wording.
+    const said = (x: typeof out) => x.scenes.reduce((n, sc) => n + speechSeconds(sc.narration), 0);
+    if (!copiedFromSources(longer, hashes).length && said(longer) > said(out)) out = longer;
   }
 
   // Hold the script to the requested length whatever the model returned.

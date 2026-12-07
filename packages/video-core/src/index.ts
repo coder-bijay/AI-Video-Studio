@@ -73,10 +73,11 @@ export function chunkCaption(text: string, maxChars = 42): string[] {
 
 /**
  * WebVTT from scene timing. Each scene's narration is split into short cues (vertical video
- * fits ~2 short lines), timed in proportion to their length inside the scene, so cues never
- * cross a scene boundary.
+ * fits ~2 short lines), timed in proportion to their length while the words are spoken
+ * (`spokenSec`, the recorded narration's length; the whole scene when unknown), so captions
+ * keep pace with the voice and never cross a scene boundary.
  */
-export function buildVtt(scenes: Pick<ScriptScene, 'durationSec' | 'narration'>[], opts: { maxChars?: number } = {}): string {
+export function buildVtt(scenes: (Pick<ScriptScene, 'durationSec' | 'narration'> & { spokenSec?: number })[], opts: { maxChars?: number } = {}): string {
   const fmt = (s: number) => {
     const ms = Math.round(s * 1000);
     const h = Math.floor(ms / 3_600_000),
@@ -91,8 +92,10 @@ export function buildVtt(scenes: Pick<ScriptScene, 'durationSec' | 'narration'>[
     const parts = chunkCaption(s.narration, opts.maxChars);
     const total = parts.reduce((a, p) => a + p.length, 0) || 1;
     let at = t;
+    const speaking = s.spokenSec && s.spokenSec > 0 ? Math.min(s.spokenSec, s.durationSec) : s.durationSec;
     parts.forEach((p, i) => {
-      const end = i === parts.length - 1 ? t + s.durationSec : at + (s.durationSec * p.length) / total;
+      // The last line stays a moment after the voice stops (never past the scene).
+      const end = i === parts.length - 1 ? t + Math.min(s.durationSec, speaking + 0.4) : at + (speaking * p.length) / total;
       cues.push(`${++n}\n${fmt(at)} --> ${fmt(end)}\n${p}`);
       at = end;
     });

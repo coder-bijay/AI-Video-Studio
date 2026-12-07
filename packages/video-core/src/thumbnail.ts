@@ -47,7 +47,18 @@ export async function makeThumbnail(video: string, out: string, text: string, op
 
 /** A picture cropped/scaled to exactly width×height (the first frame an AI clip starts from). */
 export function fitFrameArgs(input: string, out: string, width: number, height: number): string[] {
-  return ['-y', '-v', 'error', '-i', input, '-vf', `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}`, '-frames:v', '1', out];
+  return [
+    '-y',
+    '-v',
+    'error',
+    '-i',
+    input,
+    '-vf',
+    `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}`,
+    '-frames:v',
+    '1',
+    out,
+  ];
 }
 
 /** One still from a clip (to check what an AI clip shows, like a picture). */

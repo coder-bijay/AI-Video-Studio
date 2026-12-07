@@ -414,16 +414,29 @@ export function isCreatorPlatformUrl(raw: string): boolean {
 
 /** Shortest scene that can still be read. */
 export const MIN_SCENE_SECONDS = 1.5;
-/** Pause kept after the last spoken word of a scene. */
-export const NARRATION_BREATH = 0.3;
+/** Pause kept after the last spoken word of a scene, before the next scene starts. */
+export const NARRATION_BREATH = 0.5;
 
 /**
- * How long a scene must be for its recorded narration: the real audio length plus a short pause,
- * rounded up to a tenth. A scene is never cut shorter than its words.
+ * How long a narrated scene lasts: its recorded words plus a short pause, rounded up to a tenth
+ * (at least MIN_SCENE_SECONDS). The words decide both ways: never cut off, and no long silence
+ * after them while the picture waits. `keepLonger` keeps a longer planned length (a video clip
+ * the owner wants to show in full).
  */
-export function sceneSecondsForAudio(plannedSec: number, audioSec: number): number {
+export function sceneSecondsForAudio(plannedSec: number, audioSec: number, opts: { keepLonger?: boolean } = {}): number {
   if (!(audioSec > 0)) return plannedSec;
-  return Math.max(plannedSec, Math.ceil((audioSec + NARRATION_BREATH) * 10) / 10);
+  const fitted = Math.max(MIN_SCENE_SECONDS, Math.ceil((audioSec + NARRATION_BREATH) * 10) / 10);
+  return opts.keepLonger ? Math.max(plannedSec, fitted) : fitted;
+}
+
+/**
+ * When the script's narration fills well under the video's length (under 70 %), how many words it
+ * should have instead (~2.5 a second); null when it is long enough. Used to ask the writer once more.
+ */
+export function narrationShortfall(scenes: readonly { narration: string }[], targetSec: number, pace = 1): { spokenSec: number; wantWords: number } | null {
+  const spokenSec = Math.round(scenes.reduce((n, s) => n + speechSeconds(s.narration, pace) + (s.narration.trim() ? NARRATION_BREATH : 0), 0) * 10) / 10;
+  if (!(targetSec > 0) || spokenSec >= targetSec * 0.7) return null;
+  return { spokenSec, wantWords: Math.round(targetSec * 2.5 * pace) };
 }
 
 /**
@@ -477,7 +490,14 @@ export function checkSceneTiming(
   const { min, max } = durationWindow(targetSec);
   // What the words alone need (each scene at least its narration plus a pause).
   const wordsNeed = Math.ceil(scenes.reduce((n, s) => n + Math.max(MIN_SCENE_SECONDS, speechSeconds(s.narration, opts.pace) + NARRATION_BREATH), 0) * 2) / 2;
-  if (total > max && total <= Math.max(max, wordsNeed + 1))
+  if (total < min && total >= wordsNeed - 1 && total <= wordsNeed * 1.15 + 1)
+    // Shorter only because there are few words: scenes follow their words, so no silent gaps.
+    issues.push({
+      scene: null,
+      level: 'warning',
+      message: `The words fill about ${wordsNeed} s, so this video runs ${total} s instead of ${targetSec} s. Add narration if it must be ${targetSec} s.`,
+    });
+  else if (total > max && total <= Math.max(max, wordsNeed + 1))
     // Longer only because the words need it: the video simply runs longer, nothing is cut.
     issues.push({
       scene: null,
@@ -517,11 +537,15 @@ export function checkSceneTiming(
 }
 
 /**
- * Automatic timing: scene lengths follow their words and add up to the video's length when the words
- * allow it (longer only when the words need it). What the scene editor's "Auto timing" applies.
+ * Automatic timing, as the render does it: each narrated scene lasts its words plus a short pause
+ * (half seconds); scenes without narration keep their length. What the editor's "Auto timing" applies.
  */
-export function autoTiming<T extends { durationSec: number; narration: string }>(scenes: readonly T[], targetSec: number, pace = 1): T[] {
-  return fitNarration(fitToDuration(scenes, targetSec), targetSec, pace);
+export function autoTiming<T extends { durationSec: number; narration: string }>(scenes: readonly T[], pace = 1): T[] {
+  return scenes.map((s) =>
+    s.narration.trim()
+      ? { ...s, durationSec: Math.max(MIN_SCENE_SECONDS, Math.ceil((speechSeconds(s.narration, pace) + NARRATION_BREATH) * 2) / 2) }
+      : { ...s },
+  );
 }
 
 /** Scales scene lengths so they add up to `targetSec` (half seconds, each at least MIN_SCENE_SECONDS). */
