@@ -6,6 +6,7 @@
  * immutable revision; temp files are always cleaned up.
  */
 import './tracing';
+import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -27,9 +28,13 @@ import {
   ASSET_SCAN_JOB,
   UnrecoverableError,
   createRedis,
+  AUTO_RETRY_MARK,
   createWorker,
   QUEUES,
+  QueueClient,
   RETENTION_JOB,
+  retryDelayMs,
+  retryWait,
   scheduleRepeating,
   type Job,
 } from '@avs/queue';
@@ -156,6 +161,49 @@ async function storeThumbnail(o: {
 /** Auto mode stops and says why when making the video fails for good (or fails its checks). */
 async function stopAuto(itemId: string, reason: string) {
   await db.contentItem.updateMany({ where: { id: itemId, mode: 'AUTO' }, data: { autoStage: 'stopped', autoError: reason } });
+}
+
+/** Enqueues auto mode's next run on the content queue (only for scheduled retries). */
+let autopilotQueue: QueueClient | null = null;
+
+/**
+ * Making the video failed for good: a passing failure (voice or picture service busy, a limit,
+ * a dropped connection) is retried by itself later; anything else stops for the owner.
+ */
+async function stopOrRetryProduce(p: ProducePayload, e: unknown) {
+  const retries = await db.generationJob.count({
+    where: {
+      type: 'AUTOPILOT',
+      entityType: 'ContentItem',
+      entityId: p.entityId,
+      provider: AUTO_RETRY_MARK,
+      createdAt: { gte: new Date(Date.now() - 24 * 3600_000) },
+    },
+  });
+  const delay = e instanceof UnrecoverableError ? null : retryDelayMs(e, retries);
+  if (delay === null) return stopAuto(p.entityId, `Making the video did not finish: ${failureText(e)}. Press “Continue automatically” to try again.`);
+  await stopAuto(
+    p.entityId,
+    `Making the video did not finish: ${failureText(e).replace(/\.$/, '')}. ${retryWait(delay)} — nothing to do. Or press “Continue automatically” to try now.`,
+  );
+  const correlationId = randomUUID();
+  const job = await db.generationJob.create({
+    data: {
+      ownerId: p.ownerId,
+      type: 'AUTOPILOT',
+      entityType: 'ContentItem',
+      entityId: p.entityId,
+      correlationId,
+      provider: AUTO_RETRY_MARK,
+      message: 'Auto mode: retry scheduled',
+    },
+  });
+  autopilotQueue ??= new QueueClient(createRedis(cfg.REDIS_URL));
+  await autopilotQueue.enqueue(
+    'autopilot',
+    { schemaVersion: 1, correlationId, ownerId: p.ownerId, entityId: p.entityId, jobId: job.id, retry: true },
+    { delay },
+  );
 }
 const failureText = (e: unknown) => (e instanceof Error ? e.message.slice(0, 300) : 'unknown error');
 
@@ -490,8 +538,7 @@ createWorker(
       const p = job.data as ProducePayload;
       log.info('auto produce started', { jobId: p.jobId, scriptVersionId: p.scriptVersionId, correlationId: p.correlationId });
       await trackJob(db, p.jobId, p.ownerId, (ctx) => produce(p, ctx)).catch(async (e: unknown) => {
-        if (lastAttempt || e instanceof UnrecoverableError)
-          await stopAuto(p.entityId, `Making the video did not finish: ${failureText(e)}. Press “Continue automatically” to try again.`);
+        if (lastAttempt || e instanceof UnrecoverableError) await stopOrRetryProduce(p, e);
         throw e;
       });
       return;

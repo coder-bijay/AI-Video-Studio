@@ -342,7 +342,8 @@ export type ScriptPayload = QueuePayloadBase & { language: Language; reportId?: 
 export type RenderPayload = QueuePayloadBase & { videoId: string };
 export type PublishPayload = QueuePayloadBase & { publishJobId: string };
 /** Auto mode: look at where a video idea is and start its next step (entityId = content item). */
-export type AutopilotPayload = QueuePayloadBase;
+/** retry: a scheduled automatic retry after a passing failure (resumes only a stop that promised it). */
+export type AutopilotPayload = QueuePayloadBase & { retry?: boolean };
 /** Auto mode: build the video from a script (scene media, free-licence stock photos), then render it. */
 export type ProducePayload = QueuePayloadBase & { scriptVersionId: string };
 /** Import a stock image by provider id; the worker looks the URL up itself (never from the client). */

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 import { PrismaClient } from '@avs/database';
-import { DEEPER_RESEARCH, runAutopilot, stopAutopilot, type AutopilotDeps } from './autopilot';
+import { DEEPER_RESEARCH, FRESH_RESEARCH, runAutopilot, stopOrRetry, type AutopilotDeps } from './autopilot';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -15,6 +15,7 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
   let db: PrismaClient;
   let userId = '';
   const started: { name: string; extra: unknown }[] = [];
+  const retries: { itemId: string; delayMs: number }[] = [];
   let deps: AutopilotDeps;
 
   before(async () => {
@@ -25,6 +26,14 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
       async start(name, _type, ownerId, _entity, extra) {
         assert.equal(ownerId, userId);
         started.push({ name, extra });
+      },
+      async scheduleRetry(ownerId, itemId, delayMs) {
+        assert.equal(ownerId, userId);
+        retries.push({ itemId, delayMs });
+        // What the worker records, so the retry count sees it.
+        await db.generationJob.create({
+          data: { ownerId, type: 'AUTOPILOT', entityType: 'ContentItem', entityId: itemId, correlationId: 'r', provider: 'auto-retry' },
+        });
       },
     };
   });
@@ -40,13 +49,29 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
   ) {
     const project = await db.project.create({ data: { ownerId: userId, name: `P-${randomBytes(3).toString('hex')}` } });
     return db.contentItem.create({
-      data: { projectId: project.id, prompt: 'Lions for kids', status, mode: over.mode ?? 'AUTO', contentType: over.contentType === null ? null : (over.contentType ?? 'FACTUAL'), safetyChecked: over.safetyChecked ?? true, autoStage: over.autoStage ?? null },
+      data: {
+        projectId: project.id,
+        prompt: 'Lions for kids',
+        status,
+        mode: over.mode ?? 'AUTO',
+        contentType: over.contentType === null ? null : (over.contentType ?? 'FACTUAL'),
+        safetyChecked: over.safetyChecked ?? true,
+        autoStage: over.autoStage ?? null,
+      },
     });
   }
-  async function claim(reportId: string, text: string, status: 'VERIFIED' | 'UNVERIFIED' | 'NEEDS_HUMAN_REVIEW' | 'CONTRADICTED', type: 'FACTUAL' | 'CREATIVE' = 'FACTUAL') {
+  async function claim(
+    reportId: string,
+    text: string,
+    status: 'VERIFIED' | 'UNVERIFIED' | 'NEEDS_HUMAN_REVIEW' | 'CONTRADICTED',
+    type: 'FACTUAL' | 'CREATIVE' = 'FACTUAL',
+  ) {
     return db.factClaim.create({ data: { reportId, text, normalizedText: `${text}-${randomBytes(3).toString('hex')}`, type, status, mandatory: true } });
   }
-  const reset = () => started.splice(0);
+  const reset = () => {
+    started.splice(0);
+    retries.splice(0);
+  };
 
   test('manual items and stopped items are left alone', async () => {
     reset();
@@ -74,7 +99,10 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
     reset();
     const i = await item('CLASSIFIED', { contentType: 'FICTIONAL' });
     assert.equal((await runAutopilot(i.id, deps)).action, 'script');
-    assert.deepEqual(started.map((s) => s.name), ['script']);
+    assert.deepEqual(
+      started.map((s) => s.name),
+      ['script'],
+    );
   });
 
   test('without the safety attestation it stops and says what to do', async () => {
@@ -91,7 +119,9 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
   test('a draft waits while classification runs, then stops for the missing detail', async () => {
     reset();
     const i = await item('DRAFT');
-    const job = await db.generationJob.create({ data: { ownerId: userId, type: 'CLASSIFY', entityType: 'ContentItem', entityId: i.id, correlationId: 'c', status: 'RUNNING' } });
+    const job = await db.generationJob.create({
+      data: { ownerId: userId, type: 'CLASSIFY', entityType: 'ContentItem', entityId: i.id, correlationId: 'c', status: 'RUNNING' },
+    });
     assert.deepEqual(await runAutopilot(i.id, deps), { action: 'waiting' });
     await db.generationJob.update({ where: { id: job.id }, data: { status: 'COMPLETED' } });
     const r = await runAutopilot(i.id, deps);
@@ -110,7 +140,9 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
     const story = await claim(report.id, 'Leo the lion cub', 'VERIFIED', 'CREATIVE');
     await db.factClaim.update({ where: { id: story.id }, data: { status: 'NOT_APPLICABLE' } });
 
-    const busy = await db.generationJob.create({ data: { ownerId: userId, type: 'VERIFY', entityType: 'ResearchReport', entityId: report.id, correlationId: 'c', status: 'RUNNING' } });
+    const busy = await db.generationJob.create({
+      data: { ownerId: userId, type: 'VERIFY', entityType: 'ResearchReport', entityId: report.id, correlationId: 'c', status: 'RUNNING' },
+    });
     assert.deepEqual(await runAutopilot(i.id, deps), { action: 'waiting' }, 'waits while verification still runs');
     await db.generationJob.update({ where: { id: busy.id }, data: { status: 'COMPLETED' } });
 
@@ -163,11 +195,29 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
     assert.equal((await runAutopilot(i.id, deps)).action, 'script');
   });
 
-  test('a factual idea with no backed fact stops (after the deeper round) and changes nothing', async () => {
+  test('no backed fact after the deeper round → one fresh research round, never twice', async () => {
     reset();
     const i = await item('VERIFYING', { autoStage: DEEPER_RESEARCH });
     const report = await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW' } });
+    await claim(report.id, 'Unbacked claim', 'UNVERIFIED');
+    const r = await runAutopilot(i.id, deps);
+    assert.equal(r.action, 'research');
+    const fresh = await db.researchReport.findFirstOrThrow({ where: { contentItemId: i.id }, orderBy: { createdAt: 'desc' } });
+    assert.notEqual(fresh.id, report.id, 'a new report: facts are found again');
+    assert.deepEqual(started, [{ name: 'research', extra: { reportId: fresh.id } }]);
+    const after = await db.contentItem.findUniqueOrThrow({ where: { id: i.id } });
+    assert.equal(after.autoStage, FRESH_RESEARCH);
+    assert.equal(after.status, 'RESEARCHING');
+    assert.equal((await db.researchReport.findUniqueOrThrow({ where: { id: report.id } })).status, 'AWAITING_REVIEW', 'the old report is untouched');
+  });
+
+  test('a factual idea with no backed fact stops after the fresh round and changes nothing', async () => {
+    reset();
+    const i = await item('VERIFYING', { autoStage: FRESH_RESEARCH });
+    await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW' } });
+    const report = await db.researchReport.create({ data: { contentItemId: i.id, status: 'AWAITING_REVIEW' } });
     const c = await claim(report.id, 'Unbacked claim', 'CONTRADICTED');
+    await db.contentItem.update({ where: { id: i.id }, data: { autoStage: DEEPER_RESEARCH } }); // deeper round on the fresh report done too
     const r = await runAutopilot(i.id, deps);
     assert.equal(r.action, 'stopped');
     assert.match(r.action === 'stopped' ? r.reason : '', /None of the 1 facts/);
@@ -182,6 +232,7 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
     await db.researchReport.create({ data: { contentItemId: i.id, status: 'FAILED', error: 'search down' } });
     const r = await runAutopilot(i.id, deps);
     assert.match(r.action === 'stopped' ? r.reason : '', /search down/);
+    assert.equal(retries.length, 0, 'not a passing failure: waits for the owner');
   });
 
   test('scripted → produce with the latest script version; in review → done', async () => {
@@ -200,22 +251,50 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
     assert.equal(started.length, 1);
   });
 
-  test('research that failed after its retries stops auto mode with the reason; resuming starts a new run', async () => {
+  test('research that failed for a passing reason is retried by itself: the retry starts a new run', async () => {
     reset();
     const i = await item('CLASSIFIED');
     await db.contentItem.update({ where: { id: i.id }, data: { autoStage: 'research' } });
-    await db.researchReport.create({ data: { contentItemId: i.id, status: 'FAILED', error: 'status 429' } });
+    await db.researchReport.create({ data: { contentItemId: i.id, status: 'FAILED', error: 'Text AI request failed with status 503' } });
     const r = await runAutopilot(i.id, deps);
-    assert.match(r.action === 'stopped' ? r.reason : '', /Research did not finish: status 429/);
-    await db.contentItem.update({ where: { id: i.id }, data: { autoStage: null, autoError: null } }); // what "Continue automatically" does
-    assert.equal((await runAutopilot(i.id, deps)).action, 'research');
+    assert.match(r.action === 'stopped' ? r.reason : '', /Research did not finish: .*status 503\. Auto mode tries again by itself in about 2 minutes/);
+    assert.deepEqual(retries, [{ itemId: i.id, delayMs: 120_000 }]);
+    assert.deepEqual(await runAutopilot(i.id, deps), { action: 'none' }, 'stopped until the retry comes');
+    assert.equal((await runAutopilot(i.id, deps, { retry: true })).action, 'research');
+    assert.equal((await db.contentItem.findUniqueOrThrow({ where: { id: i.id } })).autoError, null);
+  });
+
+  test('a scheduled retry never resumes a stop that needs the owner', async () => {
+    reset();
+    const i = await item('CLASSIFIED', { safetyChecked: false });
+    assert.equal((await runAutopilot(i.id, deps)).action, 'stopped');
+    assert.deepEqual(await runAutopilot(i.id, deps, { retry: true }), { action: 'none' });
+    assert.equal(started.length, 0);
+  });
+
+  test('passing failures: 2, 10, 30 minutes, then it waits for the owner', async () => {
+    reset();
+    const i = await item('READY_FOR_SCRIPT');
+    for (const want of [2, 10, 30]) {
+      const r = await stopOrRetry(deps, i.id, userId, 'Writing the script', new Error('The model is overloaded'));
+      assert.match(r.action === 'stopped' ? r.reason : '', new RegExp(`in about ${want} minutes`));
+    }
+    const last = await stopOrRetry(deps, i.id, userId, 'Writing the script', new Error('The model is overloaded'));
+    assert.match(last.action === 'stopped' ? last.reason : '', /press “Continue automatically” to try again/);
+    assert.deepEqual(
+      retries.map((x) => x.delayMs / 60_000),
+      [2, 10, 30],
+    );
   });
 
   test('an idea that was never understood is classified again on resume', async () => {
     reset();
     const i = await item('DRAFT', { contentType: null });
     assert.equal((await runAutopilot(i.id, deps)).action, 'classify');
-    assert.deepEqual(started.map((s) => s.name), ['classify']);
+    assert.deepEqual(
+      started.map((s) => s.name),
+      ['classify'],
+    );
   });
 
   test('after a failed render, resuming produces again unless a job is still running', async () => {
@@ -224,19 +303,23 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
     const script = await db.script.create({ data: { contentItemId: i.id } });
     const v = await db.scriptVersion.create({ data: { scriptId: script.id, version: 1, content: {} } });
     const video = await db.video.create({ data: { scriptVersionId: v.id, outputSettings: {}, renderStatus: 'FAILED' } });
-    const job = await db.generationJob.create({ data: { ownerId: userId, type: 'RENDER', entityType: 'Video', entityId: video.id, correlationId: 'c', status: 'RUNNING' } });
+    const job = await db.generationJob.create({
+      data: { ownerId: userId, type: 'RENDER', entityType: 'Video', entityId: video.id, correlationId: 'c', status: 'RUNNING' },
+    });
     assert.deepEqual(await runAutopilot(i.id, deps), { action: 'waiting' });
     await db.generationJob.update({ where: { id: job.id }, data: { status: 'FAILED' } });
     assert.deepEqual(await runAutopilot(i.id, deps), { action: 'produce', id: v.id });
   });
 
-  test('stopAutopilot records the reason on auto items only', async () => {
+  test('stopOrRetry records the reason on auto items only', async () => {
+    reset();
     const auto = await item('READY_FOR_SCRIPT');
     const manual = await item('READY_FOR_SCRIPT', { mode: 'MANUAL' });
-    for (const x of [auto, manual]) await stopAutopilot(db, x.id, 'Writing the script', new Error('model overloaded'));
+    for (const x of [auto, manual]) await stopOrRetry(deps, x.id, userId, 'Writing the script', new Error('invalid script format'));
     const a = await db.contentItem.findUniqueOrThrow({ where: { id: auto.id } });
     assert.equal(a.autoStage, 'stopped');
-    assert.match(a.autoError ?? '', /Writing the script did not finish: model overloaded/);
+    assert.match(a.autoError ?? '', /Writing the script did not finish: invalid script format/);
     assert.equal((await db.contentItem.findUniqueOrThrow({ where: { id: manual.id } })).autoStage, null);
+    assert.equal(retries.length, 0);
   });
 });

@@ -10,7 +10,7 @@ import { assembleContext, createSearchProvider, fitSceneDurations, createTextPro
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
-import { createRedis, createWorker, enqueueAutopilot, QUEUES, QueueClient, type Job, type JobMap } from '@avs/queue';
+import { AUTO_RETRY_MARK, createRedis, createWorker, enqueueAutopilot, QUEUES, QueueClient, type Job, type JobMap } from '@avs/queue';
 import {
   dedupeSources,
   extractText,
@@ -24,7 +24,7 @@ import {
 } from '@avs/research-core';
 import type { AutopilotPayload, ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
-import { runAutopilot, stopAutopilot, type AutopilotDeps } from './autopilot';
+import { runAutopilot, stopOrRetry, type AutopilotDeps } from './autopilot';
 import { deeperQueries } from './research-plan';
 import { copiedFromSources, CopiedWordingError, ORIGINALITY_RULES, rewriteRule, storedPassages } from './originality';
 import { prismaResearchReportStore, trackResearch } from './research-status';
@@ -363,6 +363,21 @@ const autopilotDeps: AutopilotDeps = {
     const payload = { schemaVersion: 1 as const, correlationId, ownerId, entityId: entity.id, jobId: job.id, ...extra } as JobMap[typeof name];
     await queue.enqueue(name, payload);
   },
+  async scheduleRetry(ownerId, itemId, delayMs) {
+    const correlationId = randomUUID();
+    const job = await db.generationJob.create({
+      data: {
+        ownerId,
+        type: 'AUTOPILOT',
+        entityType: 'ContentItem',
+        entityId: itemId,
+        correlationId,
+        provider: AUTO_RETRY_MARK,
+        message: 'Auto mode: retry scheduled',
+      },
+    });
+    await queue.enqueue('autopilot', { schemaVersion: 1, correlationId, ownerId, entityId: itemId, jobId: job.id, retry: true }, { delay: delayMs });
+  },
 };
 
 /** After a step finishes: in auto mode, ask the autopilot for the next one. */
@@ -397,7 +412,7 @@ createWorker(
         job.name === 'research'
           ? (await db.researchReport.findUnique({ where: { id: (p as ResearchPayload).reportId }, select: { contentItemId: true } }))?.contentItemId
           : p.entityId;
-      if (itemId) await stopAutopilot(db, itemId, what, e);
+      if (itemId) await stopOrRetry(autopilotDeps, itemId, p.ownerId, what, e);
     };
     await trackJob(db, p.jobId, p.ownerId, async (ctx) => {
       if (job.name === 'classify') {
@@ -405,7 +420,7 @@ createWorker(
         return kickAutopilot(p.entityId, p.ownerId, p.correlationId);
       }
       if (job.name === 'autopilot') {
-        const r = await runAutopilot((p as AutopilotPayload).entityId, autopilotDeps);
+        const r = await runAutopilot((p as AutopilotPayload).entityId, autopilotDeps, { retry: (p as AutopilotPayload).retry === true });
         l.info('autopilot', { itemId: p.entityId, action: r.action });
         await ctx.progress(100, r.action === 'stopped' ? 'Auto mode stopped' : `Auto mode: ${r.action}`);
         return;

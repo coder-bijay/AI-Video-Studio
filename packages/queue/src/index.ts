@@ -174,3 +174,41 @@ export async function enqueueAutopilot(
   const row = await createRow(correlationId);
   return queue.enqueue('autopilot', { schemaVersion: 1, correlationId, ownerId, entityId: contentItemId, jobId: row.id });
 }
+
+/* ------------------- auto mode: retrying passing failures ------------------- */
+
+/** GenerationJob.provider of a scheduled automatic retry (counted to cap retries). */
+export const AUTO_RETRY_MARK = 'auto-retry';
+export const RETRY_NOTE = 'Auto mode tries again by itself';
+/** Waits before retrying a passing failure: 2, 10, then 30 minutes. */
+const TEMPORARY_DELAYS_MIN = [2, 10, 30];
+const MAX_DAILY_RETRIES = 3;
+
+/**
+ * How long to wait before retrying a failed step by itself, or null when the failure needs the
+ * owner (or the retries are used up). Only passing failures qualify: the AI or a page being busy,
+ * a rate or daily limit, a dropped connection. `retriesSoFar` counts recent automatic retries.
+ */
+export function retryDelayMs(error: unknown, retriesSoFar: number): number | null {
+  const m = error instanceof Error ? error.message : String(error ?? '');
+  if (/daily limit is used up/i.test(m)) {
+    if (retriesSoFar >= MAX_DAILY_RETRIES) return null;
+    const hours = Number(/resets in about (\d+) hour/i.exec(m)?.[1]);
+    return ((Number.isFinite(hours) && hours > 0 ? Math.min(hours, 24) : 1) * 60 + 10) * 60_000;
+  }
+  const passing =
+    /status (408|425|429|500|502|503|504)\b|overloaded|unavailable|high demand|try again later|fetch failed|timed? ?out|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|socket hang up|network/i.test(
+      m,
+    );
+  if (!passing || retriesSoFar >= TEMPORARY_DELAYS_MIN.length) return null;
+  return TEMPORARY_DELAYS_MIN[retriesSoFar]! * 60_000;
+}
+
+/** "Auto mode tries again by itself in about 10 minutes" */
+export const retryWait = (ms: number) => `${RETRY_NOTE} in about ${inWords(ms)}`;
+const inWords = (ms: number) => {
+  const min = Math.round(ms / 60_000);
+  if (min < 90) return `${min} minute${min === 1 ? '' : 's'}`;
+  const h = Math.round(min / 60);
+  return `${h} hour${h === 1 ? '' : 's'}`;
+};
