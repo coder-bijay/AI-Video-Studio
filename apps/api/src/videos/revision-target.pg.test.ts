@@ -40,7 +40,9 @@ describe('same or new revision on Postgres', { skip: url ? false : 'TEST_DATABAS
     db = new PrismaClient({ datasourceUrl: url });
     owner = (await db.user.create({ data: { email: `rev-${tag}@example.test`, passwordHash: 'x' } })).id;
     const storage = { client: { deleteKeys: async (_o: string, keys: string[]) => (deleted.push(keys), keys.length) } } as unknown as Storage;
-    const jobs = { start: async (_u: string, _t: string, _n: string, e: { id: string }) => (started.push(e.id), { jobId: `j${started.length}`, status: 'QUEUED' }) } as unknown as JobsService;
+    const jobs = {
+      start: async (_u: string, _t: string, _n: string, e: { id: string }) => (started.push(e.id), { jobId: `j${started.length}`, status: 'QUEUED' }),
+    } as unknown as JobsService;
     ctrl = new VideosController({ client: db } as unknown as Db, jobs, storage);
   });
   after(async () => {
@@ -52,7 +54,10 @@ describe('same or new revision on Postgres', { skip: url ? false : 'TEST_DATABAS
     const project = await db.project.create({ data: { ownerId: owner, name: `P-${tag}-${++n}` } });
     const item = await db.contentItem.create({ data: { projectId: project.id, prompt: 'Dogs', status: 'IN_REVIEW' } });
     const script = await db.script.create({ data: { contentItemId: item.id } });
-    const content = { title: 'Dogs', scenes: [{ order: 1, durationSec: 5, narration: 'Dogs are friends.', onScreenText: 'Best friend', mode: 'TEMPLATE_MOTION', claimIds: [] }] };
+    const content = {
+      title: 'Dogs',
+      scenes: [{ order: 1, durationSec: 5, narration: 'Dogs are friends.', onScreenText: 'Best friend', mode: 'TEMPLATE_MOTION', claimIds: [] }],
+    };
     const version = await db.scriptVersion.create({ data: { scriptId: script.id, version: 1, content } });
     const video = await db.video.create({
       data: {
@@ -69,7 +74,18 @@ describe('same or new revision on Postgres', { skip: url ? false : 'TEST_DATABAS
     });
     const file = (provider: string, type: 'VIDEO' | 'SUBTITLE' | 'AUDIO', ext: string) =>
       db.asset.create({
-        data: { ownerId: owner, projectId: project.id, type, storageKey: `${owner}/${tag}-${++n}.${ext}`, mimeType: 'x/y', size: 1, checksum: 'c', confirmed: true, provider, generation: { videoId: video.id, revision: 1 } },
+        data: {
+          ownerId: owner,
+          projectId: project.id,
+          type,
+          storageKey: `${owner}/${tag}-${++n}.${ext}`,
+          mimeType: 'x/y',
+          size: 1,
+          checksum: 'c',
+          confirmed: true,
+          provider,
+          generation: { videoId: video.id, revision: 1 },
+        },
       });
     const mp4 = await file('ffmpeg', 'VIDEO', 'mp4');
     const vtt = await file('avs', 'SUBTITLE', 'vtt');
@@ -96,7 +112,10 @@ describe('same or new revision on Postgres', { skip: url ? false : 'TEST_DATABAS
   test('same is refused once approved or posted; new still works and leaves it untouched', async () => {
     const { video } = await rendered();
     await db.approval.create({ data: { videoId: video.id, revision: 1, checksum: 'old', decision: 'APPROVED', reviewerId: owner } });
-    await assert.rejects(ctrl.editScenes(me(), video.id, SceneEditSchema.parse({ target: 'same', scenes: [{ order: 1, onScreenText: 'x' }] })), ConflictException);
+    await assert.rejects(
+      ctrl.editScenes(me(), video.id, SceneEditSchema.parse({ target: 'same', scenes: [{ order: 1, onScreenText: 'x' }] })),
+      ConflictException,
+    );
     const r = await ctrl.editScenes(me(), video.id, SceneEditSchema.parse({ scenes: [{ order: 1, onScreenText: 'x' }] }));
     assert.equal(r.revision, 2);
     const kept = await db.video.findUniqueOrThrow({ where: { id: video.id }, include: { scenes: true } });

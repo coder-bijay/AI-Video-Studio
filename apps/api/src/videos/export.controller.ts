@@ -4,21 +4,11 @@ import { exportCaption, requiredCredits, suggestHashtags, withCredits, type Hash
 import { isPublishable } from '@avs/verification-core';
 import { CurrentUser, Db, Storage, type AuthUser } from '../common/common';
 import { ownedVideo } from '../common/ownership';
+import { videoFileName } from './file-name';
+
+export { fileSlug } from './file-name';
 
 const PLATFORMS = Object.values(Platform);
-
-/** "Why Cats Purr?" → "why-cats-purr" (ASCII, for a download filename). */
-export function fileSlug(text: string): string {
-  const slug = text
-    .normalize('NFKD')
-    .replace(/[^\w\s-]/g, '')
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_-]+/g, '-')
-    .slice(0, 60)
-    .replace(/-+$/, '');
-  return slug || 'video';
-}
 
 /**
  * Phase 12 — the "export" path for people who upload by hand: hashtag suggestions per platform and an
@@ -52,7 +42,7 @@ export class ExportController {
     const ids = video.scenes.map((s) => s.assetId).filter((x): x is string => !!x);
     const assets = ids.length ? await this.db.client.asset.findMany({ where: { id: { in: ids }, ownerId: u.id }, select: { generation: true } }) : [];
     const description = withCredits(script.metadata.description ?? '', requiredCredits(assets));
-    const filename = `${fileSlug(script.title || ctx.topic)}-rev${video.revision}.mp4`;
+    const filename = videoFileName(script.title || ctx.topic, video);
 
     return {
       videoId: video.id,

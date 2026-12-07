@@ -51,5 +51,11 @@ export async function clearRenderOutput(db: PrismaClient, storage: RerenderStora
     }),
   ]);
   // Files after rows: a failed delete leaves an orphan file, never a row pointing at nothing.
-  if (outputs.length) await storage.deleteKeys(ownerId, outputs.map((a) => a.storageKey)).catch(() => 0);
+  if (outputs.length)
+    await storage
+      .deleteKeys(
+        ownerId,
+        outputs.map((a) => a.storageKey),
+      )
+      .catch(() => 0);
 }

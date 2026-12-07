@@ -8,6 +8,7 @@ import { ownedScriptVersion, ownedVideo } from '../common/ownership';
 import { placeMedia } from '@avs/video-core';
 import { clearRenderOutput, sameRevisionBlocked } from './revision-target';
 import { assertOwnLogo } from './watermark';
+import { videoFileName } from './file-name';
 
 @Controller()
 export class VideosController {
@@ -103,7 +104,13 @@ export class VideosController {
     const v = await ownedVideo(this.db.client, u.id, id);
     if (v.mediaPurgedAt) throw new ConflictException("This unapproved revision's media was removed by the retention policy. Request a new render.");
     if (!v.storageKey) throw new ConflictException('Video has not finished rendering');
-    return { url: await this.storage.client.downloadUrl(v.storageKey) };
+    // url plays in the page; downloadUrl saves the file under the video's own name.
+    const filename = videoFileName((v.scriptVersion.content as { title?: string } | null)?.title, v);
+    return {
+      url: await this.storage.client.downloadUrl(v.storageKey),
+      downloadUrl: await this.storage.client.downloadUrl(v.storageKey, 900, { filename }),
+      filename,
+    };
   }
 
   /**

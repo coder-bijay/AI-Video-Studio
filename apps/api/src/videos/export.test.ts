@@ -15,6 +15,7 @@ function setup(over: Record<string, unknown> = {}) {
     id: 'v1',
     revision: 2,
     checksum: 'sum2',
+    createdAt: new Date('2026-12-07T10:00:00Z'),
     storageKey: 'u1/p/v.mp4',
     mediaPurgedAt: null,
     durationSec: 30,
@@ -79,8 +80,8 @@ test('hashtags: one suggestion per platform, project tags first, within each lim
 test('export: approved revision gives a named download and ready captions with credits', async () => {
   const { ctrl, signed, assetsSeen } = setup();
   const r = await ctrl.export(OWNER, 'v1');
-  assert.equal(r.filename, 'why-cats-purr-rev2.mp4');
-  assert.deepEqual(signed, [{ key: 'u1/p/v.mp4', filename: 'why-cats-purr-rev2.mp4' }]);
+  assert.equal(r.filename, 'why-cats-purr-rev2-20261207-2.mp4');
+  assert.deepEqual(signed, [{ key: 'u1/p/v.mp4', filename: 'why-cats-purr-rev2-20261207-2.mp4' }]);
   assert.match(r.description, /Credits:\n- “Cat” by A, CC BY 2\.0/);
   assert.ok(!r.description.includes('THEIRS'), "another owner's asset adds no credit");
   assert.equal((assetsSeen[0] as { ownerId: string }).ownerId, 'u1');
@@ -103,7 +104,16 @@ test("another owner's video is a 404 for both endpoints", async () => {
   await assert.rejects(setup().ctrl.hashtags(OTHER, 'v1'), NotFoundException);
 });
 
-test('file slugs are ASCII and never empty', () => {
-  assert.equal(fileSlug('Café — 10 Facts!'), 'cafe-10-facts');
-  assert.equal(fileSlug('बिरालो'), 'video');
+test('file slugs keep the title in its own script and are never empty', () => {
+  assert.equal(fileSlug('Café — 10 Facts!'), 'café-10-facts');
+  assert.equal(fileSlug('बिरालो किन घुर्घुराउँछ?'), 'बिरालो-किन-घुर्घुराउँछ');
+  assert.equal(fileSlug('?!'), 'video');
+});
+
+test('download names: title, revision, render date and a short checksum', async () => {
+  const { videoFileName } = await import('./file-name');
+  const v = { id: 'cmxvideo0000abcd1234', revision: 3, checksum: 'sha256:1A2B3C4D5E6F', createdAt: new Date('2026-12-07T10:00:00Z') };
+  assert.equal(videoFileName('Why Do Cats Purr?', v), 'why-do-cats-purr-rev3-20261207-1a2b3c4d.mp4');
+  assert.equal(videoFileName(null, { ...v, checksum: null }), 'video-rev3-20261207-abcd1234.mp4', 'no checksum yet: the id');
+  assert.notEqual(videoFileName('Cats', v), videoFileName('Cats', { ...v, revision: 4, checksum: 'ffff0000' }), 'each revision is a different file');
 });

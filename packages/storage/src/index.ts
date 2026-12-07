@@ -62,9 +62,9 @@ export class ObjectStorage {
 
   /** Signed GET for a browser (public endpoint). */
   downloadUrl(key: string, expiresIn = 900, opts: { filename?: string } = {}) {
-    // A filename makes the browser save the file instead of playing it (ASCII-only to keep the header valid).
-    const name = opts.filename?.replace(/[^\w.-]+/g, '-').slice(0, 120);
-    const disposition = name ? { ResponseContentDisposition: `attachment; filename="${name}"` } : {};
+    // A filename makes the browser save the file instead of playing it: an ASCII name for old
+    // browsers plus the full UTF-8 name (RFC 6266 filename*), so titles in any script survive.
+    const disposition = opts.filename ? { ResponseContentDisposition: attachmentDisposition(opts.filename) } : {};
     return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key, ...disposition }), { expiresIn });
   }
 
@@ -133,4 +133,22 @@ export class ObjectStorage {
   async delete(key: string) {
     await this.s3.send(new DeleteObjectCommand({ Bucket: this.cfg.bucket, Key: key }));
   }
+}
+
+/** `attachment; filename="ascii"; filename*=UTF-8''full` for a download name (header-safe). */
+export function attachmentDisposition(filename: string): string {
+  // Control characters, quotes and slashes would break the header or the path: each becomes "-".
+  const full = [...filename]
+    .map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 || c === '"' || c === '\\' || c === '/' ? '-' : c))
+    .join('')
+    .replace(/-{2,}/g, '-')
+    .slice(0, 160);
+  const ascii = full
+    .replace(/[^\w.-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, 120);
+  const fallback = !ascii || ascii.startsWith('rev') || ascii.startsWith('.') ? `video-${ascii}` : ascii;
+  if (full === fallback) return `attachment; filename="${fallback}"`;
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(full).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }

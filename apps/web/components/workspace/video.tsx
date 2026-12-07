@@ -44,7 +44,7 @@ export function VideoPanel({
   const video = useQuery({ queryKey: ['video', videoId], queryFn: () => api.get<Video>(`/videos/${videoId}`), enabled: !!videoId, refetchInterval: 5000 });
   const preview = useQuery({
     queryKey: ['preview', videoId, video.data?.checksum],
-    queryFn: () => api.get<{ url: string }>(`/videos/${videoId}/download`),
+    queryFn: () => api.get<{ url: string; downloadUrl?: string; filename?: string }>(`/videos/${videoId}/download`),
     enabled: !!video.data?.checksum && !video.data.mediaPurgedAt,
   });
   const captions = useQuery({
@@ -187,7 +187,12 @@ export function VideoPanel({
               <div>Created: {fmtDate(v.createdAt)}</div>
             </dl>
             {preview.data && (
-              <a className="mt-3 inline-block text-sm text-brand hover:underline" href={preview.data.url} download>
+              <a
+                className="mt-3 inline-block text-sm text-brand hover:underline"
+                href={preview.data.downloadUrl ?? preview.data.url}
+                download={preview.data.filename ?? true}
+                title={preview.data.filename}
+              >
                 Download MP4
               </a>
             )}

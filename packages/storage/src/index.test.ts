@@ -67,7 +67,7 @@ test('browser URLs are signed for the public endpoint; internal URLs use the ser
 test('a download filename becomes a signed attachment disposition with a safe ASCII name', async () => {
   const s = new ObjectStorage({ endpoint: 'http://localhost:9000', region: 'us-east-1', bucket: 'b', accessKeyId: 'k', secretAccessKey: 's' });
   const url = new URL(await s.downloadUrl('o/p/v.mp4', 900, { filename: 'cats "purr"\r\n.mp4' }));
-  assert.equal(url.searchParams.get('response-content-disposition'), 'attachment; filename="cats-purr-.mp4"');
+  assert.equal(url.searchParams.get('response-content-disposition'), 'attachment; filename="cats-purr-.mp4"; filename*=UTF-8\'\'cats%20-purr-.mp4');
   assert.equal(new URL(await s.downloadUrl('o/p/v.mp4')).searchParams.get('response-content-disposition'), null);
 });
 
@@ -90,4 +90,13 @@ test('deleteKeys removes only keys under the owner prefix, in batches, and surfa
 
   const failing = storageWith(async () => ({ Errors: [{ Key: `${OWNER}/p/a`, Code: 'AccessDenied' }] }));
   await assert.rejects(failing.deleteKeys(OWNER, [`${OWNER}/p/a`]), /Could not delete 1 file/);
+});
+
+test('download names in any script keep the full name (filename*) with an ASCII fallback', async () => {
+  const { attachmentDisposition } = await import('./index');
+  assert.equal(attachmentDisposition('why-cats-purr-rev3-20261207-1a2b3c4d.mp4'), 'attachment; filename="why-cats-purr-rev3-20261207-1a2b3c4d.mp4"');
+  assert.equal(
+    attachmentDisposition('बिरालो-rev1-20261207-ab12cd34.mp4'),
+    `attachment; filename="video-rev1-20261207-ab12cd34.mp4"; filename*=UTF-8''${encodeURIComponent('बिरालो-rev1-20261207-ab12cd34.mp4')}`,
+  );
 });
