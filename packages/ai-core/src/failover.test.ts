@@ -112,7 +112,12 @@ test('a passing failure (busy) leads over used-up allowances', async () => {
     () => 0,
     () => {},
   );
-  await assert.rejects(ai.planResearch([]), /Text AI request to x failed with status 503 \(openai; also tried gemini/);
+  await assert.rejects(ai.planResearch([]), (e: Error) => {
+    assert.match(e.message, /Text AI request to x failed with status 503 \(openai; also tried gemini: free allowance used up for today\)/);
+    // Auto mode must retry in minutes, not wait for a daily reset.
+    assert.doesNotMatch(e.message, /daily limit is used up/);
+    return true;
+  });
 });
 
 test('factory: every AI with a key joins the chain, AI_PROVIDER goes first, failover can be turned off', () => {
