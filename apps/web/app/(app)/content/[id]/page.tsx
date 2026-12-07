@@ -212,6 +212,8 @@ function Workspace() {
   };
   const st = stage(it!.status);
   const reportId = it!.researchReports[0]?.id ?? null;
+  // No source checking: fact check switched off (the default) or a story without research.
+  const skipSources = !!it && (!it.factCheck || (fiction && !reportId));
   const reportStatus = it!.researchReports[0]?.status;
 
   return (
@@ -221,9 +223,7 @@ function Workspace() {
           <Link href={`/projects/${it!.projectId}`} className="text-sm text-muted hover:underline">
             ← {it!.project.name}
           </Link>
-          <h1 className="break-words text-2xl font-semibold">
-            {shortTitle(latestScript?.content.title ?? it!.topic ?? it!.prompt)}
-          </h1>
+          <h1 className="break-words text-2xl font-semibold">{shortTitle(latestScript?.content.title ?? it!.topic ?? it!.prompt)}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={st.tone}>{st.label}</Badge>
             {it!.contentType && <Badge tone="gray">{it!.contentType}</Badge>}
@@ -276,8 +276,8 @@ function Workspace() {
             ) : (
               <NextBar
                 action={
-                  fiction || reportId ? (
-                    <Button onClick={() => go('facts')}>Next: {fiction ? 'safety check' : 'fact-check'} →</Button>
+                  skipSources || reportId ? (
+                    <Button onClick={() => go('facts')}>Next: {skipSources ? 'safety check' : 'fact-check'} →</Button>
                   ) : (
                     <Button loading={startResearch.isPending} onClick={() => startResearch.mutate()}>
                       Next: check the facts →
@@ -288,7 +288,9 @@ function Workspace() {
                 Got it: a <b>{humanize(it!.contentType ?? '').toLowerCase()}</b> video about “{it!.topic}”.{' '}
                 {fiction
                   ? 'Stories don’t need sources, just a quick safety check.'
-                  : 'Next, each fact gets checked against real sources before the script is written.'}
+                  : !it!.factCheck
+                    ? 'The AI writes the facts itself (well-known facts only). Next: a quick safety check, then the script.'
+                    : 'Next, each fact gets checked against real sources before the script is written.'}
               </NextBar>
             )}
             <ChatPanel item={it!} jobId={search.get('job')} onChange={refetch} />
@@ -301,8 +303,12 @@ function Workspace() {
               <NextBar action={<Button onClick={() => go('script')}>Next: write the script →</Button>}>
                 All set. The script will only use the facts you checked.
               </NextBar>
-            ) : fiction && !reportId ? (
-              <NextBar>Stories skip sources. Just confirm the safety check below to continue.</NextBar>
+            ) : skipSources ? (
+              <NextBar>
+                {fiction
+                  ? 'Stories skip sources. Just confirm the safety check below to continue.'
+                  : 'The AI writes the facts from your idea (well-known facts only, not checked against sources). Confirm the safety check below to continue.'}
+              </NextBar>
             ) : !reportId ? (
               <NextBar
                 action={
@@ -330,8 +336,9 @@ function Workspace() {
                 Three steps: back up each fact (open it and choose what to do), tick the safety review, then <b>Lock facts</b>.
               </NextBar>
             )}
-            {fiction && !reportId ? <SafetyOnly item={it!} gate={gate.data ?? null} onChange={refetch} /> : null}
-            {reportId && (
+            {skipSources ? <SafetyOnly item={it!} gate={gate.data ?? null} onChange={refetch} story={fiction} /> : null}
+            {!fiction && <FactCheckSwitch item={it!} onChange={refetch} />}
+            {!skipSources && reportId && (
               <>
                 <VerificationPanel item={it!} reportId={reportId} onChange={refetch} onLocked={() => go('script')} onRestart={() => startResearch.mutate()} />
                 <details className="rounded-xl border border-line bg-white p-4">
@@ -504,8 +511,27 @@ function Workspace() {
   );
 }
 
-/** Fiction without a research report: only the safety review gates the script. */
-function SafetyOnly({ item, gate, onChange }: { item: ContentItem; gate: Gate | null; onChange: () => void }) {
+/** Checking facts against sources is optional (off by default); turning it on brings back the full fact-check. */
+function FactCheckSwitch({ item, onChange }: { item: ContentItem; onChange: () => void }) {
+  const toast = useUI((s) => s.toast);
+  const set = useMutation({
+    mutationFn: (v: boolean) => api.patch(`/content-items/${item.id}`, { factCheck: v }),
+    onSuccess: onChange,
+    onError: (e) => toast('error', errorText(e)),
+  });
+  return (
+    <label className="flex items-start gap-2 rounded-xl border border-line bg-white p-4 text-sm">
+      <input type="checkbox" className="mt-1" checked={item.factCheck} disabled={set.isPending} onChange={(e) => set.mutate(e.target.checked)} />
+      <span>
+        <b>Check facts against real sources</b> (optional, slower). Each fact is backed by a web page before the script is written. Off: the AI writes the facts
+        itself — you review the finished video before anything is posted.
+      </span>
+    </label>
+  );
+}
+
+/** No source checking (fact check off, or a story): only the safety review gates the script. */
+function SafetyOnly({ item, gate, onChange, story }: { item: ContentItem; gate: Gate | null; onChange: () => void; story: boolean }) {
   const toast = useUI((s) => s.toast);
   const safety = useMutation({
     mutationFn: (v: boolean) => api.patch(`/content-items/${item.id}`, { safetyChecked: v }),
@@ -517,7 +543,9 @@ function SafetyOnly({ item, gate, onChange }: { item: ContentItem; gate: Gate | 
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={item.safetyChecked} disabled={safety.isPending} onChange={(e) => safety.mutate(e.target.checked)} />
         <span>
-          I reviewed this story for safety, age-appropriateness for the audience, originality and rights. It does not present invented events as real.
+          {story
+            ? 'I reviewed this story for safety, age-appropriateness for the audience, originality and rights. It does not present invented events as real.'
+            : 'I reviewed this idea for safety, age-appropriateness for the audience, originality and rights.'}
         </span>
       </label>
       {gate && !gate.allowed && gate.blockers.length > 0 && (

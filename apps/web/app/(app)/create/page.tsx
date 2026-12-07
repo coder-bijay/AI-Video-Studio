@@ -60,6 +60,8 @@ function CreateVideo() {
   const [mode, setMode] = useState<'MANUAL' | 'AUTO'>('MANUAL');
   const [autoPost, setAutoPost] = useState(true);
   const [safe, setSafe] = useState(false);
+  // Optional: back every fact with a web source before the script (slower). Off: the AI writes the facts.
+  const [factCheck, setFactCheck] = useState(false);
 
   const list = projects.data?.items ?? [];
   useEffect(() => {
@@ -88,6 +90,7 @@ function CreateVideo() {
         languages: langs,
         attachmentAssetIds: media,
         mode,
+        factCheck,
         ...(mode === 'AUTO' ? { autoPost, safetyConfirmed: safe } : {}),
       }),
     onSuccess: (r) => router.push(`/content/${r.item.id}?job=${r.jobId}`),
@@ -202,7 +205,7 @@ function CreateVideo() {
               <div className="grid gap-2 sm:grid-cols-2">
                 {(
                   [
-                    ['MANUAL', 'Manual', 'You check the facts, read the script, pick the voice and media at each step.'],
+                    ['MANUAL', 'Manual', 'You read the script, pick the voice and media at each step.'],
                     ['AUTO', 'Auto', 'Facts, script, voice, photos and video are done for you. You only review and approve.'],
                   ] as const
                 ).map(([value, title, desc]) => (
@@ -218,14 +221,23 @@ function CreateVideo() {
                   </label>
                 ))}
               </div>
+              <label className="mt-3 flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-0.5" checked={factCheck} onChange={(e) => setFactCheck(e.target.checked)} />
+                <span>
+                  <b>Check facts against real sources</b> (optional, slower). Off: the AI writes the facts itself from what it knows (well-known facts only),
+                  and you review the finished video.
+                </span>
+              </label>
               {mode === 'AUTO' && (
                 <div className="mt-3 space-y-2 rounded-lg border border-line p-3 text-sm">
                   <p className="text-xs text-muted">
-                    Only facts that real sources back are used, written in the app’s own words; any other fact is left out, never guessed. Scenes without your
-                    own photos get a picture made by AI for that scene from its checked facts (when your OpenAI or Gemini key can make images, and only if a
-                    second check confirms it shows the topic; the first scenes can also become short AI clips made from those pictures), else public domain
-                    photos (no copyright, no credit needed) or an animated background the app draws. Nothing comes from YouTube, TikTok or Instagram. Auto mode
-                    stops at the review step: nothing is posted until you approve it.
+                    {factCheck
+                      ? 'Only facts that real sources back are used, written in the app’s own words; any other fact is left out, never guessed. '
+                      : 'The AI writes the script, facts and steps itself, in its own words. '}
+                    Scenes without your own photos get a picture made by AI for that scene (when your OpenAI or Gemini key can make images, and only if a second
+                    check confirms it shows the topic; the first scenes can also become short AI clips made from those pictures), else public domain photos (no
+                    copyright, no credit needed) or an animated background the app draws. Nothing comes from YouTube, TikTok or Instagram. Auto mode stops at
+                    the review step: nothing is posted until you approve it.
                   </p>
                   <label className="flex items-start gap-2">
                     <input type="checkbox" className="mt-0.5" checked={safe} onChange={(e) => setSafe(e.target.checked)} />

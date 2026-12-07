@@ -28,6 +28,8 @@ export interface ContentItem {
   audience: string | null;
   languages: string[];
   safetyChecked: boolean;
+  /** Check facts against sources before the script (optional; off by default). */
+  factCheck: boolean;
   status: string;
   /** MANUAL: the owner runs each step. AUTO: steps run by themselves up to review. */
   mode: 'MANUAL' | 'AUTO';

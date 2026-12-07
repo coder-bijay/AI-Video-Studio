@@ -35,7 +35,7 @@ import {
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
 import { runAutopilot, stopOrRetry, type AutopilotDeps } from './autopilot';
 import { deeperQueries } from './research-plan';
-import { copiedFromSources, CopiedWordingError, ORIGINALITY_RULES, rewriteRule, storedPassages } from './originality';
+import { CAREFUL_FACT_RULES, copiedFromSources, CopiedWordingError, ORIGINALITY_RULES, rewriteRule, storedPassages } from './originality';
 import { prismaResearchReportStore, trackResearch } from './research-status';
 
 const cfg = loadConfig();
@@ -263,8 +263,9 @@ async function script(p: ScriptPayload, ctx: JobContext) {
   });
 
   // Defense in depth: re-evaluate the gate here and reject stale snapshots.
-  if (report && p.reportId && report.id !== p.reportId) throw new Error('Research snapshot is stale; a newer research report exists');
+  if (item.factCheck && report && p.reportId && report.id !== p.reportId) throw new Error('Research snapshot is stale; a newer research report exists');
   const gate = evaluateScriptGate({
+    factCheck: item.factCheck,
     contentType: (item.contentType ?? 'FACTUAL') as ContentType,
     reportFinalized: report?.status === 'FINALIZED',
     snapshotId: report?.snapshotId ?? null,
@@ -322,7 +323,7 @@ async function script(p: ScriptPayload, ctx: JobContext) {
         tone: String(ctxAssembled.settings.tone),
         targetDurationSec,
         verifiedClaims: verified,
-        rules: [...ctxAssembled.rules, ...ORIGINALITY_RULES, ...extraRules],
+        rules: [...ctxAssembled.rules, ...ORIGINALITY_RULES, ...(item.factCheck ? [] : CAREFUL_FACT_RULES), ...extraRules],
       }),
     );
   let out = await write([]);

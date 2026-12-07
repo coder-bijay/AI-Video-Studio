@@ -47,6 +47,17 @@ export function copiedFromSources(s: StructuredScript, sourceHashes: ReadonlySet
 }
 
 /** One more rule for the rewrite: the exact passages to say differently. */
+/**
+ * When facts are not checked against sources, the writer states only what it is sure of: the owner
+ * reviews the finished video, and these rules keep shaky specifics out of it.
+ */
+export const CAREFUL_FACT_RULES = [
+  'Facts were not checked against sources for this video: state only well-established, widely known facts you are certain of.',
+  'Avoid exact numbers, dates, records, rankings, quotes and statistics unless they are common knowledge; prefer "about" and "many" over precise figures you are unsure of.',
+  'Say nothing about living people, current events, prices or anything that changes over time; no medical, legal, financial or safety advice beyond common-sense tips.',
+  'When unsure whether something is true, leave it out rather than guess.',
+];
+
 export function rewriteRule(copied: readonly string[]): string {
   return `Your last draft copied these passages from the sources word for word; say each fact in completely different words: ${copied
     .slice(0, 5)

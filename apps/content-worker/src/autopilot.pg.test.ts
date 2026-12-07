@@ -42,10 +42,16 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
     await db?.$disconnect();
   });
 
-  type Status = 'DRAFT' | 'CLASSIFIED' | 'VERIFYING' | 'READY_FOR_SCRIPT' | 'SCRIPTED' | 'PRODUCING' | 'IN_REVIEW';
+  type Status = 'DRAFT' | 'CLASSIFIED' | 'RESEARCHING' | 'VERIFYING' | 'READY_FOR_SCRIPT' | 'SCRIPTED' | 'PRODUCING' | 'IN_REVIEW';
   async function item(
     status: Status,
-    over: { contentType?: 'FACTUAL' | 'FICTIONAL' | 'MIXED' | null; safetyChecked?: boolean; mode?: 'AUTO' | 'MANUAL'; autoStage?: string } = {},
+    over: {
+      contentType?: 'FACTUAL' | 'FICTIONAL' | 'MIXED' | null;
+      safetyChecked?: boolean;
+      mode?: 'AUTO' | 'MANUAL';
+      autoStage?: string;
+      factCheck?: boolean;
+    } = {},
   ) {
     const project = await db.project.create({ data: { ownerId: userId, name: `P-${randomBytes(3).toString('hex')}` } });
     return db.contentItem.create({
@@ -57,6 +63,8 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
         contentType: over.contentType === null ? null : (over.contentType ?? 'FACTUAL'),
         safetyChecked: over.safetyChecked ?? true,
         autoStage: over.autoStage ?? null,
+        // These tests cover the fact-checked path unless they say otherwise.
+        factCheck: over.factCheck ?? true,
       },
     });
   }
@@ -321,5 +329,35 @@ describe('auto mode on Postgres', { skip: url ? false : 'TEST_DATABASE_URL not s
     assert.match(a.autoError ?? '', /Writing the script did not finish: invalid script format/);
     assert.equal((await db.contentItem.findUniqueOrThrow({ where: { id: manual.id } })).autoStage, null);
     assert.equal(retries.length, 0);
+  });
+
+  test('fact check off (the default): a factual idea goes straight to the script, no research', async () => {
+    reset();
+    const i = await item('CLASSIFIED', { factCheck: false });
+    assert.deepEqual(await runAutopilot(i.id, deps), { action: 'script', id: i.id });
+    assert.deepEqual(
+      started.map((s) => s.name),
+      ['script'],
+    );
+    assert.equal(await db.researchReport.count({ where: { contentItemId: i.id } }), 0);
+  });
+
+  test('fact check switched off during research: waits for the running round, then writes the script', async () => {
+    reset();
+    const i = await item('RESEARCHING', { factCheck: false });
+    const report = await db.researchReport.create({ data: { contentItemId: i.id, status: 'RUNNING' } });
+    const job = await db.generationJob.create({
+      data: { ownerId: userId, type: 'RESEARCH', entityType: 'ResearchReport', entityId: report.id, correlationId: 'c', status: 'RUNNING' },
+    });
+    assert.deepEqual(await runAutopilot(i.id, deps), { action: 'waiting' });
+    await db.generationJob.update({ where: { id: job.id }, data: { status: 'COMPLETED' } });
+    assert.equal((await runAutopilot(i.id, deps)).action, 'script');
+  });
+
+  test('fact check off still needs the safety review', async () => {
+    reset();
+    const i = await item('CLASSIFIED', { factCheck: false, safetyChecked: false });
+    assert.equal((await runAutopilot(i.id, deps)).action, 'stopped');
+    assert.equal(started.length, 0);
   });
 });

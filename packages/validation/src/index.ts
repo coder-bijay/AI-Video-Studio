@@ -89,6 +89,8 @@ export const CreateContentItemSchema = z
     autoPost: z.boolean().default(false),
     /** AUTO needs the owner's safety attestation up front (manual mode ticks it in the Fact-check step). */
     safetyConfirmed: z.boolean().default(false),
+    /** Check facts against sources before the script (slower). Off: the AI writes the facts itself. */
+    factCheck: z.boolean().default(false),
   })
   .refine((b) => b.mode !== 'AUTO' || b.safetyConfirmed, {
     message: 'Auto mode needs you to confirm the video is safe, suits the audience, is original and you have the rights',
@@ -117,6 +119,8 @@ export const PatchContentItemSchema = z.object({
   topic: z.string().max(200).optional(),
   languages: z.array(Lang).min(1).optional(),
   safetyChecked: z.boolean().optional(),
+  /** Turn checking facts against sources on or off for the next script. */
+  factCheck: z.boolean().optional(),
   /** Length for the next script; null goes back to the project's setting. Existing scripts are unchanged. */
   targetDurationSec: z.number().int().min(10).max(600).nullable().optional(),
   /** The owner's own photos/clips for this video, in scene order (replaces the list). */

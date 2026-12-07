@@ -51,6 +51,7 @@ export class ContentController {
         autoPost: body.mode === 'AUTO' && body.autoPost,
         // Auto mode: the owner attested to the safety review when choosing it.
         safetyChecked: body.mode === 'AUTO' && body.safetyConfirmed,
+        factCheck: body.factCheck,
         // Photos and clips become scene visuals when the video is generated (other files stay chat context).
         mediaAssetIds: await this.visualMedia(u.id, attach),
         conversations: {

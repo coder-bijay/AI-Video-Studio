@@ -3,7 +3,9 @@
  * pressing each button. It is kicked after every step finishes, looks at where the idea is, and
  * starts the next step. It never weakens a rule the manual path enforces:
  *
- *   - Facts: only claims that the verification policy already marked VERIFIED are used. When fewer
+ *   - Facts: with fact check off (the default) the script is written straight away, the AI stating only
+ *     well-known facts (CAREFUL_FACT_RULES). With fact check on, only claims that the verification
+ *     policy already marked VERIFIED are used. When fewer
  *     than half of the facts found a source, research runs once more, deeper (every fact searched
  *     on its own). Anything still not backed (unverified, contradicted, needs a human) is LEFT OUT,
  *     never approved; each omission is recorded as a SYSTEM review. A factual video with no backed
@@ -98,6 +100,7 @@ export async function runAutopilot(itemId: string, deps: AutopilotDeps, opts: Au
       languages: true,
       autoStage: true,
       safetyChecked: true,
+      factCheck: true,
       project: { select: { ownerId: true } },
     },
   });
@@ -147,7 +150,8 @@ export async function runAutopilot(itemId: string, deps: AutopilotDeps, opts: Au
         if (last?.status === 'FAILED') return stopOrRetry(deps, item.id, ownerId, 'Research', new Error(last.error ?? 'unknown error'));
       }
       if (!item.safetyChecked) return stop('Tick the safety review in the Fact-check step, then press “Continue automatically”.');
-      if (!needsFactualSupport((item.contentType ?? 'FACTUAL') as ContentType)) return startScript();
+      // Facts not checked against sources (the default), or fiction: straight to the script.
+      if (!item.factCheck || !needsFactualSupport((item.contentType ?? 'FACTUAL') as ContentType)) return startScript();
       if (!(await claim('research'))) return { action: 'none' };
       const report = await db.researchReport.create({ data: { contentItemId: item.id, status: 'PENDING' } });
       await db.contentItem.update({ where: { id: item.id }, data: { status: 'RESEARCHING' } });
@@ -157,6 +161,14 @@ export async function runAutopilot(itemId: string, deps: AutopilotDeps, opts: Au
 
     case 'VERIFYING':
     case 'RESEARCHING': {
+      if (!item.factCheck) {
+        // Fact check was switched off during research: let a running round finish, then write.
+        const reports = (await db.researchReport.findMany({ where: { contentItemId: item.id }, select: { id: true } })).map((r) => r.id);
+        const running = await db.generationJob.count({
+          where: { type: { in: ['RESEARCH', 'VERIFY'] }, status: { in: ['QUEUED', 'RUNNING'] }, entityType: 'ResearchReport', entityId: { in: reports } },
+        });
+        return running ? { action: 'waiting' } : startScript();
+      }
       const report = await db.researchReport.findFirst({ where: { contentItemId: item.id }, orderBy: { createdAt: 'desc' } });
       if (!report) return stop('No research was found for this idea. Open the Fact-check step and run research.');
       if (report.status === 'FAILED') return stopOrRetry(deps, item.id, ownerId, 'Research', new Error(report.error ?? 'unknown error'));

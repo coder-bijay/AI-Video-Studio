@@ -25,6 +25,11 @@ export interface GateInput {
   claims: GateClaim[];
   /** Fictional/creative content must pass safety/originality/rights checks. */
   safetyChecksPassed: boolean;
+  /**
+   * Check facts against sources before the script (the item's setting; default here: on).
+   * Off: no research is needed, the AI writes the facts itself; the safety review still applies.
+   */
+  factCheck?: boolean;
 }
 
 export interface GateBlocker {
@@ -63,7 +68,7 @@ export function evaluateScriptGate(input: GateInput): GateResult {
     blockers.push({ kind: 'safety', reason: 'Tick the safety review: confirm the video is safe, suits the audience, is original and you have the rights.' });
   }
 
-  if (needsFactualSupport(input.contentType)) {
+  if (input.factCheck !== false && needsFactualSupport(input.contentType)) {
     if (!input.reportFinalized || !input.snapshotId) {
       blockers.push({ kind: 'lock', reason: 'Lock the checked facts (the script needs a finalized research report).' });
     }

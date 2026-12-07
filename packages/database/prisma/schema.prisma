@@ -321,6 +321,9 @@ model ContentItem {
   autoStage         String?
   /// AUTO only: why auto mode stopped and what the owner can do; cleared on resume.
   autoError         String?
+  /// Check facts against fetched sources before the script (research + verification gate). Off: the AI
+  /// writes the facts from its own knowledge (careful-facts rules); safety and originality rules still apply.
+  factCheck         Boolean           @default(false)
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

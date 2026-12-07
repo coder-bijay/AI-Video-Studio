@@ -93,3 +93,15 @@ test('approval does not transfer between revisions', () => {
   assert.equal(isPublishable({ revision: 1, checksum: 'abc' }, approval).ok, true);
   assert.equal(isPublishable({ revision: 2, checksum: 'def' }, approval).ok, false);
 });
+
+test('fact check off: no report or checked facts needed, only the safety review', () => {
+  const off = { factCheck: false, reportFinalized: false, snapshotId: null };
+  assert.equal(gate([], off).allowed, true);
+  assert.equal(gate([claim({ status: 'UNVERIFIED' })], off).allowed, true);
+  const unsafe = gate([], { ...off, safetyChecksPassed: false });
+  assert.deepEqual(
+    unsafe.blockers.map((b) => b.kind),
+    ['safety'],
+  );
+  assert.equal(gate([], { reportFinalized: false, snapshotId: null }).allowed, false, 'fact check on (or unset): still gated');
+});
