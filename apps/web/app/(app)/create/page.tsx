@@ -28,7 +28,7 @@ const EXAMPLES = [
 
 const FLOW = [
   ['Idea', 'AI reads your topic, audience and risks'],
-  ['Fact-check', 'You back up each fact with a real source'],
+  ['Fact-check', 'A quick safety check; backing facts with sources is optional'],
   ['Script', 'AI writes hook, scenes, narration and hashtags'],
   ['Voice & media', 'ElevenLabs narration plus your photos and clips'],
   ['Video & review', 'Preview, edit scenes, approve the final cut'],
@@ -105,7 +105,7 @@ function CreateVideo() {
       <div className="space-y-5">
         <div>
           <h1 className="text-2xl font-semibold">New video</h1>
-          <p className="text-sm text-muted">Describe any topic. The studio researches it, writes it, voices it and renders it, and you approve every step.</p>
+          <p className="text-sm text-muted">Describe any topic. The studio writes it, voices it and renders it, and you approve the final video.</p>
         </div>
         <SetupNotice />
 

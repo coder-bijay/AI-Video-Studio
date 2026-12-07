@@ -125,3 +125,17 @@ test('a dropped connection is retried like a busy answer; other errors are not',
   );
   assert.equal(other, 1);
 });
+
+test('each AI model gets its own call limit, so a busy model does not hold up the next one', async () => {
+  const { providerLimits: limits, configureProviderLimits: configure } = await import('./limits');
+  configure({ ai: 1 });
+  const a = limits.aiFor('gemini/gemini-3.5-flash-lite');
+  assert.equal(limits.aiFor('gemini/gemini-3.5-flash-lite'), a);
+  let release!: () => void;
+  const held = a.run(() => new Promise<void>((r) => (release = r)));
+  // The other model answers while the first one's only slot is taken.
+  assert.equal(await limits.aiFor('gemini/gemma-4-26b-a4b-it').run(async () => 'ok'), 'ok');
+  release();
+  await held;
+  configure({ ai: 4 });
+});

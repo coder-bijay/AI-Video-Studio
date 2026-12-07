@@ -230,7 +230,7 @@ export class JsonTextProvider implements TextAIProvider {
   ) {}
 
   private async json<T>(system: string, user: string): Promise<T> {
-    return parseJsonReply<T>(await providerLimits.ai.run(() => this.call(system, user)));
+    return parseJsonReply<T>(await providerLimits.aiFor(`${this.name}/${this.model}`).run(() => this.call(system, user)));
   }
 
   async classify(prompt: string, projectContext: string): Promise<Classification> {

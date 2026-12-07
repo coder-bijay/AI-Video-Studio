@@ -104,7 +104,7 @@ const EnvSchema = z.object({
   MALWARE_SCAN: z.enum(['off', 'clamav']).default('off'),
   CLAMAV_HOST: z.string().default('localhost'),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
-  CONTENT_WORKER_CONCURRENCY: z.coerce.number().default(2),
+  CONTENT_WORKER_CONCURRENCY: z.coerce.number().default(4),
   VERIFICATION_WORKER_CONCURRENCY: z.coerce.number().default(2),
   VIDEO_WORKER_CONCURRENCY: z.coerce.number().default(1),
   PUBLISH_WORKER_CONCURRENCY: z.coerce.number().default(2),

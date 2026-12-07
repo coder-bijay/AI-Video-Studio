@@ -60,6 +60,22 @@ export const JOB_QUEUE: Record<JobName, QueueName> = {
   produce: QUEUES.VIDEO,
 };
 
+/**
+ * Quick steps go before long ones in the same queue (1 = first): a new video's "understand the
+ * idea" or a script never waits behind another video's ten-minute research round.
+ */
+export const JOB_PRIORITY: Record<JobName, number> = {
+  autopilot: 1,
+  classify: 2,
+  publish: 2,
+  script: 3,
+  'import-asset': 3,
+  verify: 4,
+  render: 5,
+  produce: 5,
+  research: 6,
+};
+
 export const DEFAULT_JOB_OPTIONS: JobsOptions = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 5_000 },
@@ -112,7 +128,9 @@ export class QueueClient {
 
   /** jobId doubles as BullMQ id → enqueueing the same job twice is idempotent. */
   async enqueue<N extends JobName>(name: N, payload: JobMap[N], opts: JobsOptions = {}) {
-    return producerSpan(JOB_QUEUE[name], name, payload, (p) => this.queue(JOB_QUEUE[name]).add(name, p, { jobId: payload.jobId, ...opts }));
+    return producerSpan(JOB_QUEUE[name], name, payload, (p) =>
+      this.queue(JOB_QUEUE[name]).add(name, p, { jobId: payload.jobId, priority: JOB_PRIORITY[name], ...opts }),
+    );
   }
 
   async close() {

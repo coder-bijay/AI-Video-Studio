@@ -123,14 +123,30 @@ export class TtlCache<V> {
   }
 }
 
+const aiPerModel = new Map<string, Semaphore>();
+let aiLimit = 4;
+
 /** Per-process limits for outside services; set once from config at start-up. */
 export const providerLimits = {
   ai: new Semaphore(4),
   voice: new Semaphore(2),
   stock: new Semaphore(2),
+  /**
+   * AI_MAX_CONCURRENT calls at a time per AI model: each model (OpenAI, every free Gemini model,
+   * Claude) has its own allowance, so a busy one never holds up calls that went on to another.
+   */
+  aiFor(key: string): Semaphore {
+    let s = aiPerModel.get(key);
+    if (!s) aiPerModel.set(key, (s = new Semaphore(aiLimit)));
+    return s;
+  },
 };
 
 export function configureProviderLimits(opts: { ai?: number; voice?: number; stock?: number }) {
+  if (opts.ai && opts.ai !== aiLimit) {
+    aiLimit = opts.ai;
+    aiPerModel.clear();
+  }
   if (opts.ai) providerLimits.ai = new Semaphore(opts.ai);
   if (opts.voice) providerLimits.voice = new Semaphore(opts.voice);
   if (opts.stock) providerLimits.stock = new Semaphore(opts.stock);

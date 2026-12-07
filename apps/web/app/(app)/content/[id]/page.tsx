@@ -26,7 +26,7 @@ import { errorText, useUI } from '@/lib/store';
 
 const STEPS = [
   { id: 'idea', label: 'Idea', hint: 'AI understands your topic' },
-  { id: 'facts', label: 'Fact-check', hint: 'Sources for every fact' },
+  { id: 'facts', label: 'Fact-check', hint: 'Safety check, sources optional' },
   { id: 'script', label: 'Script', hint: 'AI writes the scenes' },
   { id: 'voice', label: 'Voice & media', hint: 'ElevenLabs voice, your photos' },
   { id: 'video', label: 'Video & review', hint: 'Preview, edit, approve' },

@@ -66,14 +66,21 @@ export function AutoModeBar({ item, onChange }: { item: ContentItem; onChange: (
     );
   }
 
-  const current = AUTO_STEPS.findIndex((s) => s.statuses.includes(item.status));
+  // Fact check off (the default): no "Check facts" step; the script follows the idea directly.
+  const steps = item.factCheck
+    ? AUTO_STEPS
+    : AUTO_STEPS.filter((s) => s.label !== 'Check facts').map((s, i) =>
+        i === 0 ? { ...s, statuses: [...s.statuses, 'RESEARCHING', 'VERIFYING', 'READY_FOR_SCRIPT'] } : s,
+      );
+  const current = steps.findIndex((s) => s.statuses.includes(item.status));
+  const nowText = !item.factCheck && ['CLASSIFIED', 'READY_FOR_SCRIPT'].includes(item.status) ? 'Writing the script…' : NOW[item.status];
   const stopped = item.autoStage === 'stopped';
   return (
     <section aria-label="Auto mode" className={`rounded-xl border px-4 py-3 ${stopped ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium">
           <span className="mr-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-emerald-700">AUTO</span>
-          {stopped ? 'Auto mode paused: it needs you.' : (NOW[item.status] ?? 'Working…')}
+          {stopped ? 'Auto mode paused: it needs you.' : (nowText ?? 'Working…')}
         </p>
         <div className="flex gap-2">
           {stopped && (
@@ -94,7 +101,7 @@ export function AutoModeBar({ item, onChange }: { item: ContentItem; onChange: (
         there with a new voice and video.
       </p>
       <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Auto mode progress">
-        {AUTO_STEPS.map((s, i) => {
+        {steps.map((s, i) => {
           const done = i < current || (finished && i === current);
           const now = i === current && !finished;
           return (
@@ -106,7 +113,13 @@ export function AutoModeBar({ item, onChange }: { item: ContentItem; onChange: (
           );
         })}
       </ol>
-      {!stopped && current < 4 && <p className="mt-2 text-xs text-muted">Only facts backed by real sources are used. Nothing is posted until you approve.</p>}
+      {!stopped && current < steps.length - 1 && (
+        <p className="mt-2 text-xs text-muted">
+          {item.factCheck
+            ? 'Only facts backed by real sources are used. Nothing is posted until you approve.'
+            : 'The AI writes the facts in its own words (well-known facts only). Nothing is posted until you approve.'}
+        </p>
+      )}
     </section>
   );
 }
