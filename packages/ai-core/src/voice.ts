@@ -20,6 +20,22 @@ export interface VoiceOption {
   previewUrl: string | null;
 }
 
+/** A voice from the provider's shared library: usable once added to the account. */
+export interface LibraryVoice extends VoiceOption {
+  /** The library owner's public id, needed to add the voice. */
+  ownerPublicId: string;
+  language: string | null;
+  description: string | null;
+}
+
+/** Names and descriptions of voices made for children's content (kid characters, kids' storytellers). */
+const KIDS_WORDS = /\b(kids?|child(ren)?|children's|cartoon|bedtime|toddlers?|nursery|preschool)\b/i;
+
+/** True for a voice meant for children's videos, judged from its name, description and labels. */
+export function isKidsVoice(v: { name: string; description?: string | null; labels?: Record<string, string> }): boolean {
+  return KIDS_WORDS.test([v.name, v.description ?? '', ...Object.values(v.labels ?? {})].join(' '));
+}
+
 export interface VoiceSettingsInput {
   voiceId?: string | null;
   pace?: number | null;

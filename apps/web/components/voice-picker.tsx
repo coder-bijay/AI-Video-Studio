@@ -16,7 +16,15 @@ interface VoiceOption {
   category: string | null;
   labels: Record<string, string>;
   previewUrl: string | null;
+  /** Meant for children's videos (kid characters, kids' storytellers). */
+  kids?: boolean;
 }
+interface LibraryVoice extends VoiceOption {
+  ownerPublicId: string;
+  description: string | null;
+}
+/** Dropdown value for a library voice that is added to the account when chosen. */
+const LIB = 'lib:';
 interface VoiceCatalogue {
   configured: boolean;
   provider: string | null;
@@ -47,6 +55,15 @@ const SOURCE_LABEL: Record<Resolved['source'], string> = {
   default: 'the platform default',
 };
 
+const voiceOption = (v: VoiceOption) => (
+  <option key={v.id} value={v.id}>
+    {v.name}
+    {[v.labels.gender, v.labels.accent, v.labels.age].filter(Boolean).length
+      ? ` — ${[v.labels.gender, v.labels.accent, v.labels.age].filter(Boolean).join(', ')}`
+      : ''}
+  </option>
+);
+
 const paceText = (p: number) => (Math.abs(p - 1) < 0.001 ? 'normal speed' : `${p.toFixed(2)}× speed`);
 
 const toRows = (m: Record<string, string> | undefined): Row[] => Object.entries(m ?? {}).map(([word, say], i) => ({ key: i, word, say }));
@@ -63,6 +80,13 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
 
   const catalogue = useQuery({ queryKey: ['voices'], queryFn: () => api.get<VoiceCatalogue>('/voices'), staleTime: 10 * 60_000 });
   const state = useQuery({ queryKey: ['voice', scope, id], queryFn: () => api.get<VoiceState>(path) });
+  const kidsLanguage = languages[0] ?? 'en';
+  const kidsLibrary = useQuery({
+    queryKey: ['voices', 'kids', kidsLanguage],
+    queryFn: () => api.get<{ available: boolean; language?: string; voices: LibraryVoice[] }>(`/voices/kids?language=${encodeURIComponent(kidsLanguage)}`),
+    enabled: catalogue.data?.configured === true,
+    staleTime: 10 * 60_000,
+  });
 
   const [inherit, setInherit] = useState(true);
   const [voiceId, setVoiceId] = useState('');
@@ -95,6 +119,18 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
     onSuccess: (data) => {
       qc.setQueryData(['voice', scope, id], data);
       toast('success', scope === 'item' && inherit ? 'This item now uses the project voice' : 'Voice saved. It applies to the next render.');
+    },
+    onError: (e) => toast('error', errorText(e)),
+  });
+
+  /** Adds a kids' library voice to the provider account, then selects it. */
+  const addKid = useMutation({
+    mutationFn: (v: LibraryVoice) =>
+      api.post<{ voiceId: string; name: string }>('/voices/kids/add', { voiceId: v.id, ownerPublicId: v.ownerPublicId, language: kidsLanguage }),
+    onSuccess: async (r) => {
+      await qc.invalidateQueries({ queryKey: ['voices'] });
+      setVoiceId(r.voiceId);
+      toast('success', `${r.name} added to your voices. Press “Save voice” to use it.`);
     },
     onError: (e) => toast('error', errorText(e)),
   });
@@ -137,7 +173,8 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
       title="Voice"
       actions={
         <span className="text-xs text-muted">
-          Now: <span className="font-medium text-ink">{voiceName(shownVoice(resolved))}</span> · {paceText(resolved.pace)} · from {SOURCE_LABEL[resolved.source]}
+          Now: <span className="font-medium text-ink">{voiceName(shownVoice(resolved))}</span> · {paceText(resolved.pace)} · from{' '}
+          {SOURCE_LABEL[resolved.source]}
         </span>
       }
     >
@@ -147,7 +184,8 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
             <p className="font-medium">Voice-over is off for now</p>
             <p className="mt-1 text-amber-800">
               Videos still render, just without a spoken voice (captions still show). To turn on the ElevenLabs narrator, add your key as{' '}
-              <code className="rounded bg-white/70 px-1">ELEVENLABS_API_KEY</code> in <code className="rounded bg-white/70 px-1">.env</code> and restart the app.
+              <code className="rounded bg-white/70 px-1">ELEVENLABS_API_KEY</code> in <code className="rounded bg-white/70 px-1">.env</code> and restart the
+              app.
             </p>
           </div>
         )}
@@ -169,23 +207,72 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
           <>
             <Field label="Voice">
               {configured && voices.length > 0 ? (
-                <select className="input" value={voiceId} onChange={(e) => setVoiceId(e.target.value)}>
-                  {!selected && <option value={voiceId}>{voiceId} (not in your provider account)</option>}
-                  {voices.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name}
-                      {[v.labels.gender, v.labels.accent, v.labels.age].filter(Boolean).length
-                        ? ` — ${[v.labels.gender, v.labels.accent, v.labels.age].filter(Boolean).join(', ')}`
-                        : ''}
-                    </option>
-                  ))}
-                </select>
+                <>
+                  <select
+                    className="input"
+                    value={voiceId}
+                    disabled={addKid.isPending}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (!v.startsWith(LIB)) return setVoiceId(v);
+                      const lib = kidsLibrary.data?.voices.find((x) => x.id === v.slice(LIB.length));
+                      if (lib) addKid.mutate(lib);
+                    }}
+                  >
+                    {!selected && <option value={voiceId}>{voiceId} (not in your provider account)</option>}
+                    {voices.some((v) => v.kids) && <optgroup label="Kids voices">{voices.filter((v) => v.kids).map(voiceOption)}</optgroup>}
+                    {!!kidsLibrary.data?.voices.length && (
+                      <optgroup
+                        label={`More kids voices (free, added to your ElevenLabs voices when chosen)${
+                          kidsLibrary.data.language && kidsLibrary.data.language !== kidsLanguage
+                            ? ` — ${languageName(kidsLibrary.data.language)} voices, they speak ${languageName(kidsLanguage)} too`
+                            : ''
+                        }`}
+                      >
+                        {kidsLibrary.data.voices.map((v) => (
+                          <option key={v.id} value={`${LIB}${v.id}`}>
+                            {v.name}
+                            {v.labels.gender ? ` — ${v.labels.gender}` : ''}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="All voices">{voices.filter((v) => !v.kids).map(voiceOption)}</optgroup>
+                  </select>
+                  {addKid.isPending && <p className="mt-1 text-xs text-muted">Adding the voice to your ElevenLabs account…</p>}
+                  {kidsLibrary.isLoading && <p className="mt-1 text-xs text-muted">Looking for kids voices…</p>}
+                  {kidsLibrary.error && <p className="mt-1 text-xs text-muted">Kids voices could not be loaded right now; the voices below still work.</p>}
+                  {!!kidsLibrary.data?.voices.length && (
+                    <details className="mt-2 text-xs">
+                      <summary className="cursor-pointer text-muted hover:text-ink">Hear the kids voices first (free samples)</summary>
+                      <ul className="mt-2 space-y-1.5">
+                        {kidsLibrary.data.voices.map((v) => (
+                          <li key={v.id} className="flex flex-wrap items-center gap-2">
+                            <span className="w-72 shrink-0 truncate font-medium" title={v.name}>
+                              {v.name}
+                            </span>
+                            {v.previewUrl && <audio controls preload="none" src={v.previewUrl} className="h-7" aria-label={`${v.name} sample`} />}
+                            <Button variant="secondary" disabled={addKid.isPending} onClick={() => addKid.mutate(v)}>
+                              Use this voice
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </>
               ) : (
                 <div>
                   <p className="text-sm text-muted">The list of voices appears once ElevenLabs is connected.</p>
                   <details className="mt-1 text-xs">
                     <summary className="cursor-pointer text-muted hover:text-ink">I already know the voice ID</summary>
-                    <input className="input mt-2 font-mono" aria-label="ElevenLabs voice ID" value={voiceId} onChange={(e) => setVoiceId(e.target.value)} placeholder="ElevenLabs voice ID" />
+                    <input
+                      className="input mt-2 font-mono"
+                      aria-label="ElevenLabs voice ID"
+                      value={voiceId}
+                      onChange={(e) => setVoiceId(e.target.value)}
+                      placeholder="ElevenLabs voice ID"
+                    />
                   </details>
                 </div>
               )}

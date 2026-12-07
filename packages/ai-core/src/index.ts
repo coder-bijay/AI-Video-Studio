@@ -21,7 +21,7 @@ import {
   type SourceType,
   type StructuredScript,
 } from '@avs/shared-types';
-import type { VoiceOption } from './voice';
+import { isKidsVoice, type LibraryVoice, type VoiceOption } from './voice';
 
 /* ------------------------------------------------------------------ */
 /* Provider contracts (spec: provider adapters must be replaceable)   */
@@ -105,6 +105,10 @@ export interface VoiceProvider {
   readonly model: string;
   synthesize(text: string, opts: { voiceId: string; language: Language; pace?: number }): Promise<Buffer>;
   listVoices(): Promise<VoiceOption[]>;
+  /** Kids' voices in the provider's shared library for a language (free to use), when it has one. */
+  findKidsVoices?(language: string): Promise<LibraryVoice[]>;
+  /** Adds a library voice to the account; returns the id to narrate with. */
+  addLibraryVoice?(ownerPublicId: string, voiceId: string, name: string): Promise<string>;
 }
 
 export interface ImageProvider {
@@ -430,7 +434,75 @@ export class ElevenLabsVoiceProvider implements VoiceProvider {
       .map((v) => ({ id: v.voice_id, name: v.name, category: v.category ?? null, labels: v.labels ?? {}, previewUrl: v.preview_url ?? null }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
+
+  async findKidsVoices(language: string): Promise<LibraryVoice[]> {
+    const found = new Map<string, LibraryVoice>();
+    for (const search of ['kid', 'children', 'bedtime story', 'cartoon']) {
+      const q = new URLSearchParams({ page_size: '30', search, language });
+      const res = await fetch(`${this.baseUrl}/shared-voices?${q}`, {
+        headers: { 'xi-api-key': this.apiKey, accept: 'application/json' },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) throw new Error(`ElevenLabs voice library failed with status ${res.status}`);
+      const parsed = ElevenLabsSharedVoicesSchema.safeParse(await res.json());
+      if (!parsed.success) throw new Error('ElevenLabs voice library had an unexpected shape');
+      for (const v of parsed.data.voices) {
+        // Only voices every plan may use, in this language, and actually meant for children.
+        if (v.free_users_allowed === false || (v.language && v.language !== language) || found.has(v.voice_id)) continue;
+        if (!isKidsVoice({ name: v.name, description: v.description })) continue;
+        const labels = Object.fromEntries(
+          Object.entries({ gender: v.gender, age: v.age, accent: v.accent, use_case: v.use_case }).filter((e): e is [string, string] => !!e[1]),
+        );
+        found.set(v.voice_id, {
+          id: v.voice_id,
+          name: v.name,
+          category: 'library',
+          labels,
+          previewUrl: v.preview_url ?? null,
+          ownerPublicId: v.public_owner_id,
+          language: v.language ?? null,
+          description: v.description ?? null,
+        });
+      }
+    }
+    return [...found.values()].slice(0, 24);
+  }
+
+  async addLibraryVoice(ownerPublicId: string, voiceId: string, name: string): Promise<string> {
+    const res = await fetch(`${this.baseUrl}/voices/add/${encodeURIComponent(ownerPublicId)}/${encodeURIComponent(voiceId)}`, {
+      method: 'POST',
+      headers: { 'xi-api-key': this.apiKey, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ new_name: name.slice(0, 100) }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (res.status === 400 || res.status === 403)
+      throw new Error(
+        'ElevenLabs would not add this voice (your plan may have no free voice slots left). Remove an unused voice in ElevenLabs, or pick another.',
+      );
+    if (!res.ok) throw new Error(`ElevenLabs could not add the voice (status ${res.status})`);
+    const parsed = z.object({ voice_id: z.string().min(1) }).safeParse(await res.json());
+    if (!parsed.success) throw new Error('ElevenLabs answered adding a voice in an unexpected shape');
+    return parsed.data.voice_id;
+  }
 }
+
+const ElevenLabsSharedVoicesSchema = z.object({
+  voices: z.array(
+    z.object({
+      voice_id: z.string().min(1),
+      public_owner_id: z.string().min(1),
+      name: z.string(),
+      description: z.string().nullish(),
+      gender: z.string().nullish(),
+      age: z.string().nullish(),
+      accent: z.string().nullish(),
+      use_case: z.string().nullish(),
+      language: z.string().nullish(),
+      preview_url: z.string().url().nullish(),
+      free_users_allowed: z.boolean().nullish(),
+    }),
+  ),
+});
 
 const ElevenLabsVoicesSchema = z.object({
   voices: z.array(

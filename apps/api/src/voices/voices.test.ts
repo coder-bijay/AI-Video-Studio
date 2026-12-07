@@ -147,3 +147,86 @@ test('request validation rejects out-of-range pace and odd voice ids', () => {
   assert.equal(VoicePreviewSchema.safeParse({ voiceId: '../etc/passwd' }).success, false);
   assert.equal(VoicePreviewSchema.safeParse({ voiceId: 'v1', text: 'x'.repeat(301) }).success, false);
 });
+
+const KID = {
+  id: 'k1',
+  name: 'Piku - Expressive Kid Character',
+  category: 'library',
+  labels: { gender: 'female' },
+  previewUrl: null,
+  ownerPublicId: 'pub1',
+  language: 'en',
+  description: null,
+};
+
+test('kids voices: listed per language, minus voices already in the account; kids voices in the account are marked', async () => {
+  const langs: string[] = [];
+  const { ctrl } = setup({
+    provider: {
+      listVoices: async () => [
+        { id: 'v1', name: 'Aria', category: 'premade', labels: {}, previewUrl: null },
+        { id: 'k0', name: 'Gudiya - Innocent Kid Narrator', category: 'professional', labels: {}, previewUrl: null },
+      ],
+      findKidsVoices: async (l) => (langs.push(l), [KID, { ...KID, id: 'k0' }]),
+    },
+  });
+  const list = await ctrl.list();
+  assert.deepEqual(
+    list.voices.map((v) => [v.name.split(' ')[0], v.kids]),
+    [
+      ['Aria', false],
+      ['Gudiya', true],
+    ],
+  );
+  const r = await ctrl.kids({ language: 'hi' });
+  assert.deepEqual(
+    r.voices.map((v) => v.id),
+    ['k1'],
+    'k0 is already in the account',
+  );
+  await ctrl.kids({ language: 'hi' });
+  assert.deepEqual(langs, ['hi'], 'cached per language');
+});
+
+test('kids voices: a provider without a library says so; only listed voices can be added', async () => {
+  assert.deepEqual(await setup().ctrl.kids({ language: 'en' }), { available: false, voices: [] });
+  const added: string[] = [];
+  const { ctrl, audits } = setup({
+    provider: {
+      findKidsVoices: async () => [KID],
+      addLibraryVoice: async (owner, id) => (added.push(`${owner}/${id}`), 'new-k1'),
+    },
+  });
+  await assert.rejects(ctrl.addKids(OWNER, { voiceId: 'random', ownerPublicId: 'pub1', language: 'en' }), /not in the kids voice list/);
+  await assert.rejects(ctrl.addKids(OWNER, { voiceId: 'k1', ownerPublicId: 'someone-else', language: 'en' }), /not in the kids voice list/);
+  assert.deepEqual(await ctrl.addKids(OWNER, { voiceId: 'k1', ownerPublicId: 'pub1', language: 'en' }), { voiceId: 'new-k1', name: KID.name });
+  assert.deepEqual(added, ['pub1/k1']);
+  assert.equal(audits.length, 1);
+});
+
+test('kids voices: provider errors become a 502 with a plain message', async () => {
+  const { ctrl } = setup({
+    provider: {
+      findKidsVoices: async () => [KID],
+      addLibraryVoice: async () => {
+        throw new Error('ElevenLabs would not add this voice (your plan may have no free voice slots left).');
+      },
+    },
+  });
+  await assert.rejects(
+    ctrl.addKids(OWNER, { voiceId: 'k1', ownerPublicId: 'pub1', language: 'en' }),
+    (e: unknown) => e instanceof BadGatewayException && /voice slots/.test((e as Error).message),
+  );
+  const broken = setup({ provider: { findKidsVoices: async () => Promise.reject(new Error('key=secret')) } }).ctrl;
+  await assert.rejects(broken.kids({ language: 'en' }), (e: unknown) => e instanceof BadGatewayException && !/secret/.test((e as Error).message));
+});
+
+test('kids voices: a language with none in the library gets the English ones (multilingual voices speak it)', async () => {
+  const { ctrl } = setup({ provider: { findKidsVoices: async (l) => (l === 'en' ? [KID] : []) } });
+  const r = await ctrl.kids({ language: 'ne' });
+  assert.equal(r.available && r.language, 'en');
+  assert.deepEqual(
+    r.voices.map((v) => v.id),
+    ['k1'],
+  );
+});

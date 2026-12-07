@@ -184,4 +184,3 @@ export function createVideoGen(env: VideoGenEnv, imageProvider: string | null, f
   }
   throw new Error(`Unknown VIDEO_PROVIDER "${env.VIDEO_PROVIDER}" (use openai, gemini or none)`);
 }
-

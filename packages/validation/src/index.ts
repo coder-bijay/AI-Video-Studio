@@ -265,6 +265,11 @@ export const VoiceSettingsSchema = z.object({
 export const ContentItemVoiceSchema = z
   .object({ voiceId: VoiceId.optional(), pace: Pace.optional(), pronunciation: PronunciationSchema.optional() })
   .nullable();
+/** Kids' voices from the provider's library, for one language. */
+export const KidsVoicesQuerySchema = z.object({ language: Lang.default('en') });
+/** Adds one of the listed kids' library voices to the provider account. */
+export const AddKidsVoiceSchema = z.object({ voiceId: VoiceId, ownerPublicId: z.string().trim().min(1).max(100), language: Lang.default('en') }).strict();
+
 export const VoicePreviewSchema = z.object({
   voiceId: VoiceId,
   pace: Pace.default(1),

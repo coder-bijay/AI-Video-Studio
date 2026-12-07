@@ -258,8 +258,7 @@ export interface ImageGenEnv {
 export function createImageGen(env: ImageGenEnv, fetchFn: typeof fetch = fetch): { generator: ImageGenerator; judge: ImageJudge } | null {
   const ai = (env.AI_PROVIDER ?? '').toLowerCase();
   const kind = (
-    env.IMAGE_PROVIDER ||
-    (ai === 'openai' || ai === 'gemini' ? ai : env.OPENAI_API_KEY ? 'openai' : env.GEMINI_API_KEY ? 'gemini' : 'none')
+    env.IMAGE_PROVIDER || (ai === 'openai' || ai === 'gemini' ? ai : env.OPENAI_API_KEY ? 'openai' : env.GEMINI_API_KEY ? 'gemini' : 'none')
   ).toLowerCase();
   if (kind === 'none') return null;
   if (kind === 'openai') {

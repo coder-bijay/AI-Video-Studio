@@ -73,7 +73,12 @@ test('OpenAI-compatible non-gpt-image models are asked for base64 and get no Ope
 
 test('Gemini native: IMAGE answer in 9:16, inline data decoded, key not in the URL', async () => {
   const { fn, calls } = fakeFetch([
-    { status: 200, body: { candidates: [{ content: { parts: [{ text: 'here' }, { inlineData: { mimeType: 'image/png', data: Buffer.from('img').toString('base64') } }] } }] } },
+    {
+      status: 200,
+      body: {
+        candidates: [{ content: { parts: [{ text: 'here' }, { inlineData: { mimeType: 'image/png', data: Buffer.from('img').toString('base64') } }] } }],
+      },
+    },
   ]);
   const g = new GeminiImageGenerator('secret', 'gemini-2.5-flash-image', 'https://g.example/v1beta', fn);
   assert.equal((await g.generate('a lion', 'portrait')).toString(), 'img');
@@ -122,7 +127,15 @@ test('isUnavailable: auth, billing, unknown model and quota-429 only', () => {
 });
 
 test('the check passes only an explicit yes on every point', () => {
-  const good = { matchesTopic: true, matchesFacts: true, hasTextOrLogos: false, hasRealPeople: false, copiesProtectedWork: false, unsafe: false, reason: 'A lion pride.' };
+  const good = {
+    matchesTopic: true,
+    matchesFacts: true,
+    hasTextOrLogos: false,
+    hasRealPeople: false,
+    copiesProtectedWork: false,
+    unsafe: false,
+    reason: 'A lion pride.',
+  };
   assert.deepEqual(readImageCheck(good), { ok: true, reason: 'A lion pride.' });
   assert.equal(readImageCheck({ ...good, matchesTopic: false, reason: 'It is a tiger' }).ok, false);
   assert.match(readImageCheck({ ...good, matchesTopic: false, reason: 'It is a tiger' }).reason, /does not show the topic: It is a tiger/);
@@ -137,7 +150,15 @@ test('the check passes only an explicit yes on every point', () => {
 });
 
 test('the judge sends the picture as an image and the facts as fenced data', async () => {
-  const reply = { matchesTopic: true, matchesFacts: true, hasTextOrLogos: false, hasRealPeople: false, copiesProtectedWork: false, unsafe: false, reason: 'ok' };
+  const reply = {
+    matchesTopic: true,
+    matchesFacts: true,
+    hasTextOrLogos: false,
+    hasRealPeople: false,
+    copiesProtectedWork: false,
+    unsafe: false,
+    reason: 'ok',
+  };
   const { fn, calls } = fakeFetch([{ status: 200, body: { choices: [{ message: { content: JSON.stringify(reply) } }] } }]);
   const j = new VisionImageJudge('k', 'gpt-4o-mini', 'https://api.openai.com/v1', fn);
   const r = await j.check(Buffer.from('img'), 'image/png', brief);

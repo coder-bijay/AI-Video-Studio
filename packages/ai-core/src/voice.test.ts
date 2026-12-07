@@ -75,3 +75,60 @@ test('narration reuse key changes with voice model, voice, pace and spoken text'
   assert.notEqual(a, narrationKey('eleven_v3', 'en', { voiceId: 'v', pace: 1 }, 'hi'));
   assert.equal(a, narrationKey('eleven_v4', 'en', { voiceId: 'v', pace: 1 }, 'hi'));
 });
+
+test('kids voices are recognised from their name, description or labels', async () => {
+  const { isKidsVoice } = await import('./voice');
+  for (const name of [
+    'Piku - Expressive Kid Character',
+    "Nathaniel C – Kid's Bedtime Storyteller",
+    'Munni - Animated Kid Character',
+    'Leo - Cute Energetic Young Kid',
+  ])
+    assert.equal(isKidsVoice({ name }), true, name);
+  assert.equal(isKidsVoice({ name: 'Joy', description: 'Warm voice for children stories' }), true);
+  for (const name of ['Sarah - Mature, Reassuring, Confident', 'Julio - Chill', 'Kidman Smith']) assert.equal(isKidsVoice({ name }), false, name);
+});
+
+test('ElevenLabs kids voices: free, in the language, meant for children, no duplicates; adding returns the new id', async () => {
+  const { ElevenLabsVoiceProvider } = await import('./index');
+  const seen: string[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    seen.push(`${init?.method ?? 'GET'} ${url.replace('https://api.elevenlabs.io/v1', '')}`);
+    if (url.includes('/voices/add/')) return new Response(JSON.stringify({ voice_id: 'added-1' }), { status: 200 });
+    const v = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+      voice_id: id,
+      public_owner_id: 'pub',
+      name,
+      language: 'en',
+      free_users_allowed: true,
+      ...extra,
+    });
+    return new Response(
+      JSON.stringify({
+        voices: [
+          v('a', 'Piku - Expressive Kid Character', { gender: 'female', age: 'young', preview_url: 'https://x.test/a.mp3' }),
+          v('b', 'Julio - Chill'),
+          v('c', 'Leo - Cute Energetic Young Kid', { free_users_allowed: false }),
+          v('d', 'Munni - Animated Kid Character', { language: 'hi' }),
+        ],
+      }),
+      { status: 200 },
+    );
+  }) as typeof fetch;
+  try {
+    const p = new ElevenLabsVoiceProvider('key', 'eleven_v4');
+    const kids = await p.findKidsVoices('en');
+    assert.deepEqual(
+      kids.map((k) => k.id),
+      ['a'],
+    );
+    assert.deepEqual(kids[0]!.labels, { gender: 'female', age: 'young' });
+    assert.equal(kids[0]!.ownerPublicId, 'pub');
+    assert.ok(seen.every((s) => s.includes('language=en')));
+    assert.equal(await p.addLibraryVoice('pub', 'a', 'Piku'), 'added-1');
+    assert.equal(seen.at(-1), 'POST /voices/add/pub/a');
+  } finally {
+    globalThis.fetch = real;
+  }
+});

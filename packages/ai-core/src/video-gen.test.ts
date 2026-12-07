@@ -32,14 +32,20 @@ test('Veo: starts from the picture in 9:16, polls, downloads only from Google wi
   const { fn, calls } = fakeFetch([
     { status: 200, body: { name: 'models/veo/operations/op1' } },
     { status: 200, body: { done: false } },
-    { status: 200, body: { done: true, response: { generateVideoResponse: { generatedSamples: [{ video: { uri: `${base}/files/abc:download?alt=media` } }] } } } },
+    {
+      status: 200,
+      body: { done: true, response: { generateVideoResponse: { generatedSamples: [{ video: { uri: `${base}/files/abc:download?alt=media` } }] } } },
+    },
     { status: 200, body: Buffer.from('mp4!') },
   ]);
   const g = new VeoVideoGenerator('secret', 'veo-3.0-fast-generate-001', base, fn, noWait);
   const out = await g.generate({ prompt: 'p', image: frame, seconds: 5 });
   assert.equal(out.toString(), 'mp4!');
   assert.equal(calls[0]!.url, `${base}/models/veo-3.0-fast-generate-001:predictLongRunning`);
-  const body = JSON.parse(String(calls[0]!.init!.body)) as { instances: { image: { bytesBase64Encoded: string } }[]; parameters: { aspectRatio: string; durationSeconds: number } };
+  const body = JSON.parse(String(calls[0]!.init!.body)) as {
+    instances: { image: { bytesBase64Encoded: string } }[];
+    parameters: { aspectRatio: string; durationSeconds: number };
+  };
   assert.equal(body.instances[0]!.image.bytesBase64Encoded, frame.data.toString('base64'));
   assert.equal(body.parameters.aspectRatio, '9:16');
   assert.equal(body.parameters.durationSeconds, 5);
@@ -72,7 +78,10 @@ test('Veo: no access → unavailable; filtered or failed → ordinary error; too
     { status: 200, body: { name: 'operations/op1' } },
     { status: 200, body: { done: false } },
   ]);
-  await assert.rejects(new VeoVideoGenerator('k', 'm', base, slow.fn, { ...noWait, timeoutMs: -1 }).generate({ prompt: 'p', image: frame, seconds: 5 }), /too long/);
+  await assert.rejects(
+    new VeoVideoGenerator('k', 'm', base, slow.fn, { ...noWait, timeoutMs: -1 }).generate({ prompt: 'p', image: frame, seconds: 5 }),
+    /too long/,
+  );
 });
 
 test('Sora: sends the first frame and a 720x1280 size, rounds seconds to 4/8/12, polls, downloads', async () => {
@@ -94,10 +103,16 @@ test('Sora: sends the first frame and a 720x1280 size, rounds seconds to 4/8/12,
     { status: 200, body: { id: 'v2' } },
     { status: 200, body: { status: 'failed', error: { message: 'moderation' } } },
   ]);
-  await assert.rejects(new SoraVideoGenerator('k', 'sora-2', 'https://api.openai.com/v1', failed.fn, noWait).generate({ prompt: 'p', image: frame, seconds: 4 }), /moderation/);
+  await assert.rejects(
+    new SoraVideoGenerator('k', 'sora-2', 'https://api.openai.com/v1', failed.fn, noWait).generate({ prompt: 'p', image: frame, seconds: 4 }),
+    /moderation/,
+  );
 
   const broke = fakeFetch([{ status: 429, body: { error: { code: 'insufficient_quota' } } }]);
-  await assert.rejects(new SoraVideoGenerator('k', 'sora-2', 'https://api.openai.com/v1', broke.fn, noWait).generate({ prompt: 'p', image: frame, seconds: 4 }), ImageGenUnavailableError);
+  await assert.rejects(
+    new SoraVideoGenerator('k', 'sora-2', 'https://api.openai.com/v1', broke.fn, noWait).generate({ prompt: 'p', image: frame, seconds: 4 }),
+    ImageGenUnavailableError,
+  );
 });
 
 test('createVideoGen follows the picture provider unless set; none or no provider turns it off', () => {
