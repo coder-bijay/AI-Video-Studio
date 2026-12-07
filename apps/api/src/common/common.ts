@@ -1,3 +1,4 @@
+import { readableIssues } from '@avs/validation';
 import {
   BadRequestException,
   CanActivate,
@@ -166,7 +167,8 @@ export class ZodPipe<T> implements PipeTransform {
   constructor(private readonly schema: ZodSchema<T>) {}
   transform(value: unknown): T {
     const r = this.schema.safeParse(value);
-    if (!r.success) throw new BadRequestException(r.error.flatten());
+    // A plain sentence people can act on, plus the per-field details for forms.
+    if (!r.success) throw new BadRequestException({ message: readableIssues(r.error), ...r.error.flatten() });
     return r.data;
   }
 }

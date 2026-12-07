@@ -80,3 +80,21 @@ test('watermark: text or a logo, bottom corner, nothing else', () => {
   assert.equal(RenderOptionsSchema.safeParse({ watermark: { text: 'a', corner: 'top-left' } }).success, false, 'bottom corners only');
   assert.equal(RenderOptionsSchema.safeParse({ watermark: { text: 'a', url: 'https://x' } }).success, false, 'no extra fields');
 });
+
+test('validation problems read as plain sentences naming the field', async () => {
+  const { readableIssues, CreateContentItemSchema, SceneEditSchema, ProjectWatermarkSchema, PROMPT_MAX } = await import('./index');
+  const msg = (schema: { safeParse(v: unknown): { success: boolean; error?: unknown } }, v: unknown) => {
+    const r = schema.safeParse(v);
+    assert.equal(r.success, false);
+    return readableIssues(r.error as never);
+  };
+  assert.equal(msg(CreateContentItemSchema, { prompt: 'x'.repeat(PROMPT_MAX + 1) }), 'The idea is too long (at most 20,000 characters).');
+  assert.equal(msg(CreateContentItemSchema, { prompt: 'hi' }), 'The idea is too short (at least 3 characters).');
+  assert.equal(msg(CreateContentItemSchema, {}), 'The idea is missing or not valid.');
+  assert.equal(msg(CreateContentItemSchema, { prompt: 'Parrots', targetDurationSec: 5 }), 'The length must be at least 10.');
+  assert.match(msg(CreateContentItemSchema, { prompt: 'Parrots', mode: 'AUTO' }), /^Auto mode needs you to confirm/, 'refinement messages are kept');
+  assert.equal(msg(SceneEditSchema, { scenes: [] }), 'The scenes must have at least 1 item.');
+  assert.equal(msg(ProjectWatermarkSchema, { watermark: { text: 'a', corner: 'top' } }), 'The corner is not one of the allowed choices.');
+  assert.equal(msg(ProjectWatermarkSchema, { watermark: null, extra: 1 }), 'Unknown field: extra.');
+  assert.ok(CreateContentItemSchema.safeParse({ prompt: 'Hello little explorers. '.repeat(400) }).success, 'a pasted ~9,000 character script fits');
+});

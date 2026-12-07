@@ -3,6 +3,10 @@
  * One schema per request body so client and server can never drift.
  */
 import { z } from 'zod';
+export { readableIssue, readableIssues } from './readable';
+
+/** Longest idea or pasted script accepted (a full 60–90 s script with notes is ~8,000 characters). */
+export const PROMPT_MAX = 20_000;
 import { ContentCategory, EvidenceRelation, isCreatorPlatformUrl, LANGUAGE_CODES, Platform, SourceType, TEMPLATE_IDS } from '@avs/shared-types';
 
 export const Lang = z.enum(LANGUAGE_CODES);
@@ -75,7 +79,7 @@ export const AudienceSchema = z
 /* Phase 4 */
 export const CreateContentItemSchema = z
   .object({
-    prompt: z.string().trim().min(3).max(4000),
+    prompt: z.string().trim().min(3).max(PROMPT_MAX),
     languages: z.array(Lang).min(1).optional(),
     targetDurationSec: z.number().int().min(10).max(600).optional(),
     attachmentAssetIds: z.array(z.string()).max(30).default([]),
@@ -138,13 +142,13 @@ export const LibraryQuery = PageQuery.extend({
 });
 /** Start a new idea from an existing one; anything left out is copied. Nothing verified or approved carries over. */
 export const RecreateContentItemSchema = z.object({
-  prompt: z.string().trim().min(3).max(4000).optional(),
+  prompt: z.string().trim().min(3).max(PROMPT_MAX).optional(),
   projectId: z.string().min(1).optional(),
   languages: z.array(Lang).min(1).optional(),
   targetDurationSec: z.number().int().min(10).max(600).nullable().optional(),
   mediaAssetIds: z.array(z.string().min(1)).max(30).optional(),
 });
-export const MessageSchema = z.object({ content: z.string().trim().min(1).max(4000) });
+export const MessageSchema = z.object({ content: z.string().trim().min(1).max(PROMPT_MAX) });
 
 /* Phase 5 */
 const NOT_FROM_PLATFORMS = 'Use the original source (an encyclopedia, news site or official page), not a YouTube, TikTok, Instagram or other social post';

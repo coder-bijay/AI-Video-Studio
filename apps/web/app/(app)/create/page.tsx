@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { LANGUAGES, type Language } from '@avs/shared-types';
+import { PROMPT_MAX } from '@avs/validation';
 import { LanguagePicker } from '@/components/language-picker';
 import { MediaTray } from '@/components/media-tray';
 import { SetupNotice } from '@/components/setup-notice';
@@ -120,11 +121,17 @@ function CreateVideo() {
               <textarea
                 id="prompt"
                 className="input min-h-28 text-base"
-                placeholder="e.g. 5 surprising facts about how cats see at night"
+                placeholder="e.g. 5 surprising facts about how cats see at night — or paste a whole script"
                 value={prompt}
+                maxLength={PROMPT_MAX}
+                aria-describedby="prompt-count"
                 onChange={(e) => setPrompt(e.target.value)}
                 autoFocus
               />
+              <p id="prompt-count" className={`mt-1 text-right text-xs ${prompt.length > PROMPT_MAX * 0.9 ? 'text-amber-700' : 'text-muted'}`}>
+                {prompt.length.toLocaleString('en')} / {PROMPT_MAX.toLocaleString('en')} characters
+                {prompt.length >= PROMPT_MAX && ' — that is the limit; shorten the text to add more'}
+              </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {EXAMPLES.map((x) => (
                   <button key={x} type="button" onClick={() => setPrompt(x)} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs hover:bg-slate-200">
@@ -214,10 +221,11 @@ function CreateVideo() {
               {mode === 'AUTO' && (
                 <div className="mt-3 space-y-2 rounded-lg border border-line p-3 text-sm">
                   <p className="text-xs text-muted">
-                    Only facts that real sources back are used, written in the app’s own words; any other fact is left out, never guessed. Scenes without your own
-                    photos get a picture made by AI for that scene from its checked facts (when your OpenAI or Gemini key can make images, and only if a second check
-                    confirms it shows the topic; the first scenes can also become short AI clips made from those pictures), else public domain photos (no copyright, no credit needed) or an animated background the app draws. Nothing comes from YouTube, TikTok or
-                    Instagram. Auto mode stops at the review step: nothing is posted until you approve it.
+                    Only facts that real sources back are used, written in the app’s own words; any other fact is left out, never guessed. Scenes without your
+                    own photos get a picture made by AI for that scene from its checked facts (when your OpenAI or Gemini key can make images, and only if a
+                    second check confirms it shows the topic; the first scenes can also become short AI clips made from those pictures), else public domain
+                    photos (no copyright, no credit needed) or an animated background the app draws. Nothing comes from YouTube, TikTok or Instagram. Auto mode
+                    stops at the review step: nothing is posted until you approve it.
                   </p>
                   <label className="flex items-start gap-2">
                     <input type="checkbox" className="mt-0.5" checked={safe} onChange={(e) => setSafe(e.target.checked)} />
@@ -226,8 +234,8 @@ function CreateVideo() {
                   <label className="flex items-start gap-2">
                     <input type="checkbox" className="mt-0.5" checked={autoPost} onChange={(e) => setAutoPost(e.target.checked)} />
                     <span>
-                      After I approve, offer to post it to <b>all my linked social accounts</b> with the title, hashtags and thumbnail filled in. Untick to choose accounts
-                      yourself.
+                      After I approve, offer to post it to <b>all my linked social accounts</b> with the title, hashtags and thumbnail filled in. Untick to
+                      choose accounts yourself.
                     </span>
                   </label>
                 </div>
@@ -235,7 +243,13 @@ function CreateVideo() {
             </fieldset>
 
             <Button type="submit" className="w-full py-3 text-base" disabled={!canStart} loading={start.isPending}>
-              {mediaBusy ? 'Waiting for uploads…' : mode === 'AUTO' && !safe ? 'Confirm the safety check to start' : mode === 'AUTO' ? 'Create video automatically →' : 'Create video →'}
+              {mediaBusy
+                ? 'Waiting for uploads…'
+                : mode === 'AUTO' && !safe
+                  ? 'Confirm the safety check to start'
+                  : mode === 'AUTO'
+                    ? 'Create video automatically →'
+                    : 'Create video →'}
             </Button>
           </form>
         </Card>
