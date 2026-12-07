@@ -230,3 +230,26 @@ test('captions keep pace with the voice: spread over the spoken part, the last l
   const old = buildVtt([{ durationSec: 4, narration: 'They eat fruit.' }]);
   assert.match(old, /00:00:00\.000 --> 00:00:04\.000/, 'unknown voice length: the whole scene');
 });
+
+test('photo scenes become moving shots: the script hint picks the move, else it changes scene by scene', async () => {
+  const { photoMotion, PHOTO_MOTIONS } = await import('./index');
+  assert.equal(photoMotion(1, 'Slow pan left across the rainforest'), 'pan-left');
+  assert.equal(photoMotion(1, 'camera zooms out to reveal the whole flock'), 'zoom-out');
+  assert.equal(photoMotion(1, 'tilt up to the treetops'), 'pan-up');
+  assert.equal(photoMotion(1, 'gentle push in on the beak'), 'zoom-in');
+  assert.deepEqual(
+    [1, 2, 3, 4, 5, 6, 7].map((o) => photoMotion(o, 'calm, warm light')),
+    [...PHOTO_MOTIONS, PHOTO_MOTIONS[0]],
+    'no hint: a different move each scene',
+  );
+});
+
+test('each move is an eased zoompan on the upscaled photo', async () => {
+  const { motionFilter, ffmpegSceneArgs } = await import('./index');
+  const o = { width: 1080, height: 1920, fps: 30 };
+  assert.match(motionFilter('zoom-in', 90, o), /^zoompan=z='1\+0\.18\*\(min\(on\/89,1\)/);
+  assert.match(motionFilter('pan-left', 90, o), /z='1\.15':x='\(iw-iw\/zoom\)\*\(1-/);
+  assert.match(motionFilter('pan-down', 90, o), /y='\(ih-ih\/zoom\)\*\(min/);
+  const args = ffmpegSceneArgs({ order: 2, durationSec: 3, imagePath: 'p.png' }, 'o.mp4').join(' ');
+  assert.match(args, /x='\(iw-iw\/zoom\)\*\(min/, 'scene 2 without a move pans right');
+});

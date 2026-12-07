@@ -51,6 +51,7 @@ import { prepareVideo, ProduceError } from './produce';
 import { importStockImage, prismaStockImportStore, STOCK_MAX_BYTES, StockImportError, type StockImportDeps } from './stock-import';
 import {
   buildVtt,
+  photoMotion,
   extractFrame,
   fitFrame,
   makeThumbnail,
@@ -311,7 +312,14 @@ async function render(p: RenderPayload, ctx: JobContext) {
 
     for (const [i, s] of video.scenes.entries()) {
       await ctx.progress((60 * i) / video.scenes.length, `Preparing scene ${s.order}`);
-      const input: SceneRenderInput = { order: s.order, durationSec: s.durationSec, onScreenText: s.onScreenText, transition: s.transition };
+      const input: SceneRenderInput = {
+        order: s.order,
+        durationSec: s.durationSec,
+        onScreenText: s.onScreenText,
+        transition: s.transition,
+        // A photo becomes a moving shot: the script's motion hint, else a different move per scene.
+        motion: photoMotion(s.order, s.motionPrompt),
+      };
       if (i === 0 && output.titleCard !== false) {
         // Only the video's own title: the project name is the owner's folder, not part of the video.
         const title = (video.scriptVersion.content as unknown as { title?: string }).title?.trim();
@@ -523,8 +531,9 @@ createWorker(
       await trackJob(db, p.jobId, p.ownerId, async (ctx) => {
         if (!stock) throw new Error('Stock images are turned off (STOCK_IMAGE_PROVIDER=none)');
         const started = Date.now();
+        // Public domain only whatever the payload says (docs/media-rights.md).
         const r = await importStockImage(
-          p,
+          { ...p, publicDomainOnly: true },
           stockDeps(stock, (pct, msg) => ctx.progress(pct, msg)),
         ).catch((e: unknown) => {
           // Retrying cannot fix these; network errors and 429s are retried with backoff.

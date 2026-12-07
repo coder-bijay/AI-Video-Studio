@@ -114,4 +114,6 @@ To run everything in containers instead: `docker compose --profile app up -d --b
 - Web retrieval blocks private, loopback and metadata addresses on every redirect
 - User prompts and web content are fenced as untrusted input
 
+**Media rights:** nothing in a video may be claimable. Only the owner's uploads, public domain photos (CC0 / Public Domain Mark from curated collections), moving shots made from them, and checked AI pictures and clips are used; see [docs/media-rights.md](docs/media-rights.md).
+
 See [docs/runbooks.md](docs/runbooks.md) for operations, [docs/platform-requirements.md](docs/platform-requirements.md) for the YouTube, Instagram and TikTok prerequisites, and [docs/er-diagram.md](docs/er-diagram.md) for the full data model (ER diagrams).

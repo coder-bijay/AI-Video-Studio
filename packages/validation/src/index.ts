@@ -207,7 +207,8 @@ export const StockImportSchema = z.object({
   projectId: z.string().min(1),
   provider: z.literal('openverse').default('openverse'),
   externalId: z.string().uuid('Unknown image'),
-  publicDomainOnly: z.boolean().default(false),
+  /** Ignored: imports are always public domain only (docs/media-rights.md); kept for older clients. */
+  publicDomainOnly: z.boolean().default(true),
 });
 /** Matching media for one scene: the owner's own (by tags) and public domain photos. */
 export const StockSuggestSchema = z

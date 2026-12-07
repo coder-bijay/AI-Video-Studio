@@ -41,17 +41,14 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
   const [page, setPage] = useState(1);
   const [orientation, setOrientation] = useState('');
   // Public domain (CC0 / PDM, curated sources) is the safe default: no credit, nothing to claim.
-  const [publicDomain, setPublicDomain] = useState(true);
   const [projectId, setProjectId] = useState('');
   const [jobId, setJobId] = useState<string | null>(null);
   const [importingId, setImportingId] = useState<string | null>(null);
 
   const search = useQuery({
-    queryKey: ['stock', query, page, orientation, publicDomain],
+    queryKey: ['stock', query, page, orientation],
     queryFn: () =>
-      api.get<SearchResponse>(
-        `/stock-images?${new URLSearchParams({ q: query, page: String(page), publicDomain: publicDomain ? '1' : '0', ...(orientation && { orientation }) })}`,
-      ),
+      api.get<SearchResponse>(`/stock-images?${new URLSearchParams({ q: query, page: String(page), publicDomain: '1', ...(orientation && { orientation }) })}`),
     enabled: query.length >= 2,
     staleTime: 5 * 60_000,
     retry: false,
@@ -66,7 +63,7 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
   });
 
   const importImage = useMutation({
-    mutationFn: (externalId: string) => api.post<{ jobId: string }>('/stock-images/import', { projectId, externalId, publicDomainOnly: publicDomain }),
+    mutationFn: (externalId: string) => api.post<{ jobId: string }>('/stock-images/import', { projectId, externalId, publicDomainOnly: true }),
     onMutate: (externalId) => setImportingId(externalId),
     onSuccess: (r) => setJobId(r.jobId),
     onError: (e) => {
@@ -114,20 +111,9 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
             ))}
           </select>
         </Field>
-        <label className="flex items-center gap-2 text-sm md:col-span-4">
-          <input
-            type="checkbox"
-            checked={publicDomain}
-            onChange={(e) => {
-              setPublicDomain(e.target.checked);
-              setPage(1);
-            }}
-          />
-          <span>
-            <b>Public domain only</b> (recommended): no copyright, no credit needed, nothing YouTube, Instagram or TikTok can claim. Untick to also see CC BY / BY-SA
-            photos, which must be credited.
-          </span>
-        </label>
+        <p className="text-sm text-muted md:col-span-4">
+          <b>Public domain only:</b> no copyright, no credit needed, nothing YouTube, Instagram or TikTok can claim.
+        </p>
         <div className="flex items-end">
           <Button type="submit" loading={search.isFetching}>
             Search
@@ -144,8 +130,8 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
       <div className="mt-4">
         {!query ? (
           <p className="text-sm text-muted">
-            Search free photos. With “Public domain only”, results are CC0 or Public Domain Mark works from curated collections (museums, Wikimedia Commons,
-            iNaturalist, StockSnap…), never self-labelled uploads. Each image keeps its source link; CC BY / BY-SA images are credited in the publish description.
+            Search free photos: only CC0 or Public Domain Mark works from curated collections (museums, Wikimedia Commons, iNaturalist, StockSnap…), never
+            self-labelled uploads. Each image keeps its source link.
           </p>
         ) : search.isLoading ? (
           <Loading />
@@ -153,8 +139,7 @@ export function StockSearch({ projects, onImported }: { projects: { id: string; 
           <ErrorBox error={search.error} />
         ) : !search.data?.results.length ? (
           <Empty title="No images found">
-            Try other words{publicDomain ? ', or untick “Public domain only” to include photos that need a credit' : ''}. Only images that allow commercial use and changes
-            are shown.
+            Try other, simpler words (e.g. “parrot” instead of “a colourful parrot on a branch”). Only public domain images are shown.
           </Empty>
         ) : (
           <>

@@ -104,14 +104,55 @@ export function buildVtt(scenes: (Pick<ScriptScene, 'durationSec' | 'narration'>
   return `WEBVTT\n\n${cues.join('\n\n')}\n`;
 }
 
+/** Camera moves that turn a still photo into a short moving shot (made here, so nothing to claim). */
+export const PHOTO_MOTIONS = ['zoom-in', 'pan-right', 'zoom-out', 'pan-left', 'pan-up', 'pan-down'] as const;
+export type PhotoMotion = (typeof PHOTO_MOTIONS)[number];
+
+/**
+ * The move for a photo scene: from the script's motion hint when it names one ("slow pan left",
+ * "zoom out to reveal…"), otherwise taking turns by scene order so consecutive scenes differ.
+ */
+export function photoMotion(order: number, hint?: string | null): PhotoMotion {
+  const h = (hint ?? '').toLowerCase();
+  if (/zoom(ing|s)? out|pull(ing)? (back|out)|reveal|widen/.test(h)) return 'zoom-out';
+  if (/pan(ning|s)? left|move(s|ing)? left|track(ing|s)? left|right to left/.test(h)) return 'pan-left';
+  if (/pan(ning|s)? right|move(s|ing)? right|track(ing|s)? right|left to right/.test(h)) return 'pan-right';
+  if (/tilt(ing|s)? up|pan(ning|s)? up|rise|rising|upward/.test(h)) return 'pan-up';
+  if (/tilt(ing|s)? down|pan(ning|s)? down|descend|downward/.test(h)) return 'pan-down';
+  if (/zoom|push(ing)? in|close[- ]?up|closer/.test(h)) return 'zoom-in';
+  return PHOTO_MOTIONS[(Math.max(1, Math.round(order)) - 1) % PHOTO_MOTIONS.length]!;
+}
+
+/**
+ * zoompan expressions for a move over `frames` frames: eased (slow start and end), a zoom of up to
+ * 1.18× or a pan across a 1.15× crop. Works on a 2× upscaled photo so motion stays smooth.
+ */
+export function motionFilter(m: PhotoMotion, frames: number, o: Pick<OutputSettings, 'width' | 'height' | 'fps'>): string {
+  const n = Math.max(1, frames - 1);
+  const e = `(min(on/${n},1)*min(on/${n},1)*(3-2*min(on/${n},1)))`;
+  const centreX = `iw/2-(iw/zoom/2)`;
+  const centreY = `ih/2-(ih/zoom/2)`;
+  const [z, x, y] = {
+    'zoom-in': [`1+0.18*${e}`, centreX, centreY],
+    'zoom-out': [`1.18-0.18*${e}`, centreX, centreY],
+    'pan-right': ['1.15', `(iw-iw/zoom)*${e}`, centreY],
+    'pan-left': ['1.15', `(iw-iw/zoom)*(1-${e})`, centreY],
+    'pan-down': ['1.15', centreX, `(ih-ih/zoom)*${e}`],
+    'pan-up': ['1.15', centreX, `(ih-ih/zoom)*(1-${e})`],
+  }[m];
+  return `zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${o.width}x${o.height}:fps=${o.fps}`;
+}
+
 export interface SceneRenderInput {
   order: number;
   durationSec: number;
   onScreenText?: string | null;
   /** Narration audio for the scene; silence is used when absent. */
   audioPath?: string | null;
-  /** Still image (AI or uploaded) — animated with a slow pan/zoom. */
+  /** Still image (AI or uploaded) — turned into a moving shot (see photoMotion). */
   imagePath?: string | null;
+  /** The camera move over a still image; default: from the scene's order. */
+  motion?: PhotoMotion | null;
   /** Pre-rendered clip (AI image-to-video or user footage). */
   videoPath?: string | null;
   /** Free-text transition into the next scene, from the script ("crossfade", "cut"…). */
@@ -442,7 +483,8 @@ export function ffmpegSceneArgs(
   } else if (s.imagePath) {
     inputs.push('-loop', '1', '-i', s.imagePath);
     const frames = Math.round(d * o.fps);
-    v = `[0:v]scale=${o.width * 2}:${o.height * 2}:force_original_aspect_ratio=increase,crop=${o.width * 2}:${o.height * 2},zoompan=z='min(zoom+0.0008,1.15)':d=${frames}:s=${o.width}x${o.height}:fps=${o.fps}`;
+    const move = motionFilter(s.motion ?? photoMotion(s.order), frames, o);
+    v = `[0:v]scale=${o.width * 2}:${o.height * 2}:force_original_aspect_ratio=increase,crop=${o.width * 2}:${o.height * 2},${move}`;
   } else {
     // Template motion: base colour with an accent band sliding across once per scene.
     const bg = template.background;

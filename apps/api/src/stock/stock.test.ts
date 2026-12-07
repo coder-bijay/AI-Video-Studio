@@ -97,7 +97,7 @@ test('import is a job scoped to the owner’s project and carries only ids', asy
     'IMPORT_ASSET',
     'import-asset',
     { type: 'Project', id: 'p1' },
-    { projectId: 'p1', provider: 'openverse', externalId: ID, publicDomainOnly: false },
+    { projectId: 'p1', provider: 'openverse', externalId: ID, publicDomainOnly: true },
   ]);
   await assert.rejects(ctrl.import(OTHER, StockImportSchema.parse({ projectId: 'p1', externalId: ID })), NotFoundException);
   assert.equal(started.length, 1);
@@ -118,14 +118,14 @@ test('storage that was never configured is refused at once, with a plain explana
   assert.doesNotThrow(() => requireStorage({ NODE_ENV: 'production', S3_ENDPOINT: 'https://acc.r2.cloudflarestorage.com' }));
 });
 
-test('search is public domain only unless asked otherwise', async () => {
+test('search is always public domain only, even when an old client asks otherwise', async () => {
   const seen: unknown[] = [];
   const { ctrl } = setup({ search: async (_q, o) => (seen.push(o), { results: [], page: 1, pageCount: 0, total: 0 }) });
   await ctrl.search(StockSearchSchema.parse({ q: 'volcano' }));
   await ctrl.search(StockSearchSchema.parse({ q: 'volcano', publicDomain: '0' }));
   assert.deepEqual(
     seen.map((o) => (o as { publicDomainOnly: boolean }).publicDomainOnly),
-    [true, false],
+    [true, true],
   );
 });
 

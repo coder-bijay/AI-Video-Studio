@@ -56,7 +56,8 @@ export class StockController {
   async search(@Query(new ZodPipe(StockSearchSchema)) q: z.infer<typeof StockSearchSchema>) {
     const provider = this.provider();
     try {
-      const r = await provider.search(q.q, { page: q.page, orientation: q.orientation, publicDomainOnly: q.publicDomain === '1' });
+      // Public domain only, always: nothing in a video may be claimable (docs/media-rights.md).
+      const r = await provider.search(q.q, { page: q.page, orientation: q.orientation, publicDomainOnly: true });
       return { provider: provider.name, ...r, results: r.results.map(publicStockImage) };
     } catch (e) {
       stockError(e, provider.name);
@@ -74,7 +75,7 @@ export class StockController {
       'IMPORT_ASSET',
       'import-asset',
       { type: 'Project', id: b.projectId },
-      { projectId: b.projectId, provider: b.provider, externalId: b.externalId, publicDomainOnly: b.publicDomainOnly },
+      { projectId: b.projectId, provider: b.provider, externalId: b.externalId, publicDomainOnly: true },
     );
   }
 
