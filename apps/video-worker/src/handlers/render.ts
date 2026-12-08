@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { scriptContentSchema } from '@uvs/ai-core';
-import type { Asset, Prisma, PrismaClient } from '@uvs/database';
+import { type Asset, type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
 import { buildObjectKey, sha256 } from '@uvs/storage';
@@ -183,6 +183,30 @@ export function createRenderHandler({
       });
     };
     const projectId = video.scenes[0]?.visualAsset.projectId ?? null;
+    const renderStarted = Date.now();
+    const used = (
+      kind: 'MOTION' | 'RENDER',
+      provider: string,
+      model: string | null,
+      quantity: number,
+    ) =>
+      recordUsage(
+        prisma,
+        {
+          ownerId,
+          kind,
+          provider,
+          model,
+          quantity: Math.round(quantity * 100) / 100,
+          unit: 'seconds',
+          projectId,
+          contentItemId: video.contentItemId,
+          generationJobId: gj.id,
+        },
+        (err) => {
+          logger.warn({ err: (err as Error).message }, 'usage not recorded');
+        },
+      );
 
     try {
       await mkdir(dir, { recursive: true });
@@ -234,6 +258,7 @@ export function createRenderHandler({
               },
               signal,
             );
+            await used('MOTION', motion.provider, motion.model, r.durationSec);
             clip = await store(r.video, r.mimeType, 'VIDEO', {
               title: `Animated · ${visual.title}`,
               tags: ['animation'],
@@ -412,6 +437,8 @@ export function createRenderHandler({
           data: { status: 'SUCCEEDED', progress: 100, error: null, finishedAt: new Date() },
         }),
       ]);
+      // Render time is our own compute: tracked for capacity, costed at 0.
+      await used('RENDER', 'ffmpeg', video.mode, (Date.now() - renderStarted) / 1000);
       await releaseItem();
       await cleanup();
       logger.info(

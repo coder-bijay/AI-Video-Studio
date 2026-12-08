@@ -88,7 +88,8 @@ export const ModelName = {
   OAuthState: 'OAuthState',
   PublishRequest: 'PublishRequest',
   PublishJob: 'PublishJob',
-  PublishLog: 'PublishLog'
+  PublishLog: 'PublishLog',
+  UsageEvent: 'UsageEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -113,7 +114,8 @@ export const UserScalarFieldEnum = {
   passwordHash: 'passwordHash',
   displayName: 'displayName',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  notificationsReadAt: 'notificationsReadAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -795,6 +797,28 @@ export const PublishLogScalarFieldEnum = {
 } as const
 
 export type PublishLogScalarFieldEnum = (typeof PublishLogScalarFieldEnum)[keyof typeof PublishLogScalarFieldEnum]
+
+
+export const UsageEventScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  kind: 'kind',
+  provider: 'provider',
+  model: 'model',
+  quantity: 'quantity',
+  unit: 'unit',
+  inputTokens: 'inputTokens',
+  outputTokens: 'outputTokens',
+  costUsd: 'costUsd',
+  estimated: 'estimated',
+  projectId: 'projectId',
+  contentItemId: 'contentItemId',
+  generationJobId: 'generationJobId',
+  publishJobId: 'publishJobId',
+  createdAt: 'createdAt'
+} as const
+
+export type UsageEventScalarFieldEnum = (typeof UsageEventScalarFieldEnum)[keyof typeof UsageEventScalarFieldEnum]
 
 
 export const SortOrder = {

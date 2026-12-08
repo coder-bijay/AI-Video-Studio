@@ -48,6 +48,11 @@ export function createQueue(name: QueueName, connection: ConnectionOptions): Que
   return new Queue(name, { connection, defaultJobOptions: DEFAULT_JOB_OPTIONS });
 }
 
+/** Read side of a dead-letter queue, for inspection and controlled retry (P13-BE-04). */
+export function createDeadLetterQueue(name: QueueName, connection: ConnectionOptions): Queue {
+  return new Queue(deadLetterQueueName(name), { connection });
+}
+
 /**
  * Stable job id derived from the envelope so a repeated enqueue of the same logical work
  * is de-duplicated by BullMQ (idempotent enqueue). BullMQ rejects custom ids containing ":".

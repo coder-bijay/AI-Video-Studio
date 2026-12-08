@@ -38,6 +38,38 @@ export class FakeQueueService {
     this.removed.push(jobId);
     return Promise.resolve(true);
   }
+  /** Dead letters per queue, as the workers would leave them. */
+  letters: {
+    queue: string;
+    id: string;
+    name: string;
+    original: unknown;
+    failedReason: string;
+    originalJobId: string | null;
+    at: Date;
+  }[] = [];
+  counts(_queue: string) {
+    return Promise.resolve(
+      this.failing
+        ? null
+        : {
+            waiting: 1,
+            active: 0,
+            delayed: 0,
+            failed: 0,
+            completed: 3,
+            deadLetters: this.letters.filter((l) => l.queue === _queue).length,
+          },
+    );
+  }
+  deadLetters(queue: string) {
+    if (this.failing) return Promise.reject(new Error('redis down'));
+    return Promise.resolve(this.letters.filter((l) => l.queue === queue));
+  }
+  removeDeadLetter(queue: string, id: string) {
+    this.letters = this.letters.filter((l) => !(l.queue === queue && l.id === id));
+    return Promise.resolve();
+  }
   onApplicationShutdown() {
     return Promise.resolve();
   }

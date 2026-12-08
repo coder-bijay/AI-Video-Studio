@@ -1,6 +1,13 @@
 import { HttpStatus, Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import type { Logger } from '@uvs/logger';
-import { createQueue, jobIdFor, type Queue, type QueueName, redisConnection } from '@uvs/queue';
+import {
+  createDeadLetterQueue,
+  createQueue,
+  jobIdFor,
+  type Queue,
+  type QueueName,
+  redisConnection,
+} from '@uvs/queue';
 import type { QueueEnvelopeV1 } from '@uvs/validation';
 import { AppError } from '../common/errors.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
@@ -8,10 +15,29 @@ import { LOGGER } from './tokens.js';
 
 const ENQUEUE_TIMEOUT_MS = 5_000;
 
+export interface QueueCounts {
+  waiting: number;
+  active: number;
+  delayed: number;
+  failed: number;
+  completed: number;
+  deadLetters: number;
+}
+
+export interface DeadLetter {
+  id: string;
+  name: string;
+  original: unknown;
+  failedReason: string;
+  originalJobId: string | null;
+  at: Date;
+}
+
 /** Producer side of the BullMQ queues. Payloads are validated envelopes and never hold secrets. */
 @Injectable()
 export class QueueService implements OnApplicationShutdown {
   private readonly queues = new Map<QueueName, Queue>();
+  private readonly dlqs = new Map<QueueName, Queue>();
 
   constructor(
     @Inject(API_CONFIG) private readonly config: ApiConfig,
@@ -79,6 +105,62 @@ export class QueueService implements OnApplicationShutdown {
   }
 
   async onApplicationShutdown() {
-    await Promise.allSettled([...this.queues.values()].map((q) => q.close()));
+    await Promise.allSettled(
+      [...this.queues.values(), ...this.dlqs.values()].map((q) => q.close()),
+    );
+  }
+
+  private dlq(name: QueueName): Queue {
+    let q = this.dlqs.get(name);
+    if (!q) {
+      q = createDeadLetterQueue(name, redisConnection(this.config.REDIS_URL));
+      q.on('error', (err) => {
+        this.logger.warn({ err: err.message, queue: name }, 'dead-letter queue error');
+      });
+      this.dlqs.set(name, q);
+    }
+    return q;
+  }
+
+  /** Job counts by state for a queue and its dead-letter queue (P13-BE-02). Null when Redis is down. */
+  async counts(name: QueueName): Promise<QueueCounts | null> {
+    try {
+      const [c, d] = await Promise.all([
+        this.queue(name).getJobCounts('waiting', 'active', 'delayed', 'failed', 'completed'),
+        this.dlq(name).getJobCounts('waiting'),
+      ]);
+      return {
+        waiting: c.waiting ?? 0,
+        active: c.active ?? 0,
+        delayed: c.delayed ?? 0,
+        failed: c.failed ?? 0,
+        completed: c.completed ?? 0,
+        deadLetters: d.waiting ?? 0,
+      };
+    } catch (err) {
+      this.logger.warn({ reason: (err as Error).message, queue: name }, 'queue counts failed');
+      return null;
+    }
+  }
+
+  /** Dead letters (jobs that used up their retries), newest first, up to `limit`. */
+  async deadLetters(name: QueueName, limit = 200): Promise<DeadLetter[]> {
+    const jobs = await this.dlq(name).getJobs(['waiting'], 0, limit - 1, false);
+    return jobs.map((j) => {
+      const d = j.data as { original?: unknown; failedReason?: string; jobId?: string };
+      return {
+        id: j.id ?? '',
+        name: j.name,
+        original: d.original,
+        failedReason: d.failedReason ?? '',
+        originalJobId: d.jobId ?? null,
+        at: new Date(j.timestamp),
+      };
+    });
+  }
+
+  async removeDeadLetter(name: QueueName, id: string): Promise<void> {
+    const job = await this.dlq(name).getJob(id);
+    await job?.remove();
   }
 }

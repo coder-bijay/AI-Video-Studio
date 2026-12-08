@@ -1,5 +1,5 @@
 import { scriptContentSchema } from '@uvs/ai-core';
-import type { Asset, Prisma, PrismaClient } from '@uvs/database';
+import { type Asset, type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
 
@@ -159,6 +159,30 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
       });
     };
 
+    const used = (
+      kind: 'VOICE' | 'IMAGE',
+      provider: string,
+      model: string,
+      quantity: number,
+      unit: string,
+    ) =>
+      recordUsage(
+        prisma,
+        {
+          ownerId,
+          kind,
+          provider,
+          model,
+          quantity,
+          unit,
+          projectId: item.projectId,
+          contentItemId: item.id,
+          generationJobId: gj.id,
+        },
+        (err) => {
+          logger.warn({ err: (err as Error).message }, 'usage not recorded');
+        },
+      );
     const timings: { duration: number; alignment: Alignment | null }[] = [];
     try {
       for (const [i, scene] of scenes.entries()) {
@@ -189,6 +213,7 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
               },
               signal,
             );
+            await used('VOICE', voice.provider, voice.model, spoken.length, 'characters');
             asset = await store(r.audio, r.mimeType, r.extension, 'AUDIO', {
               title: `Narration · ${label}`,
               tags: ['narration', version.language],
@@ -242,6 +267,7 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
               { prompt, width: DEFAULT_VIDEO_OUTPUT.width, height: DEFAULT_VIDEO_OUTPUT.height },
               signal,
             );
+            await used('IMAGE', image.provider, image.model, 1, 'images');
             asset = await store(r.image, r.mimeType, r.extension, 'IMAGE', {
               title: `Visual · ${label}`,
               tags: ['scene', item.category.toLowerCase().replace(/_/g, ' ')],

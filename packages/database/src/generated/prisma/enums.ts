@@ -290,3 +290,15 @@ export const PublishStatus = {
 } as const
 
 export type PublishStatus = (typeof PublishStatus)[keyof typeof PublishStatus]
+
+
+export const UsageKind = {
+  LLM: 'LLM',
+  VOICE: 'VOICE',
+  IMAGE: 'IMAGE',
+  MOTION: 'MOTION',
+  RENDER: 'RENDER',
+  PUBLISH: 'PUBLISH'
+} as const
+
+export type UsageKind = (typeof UsageKind)[keyof typeof UsageKind]
