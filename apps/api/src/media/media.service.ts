@@ -74,7 +74,12 @@ export class MediaService {
     const content = parseScriptContent(v.content);
     if (!content.success)
       throw unprocessable('INVALID_SCRIPT', 'This script version cannot be read');
-    return { ...v, scenes: content.data.scenes, item: v.script.contentItem };
+    return {
+      ...v,
+      scenes: content.data.scenes,
+      music: content.data.music,
+      item: v.script.contentItem,
+    };
   }
 
   /**
@@ -169,6 +174,8 @@ export class MediaService {
       scriptVersionId: v.id,
       language: v.language,
       traceable: v.traceable,
+      /** The script's music mood, or null when it has none. */
+      music: v.music.mood === 'NONE' ? null : v.music.mood,
       scenes: await Promise.all(
         v.scenes.map(async (s, i) => ({
           index: i,
@@ -177,6 +184,8 @@ export class MediaService {
           visualPrompt: s.visualPrompt,
           motionPrompt: s.motionPrompt,
           durationSec: s.durationSec,
+          sfx: s.sfx,
+          shade: s.shade,
           voice: await view(i, 'VOICE'),
           visual: await view(i, 'VISUAL'),
         })),

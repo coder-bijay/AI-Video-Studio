@@ -1,5 +1,6 @@
 import { ffmpeg, type Probe, probe, type RunOptions } from './ffmpeg.js';
 import { kenBurnsFilter, type MotionPreset } from './motion.js';
+import { shadeFilter, type ShadeKind } from './sound.js';
 import { type Timeline, XFADE } from './timeline.js';
 
 export interface OutputSettings {
@@ -22,8 +23,11 @@ export async function renderSceneClip(
   out: string,
   o: OutputSettings,
   opts: RunOptions = {},
+  shade: ShadeKind | null = null,
 ): Promise<void> {
   const frames = Math.round(duration * o.fps);
+  const grade = shadeFilter(shade);
+  const graded = (vf: string) => (grade ? `${vf},${grade},format=yuv420p` : vf);
   const encode = [
     '-c:v',
     'libx264',
@@ -41,7 +45,7 @@ export async function renderSceneClip(
         '-i',
         input.path,
         '-vf',
-        kenBurnsFilter(motion, o.width, o.height, o.fps, frames),
+        graded(kenBurnsFilter(motion, o.width, o.height, o.fps, frames)),
         '-frames:v',
         s(frames),
         ...encode,
@@ -58,7 +62,9 @@ export async function renderSceneClip(
       '-i',
       input.path,
       '-vf',
-      `scale=${s(o.width)}:${s(o.height)}:force_original_aspect_ratio=increase,crop=${s(o.width)}:${s(o.height)},setsar=1,fps=${s(o.fps)},format=yuv420p`,
+      graded(
+        `scale=${s(o.width)}:${s(o.height)}:force_original_aspect_ratio=increase,crop=${s(o.width)}:${s(o.height)},setsar=1,fps=${s(o.fps)},format=yuv420p`,
+      ),
       '-frames:v',
       s(frames),
       ...encode,
@@ -75,6 +81,10 @@ export interface ComposeInput {
   narration: { file: string; start: number }[];
   /** ASS file name relative to `cwd`; null renders no text. */
   ass: string | null;
+  /** Background music, as long as the video; ducked under narration. */
+  music?: { file: string; volume: number } | null;
+  /** Sound effects placed at given times. */
+  sfx?: { file: string; start: number }[];
   out: string;
   output: OutputSettings;
   cwd: string;
@@ -87,6 +97,11 @@ export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Prom
   for (const clip of c.clips) args.push('-i', clip);
   for (const n of c.narration) args.push('-i', n.file);
   args.push('-f', 'lavfi', '-t', sec(timeline.total), '-i', 'anullsrc=r=48000:cl=stereo');
+  const sfx = c.sfx ?? [];
+  const musicIn = c.music ? c.clips.length + c.narration.length + 1 : -1;
+  if (c.music) args.push('-i', c.music.file);
+  const sfxIn = c.clips.length + c.narration.length + 1 + (c.music ? 1 : 0);
+  for (const e of sfx) args.push('-i', e.file);
 
   const f: string[] = [];
   // Video: chain each scene onto the previous one, by cut (concat) or transition (xfade).
@@ -120,9 +135,33 @@ export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Prom
     );
     parts.push(`[a${s(k)}]`);
   });
-  f.push(
-    `[${s(silence)}:a]${parts.join('')}amix=inputs=${s(parts.length + 1)}:normalize=0:duration=first:dropout_transition=0,atrim=0:${sec(timeline.total)}[aout]`,
-  );
+  const voice = `[${s(silence)}:a]${parts.join('')}amix=inputs=${s(parts.length + 1)}:normalize=0:duration=first:dropout_transition=0,atrim=0:${sec(timeline.total)}`;
+  if (!c.music && sfx.length === 0) {
+    f.push(`${voice}[aout]`);
+  } else {
+    // Music sits under the voice: it dips while someone speaks and comes back in the gaps.
+    const beds: string[] = [];
+    if (c.music) {
+      f.push(`${voice},asplit=2[voice][key]`);
+      f.push(
+        `[${s(musicIn)}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${c.music.volume.toFixed(3)}[bed]`,
+      );
+      f.push('[bed][key]sidechaincompress=threshold=0.02:ratio=6:attack=20:release=450[music]');
+      beds.push('[music]');
+    } else {
+      f.push(`${voice}[voice]`);
+    }
+    sfx.forEach((e, k) => {
+      const ms = Math.round(e.start * 1000);
+      f.push(
+        `[${s(sfxIn + k)}:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.6,adelay=${s(ms)}|${s(ms)}[x${s(k)}]`,
+      );
+      beds.push(`[x${s(k)}]`);
+    });
+    f.push(
+      `[voice]${beds.join('')}amix=inputs=${s(beds.length + 1)}:normalize=0:duration=first:dropout_transition=0,alimiter=limit=0.95,atrim=0:${sec(timeline.total)}[aout]`,
+    );
+  }
 
   args.push(
     '-filter_complex',

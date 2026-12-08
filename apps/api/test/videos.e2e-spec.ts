@@ -151,6 +151,9 @@ describe('Video rendering (e2e)', () => {
       fps: 30,
       burnSubtitles: true,
       showTitle: true,
+      music: true,
+      musicVolume: 0.35,
+      soundEffects: true,
     });
     const [job] = t.queue.jobs;
     expect([job?.queue, job?.name]).toEqual(['video', 'video.render']);

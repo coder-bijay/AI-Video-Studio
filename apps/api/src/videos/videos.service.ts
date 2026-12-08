@@ -44,7 +44,15 @@ export class VideosService {
       aiAnimationProvider: this.config.MOTION_PROVIDER ?? null,
       outputs: OUTPUT_PRESETS,
       fps: [24, 25, 30],
-      defaults: { output: 'portrait-1080', fps: 30, burnSubtitles: true, showTitle: true },
+      defaults: {
+        output: 'portrait-1080',
+        fps: 30,
+        burnSubtitles: true,
+        showTitle: true,
+        music: true,
+        musicVolume: 0.35,
+        soundEffects: true,
+      },
     };
   }
 
@@ -143,6 +151,9 @@ export class VideosService {
       fps: dto.fps,
       burnSubtitles: dto.burnSubtitles,
       showTitle: dto.showTitle,
+      music: dto.music,
+      musicVolume: dto.musicVolume,
+      soundEffects: dto.soundEffects,
     };
     const correlationId = requestId ?? randomUUID();
     const create = () =>

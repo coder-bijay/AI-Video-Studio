@@ -59,6 +59,8 @@ export interface MediaScene {
   visualPrompt: string;
   motionPrompt: string;
   durationSec: number;
+  sfx: string | null;
+  shade: string | null;
   voice: Asset | null;
   visual: Asset | null;
 }
@@ -67,6 +69,7 @@ export interface MediaPlan {
   scriptVersionId: string;
   language: string;
   traceable: boolean;
+  music: string | null;
   scenes: MediaScene[];
   subtitles: Asset | null;
   job: Job | null;
