@@ -20,6 +20,7 @@
     "db:migrate": "pnpm --filter @uvs/database db:migrate",
     "db:deploy": "pnpm --filter @uvs/database db:deploy",
     "db:seed": "pnpm --filter @uvs/api samples:seed",
+    "smoke": "node infrastructure/scripts/smoke-e2e.mjs",
     "infra:up": "docker compose up -d postgres redis minio",
     "infra:down": "docker compose down"
   },

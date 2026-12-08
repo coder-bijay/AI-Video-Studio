@@ -38,3 +38,7 @@ Work continues while these are open. Each question lists the default used until 
     plus docs for managed Postgres, Redis and S3._
 12. **Pushing to `main`.** All work is pushed under `rebuild/*` branches; `main` and your existing
     branches are untouched. When should `rebuild/develop` be merged into `main`?
+13. **Deploy target secrets.** The deploy workflows are ready but need, per GitHub environment:
+    `DEPLOY_WEBHOOK_URL_<SERVICE>` (your platform's deploy hook), `DEPLOY_WEBHOOK_TOKEN`, `DATABASE_URL`
+    (for migrations) and `API_HEALTHCHECK_URL` / `WEB_HEALTHCHECK_URL`. Until they are set, images are built,
+    scanned and pushed, but not deployed. _Default: leave unset until you choose hosting (question 11)._

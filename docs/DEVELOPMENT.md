@@ -79,6 +79,7 @@ with Zod (`packages/config`) and fails fast, naming the missing variables withou
 | `*_WORKER_CONCURRENCY`, `HEALTH_PORT`                                     | workers                  | Concurrency and health endpoint port                                                                                      |
 | `FFMPEG_PATH`, `TEMP_STORAGE_PATH`                                        | video-worker             | Media tooling                                                                                                             |
 | `LOG_LEVEL`                                                               | all                      | `info` by default                                                                                                         |
+| `ENCRYPTION_KEY_PREVIOUS`, `RETENTION_INTERVAL_MIN`                       | api, publishing-worker   | Key rotation (decrypt-only old keys) and the retention sweep interval; see `infrastructure/README.md`                     |
 
 ## MinIO image
 

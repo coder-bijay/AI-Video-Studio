@@ -1,7 +1,8 @@
+import { join } from 'node:path';
 import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
-import { ObjectStorage } from '@uvs/storage';
+import { ObjectStorage, scheduleTempSweep } from '@uvs/storage';
 import { createMediaAdapters } from '@uvs/video-core';
 import { VIDEO_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
@@ -54,4 +55,9 @@ startWorkerRuntime({
       tempDir: config.TEMP_STORAGE_PATH,
     }),
   },
+});
+
+// Jobs remove their own temp files; this clears what a crash or kill left behind (P14-QA-03).
+scheduleTempSweep(join(config.TEMP_STORAGE_PATH, 'videos'), (removed) => {
+  logger.info({ removed: removed.length }, 'removed stale temp files');
 });

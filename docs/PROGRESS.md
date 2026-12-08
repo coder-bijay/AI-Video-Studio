@@ -5,18 +5,19 @@ Questions waiting for you: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 
 ## Done
 
-| Phase | What                                                                                                                   | Branch |
-| ----- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
-| 0–8   | Foundation, auth, projects, rules, chat, research, verification gate, scripts, voice/images/assets                     | merged |
-| 9     | Video rendering (template, AI animation, hybrid), technical checks, Video Studio                                       | merged |
-| 10    | Review & approval bound to the exact revision and checksum; publishing guard; Review page                              | merged |
-| 11    | Social accounts: encrypted tokens, OAuth with PKCE, health checks, Integrations page                                   | merged |
-| 12    | Publishing: per-account jobs, idempotency, time-zone scheduling, retries without duplicates, publish panel and history | merged |
-| 13    | Dashboard, notifications bell, usage and estimated cost per project and job, queue and job metrics, dead-letter retry  | merged |
+| Phase | What                                                                                                                                                 | Branch |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0–8   | Foundation, auth, projects, rules, chat, research, verification gate, scripts, voice/images/assets                                                   | merged |
+| 9     | Video rendering (template, AI animation, hybrid), technical checks, Video Studio                                                                     | merged |
+| 10    | Review & approval bound to the exact revision and checksum; publishing guard; Review page                                                            | merged |
+| 11    | Social accounts: encrypted tokens, OAuth with PKCE, health checks, Integrations page                                                                 | merged |
+| 12    | Publishing: per-account jobs, idempotency, time-zone scheduling, retries without duplicates, publish panel and history                               | merged |
+| 13    | Dashboard, notifications bell, usage and estimated cost per project and job, queue and job metrics, dead-letter retry                                | merged |
+| 14    | Per-service deploys with rollback, security scans, route security sweep, backups and a tested restore, retention, key rotation, smoke test, runbooks | merged |
 
 ## In progress
 
-- Phase 14: per-service deploy workflows, security scans, backups and restore, runbooks, full end-to-end test.
+- Video types (see Next).
 
 ## Next
 

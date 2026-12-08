@@ -89,3 +89,26 @@ export async function accessTokenFor(
   }
   return { accessToken: access, scopesMissing: missingScopes(a.platform, a.scopes) };
 }
+
+/**
+ * Key rotation: the stored token fields re-encrypted with the current key, or null when they
+ * already use it. Throws if a value was sealed with a key the cipher no longer knows.
+ */
+export function resealTokens(
+  cipher: TokenCipher,
+  a: Pick<
+    StoredAccount,
+    'ownerId' | 'platform' | 'remoteId' | 'accessTokenEnc' | 'refreshTokenEnc'
+  >,
+): { accessTokenEnc: string | null; refreshTokenEnc: string | null } | null {
+  const stale = (v: string | null) => v !== null && cipher.isStale(v);
+  if (!stale(a.accessTokenEnc) && !stale(a.refreshTokenEnc)) return null;
+  const reseal = (v: string | null, kind: 'access' | 'refresh') =>
+    v === null
+      ? null
+      : cipher.encrypt(cipher.decrypt(v, tokenContext(a, kind)), tokenContext(a, kind));
+  return {
+    accessTokenEnc: reseal(a.accessTokenEnc, 'access'),
+    refreshTokenEnc: reseal(a.refreshTokenEnc, 'refresh'),
+  };
+}
