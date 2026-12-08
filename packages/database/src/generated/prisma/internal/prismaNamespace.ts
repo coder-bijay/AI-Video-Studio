@@ -426,7 +426,9 @@ export const ModelName = {
   Script: 'Script',
   ScriptVersion: 'ScriptVersion',
   Asset: 'Asset',
-  MediaSelection: 'MediaSelection'
+  MediaSelection: 'MediaSelection',
+  Video: 'Video',
+  VideoScene: 'VideoScene'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -442,7 +444,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2666,6 +2668,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Video: {
+      payload: Prisma.$VideoPayload<ExtArgs>
+      fields: Prisma.VideoFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VideoFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VideoFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload>
+        }
+        findFirst: {
+          args: Prisma.VideoFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VideoFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload>
+        }
+        findMany: {
+          args: Prisma.VideoFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload>[]
+        }
+        create: {
+          args: Prisma.VideoCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload>
+        }
+        createMany: {
+          args: Prisma.VideoCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VideoCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload>[]
+        }
+        delete: {
+          args: Prisma.VideoDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload>
+        }
+        update: {
+          args: Prisma.VideoUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload>
+        }
+        deleteMany: {
+          args: Prisma.VideoDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VideoUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VideoUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload>[]
+        }
+        upsert: {
+          args: Prisma.VideoUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoPayload>
+        }
+        aggregate: {
+          args: Prisma.VideoAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVideo>
+        }
+        groupBy: {
+          args: Prisma.VideoGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VideoCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoCountAggregateOutputType> | number
+        }
+      }
+    }
+    VideoScene: {
+      payload: Prisma.$VideoScenePayload<ExtArgs>
+      fields: Prisma.VideoSceneFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VideoSceneFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VideoSceneFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload>
+        }
+        findFirst: {
+          args: Prisma.VideoSceneFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VideoSceneFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload>
+        }
+        findMany: {
+          args: Prisma.VideoSceneFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload>[]
+        }
+        create: {
+          args: Prisma.VideoSceneCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload>
+        }
+        createMany: {
+          args: Prisma.VideoSceneCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VideoSceneCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload>[]
+        }
+        delete: {
+          args: Prisma.VideoSceneDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload>
+        }
+        update: {
+          args: Prisma.VideoSceneUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload>
+        }
+        deleteMany: {
+          args: Prisma.VideoSceneDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VideoSceneUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VideoSceneUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload>[]
+        }
+        upsert: {
+          args: Prisma.VideoSceneUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoScenePayload>
+        }
+        aggregate: {
+          args: Prisma.VideoSceneAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVideoScene>
+        }
+        groupBy: {
+          args: Prisma.VideoSceneGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoSceneGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VideoSceneCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoSceneCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3223,6 +3373,54 @@ export const MediaSelectionScalarFieldEnum = {
 export type MediaSelectionScalarFieldEnum = (typeof MediaSelectionScalarFieldEnum)[keyof typeof MediaSelectionScalarFieldEnum]
 
 
+export const VideoScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  contentItemId: 'contentItemId',
+  scriptVersionId: 'scriptVersionId',
+  revision: 'revision',
+  language: 'language',
+  mode: 'mode',
+  status: 'status',
+  settings: 'settings',
+  outputAssetId: 'outputAssetId',
+  posterAssetId: 'posterAssetId',
+  subtitleAssetId: 'subtitleAssetId',
+  checksum: 'checksum',
+  durationSec: 'durationSec',
+  sizeBytes: 'sizeBytes',
+  validation: 'validation',
+  error: 'error',
+  generationJobId: 'generationJobId',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  completedAt: 'completedAt'
+} as const
+
+export type VideoScalarFieldEnum = (typeof VideoScalarFieldEnum)[keyof typeof VideoScalarFieldEnum]
+
+
+export const VideoSceneScalarFieldEnum = {
+  id: 'id',
+  videoId: 'videoId',
+  index: 'index',
+  mode: 'mode',
+  kind: 'kind',
+  transition: 'transition',
+  onScreenText: 'onScreenText',
+  narration: 'narration',
+  motionPrompt: 'motionPrompt',
+  plannedSec: 'plannedSec',
+  startSec: 'startSec',
+  durationSec: 'durationSec',
+  visualAssetId: 'visualAssetId',
+  voiceAssetId: 'voiceAssetId',
+  clipAssetId: 'clipAssetId'
+} as const
+
+export type VideoSceneScalarFieldEnum = (typeof VideoSceneScalarFieldEnum)[keyof typeof VideoSceneScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3647,6 +3845,48 @@ export type EnumMediaRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
 export type ListEnumMediaRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MediaRole[]'>
     
 
+
+/**
+ * Reference to a field of type 'RenderMode'
+ */
+export type EnumRenderModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RenderMode'>
+    
+
+
+/**
+ * Reference to a field of type 'RenderMode[]'
+ */
+export type ListEnumRenderModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RenderMode[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VideoStatus'
+ */
+export type EnumVideoStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VideoStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'VideoStatus[]'
+ */
+export type ListEnumVideoStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VideoStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SceneMode'
+ */
+export type EnumSceneModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SceneMode'>
+    
+
+
+/**
+ * Reference to a field of type 'SceneMode[]'
+ */
+export type ListEnumSceneModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SceneMode[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -3828,6 +4068,8 @@ export type GlobalOmitConfig = {
   scriptVersion?: Prisma.ScriptVersionOmit
   asset?: Prisma.AssetOmit
   mediaSelection?: Prisma.MediaSelectionOmit
+  video?: Prisma.VideoOmit
+  videoScene?: Prisma.VideoSceneOmit
 }
 
 /* Types for Logging */

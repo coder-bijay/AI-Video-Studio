@@ -6,6 +6,7 @@ import { createMediaAdapters } from '@uvs/video-core';
 import { VIDEO_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
 import { createMediaHandler } from './handlers/media.js';
+import { createRenderHandler } from './handlers/render.js';
 import { ping } from './handlers/ping.js';
 
 const config = loadWorkerConfig();
@@ -42,5 +43,12 @@ startWorkerRuntime({
   handlers: {
     ping,
     [VIDEO_JOBS.media]: createMediaHandler({ prisma, storage, adapters, logger }),
+    [VIDEO_JOBS.render]: createRenderHandler({
+      prisma,
+      storage,
+      adapters,
+      logger,
+      tempDir: config.TEMP_STORAGE_PATH,
+    }),
   },
 });

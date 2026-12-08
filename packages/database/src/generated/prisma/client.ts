@@ -191,3 +191,13 @@ export type Asset = Prisma.AssetModel
  * Which asset a scene of a script version uses. Scene -1 is the whole script (subtitles).
  */
 export type MediaSelection = Prisma.MediaSelectionModel
+/**
+ * Model Video
+ * One render of a script version. Each render is a new revision; inputs are frozen when it is requested.
+ */
+export type Video = Prisma.VideoModel
+/**
+ * Model VideoScene
+ * A scene as rendered: frozen asset choices, mode and timing.
+ */
+export type VideoScene = Prisma.VideoSceneModel

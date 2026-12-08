@@ -1,0 +1,259 @@
+import { ffmpeg, type Probe, probe, type RunOptions } from './ffmpeg.js';
+import { kenBurnsFilter, type MotionPreset } from './motion.js';
+import { type Timeline, XFADE } from './timeline.js';
+
+export interface OutputSettings {
+  width: number;
+  height: number;
+  fps: number;
+}
+
+const s = (n: number) => String(n);
+const sec = (n: number) => n.toFixed(3);
+
+/**
+ * One scene, silent, exactly `duration` long at the output size: a Ken Burns move over a still
+ * (template motion) or a clip trimmed/looped to fit (AI animation or supplied footage).
+ */
+export async function renderSceneClip(
+  input: { kind: 'image' | 'video'; path: string },
+  duration: number,
+  motion: MotionPreset,
+  out: string,
+  o: OutputSettings,
+  opts: RunOptions = {},
+): Promise<void> {
+  const frames = Math.round(duration * o.fps);
+  const encode = [
+    '-c:v',
+    'libx264',
+    '-preset',
+    'veryfast',
+    '-crf',
+    '18',
+    '-pix_fmt',
+    'yuv420p',
+    '-an',
+  ];
+  if (input.kind === 'image') {
+    await ffmpeg(
+      [
+        '-i',
+        input.path,
+        '-vf',
+        kenBurnsFilter(motion, o.width, o.height, o.fps, frames),
+        '-frames:v',
+        s(frames),
+        ...encode,
+        out,
+      ],
+      opts,
+    );
+    return;
+  }
+  await ffmpeg(
+    [
+      '-stream_loop',
+      '-1',
+      '-i',
+      input.path,
+      '-vf',
+      `scale=${s(o.width)}:${s(o.height)}:force_original_aspect_ratio=increase,crop=${s(o.width)}:${s(o.height)},setsar=1,fps=${s(o.fps)},format=yuv420p`,
+      '-frames:v',
+      s(frames),
+      ...encode,
+      out,
+    ],
+    opts,
+  );
+}
+
+export interface ComposeInput {
+  /** File names relative to `cwd`, one per timeline scene. */
+  clips: string[];
+  timeline: Timeline;
+  narration: { file: string; start: number }[];
+  /** ASS file name relative to `cwd`; null renders no text. */
+  ass: string | null;
+  out: string;
+  output: OutputSettings;
+  cwd: string;
+}
+
+/** Join scenes with their transitions, burn in text, mix narration and encode H.264/AAC MP4. */
+export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Promise<void> {
+  const { timeline, output } = c;
+  const args: string[] = [];
+  for (const clip of c.clips) args.push('-i', clip);
+  for (const n of c.narration) args.push('-i', n.file);
+  args.push('-f', 'lavfi', '-t', sec(timeline.total), '-i', 'anullsrc=r=48000:cl=stereo');
+
+  const f: string[] = [];
+  // Video: chain each scene onto the previous one, by cut (concat) or transition (xfade).
+  let acc = '[0:v]';
+  let accDur = timeline.scenes[0]?.duration ?? 0;
+  for (let i = 1; i < c.clips.length; i++) {
+    const sc = timeline.scenes[i];
+    if (!sc) break;
+    const label = `[v${s(i)}]`;
+    const xf = XFADE[sc.transitionIn.type];
+    if (xf && sc.transitionIn.duration > 0) {
+      f.push(
+        `${acc}[${s(i)}:v]xfade=transition=${xf}:duration=${sec(sc.transitionIn.duration)}:offset=${sec(accDur - sc.transitionIn.duration)}${label}`,
+      );
+      accDur += sc.duration - sc.transitionIn.duration;
+    } else {
+      f.push(`${acc}[${s(i)}:v]concat=n=2:v=1:a=0${label}`);
+      accDur += sc.duration;
+    }
+    acc = label;
+  }
+  f.push(`${acc}${c.ass ? `ass=${c.ass},` : ''}fps=${s(output.fps)},format=yuv420p,setsar=1[vout]`);
+
+  // Audio: each narration placed at its scene's start, mixed over silence that sets the length.
+  const silence = c.clips.length + c.narration.length;
+  const parts: string[] = [];
+  c.narration.forEach((n, k) => {
+    const ms = Math.round(n.start * 1000);
+    f.push(
+      `[${s(c.clips.length + k)}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${s(ms)}|${s(ms)}[a${s(k)}]`,
+    );
+    parts.push(`[a${s(k)}]`);
+  });
+  f.push(
+    `[${s(silence)}:a]${parts.join('')}amix=inputs=${s(parts.length + 1)}:normalize=0:duration=first:dropout_transition=0,atrim=0:${sec(timeline.total)}[aout]`,
+  );
+
+  args.push(
+    '-filter_complex',
+    f.join(';'),
+    '-map',
+    '[vout]',
+    '-map',
+    '[aout]',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'veryfast',
+    '-crf',
+    '20',
+    '-pix_fmt',
+    'yuv420p',
+    '-r',
+    s(output.fps),
+    '-g',
+    s(output.fps * 2),
+    '-c:a',
+    'aac',
+    '-b:a',
+    '160k',
+    '-ar',
+    '48000',
+    '-t',
+    sec(timeline.total),
+    '-movflags',
+    '+faststart',
+    c.out,
+  );
+  await ffmpeg(args, { ...opts, cwd: c.cwd });
+}
+
+export async function extractPoster(video: string, at: number, out: string, opts: RunOptions = {}) {
+  await ffmpeg(['-ss', sec(at), '-i', video, '-frames:v', '1', '-q:v', '3', out], opts);
+}
+
+/** Decode every frame; any decoder error means the file is damaged. */
+export async function decodeCheck(file: string, opts: RunOptions = {}): Promise<string | null> {
+  try {
+    await ffmpeg(['-v', 'error', '-xerror', '-i', file, '-f', 'null', '-'], opts);
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : 'decode failed';
+  }
+}
+
+export interface Check {
+  name: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface Expectations extends OutputSettings {
+  durationSec: number;
+  /** Cue end times, to check subtitle timing against the video. */
+  cues: { start: number; end: number }[];
+  margins: { side: number; top: number; bottom: number } | null;
+}
+
+const rate = (r = '0/1') => {
+  const [a, b] = r.split('/').map(Number);
+  return b ? (a ?? 0) / b : 0;
+};
+
+/** Technical checks on a rendered file (P09-WK-06, PRD §7 Validation). Pure, given the probe. */
+export function validateOutput(
+  p: Probe,
+  e: Expectations,
+  decodeError: string | null,
+): { passed: boolean; checks: Check[] } {
+  const v = p.streams.find((x) => x.codec_type === 'video');
+  const a = p.streams.find((x) => x.codec_type === 'audio');
+  const duration = Number(p.format.duration);
+  const frame = 1 / e.fps;
+  const tol = Math.max(0.1, 2 * frame);
+  const checks: Check[] = [
+    {
+      name: 'container',
+      passed: p.format.format_name.includes('mp4'),
+      detail: p.format.format_name,
+    },
+    { name: 'video codec', passed: v?.codec_name === 'h264', detail: v?.codec_name ?? 'none' },
+    {
+      name: 'dimensions',
+      passed: v?.width === e.width && v.height === e.height,
+      detail: `${s(v?.width ?? 0)}×${s(v?.height ?? 0)} (expected ${s(e.width)}×${s(e.height)})`,
+    },
+    {
+      name: 'frame rate',
+      passed: Math.abs(rate(v?.avg_frame_rate) - e.fps) < 0.01,
+      detail: `${rate(v?.avg_frame_rate).toFixed(2)} fps (expected ${s(e.fps)})`,
+    },
+    { name: 'pixel format', passed: v?.pix_fmt === 'yuv420p', detail: v?.pix_fmt ?? 'none' },
+    {
+      name: 'duration',
+      passed: Math.abs(duration - e.durationSec) <= tol,
+      detail: `${duration.toFixed(2)} s (planned ${e.durationSec.toFixed(2)} s)`,
+    },
+    { name: 'audio codec', passed: a?.codec_name === 'aac', detail: a?.codec_name ?? 'no audio' },
+    {
+      name: 'audio length',
+      passed: !!a && Math.abs(Number(a.duration ?? duration) - duration) <= tol + 0.05,
+      detail: `${Number(a?.duration ?? 0).toFixed(2)} s`,
+    },
+    { name: 'integrity', passed: decodeError === null, detail: decodeError ?? 'all frames decode' },
+    {
+      name: 'subtitle timing',
+      passed: e.cues.every(
+        (c, i) =>
+          c.end > c.start &&
+          c.end <= duration + tol &&
+          (i === 0 || c.start >= (e.cues[i - 1]?.end ?? 0) - 0.001),
+      ),
+      detail: `${s(e.cues.length)} cues within the video, in order, without overlaps`,
+    },
+    {
+      name: 'safe areas',
+      passed:
+        !e.margins ||
+        (e.margins.side >= e.width * 0.05 &&
+          e.margins.top >= e.height * 0.05 &&
+          e.margins.bottom >= e.height * 0.15),
+      detail: e.margins
+        ? `text margins: sides ${s(e.margins.side)} px, top ${s(e.margins.top)} px, bottom ${s(e.margins.bottom)} px`
+        : 'no burned-in text',
+    },
+  ];
+  return { passed: checks.every((c) => c.passed), checks };
+}
+
+export { probe };

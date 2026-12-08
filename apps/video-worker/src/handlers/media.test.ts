@@ -11,29 +11,11 @@ import {
   wavDuration,
 } from '@uvs/video-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMediaHandler, type MediaStorage } from './media.js';
+import { MemoryStorage, resetDb as reset } from '../test-utils.js';
+import { createMediaHandler } from './media.js';
 
 const logger = createLogger({ service: 'test', level: 'silent' });
 let prisma: PrismaClient;
-
-class MemoryStorage implements MediaStorage {
-  objects = new Map<string, { body: Uint8Array; contentType: string }>();
-  put(key: string, body: Uint8Array, contentType: string) {
-    this.objects.set(key, { body, contentType });
-    return Promise.resolve({ checksum: `sha-${String(this.objects.size)}` });
-  }
-}
-
-async function resetDb() {
-  const url = process.env.DATABASE_URL ?? '';
-  if (!url.includes('_test')) throw new Error('Refusing to reset a non-test database');
-  const tables = await prisma.$queryRawUnsafe<{ tablename: string }[]>(
-    `SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> '_prisma_migrations'`,
-  );
-  await prisma.$executeRawUnsafe(
-    `TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(', ')} CASCADE`,
-  );
-}
 
 const scene = (kind: string, narration: string, durationSec: number) => ({
   kind,
@@ -153,7 +135,7 @@ describe('video.media handler (P08-BE-02..06)', () => {
   afterAll(async () => {
     await prisma.$disconnect();
   });
-  beforeEach(resetDb);
+  beforeEach(() => reset(prisma));
 
   it('stores narration, visuals and subtitles with provenance and selects them (AC-08.1/2)', async () => {
     const s = await seed();

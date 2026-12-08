@@ -355,6 +355,7 @@ export type ScriptVersionWhereInput = {
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   script?: Prisma.XOR<Prisma.ScriptScalarRelationFilter, Prisma.ScriptWhereInput>
   mediaSelections?: Prisma.MediaSelectionListRelationFilter
+  videos?: Prisma.VideoListRelationFilter
 }
 
 export type ScriptVersionOrderByWithRelationInput = {
@@ -385,6 +386,7 @@ export type ScriptVersionOrderByWithRelationInput = {
   owner?: Prisma.UserOrderByWithRelationInput
   script?: Prisma.ScriptOrderByWithRelationInput
   mediaSelections?: Prisma.MediaSelectionOrderByRelationAggregateInput
+  videos?: Prisma.VideoOrderByRelationAggregateInput
 }
 
 export type ScriptVersionWhereUniqueInput = Prisma.AtLeast<{
@@ -419,6 +421,7 @@ export type ScriptVersionWhereUniqueInput = Prisma.AtLeast<{
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   script?: Prisma.XOR<Prisma.ScriptScalarRelationFilter, Prisma.ScriptWhereInput>
   mediaSelections?: Prisma.MediaSelectionListRelationFilter
+  videos?: Prisma.VideoListRelationFilter
 }, "id" | "scriptId_version">
 
 export type ScriptVersionOrderByWithAggregationInput = {
@@ -509,6 +512,7 @@ export type ScriptVersionCreateInput = {
   owner: Prisma.UserCreateNestedOneWithoutScriptVersionsInput
   script: Prisma.ScriptCreateNestedOneWithoutVersionsInput
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutScriptVersionInput
+  videos?: Prisma.VideoCreateNestedManyWithoutScriptVersionInput
 }
 
 export type ScriptVersionUncheckedCreateInput = {
@@ -537,6 +541,7 @@ export type ScriptVersionUncheckedCreateInput = {
   createdById?: string | null
   createdAt?: Date | string
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutScriptVersionInput
+  videos?: Prisma.VideoUncheckedCreateNestedManyWithoutScriptVersionInput
 }
 
 export type ScriptVersionUpdateInput = {
@@ -565,6 +570,7 @@ export type ScriptVersionUpdateInput = {
   owner?: Prisma.UserUpdateOneRequiredWithoutScriptVersionsNestedInput
   script?: Prisma.ScriptUpdateOneRequiredWithoutVersionsNestedInput
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutScriptVersionNestedInput
+  videos?: Prisma.VideoUpdateManyWithoutScriptVersionNestedInput
 }
 
 export type ScriptVersionUncheckedUpdateInput = {
@@ -593,6 +599,7 @@ export type ScriptVersionUncheckedUpdateInput = {
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutScriptVersionNestedInput
+  videos?: Prisma.VideoUncheckedUpdateManyWithoutScriptVersionNestedInput
 }
 
 export type ScriptVersionCreateManyInput = {
@@ -895,6 +902,20 @@ export type ScriptVersionUpdateOneRequiredWithoutMediaSelectionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ScriptVersionUpdateToOneWithWhereWithoutMediaSelectionsInput, Prisma.ScriptVersionUpdateWithoutMediaSelectionsInput>, Prisma.ScriptVersionUncheckedUpdateWithoutMediaSelectionsInput>
 }
 
+export type ScriptVersionCreateNestedOneWithoutVideosInput = {
+  create?: Prisma.XOR<Prisma.ScriptVersionCreateWithoutVideosInput, Prisma.ScriptVersionUncheckedCreateWithoutVideosInput>
+  connectOrCreate?: Prisma.ScriptVersionCreateOrConnectWithoutVideosInput
+  connect?: Prisma.ScriptVersionWhereUniqueInput
+}
+
+export type ScriptVersionUpdateOneRequiredWithoutVideosNestedInput = {
+  create?: Prisma.XOR<Prisma.ScriptVersionCreateWithoutVideosInput, Prisma.ScriptVersionUncheckedCreateWithoutVideosInput>
+  connectOrCreate?: Prisma.ScriptVersionCreateOrConnectWithoutVideosInput
+  upsert?: Prisma.ScriptVersionUpsertWithoutVideosInput
+  connect?: Prisma.ScriptVersionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ScriptVersionUpdateToOneWithWhereWithoutVideosInput, Prisma.ScriptVersionUpdateWithoutVideosInput>, Prisma.ScriptVersionUncheckedUpdateWithoutVideosInput>
+}
+
 export type ScriptVersionCreateWithoutOwnerInput = {
   id?: string
   version: number
@@ -920,6 +941,7 @@ export type ScriptVersionCreateWithoutOwnerInput = {
   createdAt?: Date | string
   script: Prisma.ScriptCreateNestedOneWithoutVersionsInput
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutScriptVersionInput
+  videos?: Prisma.VideoCreateNestedManyWithoutScriptVersionInput
 }
 
 export type ScriptVersionUncheckedCreateWithoutOwnerInput = {
@@ -947,6 +969,7 @@ export type ScriptVersionUncheckedCreateWithoutOwnerInput = {
   createdById?: string | null
   createdAt?: Date | string
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutScriptVersionInput
+  videos?: Prisma.VideoUncheckedCreateNestedManyWithoutScriptVersionInput
 }
 
 export type ScriptVersionCreateOrConnectWithoutOwnerInput = {
@@ -1030,6 +1053,7 @@ export type ScriptVersionCreateWithoutScriptInput = {
   createdAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutScriptVersionsInput
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutScriptVersionInput
+  videos?: Prisma.VideoCreateNestedManyWithoutScriptVersionInput
 }
 
 export type ScriptVersionUncheckedCreateWithoutScriptInput = {
@@ -1057,6 +1081,7 @@ export type ScriptVersionUncheckedCreateWithoutScriptInput = {
   createdById?: string | null
   createdAt?: Date | string
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutScriptVersionInput
+  videos?: Prisma.VideoUncheckedCreateNestedManyWithoutScriptVersionInput
 }
 
 export type ScriptVersionCreateOrConnectWithoutScriptInput = {
@@ -1110,6 +1135,7 @@ export type ScriptVersionCreateWithoutMediaSelectionsInput = {
   createdAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutScriptVersionsInput
   script: Prisma.ScriptCreateNestedOneWithoutVersionsInput
+  videos?: Prisma.VideoCreateNestedManyWithoutScriptVersionInput
 }
 
 export type ScriptVersionUncheckedCreateWithoutMediaSelectionsInput = {
@@ -1137,6 +1163,7 @@ export type ScriptVersionUncheckedCreateWithoutMediaSelectionsInput = {
   model?: string | null
   createdById?: string | null
   createdAt?: Date | string
+  videos?: Prisma.VideoUncheckedCreateNestedManyWithoutScriptVersionInput
 }
 
 export type ScriptVersionCreateOrConnectWithoutMediaSelectionsInput = {
@@ -1180,6 +1207,7 @@ export type ScriptVersionUpdateWithoutMediaSelectionsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutScriptVersionsNestedInput
   script?: Prisma.ScriptUpdateOneRequiredWithoutVersionsNestedInput
+  videos?: Prisma.VideoUpdateManyWithoutScriptVersionNestedInput
 }
 
 export type ScriptVersionUncheckedUpdateWithoutMediaSelectionsInput = {
@@ -1207,6 +1235,135 @@ export type ScriptVersionUncheckedUpdateWithoutMediaSelectionsInput = {
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  videos?: Prisma.VideoUncheckedUpdateManyWithoutScriptVersionNestedInput
+}
+
+export type ScriptVersionCreateWithoutVideosInput = {
+  id?: string
+  version: number
+  language: string
+  origin: $Enums.ScriptOrigin
+  parentVersionId?: string | null
+  content: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash: string
+  context?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  contextHash?: string | null
+  contextSnapshotId?: string | null
+  researchSnapshotId?: string | null
+  verificationSnapshotId?: string | null
+  claimIds?: Prisma.ScriptVersionCreateclaimIdsInput | string[]
+  issues?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  traceable?: boolean
+  needsReview?: boolean
+  notes?: Prisma.ScriptVersionCreatenotesInput | string[]
+  durationSec: number
+  provider?: string | null
+  model?: string | null
+  createdById?: string | null
+  createdAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutScriptVersionsInput
+  script: Prisma.ScriptCreateNestedOneWithoutVersionsInput
+  mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutScriptVersionInput
+}
+
+export type ScriptVersionUncheckedCreateWithoutVideosInput = {
+  id?: string
+  ownerId: string
+  scriptId: string
+  version: number
+  language: string
+  origin: $Enums.ScriptOrigin
+  parentVersionId?: string | null
+  content: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash: string
+  context?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  contextHash?: string | null
+  contextSnapshotId?: string | null
+  researchSnapshotId?: string | null
+  verificationSnapshotId?: string | null
+  claimIds?: Prisma.ScriptVersionCreateclaimIdsInput | string[]
+  issues?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  traceable?: boolean
+  needsReview?: boolean
+  notes?: Prisma.ScriptVersionCreatenotesInput | string[]
+  durationSec: number
+  provider?: string | null
+  model?: string | null
+  createdById?: string | null
+  createdAt?: Date | string
+  mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutScriptVersionInput
+}
+
+export type ScriptVersionCreateOrConnectWithoutVideosInput = {
+  where: Prisma.ScriptVersionWhereUniqueInput
+  create: Prisma.XOR<Prisma.ScriptVersionCreateWithoutVideosInput, Prisma.ScriptVersionUncheckedCreateWithoutVideosInput>
+}
+
+export type ScriptVersionUpsertWithoutVideosInput = {
+  update: Prisma.XOR<Prisma.ScriptVersionUpdateWithoutVideosInput, Prisma.ScriptVersionUncheckedUpdateWithoutVideosInput>
+  create: Prisma.XOR<Prisma.ScriptVersionCreateWithoutVideosInput, Prisma.ScriptVersionUncheckedCreateWithoutVideosInput>
+  where?: Prisma.ScriptVersionWhereInput
+}
+
+export type ScriptVersionUpdateToOneWithWhereWithoutVideosInput = {
+  where?: Prisma.ScriptVersionWhereInput
+  data: Prisma.XOR<Prisma.ScriptVersionUpdateWithoutVideosInput, Prisma.ScriptVersionUncheckedUpdateWithoutVideosInput>
+}
+
+export type ScriptVersionUpdateWithoutVideosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  origin?: Prisma.EnumScriptOriginFieldUpdateOperationsInput | $Enums.ScriptOrigin
+  parentVersionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash?: Prisma.StringFieldUpdateOperationsInput | string
+  context?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  contextHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  researchSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  claimIds?: Prisma.ScriptVersionUpdateclaimIdsInput | string[]
+  issues?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  traceable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  notes?: Prisma.ScriptVersionUpdatenotesInput | string[]
+  durationSec?: Prisma.FloatFieldUpdateOperationsInput | number
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutScriptVersionsNestedInput
+  script?: Prisma.ScriptUpdateOneRequiredWithoutVersionsNestedInput
+  mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutScriptVersionNestedInput
+}
+
+export type ScriptVersionUncheckedUpdateWithoutVideosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  scriptId?: Prisma.StringFieldUpdateOperationsInput | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  origin?: Prisma.EnumScriptOriginFieldUpdateOperationsInput | $Enums.ScriptOrigin
+  parentVersionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash?: Prisma.StringFieldUpdateOperationsInput | string
+  context?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  contextHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contextSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  researchSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  claimIds?: Prisma.ScriptVersionUpdateclaimIdsInput | string[]
+  issues?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  traceable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  notes?: Prisma.ScriptVersionUpdatenotesInput | string[]
+  durationSec?: Prisma.FloatFieldUpdateOperationsInput | number
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutScriptVersionNestedInput
 }
 
 export type ScriptVersionCreateManyOwnerInput = {
@@ -1260,6 +1417,7 @@ export type ScriptVersionUpdateWithoutOwnerInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   script?: Prisma.ScriptUpdateOneRequiredWithoutVersionsNestedInput
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutScriptVersionNestedInput
+  videos?: Prisma.VideoUpdateManyWithoutScriptVersionNestedInput
 }
 
 export type ScriptVersionUncheckedUpdateWithoutOwnerInput = {
@@ -1287,6 +1445,7 @@ export type ScriptVersionUncheckedUpdateWithoutOwnerInput = {
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutScriptVersionNestedInput
+  videos?: Prisma.VideoUncheckedUpdateManyWithoutScriptVersionNestedInput
 }
 
 export type ScriptVersionUncheckedUpdateManyWithoutOwnerInput = {
@@ -1366,6 +1525,7 @@ export type ScriptVersionUpdateWithoutScriptInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutScriptVersionsNestedInput
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutScriptVersionNestedInput
+  videos?: Prisma.VideoUpdateManyWithoutScriptVersionNestedInput
 }
 
 export type ScriptVersionUncheckedUpdateWithoutScriptInput = {
@@ -1393,6 +1553,7 @@ export type ScriptVersionUncheckedUpdateWithoutScriptInput = {
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutScriptVersionNestedInput
+  videos?: Prisma.VideoUncheckedUpdateManyWithoutScriptVersionNestedInput
 }
 
 export type ScriptVersionUncheckedUpdateManyWithoutScriptInput = {
@@ -1428,10 +1589,12 @@ export type ScriptVersionUncheckedUpdateManyWithoutScriptInput = {
 
 export type ScriptVersionCountOutputType = {
   mediaSelections: number
+  videos: number
 }
 
 export type ScriptVersionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   mediaSelections?: boolean | ScriptVersionCountOutputTypeCountMediaSelectionsArgs
+  videos?: boolean | ScriptVersionCountOutputTypeCountVideosArgs
 }
 
 /**
@@ -1449,6 +1612,13 @@ export type ScriptVersionCountOutputTypeDefaultArgs<ExtArgs extends runtime.Type
  */
 export type ScriptVersionCountOutputTypeCountMediaSelectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.MediaSelectionWhereInput
+}
+
+/**
+ * ScriptVersionCountOutputType without action
+ */
+export type ScriptVersionCountOutputTypeCountVideosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VideoWhereInput
 }
 
 
@@ -1480,6 +1650,7 @@ export type ScriptVersionSelect<ExtArgs extends runtime.Types.Extensions.Interna
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   script?: boolean | Prisma.ScriptDefaultArgs<ExtArgs>
   mediaSelections?: boolean | Prisma.ScriptVersion$mediaSelectionsArgs<ExtArgs>
+  videos?: boolean | Prisma.ScriptVersion$videosArgs<ExtArgs>
   _count?: boolean | Prisma.ScriptVersionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["scriptVersion"]>
 
@@ -1573,6 +1744,7 @@ export type ScriptVersionInclude<ExtArgs extends runtime.Types.Extensions.Intern
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   script?: boolean | Prisma.ScriptDefaultArgs<ExtArgs>
   mediaSelections?: boolean | Prisma.ScriptVersion$mediaSelectionsArgs<ExtArgs>
+  videos?: boolean | Prisma.ScriptVersion$videosArgs<ExtArgs>
   _count?: boolean | Prisma.ScriptVersionCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ScriptVersionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1590,6 +1762,7 @@ export type $ScriptVersionPayload<ExtArgs extends runtime.Types.Extensions.Inter
     owner: Prisma.$UserPayload<ExtArgs>
     script: Prisma.$ScriptPayload<ExtArgs>
     mediaSelections: Prisma.$MediaSelectionPayload<ExtArgs>[]
+    videos: Prisma.$VideoPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2025,6 +2198,7 @@ export interface Prisma__ScriptVersionClient<T, Null = never, ExtArgs extends ru
   owner<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   script<T extends Prisma.ScriptDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ScriptDefaultArgs<ExtArgs>>): Prisma.Prisma__ScriptClient<runtime.Types.Result.GetResult<Prisma.$ScriptPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   mediaSelections<T extends Prisma.ScriptVersion$mediaSelectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ScriptVersion$mediaSelectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MediaSelectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  videos<T extends Prisma.ScriptVersion$videosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ScriptVersion$videosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2500,6 +2674,30 @@ export type ScriptVersion$mediaSelectionsArgs<ExtArgs extends runtime.Types.Exte
   take?: number
   skip?: number
   distinct?: Prisma.MediaSelectionScalarFieldEnum | Prisma.MediaSelectionScalarFieldEnum[]
+}
+
+/**
+ * ScriptVersion.videos
+ */
+export type ScriptVersion$videosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Video
+   */
+  select?: Prisma.VideoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Video
+   */
+  omit?: Prisma.VideoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VideoInclude<ExtArgs> | null
+  where?: Prisma.VideoWhereInput
+  orderBy?: Prisma.VideoOrderByWithRelationInput | Prisma.VideoOrderByWithRelationInput[]
+  cursor?: Prisma.VideoWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VideoScalarFieldEnum | Prisma.VideoScalarFieldEnum[]
 }
 
 /**

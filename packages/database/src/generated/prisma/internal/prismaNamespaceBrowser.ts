@@ -80,7 +80,9 @@ export const ModelName = {
   Script: 'Script',
   ScriptVersion: 'ScriptVersion',
   Asset: 'Asset',
-  MediaSelection: 'MediaSelection'
+  MediaSelection: 'MediaSelection',
+  Video: 'Video',
+  VideoScene: 'VideoScene'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -615,6 +617,54 @@ export const MediaSelectionScalarFieldEnum = {
 } as const
 
 export type MediaSelectionScalarFieldEnum = (typeof MediaSelectionScalarFieldEnum)[keyof typeof MediaSelectionScalarFieldEnum]
+
+
+export const VideoScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  contentItemId: 'contentItemId',
+  scriptVersionId: 'scriptVersionId',
+  revision: 'revision',
+  language: 'language',
+  mode: 'mode',
+  status: 'status',
+  settings: 'settings',
+  outputAssetId: 'outputAssetId',
+  posterAssetId: 'posterAssetId',
+  subtitleAssetId: 'subtitleAssetId',
+  checksum: 'checksum',
+  durationSec: 'durationSec',
+  sizeBytes: 'sizeBytes',
+  validation: 'validation',
+  error: 'error',
+  generationJobId: 'generationJobId',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  completedAt: 'completedAt'
+} as const
+
+export type VideoScalarFieldEnum = (typeof VideoScalarFieldEnum)[keyof typeof VideoScalarFieldEnum]
+
+
+export const VideoSceneScalarFieldEnum = {
+  id: 'id',
+  videoId: 'videoId',
+  index: 'index',
+  mode: 'mode',
+  kind: 'kind',
+  transition: 'transition',
+  onScreenText: 'onScreenText',
+  narration: 'narration',
+  motionPrompt: 'motionPrompt',
+  plannedSec: 'plannedSec',
+  startSec: 'startSec',
+  durationSec: 'durationSec',
+  visualAssetId: 'visualAssetId',
+  voiceAssetId: 'voiceAssetId',
+  clipAssetId: 'clipAssetId'
+} as const
+
+export type VideoSceneScalarFieldEnum = (typeof VideoSceneScalarFieldEnum)[keyof typeof VideoSceneScalarFieldEnum]
 
 
 export const SortOrder = {

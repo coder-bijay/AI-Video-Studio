@@ -3,6 +3,7 @@ import { idSchema, paginationQuerySchema, queuePayloadV1 } from './common.js';
 
 export const VIDEO_JOBS = {
   media: 'video.media',
+  render: 'video.render',
 } as const;
 
 /** Upload allowlist. The API also checks size caps per type and the file's real signature. */
@@ -108,3 +109,30 @@ export const mediaJobPayloadSchema = queuePayloadV1(
   z.object({ scriptVersionId: idSchema, ...mediaOptions }),
 );
 export type MediaJobPayload = z.infer<typeof mediaJobPayloadSchema>;
+
+/** Output presets (PRD §7: 9:16 1080×1920 30 fps by default; configurable). */
+export const OUTPUT_PRESETS = {
+  'portrait-1080': { width: 1080, height: 1920 },
+  'portrait-720': { width: 720, height: 1280 },
+  'square-1080': { width: 1080, height: 1080 },
+  'landscape-1080': { width: 1920, height: 1080 },
+} as const;
+export type OutputPreset = keyof typeof OUTPUT_PRESETS;
+export const RENDER_MODES = ['TEMPLATE', 'AI_ANIMATION', 'HYBRID'] as const;
+export const SCENE_MODES = ['TEMPLATE', 'AI_ANIMATION'] as const;
+
+export const renderVideoSchema = z.strictObject({
+  mode: z.enum(RENDER_MODES).default('TEMPLATE'),
+  /** HYBRID only: the mode of each scene, in order. */
+  sceneModes: z.array(z.enum(SCENE_MODES)).min(1).max(30).optional(),
+  output: z
+    .enum(Object.keys(OUTPUT_PRESETS) as [OutputPreset, ...OutputPreset[]])
+    .default('portrait-1080'),
+  fps: z.union([z.literal(24), z.literal(25), z.literal(30)]).default(30),
+  burnSubtitles: z.boolean().default(true),
+  showTitle: z.boolean().default(true),
+});
+export type RenderVideo = z.output<typeof renderVideoSchema>;
+
+export const renderJobPayloadSchema = queuePayloadV1(z.object({ videoId: idSchema }));
+export type RenderJobPayload = z.infer<typeof renderJobPayloadSchema>;
