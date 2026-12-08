@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { useContentItem } from '@/features/projects/api';
 import { ResearchStudio } from '@/features/research/research-studio';
+import { VerificationStudio } from '@/features/verification/verification-studio';
 import { CATEGORY_LABELS, LANGUAGE_LABELS, STATUS_LABELS } from '@/lib/labels';
 
 export default function ContentItemPage() {
@@ -41,7 +42,10 @@ export default function ContentItemPage() {
           <p className="text-sm whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">{c.prompt}</p>
         </section>
       ) : null}
-      <ResearchStudio itemId={c.id} />
+      <div className="space-y-10">
+        <ResearchStudio itemId={c.id} />
+        <VerificationStudio itemId={c.id} />
+      </div>
     </>
   );
 }

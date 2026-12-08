@@ -16,21 +16,25 @@ const claimText = z
   .min(8, { error: 'A claim needs at least 8 characters' })
   .max(500);
 
-export const addClaimSchema = z.object({
-  text: claimText,
-  type: z.enum(CLAIM_TYPES).default('FACTUAL'),
-});
+// Strict: a client can never set status, evidence or removal directly (P06-QA-01).
+export const addClaimSchema = z
+  .object({
+    text: claimText,
+    type: z.enum(CLAIM_TYPES).default('FACTUAL'),
+  })
+  .strict();
 export type AddClaim = z.output<typeof addClaimSchema>;
 
 export const updateClaimSchema = z
   .object({ text: claimText.optional(), type: z.enum(CLAIM_TYPES).optional() })
+  .strict()
   .refine((v) => v.text !== undefined || v.type !== undefined, {
     error: 'Change the text or the type',
   });
 export type UpdateClaim = z.output<typeof updateClaimSchema>;
 
 export const REVIEW_DECISIONS = ['APPROVE', 'REJECT', 'REMOVE', 'RESTORE'] as const;
-export const reviewClaimSchema = z.object({
+export const reviewClaimSchema = z.strictObject({
   decision: z.enum(REVIEW_DECISIONS),
   rationale: z
     .string()

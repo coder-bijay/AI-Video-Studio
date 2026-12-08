@@ -30,6 +30,11 @@ export interface GateResult {
   issues: GateIssue[];
 }
 
+const label = (s: ClaimStatus) => {
+  const t = s.replace(/_/g, ' ').toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
 /**
  * The hard gate (PRD §5.4). Only VERIFIED or NOT_APPLICABLE claims may be asserted; removed
  * claims are not asserted. Every other mandatory factual claim blocks generation.
@@ -50,7 +55,7 @@ export function evaluateGate(input: {
       message:
         c.status === 'NEEDS_HUMAN_REVIEW'
           ? `Needs a human decision: “${c.text}”`
-          : `${c.status.replace(/_/g, ' ').toLowerCase()}: “${c.text}” — correct, remove or reword it`,
+          : `${label(c.status)}: “${c.text}” — correct, remove or reword it`,
       claimId: c.id,
       status: c.status,
     });

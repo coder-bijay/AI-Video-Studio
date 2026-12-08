@@ -122,3 +122,14 @@ If your registry access differs, set `MINIO_IMAGE` to another S3-compatible MinI
   verification (Phase 6) runs against a snapshot.
 - If the search host is unreachable (for example in a sandbox with restricted egress), the run completes with gaps and
   no sources. It never falls back to invented sources.
+
+## Verification gate (Phase 6)
+
+- Claims are checked against a frozen research snapshot by deterministic, explainable rules
+  (`packages/verification-core`). Evidence is always a sentence quoted from a stored source.
+- Only `VERIFIED` and `NOT_APPLICABLE` claims may be asserted. Others must be corrected, reworded or removed, and
+  `NEEDS_HUMAN_REVIEW` needs a recorded decision. Every decision needs a rationale and is logged with the policy
+  version.
+- `POST /research-reports/:id/finalize` freezes a versioned verification snapshot. Any later change to a claim or the
+  research snapshot makes it stale, and the gate closes until it is finalised again.
+- Every factual generation path must call `VerificationGateService.assertAllowed`. Never rely on the UI to block.
