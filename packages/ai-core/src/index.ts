@@ -8,3 +8,8 @@ export * from './understanding/prompt.js';
 export * from './understanding/signals.js';
 export * from './understanding/heuristic.js';
 export * from './understanding/understand.js';
+export * from './scripts/schema.js';
+export * from './scripts/context.js';
+export * from './scripts/prompt.js';
+export * from './scripts/heuristic.js';
+export * from './scripts/generate.js';
