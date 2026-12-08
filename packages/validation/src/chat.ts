@@ -26,7 +26,10 @@ export const sendMessageSchema = z.object({
 export type SendMessage = z.output<typeof sendMessageSchema>;
 
 /** Queue job names on the content queue. */
-export const CONTENT_JOBS = { understand: 'content.understand' } as const;
+export const CONTENT_JOBS = {
+  understand: 'content.understand',
+  research: 'content.research',
+} as const;
 
 export const understandJobPayloadSchema = queuePayloadV1(
   z.object({ conversationId: idSchema, messageId: idSchema }),

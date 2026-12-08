@@ -2,9 +2,11 @@ import { createLlmAdapter } from '@uvs/ai-core';
 import { createPrismaClient } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
+import { safeFetch, WikipediaSearchAdapter } from '@uvs/research-core';
 import { CONTENT_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
 import { ping } from './handlers/ping.js';
+import { createResearchHandler } from './handlers/research.js';
 import { createUnderstandHandler } from './handlers/understand.js';
 
 const config = loadWorkerConfig();
@@ -24,5 +26,19 @@ startWorkerRuntime({
   concurrency: config.CONTENT_WORKER_CONCURRENCY,
   logger,
   healthPort: config.HEALTH_PORT ?? 4101,
-  handlers: { ping, [CONTENT_JOBS.understand]: createUnderstandHandler({ prisma, llm, logger }) },
+  handlers: {
+    ping,
+    [CONTENT_JOBS.understand]: createUnderstandHandler({ prisma, llm, logger }),
+    // Untrusted URLs only go through safeFetch (SSRF guard, size and time limits).
+    [CONTENT_JOBS.research]: createResearchHandler({
+      prisma,
+      logger,
+      search: new WikipediaSearchAdapter(),
+      fetchPage: (url) =>
+        safeFetch(url, {
+          timeoutMs: config.RESEARCH_FETCH_TIMEOUT_MS,
+          maxBytes: config.RESEARCH_MAX_PAGE_BYTES,
+        }),
+    }),
+  },
 });

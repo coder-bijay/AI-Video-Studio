@@ -107,3 +107,23 @@ export type Conversation = Prisma.ConversationModel
  * Messages are append-only. Assistant messages carry the validated structured intent.
  */
 export type Message = Prisma.MessageModel
+/**
+ * Model ResearchReport
+ * One research run for a content item. The plan and context snapshot are frozen at request time.
+ */
+export type ResearchReport = Prisma.ResearchReportModel
+/**
+ * Model Source
+ * A retrieved source with full provenance. Only excerpts quoted verbatim from the page are stored.
+ */
+export type Source = Prisma.SourceModel
+/**
+ * Model SourceAuditEvent
+ * Append-only trail of human curation decisions on a source.
+ */
+export type SourceAuditEvent = Prisma.SourceAuditEventModel
+/**
+ * Model ResearchSnapshot
+ * Immutable copy of the usable sources at a point in time. Verification runs against one of these.
+ */
+export type ResearchSnapshot = Prisma.ResearchSnapshotModel

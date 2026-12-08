@@ -68,7 +68,11 @@ export const ModelName = {
   ProjectRuleOverride: 'ProjectRuleOverride',
   ContextSnapshot: 'ContextSnapshot',
   Conversation: 'Conversation',
-  Message: 'Message'
+  Message: 'Message',
+  ResearchReport: 'ResearchReport',
+  Source: 'Source',
+  SourceAuditEvent: 'SourceAuditEvent',
+  ResearchSnapshot: 'ResearchSnapshot'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -352,6 +356,87 @@ export const MessageScalarFieldEnum = {
 } as const
 
 export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
+
+
+export const ResearchReportScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  contentItemId: 'contentItemId',
+  contextSnapshotId: 'contextSnapshotId',
+  generationJobId: 'generationJobId',
+  status: 'status',
+  topic: 'topic',
+  riskLevel: 'riskLevel',
+  plan: 'plan',
+  summary: 'summary',
+  error: 'error',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  completedAt: 'completedAt'
+} as const
+
+export type ResearchReportScalarFieldEnum = (typeof ResearchReportScalarFieldEnum)[keyof typeof ResearchReportScalarFieldEnum]
+
+
+export const SourceScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  reportId: 'reportId',
+  url: 'url',
+  finalUrl: 'finalUrl',
+  normalizedUrl: 'normalizedUrl',
+  fingerprint: 'fingerprint',
+  site: 'site',
+  title: 'title',
+  publisher: 'publisher',
+  author: 'author',
+  publishedAt: 'publishedAt',
+  modifiedAt: 'modifiedAt',
+  retrievedAt: 'retrievedAt',
+  contentHash: 'contentHash',
+  httpStatus: 'httpStatus',
+  status: 'status',
+  statusReason: 'statusReason',
+  excerpts: 'excerpts',
+  query: 'query',
+  provider: 'provider',
+  preferred: 'preferred',
+  duplicates: 'duplicates',
+  excluded: 'excluded',
+  exclusionReason: 'exclusionReason',
+  flagged: 'flagged',
+  flagReason: 'flagReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SourceScalarFieldEnum = (typeof SourceScalarFieldEnum)[keyof typeof SourceScalarFieldEnum]
+
+
+export const SourceAuditEventScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  sourceId: 'sourceId',
+  action: 'action',
+  reason: 'reason',
+  createdAt: 'createdAt'
+} as const
+
+export type SourceAuditEventScalarFieldEnum = (typeof SourceAuditEventScalarFieldEnum)[keyof typeof SourceAuditEventScalarFieldEnum]
+
+
+export const ResearchSnapshotScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  reportId: 'reportId',
+  version: 'version',
+  sources: 'sources',
+  summary: 'summary',
+  hash: 'hash',
+  createdAt: 'createdAt'
+} as const
+
+export type ResearchSnapshotScalarFieldEnum = (typeof ResearchSnapshotScalarFieldEnum)[keyof typeof ResearchSnapshotScalarFieldEnum]
 
 
 export const SortOrder = {

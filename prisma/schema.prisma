@@ -36,6 +36,10 @@ model User {
   contextSnapshots     ContextSnapshot[]
   conversations        Conversation[]
   messages             Message[]
+  researchReports      ResearchReport[]
+  sources              Source[]
+  sourceAuditEvents    SourceAuditEvent[]
+  researchSnapshots    ResearchSnapshot[]
 }
 
 /// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
@@ -204,6 +208,7 @@ model ContentItem {
   motorcycles      ContentItemMotorcycle[]
   contextSnapshots ContextSnapshot[]
   conversations    Conversation[]
+  researchReports  ResearchReport[]
 
   @@index([ownerId, projectId, updatedAt])
   @@index([ownerId, status])
@@ -371,6 +376,8 @@ model ContextSnapshot {
   hash            String
   createdAt       DateTime     @default(now())
 
+  researchReports ResearchReport[]
+
   @@index([ownerId, projectId, createdAt])
   @@index([hash])
 }
@@ -423,4 +430,130 @@ model Message {
   createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])
+}
+
+// ─── Phase 5: research & sources ────────────────────────────────────────────
+
+enum ResearchStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum SourceStatus {
+  OK
+  STALE
+  INACCESSIBLE
+  BLOCKED
+  NO_EVIDENCE
+}
+
+enum SourceAuditAction {
+  EXCLUDE
+  INCLUDE
+  FLAG
+  UNFLAG
+}
+
+/// One research run for a content item. The plan and context snapshot are frozen at request time.
+model ResearchReport {
+  id                String           @id @default(uuid()) @db.Uuid
+  ownerId           String           @db.Uuid
+  owner             User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  contentItemId     String           @db.Uuid
+  contentItem       ContentItem      @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  contextSnapshotId String?          @db.Uuid
+  contextSnapshot   ContextSnapshot? @relation(fields: [contextSnapshotId], references: [id], onDelete: SetNull)
+  generationJobId   String?          @db.Uuid
+  status            ResearchStatus   @default(QUEUED)
+  topic             String
+  riskLevel         RiskLevel
+  /// ResearchPlan from research-core (queries, thresholds, preferences, rationale).
+  plan              Json
+  /// Counts, distinct sites, gaps and whether the thresholds were met.
+  summary           Json?
+  error             String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  completedAt       DateTime?
+
+  sources   Source[]
+  snapshots ResearchSnapshot[]
+
+  @@index([ownerId, contentItemId, createdAt])
+}
+
+/// A retrieved source with full provenance. Only excerpts quoted verbatim from the page are stored.
+model Source {
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerId         String         @db.Uuid
+  owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reportId        String         @db.Uuid
+  report          ResearchReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  url             String
+  finalUrl        String?
+  normalizedUrl   String
+  /// sha256 of the normalized URL.
+  fingerprint     String
+  site            String
+  title           String?
+  publisher       String?
+  author          String?
+  publishedAt     DateTime?
+  modifiedAt      DateTime?
+  retrievedAt     DateTime
+  /// sha256 of the extracted text (null when nothing was retrieved).
+  contentHash     String?
+  httpStatus      Int?
+  status          SourceStatus
+  statusReason    String?
+  excerpts        String[]
+  query           String
+  provider        String
+  preferred       Boolean        @default(false)
+  /// Normalized URLs merged into this source (URL or content duplicates).
+  duplicates      String[]
+  excluded        Boolean        @default(false)
+  exclusionReason String?
+  flagged         Boolean        @default(false)
+  flagReason      String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  auditEvents SourceAuditEvent[]
+
+  @@unique([reportId, fingerprint])
+  @@index([ownerId, reportId])
+}
+
+/// Append-only trail of human curation decisions on a source.
+model SourceAuditEvent {
+  id        String            @id @default(uuid()) @db.Uuid
+  ownerId   String            @db.Uuid
+  owner     User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  sourceId  String            @db.Uuid
+  source    Source            @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  action    SourceAuditAction
+  reason    String
+  createdAt DateTime          @default(now())
+
+  @@index([sourceId, createdAt])
+}
+
+/// Immutable copy of the usable sources at a point in time. Verification runs against one of these.
+model ResearchSnapshot {
+  id        String         @id @default(uuid()) @db.Uuid
+  ownerId   String         @db.Uuid
+  owner     User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reportId  String         @db.Uuid
+  report    ResearchReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  version   Int
+  /// Frozen source records (provenance + excerpts), excluded sources left out.
+  sources   Json
+  summary   Json
+  hash      String
+  createdAt DateTime       @default(now())
+
+  @@unique([reportId, version])
 }
