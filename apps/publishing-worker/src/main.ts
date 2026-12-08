@@ -1,8 +1,9 @@
+import { join } from 'node:path';
 import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { createSocialAdapters, TokenCipher } from '@uvs/publishing-core';
 import { createQueue, QUEUE_NAMES, redisConnection, startWorkerRuntime } from '@uvs/queue';
-import { ObjectStorage } from '@uvs/storage';
+import { ObjectStorage, scheduleTempSweep } from '@uvs/storage';
 import { PUBLISH_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
 import { ping } from './handlers/ping.js';
@@ -74,4 +75,9 @@ startWorkerRuntime({
       },
     }),
   },
+});
+
+// Jobs remove their own temp files; this clears what a crash or kill left behind (P14-QA-03).
+scheduleTempSweep(join(config.TEMP_STORAGE_PATH, 'publish'), (removed) => {
+  logger.info({ removed: removed.length }, 'removed stale temp files');
 });

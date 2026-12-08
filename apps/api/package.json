@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "user:create": "node --env-file-if-exists=../../.env dist/cli/create-user.js",
-    "samples:seed": "node --env-file-if-exists=../../.env dist/cli/seed-samples.js"
+    "samples:seed": "node --env-file-if-exists=../../.env dist/cli/seed-samples.js",
+    "retention:run": "node --env-file-if-exists=../../.env dist/cli/retention.js",
+    "keys:rotate": "node --env-file-if-exists=../../.env dist/cli/rotate-keys.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

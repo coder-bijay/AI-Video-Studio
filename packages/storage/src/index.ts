@@ -172,3 +172,4 @@ export function buildObjectKey(parts: {
   const scope = parts.projectId ? `projects/${parts.projectId}/` : '';
   return `owners/${parts.ownerId}/${scope}${parts.kind}/${randomUUID()}${ext}`;
 }
+export * from './temp.js';

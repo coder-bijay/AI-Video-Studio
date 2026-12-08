@@ -1,0 +1,40 @@
+name: Deploy web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'infrastructure/docker/web.Dockerfile'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-web.yml'
+      - '.github/workflows/_deploy-service.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [production, staging]
+        default: production
+      image_tag:
+        description: Redeploy an existing tag (rollback). Leave empty to build this commit.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      service: web
+      dockerfile: infrastructure/docker/web.Dockerfile
+      environment: ${{ inputs.environment || 'production' }}
+      image_tag: ${{ inputs.image_tag || '' }}
+      run_migrations: false
+    secrets:
+      DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL_WEB }}
+      DEPLOY_WEBHOOK_TOKEN: ${{ secrets.DEPLOY_WEBHOOK_TOKEN }}
+      HEALTHCHECK_URL: ${{ secrets.WEB_HEALTHCHECK_URL }}

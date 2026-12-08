@@ -63,6 +63,8 @@ export const apiEnvSchema = baseEnvSchema
     INSTAGRAM_CLIENT_SECRET: blank(z.string().min(1).optional()),
     TIKTOK_CLIENT_KEY: blank(z.string().min(1).optional()),
     TIKTOK_CLIENT_SECRET: blank(z.string().min(1).optional()),
+    /** Minutes between retention sweeps (expired logins, OAuth states, abandoned uploads). 0 = off. */
+    RETENTION_INTERVAL_MIN: z.coerce.number().int().min(0).max(1440).default(60),
   })
   .superRefine((c, ctx) => {
     if (c.ENCRYPTION_KEY)

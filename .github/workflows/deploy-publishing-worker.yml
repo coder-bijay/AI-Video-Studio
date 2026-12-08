@@ -1,0 +1,40 @@
+name: Deploy publishing-worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/publishing-worker/**'
+      - 'packages/**'
+      - 'prisma/**'
+      - 'infrastructure/docker/node-service.Dockerfile'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-publishing-worker.yml'
+      - '.github/workflows/_deploy-service.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [production, staging]
+        default: production
+      image_tag:
+        description: Redeploy an existing tag (rollback). Leave empty to build this commit.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_deploy-service.yml
+    with:
+      service: publishing-worker
+      dockerfile: infrastructure/docker/node-service.Dockerfile
+      environment: ${{ inputs.environment || 'production' }}
+      image_tag: ${{ inputs.image_tag || '' }}
+      run_migrations: false
+    secrets:
+      DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL_PUBLISHING_WORKER }}
+      DEPLOY_WEBHOOK_TOKEN: ${{ secrets.DEPLOY_WEBHOOK_TOKEN }}
