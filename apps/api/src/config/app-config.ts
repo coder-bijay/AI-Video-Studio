@@ -38,6 +38,12 @@ export const apiEnvSchema = baseEnvSchema
     TRUST_PROXY: z.string().default('loopback'),
     /** Login attempts per IP per minute. */
     AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(10),
+    /** Used server-side only, to list voices. Blank means the mock voices. */
+    ELEVENLABS_API_KEY: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.string().min(1).optional(),
+    ),
+    ELEVENLABS_MODEL: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
   });
 
 export type ApiConfig = z.infer<typeof apiEnvSchema>;

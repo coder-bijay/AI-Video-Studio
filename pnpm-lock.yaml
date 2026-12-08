@@ -62,6 +62,9 @@ importers:
       '@uvs/verification-core':
         specifier: workspace:*
         version: link:../../packages/verification-core
+      '@uvs/video-core':
+        specifier: workspace:*
+        version: link:../../packages/video-core
       argon2:
         specifier: ^0.45.2
         version: 0.45.2
