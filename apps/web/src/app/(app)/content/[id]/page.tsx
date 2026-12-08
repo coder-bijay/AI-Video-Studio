@@ -34,6 +34,9 @@ export default function ContentItemPage() {
             <Link href={`/content/${c.id}/media`} className={buttonClass('secondary')}>
               Media Studio
             </Link>
+            <Link href={`/content/${c.id}/video`} className={buttonClass('secondary')}>
+              Video Studio
+            </Link>
           </div>
         }
       />

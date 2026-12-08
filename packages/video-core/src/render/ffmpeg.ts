@@ -19,7 +19,8 @@ export class FfmpegError extends Error {
 
 /** Run ffmpeg/ffprobe without a shell (arguments are never interpolated into a command line). */
 export function run(args: string[], opts: RunOptions = {}): Promise<string> {
-  const bin = opts.bin ?? process.env.FFMPEG_PATH ?? 'ffmpeg';
+  // Blank values (copied from .env.example) mean "use the binary on PATH".
+  const bin = opts.bin || process.env.FFMPEG_PATH || 'ffmpeg';
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { cwd: opts.cwd, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
@@ -50,7 +51,7 @@ export const ffmpeg = (args: string[], opts: RunOptions = {}) =>
   run(['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', ...args], opts);
 
 const ffprobeBin = () =>
-  process.env.FFPROBE_PATH ??
+  process.env.FFPROBE_PATH ||
   (process.env.FFMPEG_PATH ? process.env.FFMPEG_PATH.replace(/ffmpeg$/, 'ffprobe') : 'ffprobe');
 
 export interface ProbeStream {

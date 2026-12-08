@@ -35,8 +35,7 @@ describe('timeline', () => {
     expect(b?.narrationStart).toBeCloseTo((b?.start ?? 0) + 0.5, 3);
     expect(c?.start).toBeCloseTo((b?.start ?? 0) + (b?.duration ?? 0), 3);
     expect(t.total).toBeCloseTo((c?.start ?? 0) + (c?.duration ?? 0), 3);
-    for (const s of t.scenes)
-      expect(Math.round(s.duration * 30)).toBe(s.frames);
+    for (const s of t.scenes) expect(Math.round(s.duration * 30)).toBe(s.frames);
     // Narration never runs into the next transition.
     expect((a?.narrationStart ?? 0) + 3).toBeLessThanOrEqual((b?.start ?? 0) + 0.001);
   });
@@ -200,5 +199,19 @@ describe('render (real FFmpeg, small output)', () => {
       'audio length',
       'subtitle timing',
     ]);
+  });
+});
+
+describe('ffmpeg binary resolution', () => {
+  it('treats a blank FFMPEG_PATH as unset', async () => {
+    const before = process.env.FFMPEG_PATH;
+    process.env.FFMPEG_PATH = '';
+    try {
+      const { run } = await import('./ffmpeg.js');
+      await expect(run(['-version'])).resolves.toContain('ffmpeg version');
+    } finally {
+      if (before === undefined) delete process.env.FFMPEG_PATH;
+      else process.env.FFMPEG_PATH = before;
+    }
   });
 });

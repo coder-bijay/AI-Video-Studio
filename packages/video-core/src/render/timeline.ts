@@ -62,7 +62,9 @@ export function planTimeline(input: TimelineSceneInput[], fps: number): Timeline
       (s.voiceDurationSec ?? 0) +
       (s.voiceDurationSec ? NARRATION_TAIL_SEC : 0) +
       tOut;
-    const frameCount = Math.ceil(Math.max(s.durationSec, need, (tIn[i] ?? 0) + tOut + 0.5) * fps - 1e-9);
+    const frameCount = Math.ceil(
+      Math.max(s.durationSec, need, (tIn[i] ?? 0) + tOut + 0.5) * fps - 1e-9,
+    );
     const duration = frameCount / fps;
     const start = i === 0 ? 0 : cursor - (tIn[i] ?? 0);
     out.push({

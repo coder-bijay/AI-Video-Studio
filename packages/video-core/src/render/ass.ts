@@ -84,7 +84,7 @@ export function buildAss(i: AssInput): {
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     style('Title', size(0.055), -1, 5, 0, '&H64000000', 1),
-    style('OnScreen', size(0.034), -1, 8, top, '&H96000000', 3),
+    style('OnScreen', size(0.034), -1, 8, top, '&H96000000', 1),
     style('Caption', size(0.036), -1, 2, bottom, '&H00000000', 1),
     '',
     '[Events]',

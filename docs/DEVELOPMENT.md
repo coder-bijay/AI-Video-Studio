@@ -154,3 +154,11 @@ If your registry access differs, set `MINIO_IMAGE` to another S3-compatible MinI
   (licence text says so). The worker refuses to start in production without them.
 - Any S3-compatible server works for local runs. If Docker is unavailable, an S3 emulator such as `s3rver` will
   do: configure the bucket with a CORS rule, and use the emulator's own access keys in `.env`.
+
+## Rendering (Phase 9)
+
+- The video worker needs `ffmpeg` and `ffprobe` with libass (the Docker image installs them with Noto fonts).
+  A blank `FFMPEG_PATH` means the binary on `PATH`.
+- Set `MOTION_PROVIDER=mock` for both the API and the video worker to try AI-animation and hybrid renders locally.
+  It is refused in production.
+- Render scratch files live in `TEMP_STORAGE_PATH/videos/<videoId>` and are removed when the job ends.
