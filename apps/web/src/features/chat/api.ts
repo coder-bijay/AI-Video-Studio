@@ -3,22 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 // Type-only: the analyser runs in the content worker, never in the browser.
 import type { ContentIntent } from '@uvs/ai-core';
-import type { JobStatus, Language, Paginated } from '@uvs/shared-types';
-import { useEffect, useState } from 'react';
-import { API_BASE_URL, api } from '@/lib/api';
+import type { Language, Paginated } from '@uvs/shared-types';
+import { api } from '@/lib/api';
+import { type Job, isActive, useLiveJob } from '@/lib/jobs';
 import type { ContentItem } from '@/features/projects/api';
 import { projectKeys } from '@/features/projects/api';
 
-export type { ContentIntent };
-
-export interface Job {
-  id: string;
-  type: string;
-  status: JobStatus;
-  progress: number;
-  error: string | null;
-  updatedAt: string;
-}
+export type { ContentIntent, Job };
+export { isActive };
 
 export interface ChatMessage {
   id: string;
@@ -57,9 +49,6 @@ export const chatKeys = {
   list: (projectId: string) => ['projects', projectId, 'conversations'] as const,
   detail: (id: string) => ['conversations', id] as const,
 };
-
-const ACTIVE: JobStatus[] = ['QUEUED', 'RUNNING'];
-export const isActive = (j: Job | null | undefined) => !!j && ACTIVE.includes(j.status);
 
 export function useConversations(projectId: string) {
   return useQuery({
@@ -125,30 +114,10 @@ export function useCreateItemFromIntent(conversationId: string, projectId: strin
   });
 }
 
-/**
- * Live job progress over server-sent events. Refreshes the conversation when the job ends.
- * EventSource reconnects on its own; the slower query polling above covers the rest.
- */
+/** Live job progress; refreshes the conversation when the job ends. */
 export function useJobProgress(job: Job | null, conversationId: string): Job | null {
   const qc = useQueryClient();
-  const [live, setLive] = useState<Job | null>(null);
-  const jobId = job && isActive(job) ? job.id : null;
-
-  useEffect(() => {
-    if (!jobId || typeof EventSource === 'undefined') return;
-    const es = new EventSource(`${API_BASE_URL}/jobs/${jobId}/events`, { withCredentials: true });
-    es.addEventListener('job', (e) => {
-      const next = JSON.parse((e as MessageEvent<string>).data) as Job;
-      setLive(next);
-      if (!ACTIVE.includes(next.status)) {
-        es.close();
-        void qc.invalidateQueries({ queryKey: chatKeys.detail(conversationId) });
-      }
-    });
-    return () => {
-      es.close();
-    };
-  }, [jobId, conversationId, qc]);
-
-  return live?.id === job?.id ? live : job;
+  return useLiveJob(job, () => {
+    void qc.invalidateQueries({ queryKey: chatKeys.detail(conversationId) });
+  });
 }

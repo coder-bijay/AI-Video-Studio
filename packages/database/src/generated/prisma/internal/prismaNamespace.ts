@@ -414,7 +414,11 @@ export const ModelName = {
   ProjectRuleOverride: 'ProjectRuleOverride',
   ContextSnapshot: 'ContextSnapshot',
   Conversation: 'Conversation',
-  Message: 'Message'
+  Message: 'Message',
+  ResearchReport: 'ResearchReport',
+  Source: 'Source',
+  SourceAuditEvent: 'SourceAuditEvent',
+  ResearchSnapshot: 'ResearchSnapshot'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -430,7 +434,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1766,6 +1770,302 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ResearchReport: {
+      payload: Prisma.$ResearchReportPayload<ExtArgs>
+      fields: Prisma.ResearchReportFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ResearchReportFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ResearchReportFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload>
+        }
+        findFirst: {
+          args: Prisma.ResearchReportFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ResearchReportFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload>
+        }
+        findMany: {
+          args: Prisma.ResearchReportFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload>[]
+        }
+        create: {
+          args: Prisma.ResearchReportCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload>
+        }
+        createMany: {
+          args: Prisma.ResearchReportCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ResearchReportCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload>[]
+        }
+        delete: {
+          args: Prisma.ResearchReportDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload>
+        }
+        update: {
+          args: Prisma.ResearchReportUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload>
+        }
+        deleteMany: {
+          args: Prisma.ResearchReportDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ResearchReportUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ResearchReportUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload>[]
+        }
+        upsert: {
+          args: Prisma.ResearchReportUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchReportPayload>
+        }
+        aggregate: {
+          args: Prisma.ResearchReportAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateResearchReport>
+        }
+        groupBy: {
+          args: Prisma.ResearchReportGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ResearchReportGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ResearchReportCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ResearchReportCountAggregateOutputType> | number
+        }
+      }
+    }
+    Source: {
+      payload: Prisma.$SourcePayload<ExtArgs>
+      fields: Prisma.SourceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SourceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SourceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload>
+        }
+        findFirst: {
+          args: Prisma.SourceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SourceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload>
+        }
+        findMany: {
+          args: Prisma.SourceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload>[]
+        }
+        create: {
+          args: Prisma.SourceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload>
+        }
+        createMany: {
+          args: Prisma.SourceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SourceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload>[]
+        }
+        delete: {
+          args: Prisma.SourceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload>
+        }
+        update: {
+          args: Prisma.SourceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload>
+        }
+        deleteMany: {
+          args: Prisma.SourceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SourceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SourceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload>[]
+        }
+        upsert: {
+          args: Prisma.SourceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourcePayload>
+        }
+        aggregate: {
+          args: Prisma.SourceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSource>
+        }
+        groupBy: {
+          args: Prisma.SourceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SourceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SourceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SourceCountAggregateOutputType> | number
+        }
+      }
+    }
+    SourceAuditEvent: {
+      payload: Prisma.$SourceAuditEventPayload<ExtArgs>
+      fields: Prisma.SourceAuditEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SourceAuditEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SourceAuditEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload>
+        }
+        findFirst: {
+          args: Prisma.SourceAuditEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SourceAuditEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload>
+        }
+        findMany: {
+          args: Prisma.SourceAuditEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload>[]
+        }
+        create: {
+          args: Prisma.SourceAuditEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload>
+        }
+        createMany: {
+          args: Prisma.SourceAuditEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SourceAuditEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload>[]
+        }
+        delete: {
+          args: Prisma.SourceAuditEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload>
+        }
+        update: {
+          args: Prisma.SourceAuditEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.SourceAuditEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SourceAuditEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SourceAuditEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.SourceAuditEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceAuditEventPayload>
+        }
+        aggregate: {
+          args: Prisma.SourceAuditEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSourceAuditEvent>
+        }
+        groupBy: {
+          args: Prisma.SourceAuditEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SourceAuditEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SourceAuditEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SourceAuditEventCountAggregateOutputType> | number
+        }
+      }
+    }
+    ResearchSnapshot: {
+      payload: Prisma.$ResearchSnapshotPayload<ExtArgs>
+      fields: Prisma.ResearchSnapshotFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ResearchSnapshotFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ResearchSnapshotFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload>
+        }
+        findFirst: {
+          args: Prisma.ResearchSnapshotFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ResearchSnapshotFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload>
+        }
+        findMany: {
+          args: Prisma.ResearchSnapshotFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload>[]
+        }
+        create: {
+          args: Prisma.ResearchSnapshotCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload>
+        }
+        createMany: {
+          args: Prisma.ResearchSnapshotCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ResearchSnapshotCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload>[]
+        }
+        delete: {
+          args: Prisma.ResearchSnapshotDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload>
+        }
+        update: {
+          args: Prisma.ResearchSnapshotUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload>
+        }
+        deleteMany: {
+          args: Prisma.ResearchSnapshotDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ResearchSnapshotUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ResearchSnapshotUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload>[]
+        }
+        upsert: {
+          args: Prisma.ResearchSnapshotUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ResearchSnapshotPayload>
+        }
+        aggregate: {
+          args: Prisma.ResearchSnapshotAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateResearchSnapshot>
+        }
+        groupBy: {
+          args: Prisma.ResearchSnapshotGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ResearchSnapshotGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ResearchSnapshotCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ResearchSnapshotCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2072,6 +2372,87 @@ export const MessageScalarFieldEnum = {
 export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
 
 
+export const ResearchReportScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  contentItemId: 'contentItemId',
+  contextSnapshotId: 'contextSnapshotId',
+  generationJobId: 'generationJobId',
+  status: 'status',
+  topic: 'topic',
+  riskLevel: 'riskLevel',
+  plan: 'plan',
+  summary: 'summary',
+  error: 'error',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  completedAt: 'completedAt'
+} as const
+
+export type ResearchReportScalarFieldEnum = (typeof ResearchReportScalarFieldEnum)[keyof typeof ResearchReportScalarFieldEnum]
+
+
+export const SourceScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  reportId: 'reportId',
+  url: 'url',
+  finalUrl: 'finalUrl',
+  normalizedUrl: 'normalizedUrl',
+  fingerprint: 'fingerprint',
+  site: 'site',
+  title: 'title',
+  publisher: 'publisher',
+  author: 'author',
+  publishedAt: 'publishedAt',
+  modifiedAt: 'modifiedAt',
+  retrievedAt: 'retrievedAt',
+  contentHash: 'contentHash',
+  httpStatus: 'httpStatus',
+  status: 'status',
+  statusReason: 'statusReason',
+  excerpts: 'excerpts',
+  query: 'query',
+  provider: 'provider',
+  preferred: 'preferred',
+  duplicates: 'duplicates',
+  excluded: 'excluded',
+  exclusionReason: 'exclusionReason',
+  flagged: 'flagged',
+  flagReason: 'flagReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SourceScalarFieldEnum = (typeof SourceScalarFieldEnum)[keyof typeof SourceScalarFieldEnum]
+
+
+export const SourceAuditEventScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  sourceId: 'sourceId',
+  action: 'action',
+  reason: 'reason',
+  createdAt: 'createdAt'
+} as const
+
+export type SourceAuditEventScalarFieldEnum = (typeof SourceAuditEventScalarFieldEnum)[keyof typeof SourceAuditEventScalarFieldEnum]
+
+
+export const ResearchSnapshotScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  reportId: 'reportId',
+  version: 'version',
+  sources: 'sources',
+  summary: 'summary',
+  hash: 'hash',
+  createdAt: 'createdAt'
+} as const
+
+export type ResearchSnapshotScalarFieldEnum = (typeof ResearchSnapshotScalarFieldEnum)[keyof typeof ResearchSnapshotScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2288,6 +2669,48 @@ export type ListEnumMessageRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$
 
 
 /**
+ * Reference to a field of type 'ResearchStatus'
+ */
+export type EnumResearchStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ResearchStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ResearchStatus[]'
+ */
+export type ListEnumResearchStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ResearchStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SourceStatus'
+ */
+export type EnumSourceStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SourceStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'SourceStatus[]'
+ */
+export type ListEnumSourceStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SourceStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SourceAuditAction'
+ */
+export type EnumSourceAuditActionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SourceAuditAction'>
+    
+
+
+/**
+ * Reference to a field of type 'SourceAuditAction[]'
+ */
+export type ListEnumSourceAuditActionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SourceAuditAction[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -2469,6 +2892,10 @@ export type GlobalOmitConfig = {
   contextSnapshot?: Prisma.ContextSnapshotOmit
   conversation?: Prisma.ConversationOmit
   message?: Prisma.MessageOmit
+  researchReport?: Prisma.ResearchReportOmit
+  source?: Prisma.SourceOmit
+  sourceAuditEvent?: Prisma.SourceAuditEventOmit
+  researchSnapshot?: Prisma.ResearchSnapshotOmit
 }
 
 /* Types for Logging */

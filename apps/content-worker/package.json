@@ -17,6 +17,7 @@
     "@uvs/database": "workspace:*",
     "@uvs/logger": "workspace:*",
     "@uvs/queue": "workspace:*",
+    "@uvs/research-core": "workspace:*",
     "@uvs/shared-types": "workspace:*",
     "@uvs/validation": "workspace:*"
   },

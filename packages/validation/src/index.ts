@@ -3,3 +3,4 @@ export * from './common.js';
 export * from './projects.js';
 export * from './settings.js';
 export * from './chat.js';
+export * from './research.js';

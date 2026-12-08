@@ -47,6 +47,9 @@ importers:
       '@uvs/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@uvs/research-core':
+        specifier: workspace:*
+        version: link:../../packages/research-core
       '@uvs/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -138,6 +141,9 @@ importers:
       '@uvs/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@uvs/research-core':
+        specifier: workspace:*
+        version: link:../../packages/research-core
       '@uvs/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types

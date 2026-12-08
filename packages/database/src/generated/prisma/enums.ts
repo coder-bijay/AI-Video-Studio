@@ -86,3 +86,34 @@ export const MessageRole = {
 } as const
 
 export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole]
+
+
+export const ResearchStatus = {
+  QUEUED: 'QUEUED',
+  RUNNING: 'RUNNING',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED'
+} as const
+
+export type ResearchStatus = (typeof ResearchStatus)[keyof typeof ResearchStatus]
+
+
+export const SourceStatus = {
+  OK: 'OK',
+  STALE: 'STALE',
+  INACCESSIBLE: 'INACCESSIBLE',
+  BLOCKED: 'BLOCKED',
+  NO_EVIDENCE: 'NO_EVIDENCE'
+} as const
+
+export type SourceStatus = (typeof SourceStatus)[keyof typeof SourceStatus]
+
+
+export const SourceAuditAction = {
+  EXCLUDE: 'EXCLUDE',
+  INCLUDE: 'INCLUDE',
+  FLAG: 'FLAG',
+  UNFLAG: 'UNFLAG'
+} as const
+
+export type SourceAuditAction = (typeof SourceAuditAction)[keyof typeof SourceAuditAction]

@@ -202,6 +202,10 @@ export type UserWhereInput = {
   contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
   conversations?: Prisma.ConversationListRelationFilter
   messages?: Prisma.MessageListRelationFilter
+  researchReports?: Prisma.ResearchReportListRelationFilter
+  sources?: Prisma.SourceListRelationFilter
+  sourceAuditEvents?: Prisma.SourceAuditEventListRelationFilter
+  researchSnapshots?: Prisma.ResearchSnapshotListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -223,6 +227,10 @@ export type UserOrderByWithRelationInput = {
   contextSnapshots?: Prisma.ContextSnapshotOrderByRelationAggregateInput
   conversations?: Prisma.ConversationOrderByRelationAggregateInput
   messages?: Prisma.MessageOrderByRelationAggregateInput
+  researchReports?: Prisma.ResearchReportOrderByRelationAggregateInput
+  sources?: Prisma.SourceOrderByRelationAggregateInput
+  sourceAuditEvents?: Prisma.SourceAuditEventOrderByRelationAggregateInput
+  researchSnapshots?: Prisma.ResearchSnapshotOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -247,6 +255,10 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
   conversations?: Prisma.ConversationListRelationFilter
   messages?: Prisma.MessageListRelationFilter
+  researchReports?: Prisma.ResearchReportListRelationFilter
+  sources?: Prisma.SourceListRelationFilter
+  sourceAuditEvents?: Prisma.SourceAuditEventListRelationFilter
+  researchSnapshots?: Prisma.ResearchSnapshotListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -292,6 +304,10 @@ export type UserCreateInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -313,6 +329,10 @@ export type UserUncheckedCreateInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUpdateInput = {
@@ -334,6 +354,10 @@ export type UserUpdateInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -355,6 +379,10 @@ export type UserUncheckedUpdateInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -592,6 +620,62 @@ export type UserUpdateOneRequiredWithoutMessagesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutMessagesInput, Prisma.UserUpdateWithoutMessagesInput>, Prisma.UserUncheckedUpdateWithoutMessagesInput>
 }
 
+export type UserCreateNestedOneWithoutResearchReportsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutResearchReportsInput, Prisma.UserUncheckedCreateWithoutResearchReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutResearchReportsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutResearchReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutResearchReportsInput, Prisma.UserUncheckedCreateWithoutResearchReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutResearchReportsInput
+  upsert?: Prisma.UserUpsertWithoutResearchReportsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutResearchReportsInput, Prisma.UserUpdateWithoutResearchReportsInput>, Prisma.UserUncheckedUpdateWithoutResearchReportsInput>
+}
+
+export type UserCreateNestedOneWithoutSourcesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSourcesInput, Prisma.UserUncheckedCreateWithoutSourcesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSourcesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutSourcesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSourcesInput, Prisma.UserUncheckedCreateWithoutSourcesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSourcesInput
+  upsert?: Prisma.UserUpsertWithoutSourcesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSourcesInput, Prisma.UserUpdateWithoutSourcesInput>, Prisma.UserUncheckedUpdateWithoutSourcesInput>
+}
+
+export type UserCreateNestedOneWithoutSourceAuditEventsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSourceAuditEventsInput, Prisma.UserUncheckedCreateWithoutSourceAuditEventsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSourceAuditEventsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutSourceAuditEventsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSourceAuditEventsInput, Prisma.UserUncheckedCreateWithoutSourceAuditEventsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSourceAuditEventsInput
+  upsert?: Prisma.UserUpsertWithoutSourceAuditEventsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSourceAuditEventsInput, Prisma.UserUpdateWithoutSourceAuditEventsInput>, Prisma.UserUncheckedUpdateWithoutSourceAuditEventsInput>
+}
+
+export type UserCreateNestedOneWithoutResearchSnapshotsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutResearchSnapshotsInput, Prisma.UserUncheckedCreateWithoutResearchSnapshotsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutResearchSnapshotsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutResearchSnapshotsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutResearchSnapshotsInput, Prisma.UserUncheckedCreateWithoutResearchSnapshotsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutResearchSnapshotsInput
+  upsert?: Prisma.UserUpsertWithoutResearchSnapshotsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutResearchSnapshotsInput, Prisma.UserUpdateWithoutResearchSnapshotsInput>, Prisma.UserUncheckedUpdateWithoutResearchSnapshotsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   email: string
@@ -610,6 +694,10 @@ export type UserCreateWithoutSessionsInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -630,6 +718,10 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -666,6 +758,10 @@ export type UserUpdateWithoutSessionsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -686,6 +782,10 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutGenerationJobsInput = {
@@ -706,6 +806,10 @@ export type UserCreateWithoutGenerationJobsInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutGenerationJobsInput = {
@@ -726,6 +830,10 @@ export type UserUncheckedCreateWithoutGenerationJobsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutGenerationJobsInput = {
@@ -762,6 +870,10 @@ export type UserUpdateWithoutGenerationJobsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGenerationJobsInput = {
@@ -782,6 +894,10 @@ export type UserUncheckedUpdateWithoutGenerationJobsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutProjectsInput = {
@@ -802,6 +918,10 @@ export type UserCreateWithoutProjectsInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutProjectsInput = {
@@ -822,6 +942,10 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutProjectsInput = {
@@ -858,6 +982,10 @@ export type UserUpdateWithoutProjectsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectsInput = {
@@ -878,6 +1006,10 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContentItemsInput = {
@@ -898,6 +1030,10 @@ export type UserCreateWithoutContentItemsInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContentItemsInput = {
@@ -918,6 +1054,10 @@ export type UserUncheckedCreateWithoutContentItemsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContentItemsInput = {
@@ -954,6 +1094,10 @@ export type UserUpdateWithoutContentItemsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContentItemsInput = {
@@ -974,6 +1118,10 @@ export type UserUncheckedUpdateWithoutContentItemsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMotorcyclesInput = {
@@ -994,6 +1142,10 @@ export type UserCreateWithoutMotorcyclesInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMotorcyclesInput = {
@@ -1014,6 +1166,10 @@ export type UserUncheckedCreateWithoutMotorcyclesInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMotorcyclesInput = {
@@ -1050,6 +1206,10 @@ export type UserUpdateWithoutMotorcyclesInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMotorcyclesInput = {
@@ -1070,6 +1230,10 @@ export type UserUncheckedUpdateWithoutMotorcyclesInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutWorkspaceSettingsInput = {
@@ -1090,6 +1254,10 @@ export type UserCreateWithoutWorkspaceSettingsInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
@@ -1110,6 +1278,10 @@ export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutWorkspaceSettingsInput = {
@@ -1146,6 +1318,10 @@ export type UserUpdateWithoutWorkspaceSettingsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
@@ -1166,6 +1342,10 @@ export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContentRuleSetsInput = {
@@ -1186,6 +1366,10 @@ export type UserCreateWithoutContentRuleSetsInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContentRuleSetsInput = {
@@ -1206,6 +1390,10 @@ export type UserUncheckedCreateWithoutContentRuleSetsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContentRuleSetsInput = {
@@ -1242,6 +1430,10 @@ export type UserUpdateWithoutContentRuleSetsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
@@ -1262,6 +1454,10 @@ export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutAudienceProfilesInput = {
@@ -1282,6 +1478,10 @@ export type UserCreateWithoutAudienceProfilesInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutAudienceProfilesInput = {
@@ -1302,6 +1502,10 @@ export type UserUncheckedCreateWithoutAudienceProfilesInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutAudienceProfilesInput = {
@@ -1338,6 +1542,10 @@ export type UserUpdateWithoutAudienceProfilesInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
@@ -1358,6 +1566,10 @@ export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutProjectRuleOverridesInput = {
@@ -1378,6 +1590,10 @@ export type UserCreateWithoutProjectRuleOverridesInput = {
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
@@ -1398,6 +1614,10 @@ export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutProjectRuleOverridesInput = {
@@ -1434,6 +1654,10 @@ export type UserUpdateWithoutProjectRuleOverridesInput = {
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
@@ -1454,6 +1678,10 @@ export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContextSnapshotsInput = {
@@ -1474,6 +1702,10 @@ export type UserCreateWithoutContextSnapshotsInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContextSnapshotsInput = {
@@ -1494,6 +1726,10 @@ export type UserUncheckedCreateWithoutContextSnapshotsInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContextSnapshotsInput = {
@@ -1530,6 +1766,10 @@ export type UserUpdateWithoutContextSnapshotsInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
@@ -1550,6 +1790,10 @@ export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -1570,6 +1814,10 @@ export type UserCreateWithoutConversationsInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -1590,6 +1838,10 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -1626,6 +1878,10 @@ export type UserUpdateWithoutConversationsInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -1646,6 +1902,10 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMessagesInput = {
@@ -1666,6 +1926,10 @@ export type UserCreateWithoutMessagesInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMessagesInput = {
@@ -1686,6 +1950,10 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMessagesInput = {
@@ -1722,6 +1990,10 @@ export type UserUpdateWithoutMessagesInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMessagesInput = {
@@ -1742,6 +2014,458 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutResearchReportsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutResearchReportsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutResearchReportsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutResearchReportsInput, Prisma.UserUncheckedCreateWithoutResearchReportsInput>
+}
+
+export type UserUpsertWithoutResearchReportsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutResearchReportsInput, Prisma.UserUncheckedUpdateWithoutResearchReportsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutResearchReportsInput, Prisma.UserUncheckedCreateWithoutResearchReportsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutResearchReportsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutResearchReportsInput, Prisma.UserUncheckedUpdateWithoutResearchReportsInput>
+}
+
+export type UserUpdateWithoutResearchReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutResearchReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutSourcesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutSourcesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutSourcesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutSourcesInput, Prisma.UserUncheckedCreateWithoutSourcesInput>
+}
+
+export type UserUpsertWithoutSourcesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutSourcesInput, Prisma.UserUncheckedUpdateWithoutSourcesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutSourcesInput, Prisma.UserUncheckedCreateWithoutSourcesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutSourcesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutSourcesInput, Prisma.UserUncheckedUpdateWithoutSourcesInput>
+}
+
+export type UserUpdateWithoutSourcesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutSourcesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutSourceAuditEventsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutSourceAuditEventsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutSourceAuditEventsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutSourceAuditEventsInput, Prisma.UserUncheckedCreateWithoutSourceAuditEventsInput>
+}
+
+export type UserUpsertWithoutSourceAuditEventsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutSourceAuditEventsInput, Prisma.UserUncheckedUpdateWithoutSourceAuditEventsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutSourceAuditEventsInput, Prisma.UserUncheckedCreateWithoutSourceAuditEventsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutSourceAuditEventsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutSourceAuditEventsInput, Prisma.UserUncheckedUpdateWithoutSourceAuditEventsInput>
+}
+
+export type UserUpdateWithoutSourceAuditEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutSourceAuditEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutResearchSnapshotsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutResearchSnapshotsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutResearchSnapshotsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutResearchSnapshotsInput, Prisma.UserUncheckedCreateWithoutResearchSnapshotsInput>
+}
+
+export type UserUpsertWithoutResearchSnapshotsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutResearchSnapshotsInput, Prisma.UserUncheckedUpdateWithoutResearchSnapshotsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutResearchSnapshotsInput, Prisma.UserUncheckedCreateWithoutResearchSnapshotsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutResearchSnapshotsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutResearchSnapshotsInput, Prisma.UserUncheckedUpdateWithoutResearchSnapshotsInput>
+}
+
+export type UserUpdateWithoutResearchSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutResearchSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 
@@ -1761,6 +2485,10 @@ export type UserCountOutputType = {
   contextSnapshots: number
   conversations: number
   messages: number
+  researchReports: number
+  sources: number
+  sourceAuditEvents: number
+  researchSnapshots: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1775,6 +2503,10 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   contextSnapshots?: boolean | UserCountOutputTypeCountContextSnapshotsArgs
   conversations?: boolean | UserCountOutputTypeCountConversationsArgs
   messages?: boolean | UserCountOutputTypeCountMessagesArgs
+  researchReports?: boolean | UserCountOutputTypeCountResearchReportsArgs
+  sources?: boolean | UserCountOutputTypeCountSourcesArgs
+  sourceAuditEvents?: boolean | UserCountOutputTypeCountSourceAuditEventsArgs
+  researchSnapshots?: boolean | UserCountOutputTypeCountResearchSnapshotsArgs
 }
 
 /**
@@ -1864,6 +2596,34 @@ export type UserCountOutputTypeCountMessagesArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.MessageWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountResearchReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ResearchReportWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountSourcesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SourceWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountSourceAuditEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SourceAuditEventWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountResearchSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ResearchSnapshotWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1884,6 +2644,10 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   contextSnapshots?: boolean | Prisma.User$contextSnapshotsArgs<ExtArgs>
   conversations?: boolean | Prisma.User$conversationsArgs<ExtArgs>
   messages?: boolean | Prisma.User$messagesArgs<ExtArgs>
+  researchReports?: boolean | Prisma.User$researchReportsArgs<ExtArgs>
+  sources?: boolean | Prisma.User$sourcesArgs<ExtArgs>
+  sourceAuditEvents?: boolean | Prisma.User$sourceAuditEventsArgs<ExtArgs>
+  researchSnapshots?: boolean | Prisma.User$researchSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1928,6 +2692,10 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   contextSnapshots?: boolean | Prisma.User$contextSnapshotsArgs<ExtArgs>
   conversations?: boolean | Prisma.User$conversationsArgs<ExtArgs>
   messages?: boolean | Prisma.User$messagesArgs<ExtArgs>
+  researchReports?: boolean | Prisma.User$researchReportsArgs<ExtArgs>
+  sources?: boolean | Prisma.User$sourcesArgs<ExtArgs>
+  sourceAuditEvents?: boolean | Prisma.User$sourceAuditEventsArgs<ExtArgs>
+  researchSnapshots?: boolean | Prisma.User$researchSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1948,6 +2716,10 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     contextSnapshots: Prisma.$ContextSnapshotPayload<ExtArgs>[]
     conversations: Prisma.$ConversationPayload<ExtArgs>[]
     messages: Prisma.$MessagePayload<ExtArgs>[]
+    researchReports: Prisma.$ResearchReportPayload<ExtArgs>[]
+    sources: Prisma.$SourcePayload<ExtArgs>[]
+    sourceAuditEvents: Prisma.$SourceAuditEventPayload<ExtArgs>[]
+    researchSnapshots: Prisma.$ResearchSnapshotPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2362,6 +3134,10 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   contextSnapshots<T extends Prisma.User$contextSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$contextSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContextSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   conversations<T extends Prisma.User$conversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$conversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   messages<T extends Prisma.User$messagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  researchReports<T extends Prisma.User$researchReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$researchReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ResearchReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  sources<T extends Prisma.User$sourcesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sourcesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SourcePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  sourceAuditEvents<T extends Prisma.User$sourceAuditEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sourceAuditEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SourceAuditEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  researchSnapshots<T extends Prisma.User$researchSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$researchSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ResearchSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3070,6 +3846,102 @@ export type User$messagesArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.MessageScalarFieldEnum | Prisma.MessageScalarFieldEnum[]
+}
+
+/**
+ * User.researchReports
+ */
+export type User$researchReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ResearchReport
+   */
+  select?: Prisma.ResearchReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ResearchReport
+   */
+  omit?: Prisma.ResearchReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ResearchReportInclude<ExtArgs> | null
+  where?: Prisma.ResearchReportWhereInput
+  orderBy?: Prisma.ResearchReportOrderByWithRelationInput | Prisma.ResearchReportOrderByWithRelationInput[]
+  cursor?: Prisma.ResearchReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ResearchReportScalarFieldEnum | Prisma.ResearchReportScalarFieldEnum[]
+}
+
+/**
+ * User.sources
+ */
+export type User$sourcesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Source
+   */
+  select?: Prisma.SourceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Source
+   */
+  omit?: Prisma.SourceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SourceInclude<ExtArgs> | null
+  where?: Prisma.SourceWhereInput
+  orderBy?: Prisma.SourceOrderByWithRelationInput | Prisma.SourceOrderByWithRelationInput[]
+  cursor?: Prisma.SourceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SourceScalarFieldEnum | Prisma.SourceScalarFieldEnum[]
+}
+
+/**
+ * User.sourceAuditEvents
+ */
+export type User$sourceAuditEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SourceAuditEvent
+   */
+  select?: Prisma.SourceAuditEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SourceAuditEvent
+   */
+  omit?: Prisma.SourceAuditEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SourceAuditEventInclude<ExtArgs> | null
+  where?: Prisma.SourceAuditEventWhereInput
+  orderBy?: Prisma.SourceAuditEventOrderByWithRelationInput | Prisma.SourceAuditEventOrderByWithRelationInput[]
+  cursor?: Prisma.SourceAuditEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SourceAuditEventScalarFieldEnum | Prisma.SourceAuditEventScalarFieldEnum[]
+}
+
+/**
+ * User.researchSnapshots
+ */
+export type User$researchSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ResearchSnapshot
+   */
+  select?: Prisma.ResearchSnapshotSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ResearchSnapshot
+   */
+  omit?: Prisma.ResearchSnapshotOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ResearchSnapshotInclude<ExtArgs> | null
+  where?: Prisma.ResearchSnapshotWhereInput
+  orderBy?: Prisma.ResearchSnapshotOrderByWithRelationInput | Prisma.ResearchSnapshotOrderByWithRelationInput[]
+  cursor?: Prisma.ResearchSnapshotWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ResearchSnapshotScalarFieldEnum | Prisma.ResearchSnapshotScalarFieldEnum[]
 }
 
 /**

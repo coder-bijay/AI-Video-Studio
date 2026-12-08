@@ -74,6 +74,7 @@ with Zod (`packages/config`) and fails fast, naming the missing variables withou
 | `NEXT_PUBLIC_API_URL`                                                     | web                      | Public. Never put secrets in `NEXT_PUBLIC_*`                                                                              |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY`               | api                      | Phase 1 / 11                                                                                                              |
 | `AI_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`        | content-worker           | `openai` if a key is set, else `mock` (keyless heuristic analyser, refused in production). Model defaults to `gpt-5-mini` |
+| `RESEARCH_FETCH_TIMEOUT_MS`, `RESEARCH_MAX_PAGE_BYTES`                    | content-worker           | Per-page time and size limits for research retrieval (defaults 10 s, 2 MB)                                                |
 | `ELEVENLABS_*`, `IMAGE_PROVIDER_API_KEY`, `VIDEO_PROVIDER_API_KEY`        | workers                  | Provider adapters (later phases)                                                                                          |
 | `*_WORKER_CONCURRENCY`, `HEALTH_PORT`                                     | workers                  | Concurrency and health endpoint port                                                                                      |
 | `FFMPEG_PATH`, `TEMP_STORAGE_PATH`                                        | video-worker             | Media tooling                                                                                                             |
@@ -105,3 +106,18 @@ If your registry access differs, set `MINIO_IMAGE` to another S3-compatible MinI
 - Worker tests use their own database, `universal_video_worker_test` (or `WORKER_TEST_DATABASE_URL`), because Turbo runs
   suites in parallel and both truncate tables. Create it once and run `DATABASE_URL=<worker test url> pnpm db:deploy`.
 - `packages/queue` round-trip tests need a real Redis. They use DB 15 (`QUEUE_TEST_REDIS_URL`) so development queues are untouched.
+
+## Research (Phase 5)
+
+- `POST /content-items/:id/research` builds a plan from the frozen rules context (risk, category, freshness) and
+  returns 202 with a job. The content worker searches (Wikipedia API, fixed host), fetches each result through
+  `safeFetch` and stores every source with provenance, including the ones that failed.
+- `safeFetch` is the only way untrusted URLs are fetched: http(s) on ports 80/443, every resolved address must be
+  public, the connection is pinned to the checked address, redirects are re-validated, and size, time and content type
+  are bounded.
+- Evidence excerpts are sentences copied verbatim from the page. Nothing is summarised or generated.
+- Curation (`POST /sources/:id/actions`: exclude, include, flag, unflag) needs a reason and is kept in an append-only
+  audit trail. `POST /research-reports/:id/snapshots` freezes the current curation as a new immutable version;
+  verification (Phase 6) runs against a snapshot.
+- If the search host is unreachable (for example in a sandbox with restricted egress), the run completes with gaps and
+  no sources. It never falls back to invented sources.

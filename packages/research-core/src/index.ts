@@ -7,3 +7,4 @@ export * from './pipeline.js';
 export * from './search/types.js';
 export * from './search/wikipedia.js';
 export * from './search/static.js';
+export * from './snapshot.js';

@@ -247,6 +247,7 @@ export type ContentItemWhereInput = {
   motorcycles?: Prisma.ContentItemMotorcycleListRelationFilter
   contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
   conversations?: Prisma.ConversationListRelationFilter
+  researchReports?: Prisma.ResearchReportListRelationFilter
 }
 
 export type ContentItemOrderByWithRelationInput = {
@@ -268,6 +269,7 @@ export type ContentItemOrderByWithRelationInput = {
   motorcycles?: Prisma.ContentItemMotorcycleOrderByRelationAggregateInput
   contextSnapshots?: Prisma.ContextSnapshotOrderByRelationAggregateInput
   conversations?: Prisma.ConversationOrderByRelationAggregateInput
+  researchReports?: Prisma.ResearchReportOrderByRelationAggregateInput
 }
 
 export type ContentItemWhereUniqueInput = Prisma.AtLeast<{
@@ -292,6 +294,7 @@ export type ContentItemWhereUniqueInput = Prisma.AtLeast<{
   motorcycles?: Prisma.ContentItemMotorcycleListRelationFilter
   contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
   conversations?: Prisma.ConversationListRelationFilter
+  researchReports?: Prisma.ResearchReportListRelationFilter
 }, "id">
 
 export type ContentItemOrderByWithAggregationInput = {
@@ -349,6 +352,7 @@ export type ContentItemCreateInput = {
   motorcycles?: Prisma.ContentItemMotorcycleCreateNestedManyWithoutContentItemInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemUncheckedCreateInput = {
@@ -368,6 +372,7 @@ export type ContentItemUncheckedCreateInput = {
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemUpdateInput = {
@@ -387,6 +392,7 @@ export type ContentItemUpdateInput = {
   motorcycles?: Prisma.ContentItemMotorcycleUpdateManyWithoutContentItemNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemUncheckedUpdateInput = {
@@ -406,6 +412,7 @@ export type ContentItemUncheckedUpdateInput = {
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemCreateManyInput = {
@@ -671,6 +678,20 @@ export type ContentItemUpdateOneWithoutConversationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ContentItemUpdateToOneWithWhereWithoutConversationsInput, Prisma.ContentItemUpdateWithoutConversationsInput>, Prisma.ContentItemUncheckedUpdateWithoutConversationsInput>
 }
 
+export type ContentItemCreateNestedOneWithoutResearchReportsInput = {
+  create?: Prisma.XOR<Prisma.ContentItemCreateWithoutResearchReportsInput, Prisma.ContentItemUncheckedCreateWithoutResearchReportsInput>
+  connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutResearchReportsInput
+  connect?: Prisma.ContentItemWhereUniqueInput
+}
+
+export type ContentItemUpdateOneRequiredWithoutResearchReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.ContentItemCreateWithoutResearchReportsInput, Prisma.ContentItemUncheckedCreateWithoutResearchReportsInput>
+  connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutResearchReportsInput
+  upsert?: Prisma.ContentItemUpsertWithoutResearchReportsInput
+  connect?: Prisma.ContentItemWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ContentItemUpdateToOneWithWhereWithoutResearchReportsInput, Prisma.ContentItemUpdateWithoutResearchReportsInput>, Prisma.ContentItemUncheckedUpdateWithoutResearchReportsInput>
+}
+
 export type ContentItemCreateWithoutOwnerInput = {
   id?: string
   title: string
@@ -687,6 +708,7 @@ export type ContentItemCreateWithoutOwnerInput = {
   motorcycles?: Prisma.ContentItemMotorcycleCreateNestedManyWithoutContentItemInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemUncheckedCreateWithoutOwnerInput = {
@@ -705,6 +727,7 @@ export type ContentItemUncheckedCreateWithoutOwnerInput = {
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemCreateOrConnectWithoutOwnerInput = {
@@ -768,6 +791,7 @@ export type ContentItemCreateWithoutProjectInput = {
   motorcycles?: Prisma.ContentItemMotorcycleCreateNestedManyWithoutContentItemInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemUncheckedCreateWithoutProjectInput = {
@@ -786,6 +810,7 @@ export type ContentItemUncheckedCreateWithoutProjectInput = {
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemCreateOrConnectWithoutProjectInput = {
@@ -830,6 +855,7 @@ export type ContentItemCreateWithoutMotorcyclesInput = {
   project: Prisma.ProjectCreateNestedOneWithoutContentItemsInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemUncheckedCreateWithoutMotorcyclesInput = {
@@ -848,6 +874,7 @@ export type ContentItemUncheckedCreateWithoutMotorcyclesInput = {
   updatedAt?: Date | string
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemCreateOrConnectWithoutMotorcyclesInput = {
@@ -882,6 +909,7 @@ export type ContentItemUpdateWithoutMotorcyclesInput = {
   project?: Prisma.ProjectUpdateOneRequiredWithoutContentItemsNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemUncheckedUpdateWithoutMotorcyclesInput = {
@@ -900,6 +928,7 @@ export type ContentItemUncheckedUpdateWithoutMotorcyclesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemCreateWithoutContextSnapshotsInput = {
@@ -918,6 +947,7 @@ export type ContentItemCreateWithoutContextSnapshotsInput = {
   project: Prisma.ProjectCreateNestedOneWithoutContentItemsInput
   motorcycles?: Prisma.ContentItemMotorcycleCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemUncheckedCreateWithoutContextSnapshotsInput = {
@@ -936,6 +966,7 @@ export type ContentItemUncheckedCreateWithoutContextSnapshotsInput = {
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemCreateOrConnectWithoutContextSnapshotsInput = {
@@ -970,6 +1001,7 @@ export type ContentItemUpdateWithoutContextSnapshotsInput = {
   project?: Prisma.ProjectUpdateOneRequiredWithoutContentItemsNestedInput
   motorcycles?: Prisma.ContentItemMotorcycleUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemUncheckedUpdateWithoutContextSnapshotsInput = {
@@ -988,6 +1020,7 @@ export type ContentItemUncheckedUpdateWithoutContextSnapshotsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemCreateWithoutConversationsInput = {
@@ -1006,6 +1039,7 @@ export type ContentItemCreateWithoutConversationsInput = {
   project: Prisma.ProjectCreateNestedOneWithoutContentItemsInput
   motorcycles?: Prisma.ContentItemMotorcycleCreateNestedManyWithoutContentItemInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemUncheckedCreateWithoutConversationsInput = {
@@ -1024,6 +1058,7 @@ export type ContentItemUncheckedCreateWithoutConversationsInput = {
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutContentItemInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemCreateOrConnectWithoutConversationsInput = {
@@ -1058,6 +1093,7 @@ export type ContentItemUpdateWithoutConversationsInput = {
   project?: Prisma.ProjectUpdateOneRequiredWithoutContentItemsNestedInput
   motorcycles?: Prisma.ContentItemMotorcycleUpdateManyWithoutContentItemNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemUncheckedUpdateWithoutConversationsInput = {
@@ -1076,6 +1112,99 @@ export type ContentItemUncheckedUpdateWithoutConversationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContentItemNestedInput
+}
+
+export type ContentItemCreateWithoutResearchReportsInput = {
+  id?: string
+  title: string
+  prompt?: string
+  topic?: string | null
+  contentType?: $Enums.ContentType | null
+  category: $Enums.ContentCategory
+  riskLevel?: $Enums.RiskLevel | null
+  languages?: Prisma.ContentItemCreatelanguagesInput | string[]
+  status?: $Enums.ContentItemStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
+  project: Prisma.ProjectCreateNestedOneWithoutContentItemsInput
+  motorcycles?: Prisma.ContentItemMotorcycleCreateNestedManyWithoutContentItemInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutContentItemInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutContentItemInput
+}
+
+export type ContentItemUncheckedCreateWithoutResearchReportsInput = {
+  id?: string
+  ownerId: string
+  projectId: string
+  title: string
+  prompt?: string
+  topic?: string | null
+  contentType?: $Enums.ContentType | null
+  category: $Enums.ContentCategory
+  riskLevel?: $Enums.RiskLevel | null
+  languages?: Prisma.ContentItemCreatelanguagesInput | string[]
+  status?: $Enums.ContentItemStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutContentItemInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutContentItemInput
+}
+
+export type ContentItemCreateOrConnectWithoutResearchReportsInput = {
+  where: Prisma.ContentItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.ContentItemCreateWithoutResearchReportsInput, Prisma.ContentItemUncheckedCreateWithoutResearchReportsInput>
+}
+
+export type ContentItemUpsertWithoutResearchReportsInput = {
+  update: Prisma.XOR<Prisma.ContentItemUpdateWithoutResearchReportsInput, Prisma.ContentItemUncheckedUpdateWithoutResearchReportsInput>
+  create: Prisma.XOR<Prisma.ContentItemCreateWithoutResearchReportsInput, Prisma.ContentItemUncheckedCreateWithoutResearchReportsInput>
+  where?: Prisma.ContentItemWhereInput
+}
+
+export type ContentItemUpdateToOneWithWhereWithoutResearchReportsInput = {
+  where?: Prisma.ContentItemWhereInput
+  data: Prisma.XOR<Prisma.ContentItemUpdateWithoutResearchReportsInput, Prisma.ContentItemUncheckedUpdateWithoutResearchReportsInput>
+}
+
+export type ContentItemUpdateWithoutResearchReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  prompt?: Prisma.StringFieldUpdateOperationsInput | string
+  topic?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contentType?: Prisma.NullableEnumContentTypeFieldUpdateOperationsInput | $Enums.ContentType | null
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
+  languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
+  status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
+  project?: Prisma.ProjectUpdateOneRequiredWithoutContentItemsNestedInput
+  motorcycles?: Prisma.ContentItemMotorcycleUpdateManyWithoutContentItemNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutContentItemNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutContentItemNestedInput
+}
+
+export type ContentItemUncheckedUpdateWithoutResearchReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  prompt?: Prisma.StringFieldUpdateOperationsInput | string
+  topic?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contentType?: Prisma.NullableEnumContentTypeFieldUpdateOperationsInput | $Enums.ContentType | null
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
+  languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
+  status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutContentItemNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemCreateManyOwnerInput = {
@@ -1109,6 +1238,7 @@ export type ContentItemUpdateWithoutOwnerInput = {
   motorcycles?: Prisma.ContentItemMotorcycleUpdateManyWithoutContentItemNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemUncheckedUpdateWithoutOwnerInput = {
@@ -1127,6 +1257,7 @@ export type ContentItemUncheckedUpdateWithoutOwnerInput = {
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemUncheckedUpdateManyWithoutOwnerInput = {
@@ -1175,6 +1306,7 @@ export type ContentItemUpdateWithoutProjectInput = {
   motorcycles?: Prisma.ContentItemMotorcycleUpdateManyWithoutContentItemNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemUncheckedUpdateWithoutProjectInput = {
@@ -1193,6 +1325,7 @@ export type ContentItemUncheckedUpdateWithoutProjectInput = {
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutContentItemNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutContentItemNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemUncheckedUpdateManyWithoutProjectInput = {
@@ -1219,12 +1352,14 @@ export type ContentItemCountOutputType = {
   motorcycles: number
   contextSnapshots: number
   conversations: number
+  researchReports: number
 }
 
 export type ContentItemCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   motorcycles?: boolean | ContentItemCountOutputTypeCountMotorcyclesArgs
   contextSnapshots?: boolean | ContentItemCountOutputTypeCountContextSnapshotsArgs
   conversations?: boolean | ContentItemCountOutputTypeCountConversationsArgs
+  researchReports?: boolean | ContentItemCountOutputTypeCountResearchReportsArgs
 }
 
 /**
@@ -1258,6 +1393,13 @@ export type ContentItemCountOutputTypeCountConversationsArgs<ExtArgs extends run
   where?: Prisma.ConversationWhereInput
 }
 
+/**
+ * ContentItemCountOutputType without action
+ */
+export type ContentItemCountOutputTypeCountResearchReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ResearchReportWhereInput
+}
+
 
 export type ContentItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1278,6 +1420,7 @@ export type ContentItemSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   motorcycles?: boolean | Prisma.ContentItem$motorcyclesArgs<ExtArgs>
   contextSnapshots?: boolean | Prisma.ContentItem$contextSnapshotsArgs<ExtArgs>
   conversations?: boolean | Prisma.ContentItem$conversationsArgs<ExtArgs>
+  researchReports?: boolean | Prisma.ContentItem$researchReportsArgs<ExtArgs>
   _count?: boolean | Prisma.ContentItemCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["contentItem"]>
 
@@ -1340,6 +1483,7 @@ export type ContentItemInclude<ExtArgs extends runtime.Types.Extensions.Internal
   motorcycles?: boolean | Prisma.ContentItem$motorcyclesArgs<ExtArgs>
   contextSnapshots?: boolean | Prisma.ContentItem$contextSnapshotsArgs<ExtArgs>
   conversations?: boolean | Prisma.ContentItem$conversationsArgs<ExtArgs>
+  researchReports?: boolean | Prisma.ContentItem$researchReportsArgs<ExtArgs>
   _count?: boolean | Prisma.ContentItemCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ContentItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1359,6 +1503,7 @@ export type $ContentItemPayload<ExtArgs extends runtime.Types.Extensions.Interna
     motorcycles: Prisma.$ContentItemMotorcyclePayload<ExtArgs>[]
     contextSnapshots: Prisma.$ContextSnapshotPayload<ExtArgs>[]
     conversations: Prisma.$ConversationPayload<ExtArgs>[]
+    researchReports: Prisma.$ResearchReportPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1782,6 +1927,7 @@ export interface Prisma__ContentItemClient<T, Null = never, ExtArgs extends runt
   motorcycles<T extends Prisma.ContentItem$motorcyclesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$motorcyclesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContentItemMotorcyclePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   contextSnapshots<T extends Prisma.ContentItem$contextSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$contextSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContextSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   conversations<T extends Prisma.ContentItem$conversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$conversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  researchReports<T extends Prisma.ContentItem$researchReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$researchReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ResearchReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2294,6 +2440,30 @@ export type ContentItem$conversationsArgs<ExtArgs extends runtime.Types.Extensio
   take?: number
   skip?: number
   distinct?: Prisma.ConversationScalarFieldEnum | Prisma.ConversationScalarFieldEnum[]
+}
+
+/**
+ * ContentItem.researchReports
+ */
+export type ContentItem$researchReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ResearchReport
+   */
+  select?: Prisma.ResearchReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ResearchReport
+   */
+  omit?: Prisma.ResearchReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ResearchReportInclude<ExtArgs> | null
+  where?: Prisma.ResearchReportWhereInput
+  orderBy?: Prisma.ResearchReportOrderByWithRelationInput | Prisma.ResearchReportOrderByWithRelationInput[]
+  cursor?: Prisma.ResearchReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ResearchReportScalarFieldEnum | Prisma.ResearchReportScalarFieldEnum[]
 }
 
 /**

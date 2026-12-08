@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
-import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
+import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { useContentItem } from '@/features/projects/api';
+import { ResearchStudio } from '@/features/research/research-studio';
 import { CATEGORY_LABELS, LANGUAGE_LABELS, STATUS_LABELS } from '@/lib/labels';
 
 export default function ContentItemPage() {
@@ -40,10 +41,7 @@ export default function ContentItemPage() {
           <p className="text-sm whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">{c.prompt}</p>
         </section>
       ) : null}
-      <EmptyState
-        title="Chat, research and verification come next"
-        description="Phase 4 adds the project chat and classification; Phases 5–6 add research and claim verification."
-      />
+      <ResearchStudio itemId={c.id} />
     </>
   );
 }

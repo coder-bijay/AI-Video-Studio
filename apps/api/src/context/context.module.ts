@@ -10,5 +10,6 @@ import { ProjectRulesService } from './project-rules.service.js';
   imports: [ProjectsModule, ContentRulesModule, AudiencesModule, SettingsModule],
   controllers: [ProjectRulesController],
   providers: [ProjectRulesService],
+  exports: [ProjectRulesService],
 })
 export class ContextModule {}

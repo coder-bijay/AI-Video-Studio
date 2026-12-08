@@ -26,6 +26,7 @@
     "@uvs/shared-types": "workspace:*",
     "@uvs/storage": "workspace:*",
     "@uvs/validation": "workspace:*",
+    "@uvs/research-core": "workspace:*",
     "@uvs/verification-core": "workspace:*",
     "argon2": "^0.45.2",
     "cookie-parser": "^1.4.7",

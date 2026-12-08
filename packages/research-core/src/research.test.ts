@@ -14,7 +14,14 @@ const html = (title: string, body: string, published?: string) =>
 
 const pages: Record<string, FetchedPage> = {};
 const page = (url: string, body: string, contentType = 'text/html'): void => {
-  pages[normalizeUrl(url)] = { url, finalUrl: url, status: 200, contentType, body, redirects: [url] };
+  pages[normalizeUrl(url)] = {
+    url,
+    finalUrl: url,
+    status: 200,
+    contentType,
+    body,
+    redirects: [url],
+  };
 };
 const fetchPage = (url: string) => {
   const p = pages[normalizeUrl(url)];

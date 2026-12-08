@@ -217,6 +217,7 @@ export type ContextSnapshotWhereInput = {
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
   contentItem?: Prisma.XOR<Prisma.ContentItemNullableScalarRelationFilter, Prisma.ContentItemWhereInput> | null
+  researchReports?: Prisma.ResearchReportListRelationFilter
 }
 
 export type ContextSnapshotOrderByWithRelationInput = {
@@ -233,6 +234,7 @@ export type ContextSnapshotOrderByWithRelationInput = {
   owner?: Prisma.UserOrderByWithRelationInput
   project?: Prisma.ProjectOrderByWithRelationInput
   contentItem?: Prisma.ContentItemOrderByWithRelationInput
+  researchReports?: Prisma.ResearchReportOrderByRelationAggregateInput
 }
 
 export type ContextSnapshotWhereUniqueInput = Prisma.AtLeast<{
@@ -252,6 +254,7 @@ export type ContextSnapshotWhereUniqueInput = Prisma.AtLeast<{
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
   contentItem?: Prisma.XOR<Prisma.ContentItemNullableScalarRelationFilter, Prisma.ContentItemWhereInput> | null
+  researchReports?: Prisma.ResearchReportListRelationFilter
 }, "id">
 
 export type ContextSnapshotOrderByWithAggregationInput = {
@@ -297,6 +300,7 @@ export type ContextSnapshotCreateInput = {
   owner: Prisma.UserCreateNestedOneWithoutContextSnapshotsInput
   project: Prisma.ProjectCreateNestedOneWithoutContextSnapshotsInput
   contentItem?: Prisma.ContentItemCreateNestedOneWithoutContextSnapshotsInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContextSnapshotInput
 }
 
 export type ContextSnapshotUncheckedCreateInput = {
@@ -310,6 +314,7 @@ export type ContextSnapshotUncheckedCreateInput = {
   context: Prisma.JsonNullValueInput | runtime.InputJsonValue
   hash: string
   createdAt?: Date | string
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContextSnapshotInput
 }
 
 export type ContextSnapshotUpdateInput = {
@@ -323,6 +328,7 @@ export type ContextSnapshotUpdateInput = {
   owner?: Prisma.UserUpdateOneRequiredWithoutContextSnapshotsNestedInput
   project?: Prisma.ProjectUpdateOneRequiredWithoutContextSnapshotsNestedInput
   contentItem?: Prisma.ContentItemUpdateOneWithoutContextSnapshotsNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContextSnapshotNestedInput
 }
 
 export type ContextSnapshotUncheckedUpdateInput = {
@@ -336,6 +342,7 @@ export type ContextSnapshotUncheckedUpdateInput = {
   context?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   hash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContextSnapshotNestedInput
 }
 
 export type ContextSnapshotCreateManyInput = {
@@ -417,6 +424,11 @@ export type ContextSnapshotMinOrderByAggregateInput = {
   platformVersion?: Prisma.SortOrder
   hash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type ContextSnapshotNullableScalarRelationFilter = {
+  is?: Prisma.ContextSnapshotWhereInput | null
+  isNot?: Prisma.ContextSnapshotWhereInput | null
 }
 
 export type ContextSnapshotCreateNestedManyWithoutOwnerInput = {
@@ -545,6 +557,22 @@ export type ContextSnapshotUncheckedUpdateManyWithoutContentItemNestedInput = {
   deleteMany?: Prisma.ContextSnapshotScalarWhereInput | Prisma.ContextSnapshotScalarWhereInput[]
 }
 
+export type ContextSnapshotCreateNestedOneWithoutResearchReportsInput = {
+  create?: Prisma.XOR<Prisma.ContextSnapshotCreateWithoutResearchReportsInput, Prisma.ContextSnapshotUncheckedCreateWithoutResearchReportsInput>
+  connectOrCreate?: Prisma.ContextSnapshotCreateOrConnectWithoutResearchReportsInput
+  connect?: Prisma.ContextSnapshotWhereUniqueInput
+}
+
+export type ContextSnapshotUpdateOneWithoutResearchReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.ContextSnapshotCreateWithoutResearchReportsInput, Prisma.ContextSnapshotUncheckedCreateWithoutResearchReportsInput>
+  connectOrCreate?: Prisma.ContextSnapshotCreateOrConnectWithoutResearchReportsInput
+  upsert?: Prisma.ContextSnapshotUpsertWithoutResearchReportsInput
+  disconnect?: Prisma.ContextSnapshotWhereInput | boolean
+  delete?: Prisma.ContextSnapshotWhereInput | boolean
+  connect?: Prisma.ContextSnapshotWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ContextSnapshotUpdateToOneWithWhereWithoutResearchReportsInput, Prisma.ContextSnapshotUpdateWithoutResearchReportsInput>, Prisma.ContextSnapshotUncheckedUpdateWithoutResearchReportsInput>
+}
+
 export type ContextSnapshotCreateWithoutOwnerInput = {
   id?: string
   purpose: string
@@ -555,6 +583,7 @@ export type ContextSnapshotCreateWithoutOwnerInput = {
   createdAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutContextSnapshotsInput
   contentItem?: Prisma.ContentItemCreateNestedOneWithoutContextSnapshotsInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContextSnapshotInput
 }
 
 export type ContextSnapshotUncheckedCreateWithoutOwnerInput = {
@@ -567,6 +596,7 @@ export type ContextSnapshotUncheckedCreateWithoutOwnerInput = {
   context: Prisma.JsonNullValueInput | runtime.InputJsonValue
   hash: string
   createdAt?: Date | string
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContextSnapshotInput
 }
 
 export type ContextSnapshotCreateOrConnectWithoutOwnerInput = {
@@ -621,6 +651,7 @@ export type ContextSnapshotCreateWithoutProjectInput = {
   createdAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContextSnapshotsInput
   contentItem?: Prisma.ContentItemCreateNestedOneWithoutContextSnapshotsInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContextSnapshotInput
 }
 
 export type ContextSnapshotUncheckedCreateWithoutProjectInput = {
@@ -633,6 +664,7 @@ export type ContextSnapshotUncheckedCreateWithoutProjectInput = {
   context: Prisma.JsonNullValueInput | runtime.InputJsonValue
   hash: string
   createdAt?: Date | string
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContextSnapshotInput
 }
 
 export type ContextSnapshotCreateOrConnectWithoutProjectInput = {
@@ -671,6 +703,7 @@ export type ContextSnapshotCreateWithoutContentItemInput = {
   createdAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContextSnapshotsInput
   project: Prisma.ProjectCreateNestedOneWithoutContextSnapshotsInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutContextSnapshotInput
 }
 
 export type ContextSnapshotUncheckedCreateWithoutContentItemInput = {
@@ -683,6 +716,7 @@ export type ContextSnapshotUncheckedCreateWithoutContentItemInput = {
   context: Prisma.JsonNullValueInput | runtime.InputJsonValue
   hash: string
   createdAt?: Date | string
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutContextSnapshotInput
 }
 
 export type ContextSnapshotCreateOrConnectWithoutContentItemInput = {
@@ -711,6 +745,74 @@ export type ContextSnapshotUpdateManyWithWhereWithoutContentItemInput = {
   data: Prisma.XOR<Prisma.ContextSnapshotUpdateManyMutationInput, Prisma.ContextSnapshotUncheckedUpdateManyWithoutContentItemInput>
 }
 
+export type ContextSnapshotCreateWithoutResearchReportsInput = {
+  id?: string
+  purpose: string
+  platformVersion: string
+  layers: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  context: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  hash: string
+  createdAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutContextSnapshotsInput
+  project: Prisma.ProjectCreateNestedOneWithoutContextSnapshotsInput
+  contentItem?: Prisma.ContentItemCreateNestedOneWithoutContextSnapshotsInput
+}
+
+export type ContextSnapshotUncheckedCreateWithoutResearchReportsInput = {
+  id?: string
+  ownerId: string
+  projectId: string
+  contentItemId?: string | null
+  purpose: string
+  platformVersion: string
+  layers: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  context: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  hash: string
+  createdAt?: Date | string
+}
+
+export type ContextSnapshotCreateOrConnectWithoutResearchReportsInput = {
+  where: Prisma.ContextSnapshotWhereUniqueInput
+  create: Prisma.XOR<Prisma.ContextSnapshotCreateWithoutResearchReportsInput, Prisma.ContextSnapshotUncheckedCreateWithoutResearchReportsInput>
+}
+
+export type ContextSnapshotUpsertWithoutResearchReportsInput = {
+  update: Prisma.XOR<Prisma.ContextSnapshotUpdateWithoutResearchReportsInput, Prisma.ContextSnapshotUncheckedUpdateWithoutResearchReportsInput>
+  create: Prisma.XOR<Prisma.ContextSnapshotCreateWithoutResearchReportsInput, Prisma.ContextSnapshotUncheckedCreateWithoutResearchReportsInput>
+  where?: Prisma.ContextSnapshotWhereInput
+}
+
+export type ContextSnapshotUpdateToOneWithWhereWithoutResearchReportsInput = {
+  where?: Prisma.ContextSnapshotWhereInput
+  data: Prisma.XOR<Prisma.ContextSnapshotUpdateWithoutResearchReportsInput, Prisma.ContextSnapshotUncheckedUpdateWithoutResearchReportsInput>
+}
+
+export type ContextSnapshotUpdateWithoutResearchReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  purpose?: Prisma.StringFieldUpdateOperationsInput | string
+  platformVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  layers?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  context?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  hash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutContextSnapshotsNestedInput
+  project?: Prisma.ProjectUpdateOneRequiredWithoutContextSnapshotsNestedInput
+  contentItem?: Prisma.ContentItemUpdateOneWithoutContextSnapshotsNestedInput
+}
+
+export type ContextSnapshotUncheckedUpdateWithoutResearchReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  contentItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purpose?: Prisma.StringFieldUpdateOperationsInput | string
+  platformVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  layers?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  context?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  hash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type ContextSnapshotCreateManyOwnerInput = {
   id?: string
   projectId: string
@@ -733,6 +835,7 @@ export type ContextSnapshotUpdateWithoutOwnerInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutContextSnapshotsNestedInput
   contentItem?: Prisma.ContentItemUpdateOneWithoutContextSnapshotsNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContextSnapshotNestedInput
 }
 
 export type ContextSnapshotUncheckedUpdateWithoutOwnerInput = {
@@ -745,6 +848,7 @@ export type ContextSnapshotUncheckedUpdateWithoutOwnerInput = {
   context?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   hash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContextSnapshotNestedInput
 }
 
 export type ContextSnapshotUncheckedUpdateManyWithoutOwnerInput = {
@@ -781,6 +885,7 @@ export type ContextSnapshotUpdateWithoutProjectInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContextSnapshotsNestedInput
   contentItem?: Prisma.ContentItemUpdateOneWithoutContextSnapshotsNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContextSnapshotNestedInput
 }
 
 export type ContextSnapshotUncheckedUpdateWithoutProjectInput = {
@@ -793,6 +898,7 @@ export type ContextSnapshotUncheckedUpdateWithoutProjectInput = {
   context?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   hash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContextSnapshotNestedInput
 }
 
 export type ContextSnapshotUncheckedUpdateManyWithoutProjectInput = {
@@ -829,6 +935,7 @@ export type ContextSnapshotUpdateWithoutContentItemInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContextSnapshotsNestedInput
   project?: Prisma.ProjectUpdateOneRequiredWithoutContextSnapshotsNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutContextSnapshotNestedInput
 }
 
 export type ContextSnapshotUncheckedUpdateWithoutContentItemInput = {
@@ -841,6 +948,7 @@ export type ContextSnapshotUncheckedUpdateWithoutContentItemInput = {
   context?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   hash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutContextSnapshotNestedInput
 }
 
 export type ContextSnapshotUncheckedUpdateManyWithoutContentItemInput = {
@@ -855,6 +963,35 @@ export type ContextSnapshotUncheckedUpdateManyWithoutContentItemInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type ContextSnapshotCountOutputType
+ */
+
+export type ContextSnapshotCountOutputType = {
+  researchReports: number
+}
+
+export type ContextSnapshotCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  researchReports?: boolean | ContextSnapshotCountOutputTypeCountResearchReportsArgs
+}
+
+/**
+ * ContextSnapshotCountOutputType without action
+ */
+export type ContextSnapshotCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ContextSnapshotCountOutputType
+   */
+  select?: Prisma.ContextSnapshotCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * ContextSnapshotCountOutputType without action
+ */
+export type ContextSnapshotCountOutputTypeCountResearchReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ResearchReportWhereInput
+}
 
 
 export type ContextSnapshotSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -871,6 +1008,8 @@ export type ContextSnapshotSelect<ExtArgs extends runtime.Types.Extensions.Inter
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   contentItem?: boolean | Prisma.ContextSnapshot$contentItemArgs<ExtArgs>
+  researchReports?: boolean | Prisma.ContextSnapshot$researchReportsArgs<ExtArgs>
+  _count?: boolean | Prisma.ContextSnapshotCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["contextSnapshot"]>
 
 export type ContextSnapshotSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -923,6 +1062,8 @@ export type ContextSnapshotInclude<ExtArgs extends runtime.Types.Extensions.Inte
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   contentItem?: boolean | Prisma.ContextSnapshot$contentItemArgs<ExtArgs>
+  researchReports?: boolean | Prisma.ContextSnapshot$researchReportsArgs<ExtArgs>
+  _count?: boolean | Prisma.ContextSnapshotCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ContextSnapshotIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -941,6 +1082,7 @@ export type $ContextSnapshotPayload<ExtArgs extends runtime.Types.Extensions.Int
     owner: Prisma.$UserPayload<ExtArgs>
     project: Prisma.$ProjectPayload<ExtArgs>
     contentItem: Prisma.$ContentItemPayload<ExtArgs> | null
+    researchReports: Prisma.$ResearchReportPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1356,6 +1498,7 @@ export interface Prisma__ContextSnapshotClient<T, Null = never, ExtArgs extends 
   owner<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   project<T extends Prisma.ProjectDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProjectDefaultArgs<ExtArgs>>): Prisma.Prisma__ProjectClient<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   contentItem<T extends Prisma.ContextSnapshot$contentItemArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContextSnapshot$contentItemArgs<ExtArgs>>): Prisma.Prisma__ContentItemClient<runtime.Types.Result.GetResult<Prisma.$ContentItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  researchReports<T extends Prisma.ContextSnapshot$researchReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContextSnapshot$researchReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ResearchReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1812,6 +1955,30 @@ export type ContextSnapshot$contentItemArgs<ExtArgs extends runtime.Types.Extens
    */
   include?: Prisma.ContentItemInclude<ExtArgs> | null
   where?: Prisma.ContentItemWhereInput
+}
+
+/**
+ * ContextSnapshot.researchReports
+ */
+export type ContextSnapshot$researchReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ResearchReport
+   */
+  select?: Prisma.ResearchReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ResearchReport
+   */
+  omit?: Prisma.ResearchReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ResearchReportInclude<ExtArgs> | null
+  where?: Prisma.ResearchReportWhereInput
+  orderBy?: Prisma.ResearchReportOrderByWithRelationInput | Prisma.ResearchReportOrderByWithRelationInput[]
+  cursor?: Prisma.ResearchReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ResearchReportScalarFieldEnum | Prisma.ResearchReportScalarFieldEnum[]
 }
 
 /**

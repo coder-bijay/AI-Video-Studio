@@ -22,6 +22,9 @@ export const workerConfigSchema = baseEnvSchema
     OPENAI_API_KEY: optional(z.string().min(1)),
     OPENAI_MODEL: optional(z.string().min(1)).transform((v) => v ?? 'gpt-5-mini'),
     OPENAI_BASE_URL: optional(z.url()),
+    /** Per-page limits for research retrieval (untrusted URLs). */
+    RESEARCH_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
+    RESEARCH_MAX_PAGE_BYTES: z.coerce.number().int().min(10_000).max(10_000_000).default(2_000_000),
   })
   .transform((c, ctx) => {
     const AI_PROVIDER = c.AI_PROVIDER ?? (c.OPENAI_API_KEY ? 'openai' : 'mock');
