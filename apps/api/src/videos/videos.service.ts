@@ -1,0 +1,279 @@
+import { randomUUID } from 'node:crypto';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { Asset, PrismaClient, Video, VideoScene } from '@uvs/database';
+import type { ObjectStorage } from '@uvs/storage';
+import {
+  OUTPUT_PRESETS,
+  type RenderJobPayload,
+  type RenderVideo,
+  VIDEO_JOBS,
+} from '@uvs/validation';
+import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
+import { AppError, conflict } from '../common/errors.js';
+import { assertFound } from '../common/owner-scope.js';
+import { QueueService } from '../infra/queue.service.js';
+import { PRISMA, STORAGE } from '../infra/tokens.js';
+import { toJobView } from '../jobs/jobs.service.js';
+import { MediaService } from '../media/media.service.js';
+
+export const VIDEO_ENTITY = 'video';
+const unprocessable = (code: string, message: string, details?: unknown) =>
+  new AppError(HttpStatus.UNPROCESSABLE_ENTITY, code, message, details);
+
+type VideoWithAssets = Video & {
+  outputAsset: Asset | null;
+  posterAsset: Asset | null;
+  subtitleAsset: Asset | null;
+};
+
+@Injectable()
+export class VideosService {
+  constructor(
+    @Inject(PRISMA) private readonly prisma: PrismaClient,
+    @Inject(STORAGE) private readonly storage: ObjectStorage,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
+    private readonly media: MediaService,
+    private readonly queues: QueueService,
+  ) {}
+
+  options() {
+    return {
+      aiAnimation: !!this.config.MOTION_PROVIDER,
+      aiAnimationProvider: this.config.MOTION_PROVIDER ?? null,
+      outputs: OUTPUT_PRESETS,
+      fps: [24, 25, 30],
+      defaults: { output: 'portrait-1080', fps: 30, burnSubtitles: true, showTitle: true },
+    };
+  }
+
+  private sign = (a: Asset | null | undefined, filename?: string) =>
+    a && a.status === 'READY'
+      ? this.storage.presignDownload(a.storageKey, undefined, filename)
+      : Promise.resolve(null);
+
+  private async view(v: VideoWithAssets) {
+    return {
+      id: v.id,
+      contentItemId: v.contentItemId,
+      scriptVersionId: v.scriptVersionId,
+      revision: v.revision,
+      language: v.language,
+      mode: v.mode,
+      status: v.status,
+      settings: v.settings,
+      checksum: v.checksum,
+      durationSec: v.durationSec,
+      sizeBytes: v.sizeBytes,
+      validation: v.validation,
+      error: v.error,
+      createdAt: v.createdAt.toISOString(),
+      completedAt: v.completedAt?.toISOString() ?? null,
+      videoUrl: await this.sign(v.outputAsset),
+      posterUrl: await this.sign(v.posterAsset),
+      subtitlesUrl: await this.sign(v.subtitleAsset),
+    };
+  }
+
+  /**
+   * 202. Freezes the version's current media choices into a new revision and queues the render.
+   * Earlier revisions are never changed (AC-09.4).
+   */
+  async render(ownerId: string, versionId: string, dto: RenderVideo, requestId?: string) {
+    const v = await this.media.producibleVersion(ownerId, versionId);
+    const selections = await this.prisma.mediaSelection.findMany({
+      where: { ownerId, scriptVersionId: v.id },
+      include: { asset: true },
+    });
+    const pick = (i: number, role: 'VOICE' | 'VISUAL') =>
+      selections.find((s) => s.sceneIndex === i && s.role === role && s.asset.status === 'READY')
+        ?.asset;
+
+    const missing = v.scenes.flatMap((s, i) => [
+      ...(pick(i, 'VISUAL') ? [] : [{ scene: i + 1, role: 'VISUAL' }]),
+      ...(s.narration.trim() && !pick(i, 'VOICE') ? [{ scene: i + 1, role: 'VOICE' }] : []),
+    ]);
+    if (missing.length)
+      throw unprocessable(
+        'MEDIA_INCOMPLETE',
+        'Every scene needs a visual and its narration first',
+        { missing },
+      );
+
+    let sceneModes: ('TEMPLATE' | 'AI_ANIMATION')[];
+    if (dto.mode === 'HYBRID') {
+      if (dto.sceneModes?.length !== v.scenes.length)
+        throw unprocessable(
+          'SCENE_MODES_MISMATCH',
+          `Choose a mode for each of the ${String(v.scenes.length)} scenes`,
+        );
+      sceneModes = dto.sceneModes;
+    } else
+      sceneModes = v.scenes.map(() => (dto.mode === 'AI_ANIMATION' ? 'AI_ANIMATION' : 'TEMPLATE'));
+    const needsMotion = sceneModes.some(
+      (m, i) => m === 'AI_ANIMATION' && pick(i, 'VISUAL')?.kind === 'IMAGE',
+    );
+    if (needsMotion && !this.config.MOTION_PROVIDER)
+      throw unprocessable(
+        'AI_ANIMATION_UNAVAILABLE',
+        'No image-to-video provider is configured. Use template motion, or pick video clips for AI scenes.',
+      );
+
+    const busy = await this.prisma.video.count({
+      where: { ownerId, contentItemId: v.item.id, status: { in: ['QUEUED', 'RENDERING'] } },
+    });
+    if (busy) throw conflict('RENDER_IN_PROGRESS', 'A video for this content is already rendering');
+
+    const size = OUTPUT_PRESETS[dto.output];
+    const settings = {
+      preset: dto.output,
+      width: size.width,
+      height: size.height,
+      fps: dto.fps,
+      burnSubtitles: dto.burnSubtitles,
+      showTitle: dto.showTitle,
+    };
+    const correlationId = requestId ?? randomUUID();
+    const create = () =>
+      this.prisma.$transaction(async (tx) => {
+        const last = await tx.video.findFirst({
+          where: { contentItemId: v.item.id },
+          orderBy: { revision: 'desc' },
+          select: { revision: true },
+        });
+        const video = await tx.video.create({
+          data: {
+            ownerId,
+            contentItemId: v.item.id,
+            scriptVersionId: v.id,
+            revision: (last?.revision ?? 0) + 1,
+            language: v.language,
+            mode: dto.mode,
+            settings,
+            createdById: ownerId,
+            scenes: {
+              create: v.scenes.map((s, i) => ({
+                index: i,
+                mode: sceneModes[i] ?? 'TEMPLATE',
+                kind: s.kind,
+                transition: s.transition,
+                onScreenText: s.onScreenText,
+                narration: s.narration,
+                motionPrompt: s.motionPrompt,
+                plannedSec: s.durationSec,
+                visualAssetId: pick(i, 'VISUAL')?.id ?? '',
+                voiceAssetId: pick(i, 'VOICE')?.id ?? null,
+              })),
+            },
+          },
+        });
+        const job = await tx.generationJob.create({
+          data: {
+            ownerId,
+            type: VIDEO_JOBS.render,
+            entityType: VIDEO_ENTITY,
+            entityId: video.id,
+            correlationId,
+          },
+        });
+        const updated = await tx.video.update({
+          where: { id: video.id },
+          data: { generationJobId: job.id },
+          include: { outputAsset: true, posterAsset: true, subtitleAsset: true },
+        });
+        return { video: updated, job };
+      });
+    let created: Awaited<ReturnType<typeof create>>;
+    try {
+      created = await create();
+    } catch (err) {
+      // Two renders requested at once: the revision number is unique, so retry once.
+      if ((err as { code?: string }).code !== 'P2002') throw err;
+      created = await create();
+    }
+    const payload: RenderJobPayload = {
+      schemaVersion: 1,
+      correlationId,
+      ownerId,
+      entityId: created.video.id,
+      generationJobId: created.job.id,
+      data: { videoId: created.video.id },
+    };
+    try {
+      await this.queues.enqueue('video', VIDEO_JOBS.render, payload);
+    } catch (err) {
+      await this.prisma.$transaction([
+        this.prisma.generationJob.update({
+          where: { id: created.job.id },
+          data: { status: 'FAILED', error: 'Could not be queued', finishedAt: new Date() },
+        }),
+        this.prisma.video.update({
+          where: { id: created.video.id },
+          data: { status: 'FAILED', error: 'Could not be queued' },
+        }),
+      ]);
+      throw err;
+    }
+    return { video: await this.view(created.video), job: toJobView(created.job) };
+  }
+
+  async list(ownerId: string, itemId: string) {
+    assertFound(
+      await this.prisma.contentItem.findFirst({ where: { id: itemId, ownerId } }),
+      'Content item',
+    );
+    const videos = await this.prisma.video.findMany({
+      where: { ownerId, contentItemId: itemId },
+      orderBy: { revision: 'desc' },
+      include: { outputAsset: true, posterAsset: true, subtitleAsset: true },
+    });
+    const jobs = await this.prisma.generationJob.findMany({
+      where: { ownerId, entityType: VIDEO_ENTITY, entityId: { in: videos.map((x) => x.id) } },
+    });
+    return Promise.all(
+      videos.map(async (x) => {
+        const job = jobs.find((j) => j.id === x.generationJobId);
+        return { ...(await this.view(x)), job: job ? toJobView(job) : null };
+      }),
+    );
+  }
+
+  async get(ownerId: string, id: string) {
+    const v = assertFound(
+      await this.prisma.video.findFirst({
+        where: { id, ownerId },
+        include: {
+          outputAsset: true,
+          posterAsset: true,
+          subtitleAsset: true,
+          scenes: { orderBy: { index: 'asc' }, include: { visualAsset: true } },
+        },
+      }),
+      'Video',
+    );
+    const job = v.generationJobId
+      ? await this.prisma.generationJob.findFirst({ where: { id: v.generationJobId, ownerId } })
+      : null;
+    return {
+      ...(await this.view(v)),
+      downloadUrl: await this.sign(v.outputAsset, `video-r${String(v.revision)}.mp4`),
+      job: job ? toJobView(job) : null,
+      scenes: await Promise.all(
+        v.scenes.map(async (s: VideoScene & { visualAsset: Asset }) => ({
+          index: s.index,
+          kind: s.kind,
+          mode: s.mode,
+          transition: s.transition,
+          onScreenText: s.onScreenText,
+          narration: s.narration,
+          plannedSec: s.plannedSec,
+          startSec: s.startSec,
+          durationSec: s.durationSec,
+          visualAssetId: s.visualAssetId,
+          voiceAssetId: s.voiceAssetId,
+          clipAssetId: s.clipAssetId,
+          thumbnailUrl: s.visualAsset.kind === 'IMAGE' ? await this.sign(s.visualAsset) : null,
+        })),
+      ),
+    };
+  }
+}

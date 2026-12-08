@@ -44,6 +44,8 @@ export const apiEnvSchema = baseEnvSchema
       z.string().min(1).optional(),
     ),
     ELEVENLABS_MODEL: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+    /** Must match the video worker: whether AI animation (image-to-video) can be offered. */
+    MOTION_PROVIDER: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['mock']).optional()),
   });
 
 export type ApiConfig = z.infer<typeof apiEnvSchema>;

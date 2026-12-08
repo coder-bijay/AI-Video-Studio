@@ -8,5 +8,6 @@ import { MediaService } from './media.service.js';
   imports: [AssetsModule, VerificationModule],
   controllers: [MediaController],
   providers: [MediaService],
+  exports: [MediaService],
 })
 export class MediaModule {}
