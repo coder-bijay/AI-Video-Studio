@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { LANGUAGES, type Language } from '@avs/shared-types';
+import { musicChoice, MusicPicker, type MusicPick } from '@/components/music-picker';
 import { PROMPT_MAX } from '@avs/validation';
 import { LanguagePicker } from '@/components/language-picker';
 import { MediaTray } from '@/components/media-tray';
@@ -62,6 +63,7 @@ function CreateVideo() {
   const [safe, setSafe] = useState(false);
   // Optional: back every fact with a web source before the script (slower). Off: the AI writes the facts.
   const [factCheck, setFactCheck] = useState(false);
+  const [music, setMusic] = useState<MusicPick>('auto');
   // null = not chosen yet: follow what the text looks like (a long or labelled text is a script or plan to follow).
   const [ownScriptChoice, setOwnScript] = useState<boolean | null>(null);
   const looksLikeScript = prompt.length > 600 || /^\s*(?:\*\*|#+\s*)?(?:scene\s*\d|step\s*\d|hook|narration|voice[\s-]?over|vo|visuals?|storyboard|steps|shot\s*\d)\b/im.test(prompt);
@@ -96,6 +98,7 @@ function CreateVideo() {
         mode,
         factCheck,
         ownScript,
+        music: musicChoice(music),
         ...(mode === 'AUTO' ? { autoPost, safetyConfirmed: safe } : {}),
       }),
     onSuccess: (r) => router.push(`/content/${r.item.id}?job=${r.jobId}`),
@@ -235,6 +238,9 @@ function CreateVideo() {
                   </label>
                 ))}
               </div>
+              <div className="mt-3">
+                <MusicPicker value={music} onChange={setMusic} projectId={project ? projectId : null} allowAuto />
+              </div>
               <label className="mt-3 flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-0.5" checked={factCheck} onChange={(e) => setFactCheck(e.target.checked)} />
                 <span>
@@ -254,7 +260,8 @@ function CreateVideo() {
                       : 'The AI writes the script, facts and steps itself, in its own words. '}
                     Scenes without your own photos get a picture made by AI for that scene (when your OpenAI or Gemini key can make images, and only if a second
                     check confirms it shows the topic; the first scenes can also become short AI clips made from those pictures), else public domain photos (no
-                    copyright, no credit needed) or an animated background the app draws. Nothing comes from YouTube, TikTok or Instagram. Auto mode stops at
+                    copyright, no credit needed) or an animated background the app draws. Your own photos go on the scenes their file names describe, and
+                    background music is a soft track made for this video (or your own), quieter while the voice speaks. Nothing comes from YouTube, TikTok or Instagram. Auto mode stops at
                     the review step: nothing is posted until you approve it.
                   </p>
                   <label className="flex items-start gap-2">

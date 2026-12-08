@@ -326,6 +326,8 @@ model ContentItem {
   factCheck         Boolean           @default(false)
   /// The prompt is the owner's finished script: its words are narrated as written (split into scenes, not rewritten).
   ownScript         Boolean           @default(false)
+  /// Background music choice: null = auto (from the brief), {"off":true}, or {"mood":…} / {"assetId":…} (own track).
+  music             Json?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

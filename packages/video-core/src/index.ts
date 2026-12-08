@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { musicMixArgs, type MusicInput } from './music';
 import { promisify } from 'node:util';
 import { DEFAULT_OUTPUT, type OutputSettings, type ScriptScene } from '@avs/shared-types';
 import { getTemplate, normalizeTransition, type Template } from './templates';
@@ -593,6 +594,8 @@ export async function renderScenes(
     subtitlesPath?: string;
     template?: string | null;
     watermark?: Watermark | null;
+    /** Background music mixed under the narration (generated in a mood, or the owner's own file). */
+    music?: MusicInput | null;
     onScene?: (i: number) => Promise<void>;
   } = {},
 ) {
@@ -624,7 +627,14 @@ export async function renderScenes(
   const mark = opts.watermark;
   const logoPath = mark?.logoPath || null;
   const markText = !logoPath && mark?.text?.trim() ? mark.text.trim() : null;
-  if (!opts.subtitlesPath && !logoPath && !markText) return joined;
+  const withMusic = async (video: string) => {
+    if (!opts.music) return video;
+    const mixed = `${workDir}/output-music.mp4`;
+    const total = ordered.reduce((n, x) => n + x.durationSec, 0);
+    await run(ffmpeg, musicMixArgs(video, mixed, opts.music, total));
+    return mixed;
+  };
+  if (!opts.subtitlesPath && !logoPath && !markText) return withMusic(joined);
   const output = opts.output ?? DEFAULT_OUTPUT;
   // Captions go through libass with HarfBuzz shaping so every script (Devanagari, Arabic…) joins correctly.
   let captions: string | null = null;
@@ -639,7 +649,7 @@ export async function renderScenes(
   }
   const out = `${workDir}/output.mp4`;
   await run(ffmpeg, finishArgs(joined, out, output, { captionsAss: captions, markAss, logoPath, corner: mark?.corner }));
-  return out;
+  return withMusic(out);
 }
 
 /** Subtitle timing check: cues must be ordered, non-overlapping and within the video. */
@@ -657,3 +667,4 @@ export function validateVtt(vtt: string, durationSec: number): ValidationIssue[]
   return issues;
 }
 export * from './thumbnail';
+export * from './music';

@@ -60,6 +60,7 @@ import {
   thumbnailTime,
   validateOutput,
   validateVtt,
+  type MusicInput,
   type SceneRenderInput,
   type Watermark,
 } from '@avs/video-core';
@@ -426,7 +427,23 @@ async function render(p: RenderPayload, ctx: JobContext) {
       else log.warn('watermark logo is no longer available; rendering without it', { videoId: video.id });
     } else if (mark?.text) watermark = { text: mark.text, corner: mark.corner };
 
+    // Background music: the owner's own audio (still theirs, still audio) or a track made for this video.
+    let music: MusicInput | null = null;
+    const tune = output.music;
+    if (tune?.source === 'upload' && tune.assetId) {
+      const track = await db.asset.findFirst({ where: { id: tune.assetId, ownerId: p.ownerId, confirmed: true, type: 'AUDIO' } });
+      if (track) {
+        const trackPath = join(work, 'music-track');
+        await writeFile(trackPath, await storage.getBuffer(track.storageKey));
+        music = { path: trackPath, volume: tune.volume };
+      } else {
+        log.warn('music track is no longer available; using a generated one', { videoId: video.id });
+        music = { mood: tune.mood, volume: tune.volume };
+      }
+    } else if (tune?.source === 'generated') music = { mood: tune.mood, volume: tune.volume };
+
     const outPath = await renderScenes(inputs, work, {
+      music,
       ffmpeg: cfg.FFMPEG_PATH,
       output,
       fontFile: cfg.FONT_FILE || undefined,

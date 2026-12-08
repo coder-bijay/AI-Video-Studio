@@ -41,6 +41,10 @@ export class ContentController {
     if (attach.length && (await this.db.client.asset.count({ where: { id: { in: attach }, ownerId: u.id, confirmed: true } })) !== attach.length) {
       throw new NotFoundException('Attached media not found');
     }
+    // An own music track must be the owner's own confirmed audio.
+    if (body.music && 'assetId' in body.music && !(await this.db.client.asset.count({ where: { id: body.music.assetId, ownerId: u.id, confirmed: true, type: 'AUDIO' } }))) {
+      throw new NotFoundException('Music track not found');
+    }
     const item = await this.db.client.contentItem.create({
       data: {
         projectId,
@@ -53,6 +57,7 @@ export class ContentController {
         safetyChecked: body.mode === 'AUTO' && body.safetyConfirmed,
         factCheck: body.factCheck,
         ownScript: body.ownScript,
+        ...(body.music ? { music: body.music } : {}),
         // Photos and clips become scene visuals when the video is generated (other files stay chat context).
         mediaAssetIds: await this.visualMedia(u.id, attach),
         conversations: {

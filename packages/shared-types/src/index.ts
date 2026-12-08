@@ -271,7 +271,56 @@ export type OutputSettings = {
   titleCard?: boolean;
   /** Optional mark in a bottom corner for the whole video: text, or the owner's logo image. */
   watermark?: WatermarkSetting | null;
+  /** Background music under the narration (lowered while words are spoken); absent/null = none. */
+  music?: MusicSetting | null;
 };
+
+/**
+ * Background music that nobody can claim (docs/media-rights.md): a track the app makes for this
+ * video with FFmpeg in the chosen mood, or one of the owner's own uploaded audio files.
+ */
+export const MUSIC_MOODS = ['calm', 'cheerful', 'gentle', 'upbeat', 'mysterious', 'epic'] as const;
+export type MusicMood = (typeof MUSIC_MOODS)[number];
+export type MusicSetting = {
+  source: 'generated' | 'upload';
+  mood: MusicMood;
+  /** source "upload": the owner's own audio asset. */
+  assetId?: string;
+  /** Loudness of the music under the voice, 0.02–0.5 (default 0.2). */
+  volume?: number;
+};
+export const DEFAULT_MUSIC_VOLUME = 0.2;
+
+/** Mood words first ("gentle ukulele" is gentle), then instruments and settings that suggest one. */
+const MOOD_WORDS: [MusicMood, RegExp][] = [
+  ['mysterious', /myster|suspense|spooky|eerie|dark|secret|ghost/],
+  ['epic', /epic|cinematic|dramatic|heroic|powerful|grand/],
+  ['upbeat', /upbeat|energetic|fast|exciting|lively|hype/],
+  ['cheerful', /cheer|happy|fun|playful|bright|joy|silly|bouncy/],
+  ['gentle', /gentle|soft|tender|warm|cosy|cozy|lullaby/],
+  ['calm', /calm|relax|peace|ambient|chill|soothing|meditat|quiet/],
+];
+const MOOD_HINTS: [MusicMood, RegExp][] = [
+  ['mysterious', /space|night|cave|deep sea|unknown/],
+  ['epic', /orchestra|trailer|battle|history|war|mountain/],
+  ['upbeat', /dance|pop|sport|action|drums?|electronic/],
+  ['cheerful', /ukulele|whistl|kids?|child|cartoon/],
+  ['gentle', /bedtime|sleep|story|piano|acoustic|guitar|harp/],
+  ['calm', /nature|ocean|forest|rain|lo-?fi/],
+];
+
+/** The music mood a brief's words ask for ("gentle ukulele" → gentle, "ukulele" → cheerful), else `fallback`. */
+export function musicMoodFor(text: string | null | undefined, fallback: MusicMood = 'calm'): MusicMood {
+  const t = (text ?? '').toLowerCase();
+  return MOOD_WORDS.find(([, re]) => re.test(t))?.[0] ?? MOOD_HINTS.find(([, re]) => re.test(t))?.[0] ?? fallback;
+}
+
+/** False when the brief says no music ("Music: none", "no background music"). */
+export function musicWanted(text: string | null | undefined): boolean {
+  const t = (text ?? '').trim().toLowerCase().replace(/[.!]+$/, '');
+  if (/^(no|none|off|silent|silence|nothing|n\/a)$/.test(t)) return false;
+  return !/\b(no\s+(background\s+)?music|without\s+(any\s+)?music|music\s*:\s*(no|none|off))\b/.test(t);
+}
 
 export type WatermarkCorner = 'bottom-right' | 'bottom-left';
 /** Stored on a revision and as the project default (Project.settings.watermark). */

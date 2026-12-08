@@ -1,7 +1,10 @@
 /**
  * Auto mode: turns a script into a video revision ready to render, without the owner placing media.
  *
- *   1. the owner's own photos/clips for this idea go on the first scenes, in order (as in manual mode);
+ *   0. the request decides the look: its topic, picture style and audience (a pasted brief's
+ *      "Style:", "Audience:" lines) describe every AI picture; scene picture descriptions are followed;
+ *   1. the owner's own photos/clips for this idea go on the scenes they show (matched by the words
+ *      of their file names), then on scenes that ask for "my photo/clip", then the first free scenes;
  *   2. when AI images are on (IMAGE_PROVIDER), every other scene gets a picture made for it from
  *      the topic, the scene and the VERIFIED facts it states, checked by the AI before use
  *      (see ai-image.ts); a key without image access turns this off for the rest of the video;
@@ -11,14 +14,17 @@
  *      collections, never self-labelled uploads) that best matches the scene's visual description,
  *      falling back to the topic. Nothing is copyrighted, so nothing can be claimed; the source
  *      and licence are still stored with the photo (provenance);
- *   4. a scene with no usable photo keeps the animated template background.
+ *   4. a scene with no usable photo keeps the animated template background;
+ *   5. background music: the owner's choice (off, a mood, their own track); else the brief's "Music:"
+ *      line or the video's mood picks a track the app makes for this video (nothing to claim).
  *
  * Idempotent: a re-delivered job reuses the revision it already created for this script version.
  */
 import type { PrismaClient } from '@avs/database';
-import { DEFAULT_OUTPUT, fitNarration, projectWatermark, type StructuredScript } from '@avs/shared-types';
-import { ImageGenUnavailableError, StockRateLimitedError, type SceneImageBrief } from '@avs/ai-core';
-import { autoTransitions, placeMedia } from '@avs/video-core';
+import { DEFAULT_OUTPUT, fitNarration, musicMoodFor, musicWanted, projectWatermark, type MusicMood, type MusicSetting, type StructuredScript } from '@avs/shared-types';
+import { ImageGenUnavailableError, readBrief, StockRateLimitedError, type SceneImageBrief } from '@avs/ai-core';
+import { autoTransitions } from '@avs/video-core';
+import { placeOwnMedia } from './own-media';
 
 export interface ProduceDeps {
   db: PrismaClient;
@@ -72,16 +78,19 @@ export async function prepareVideo(
   const own = item.mediaAssetIds.length
     ? await db.asset.findMany({
         where: { id: { in: item.mediaAssetIds }, ownerId: p.ownerId, confirmed: true, type: { in: ['IMAGE', 'VIDEO'] } },
-        select: { id: true },
+        select: { id: true, tags: true },
       })
     : [];
-  const ownIds = new Set(own.map((a) => a.id));
-  const scenes = placeMedia(
+  const ownById = new Map(own.map((a) => [a.id, a]));
+  const scenes = placeOwnMedia(
     script.scenes.map((s) => ({ ...s, assetId: null as string | null })),
-    item.mediaAssetIds.filter((id) => ownIds.has(id)),
+    item.mediaAssetIds.flatMap((id) => ownById.get(id) ?? []),
   );
 
-  const topic = item.topic ?? item.prompt.slice(0, 80);
+  // The request's own words about the look: a pasted brief's topic, style and audience win.
+  const brief = readBrief(item.prompt);
+  const asked = brief.script.settings;
+  const topic = item.topic ?? asked.topic ?? (brief.kind === 'idea' ? item.prompt.slice(0, 80) : script.title || brief.script.title);
   let aiScenes = 0;
   let aiGenerated = 0;
   let aiClips = 0;
@@ -105,11 +114,11 @@ export async function prepareVideo(
       const brief: SceneImageBrief = {
         topic,
         contentType: item.contentType,
-        audience: item.audience,
+        audience: asked.audience ?? item.audience,
         visual: s.visualPrompt ?? '',
         narration: s.narration,
         facts: s.claimIds.flatMap((id) => factText.get(id) ?? []),
-        style: project?.visualStyle,
+        style: asked.style ?? project?.visualStyle,
       };
       try {
         const r = await deps.aiImage(where, brief);
@@ -188,6 +197,7 @@ export async function prepareVideo(
         template: 'clean',
         captions: true,
         titleCard: true,
+        music: await chooseMusic(db, p.ownerId, item, asked.music, asked.tone),
         // The project's default watermark, if the owner set one (a logo is re-checked at render).
         watermark: projectWatermark((await db.project.findUnique({ where: { id: item.projectId }, select: { settings: true } }))?.settings),
         targetDurationSec: Math.max(
@@ -213,4 +223,34 @@ export async function prepareVideo(
   });
   await db.contentItem.update({ where: { id: item.id }, data: { status: 'PRODUCING' } });
   return { videoId: video.id, stockScenes, aiScenes, aiGenerated, aiClips, aiClipsGenerated, reused: false };
+}
+
+/**
+ * The video's background music: the owner's choice on New video (off, a mood, their own track),
+ * else the brief's "Music:" line ("none" turns it off), else a mood from the tone and the kind of video.
+ */
+export async function chooseMusic(
+  db: PrismaClient,
+  ownerId: string,
+  item: { music: unknown; contentType: string | null; category: string | null; audience: string | null },
+  briefMusic: string | undefined,
+  briefTone: string | undefined,
+): Promise<MusicSetting | null> {
+  const choice = (item.music ?? null) as { off?: boolean; mood?: MusicMood; assetId?: string } | null;
+  const fallback = defaultMood(item);
+  if (choice?.off) return null;
+  if (choice?.assetId) {
+    const track = await db.asset.findFirst({ where: { id: choice.assetId, ownerId, confirmed: true, type: 'AUDIO' }, select: { id: true } });
+    if (track) return { source: 'upload', assetId: track.id, mood: fallback };
+  }
+  if (choice?.mood) return { source: 'generated', mood: choice.mood };
+  if (briefMusic !== undefined && !musicWanted(briefMusic)) return null;
+  return { source: 'generated', mood: musicMoodFor(briefMusic, musicMoodFor(briefTone, fallback)) };
+}
+
+/** Stories are gentle, kids' videos cheerful, everything else calm. */
+export function defaultMood(item: { contentType: string | null; category: string | null; audience: string | null }): MusicMood {
+  if (item.contentType === 'FICTIONAL' || item.category === 'FICTION_STORYTELLING') return 'gentle';
+  if (item.category === 'CHILDRENS_EDUCATION' || /kid|child/i.test(item.audience ?? '')) return 'cheerful';
+  return 'calm';
 }

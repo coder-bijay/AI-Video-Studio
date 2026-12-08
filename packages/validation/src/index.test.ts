@@ -38,8 +38,11 @@ test('project audience "None" (empty string) means no profile', () => {
 });
 
 test('render options default to the clean template with captions and a title strip', () => {
-  assert.deepEqual(RenderOptionsSchema.parse({}), { template: 'clean', captions: true, titleCard: true, useItemMedia: true, target: 'new', watermark: null });
+  assert.deepEqual(RenderOptionsSchema.parse({}), { template: 'clean', captions: true, titleCard: true, useItemMedia: true, target: 'new', watermark: null, music: null });
   assert.equal(RenderOptionsSchema.safeParse({ template: 'remotion' }).success, false);
+  assert.deepEqual(RenderOptionsSchema.parse({ music: { mood: 'gentle' } }).music, { mood: 'gentle' });
+  assert.equal(RenderOptionsSchema.safeParse({ music: { mood: 'loud' } }).success, false, 'only known moods');
+  assert.equal(RenderOptionsSchema.safeParse({ music: { mood: 'calm', assetId: 'x' } }).success, false, 'one choice at a time');
   assert.equal(RenderOptionsSchema.safeParse({ template: 'kids', width: 4000 }).success, false, 'output size cannot be set from the request');
 });
 

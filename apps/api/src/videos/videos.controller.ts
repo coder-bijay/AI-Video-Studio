@@ -2,7 +2,7 @@ import { checkSceneTiming } from '@avs/shared-types';
 import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Post, Patch } from '@nestjs/common';
 import type { z } from 'zod';
 import { DecisionSchema as Decision, RenderOptionsSchema, SceneEditSchema as SceneEdit } from '@avs/validation';
-import { DEFAULT_OUTPUT, type StructuredScript } from '@avs/shared-types';
+import { DEFAULT_OUTPUT, type MusicSetting, type StructuredScript } from '@avs/shared-types';
 import { CurrentUser, Db, JobsService, requireStorage, Storage, ZodPipe, type AuthUser } from '../common/common';
 import { ownedScriptVersion, ownedVideo } from '../common/ownership';
 import { placeMedia } from '@avs/video-core';
@@ -24,8 +24,17 @@ export class VideosController {
     requireStorage();
     const v = await ownedScriptVersion(this.db.client, u.id, id);
     const script = v.content as unknown as StructuredScript;
-    const { useItemMedia, target, ...output } = opts;
-    await assertOwnLogo(this.db.client, u.id, output.watermark);
+    const { useItemMedia, target, music: musicChoice, ...rest } = opts;
+    await assertOwnLogo(this.db.client, u.id, rest.watermark);
+    // Music: a mood for a track the app makes, or the owner's own audio (checked now; never another owner's).
+    let music: MusicSetting | null = null;
+    if (musicChoice && 'mood' in musicChoice) music = { source: 'generated', mood: musicChoice.mood };
+    else if (musicChoice && 'assetId' in musicChoice) {
+      const own = await this.db.client.asset.count({ where: { id: musicChoice.assetId, ownerId: u.id, confirmed: true, type: 'AUDIO' } });
+      if (!own) throw new BadRequestException('The music track must be one of your own audio files.');
+      music = { source: 'upload', assetId: musicChoice.assetId, mood: 'calm' };
+    }
+    const output = { ...rest, music };
     // The idea's own photos/clips, re-checked now (deleted or another owner's ids simply drop out).
     const item = useItemMedia ? await this.db.client.contentItem.findUnique({ where: { id: v.script.contentItemId }, select: { mediaAssetIds: true } }) : null;
     const usable = item?.mediaAssetIds.length

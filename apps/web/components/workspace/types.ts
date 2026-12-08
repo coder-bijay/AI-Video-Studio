@@ -1,4 +1,4 @@
-import type { StructuredScript } from '@avs/shared-types';
+import type { MusicMood, StructuredScript } from '@avs/shared-types';
 
 export interface Message {
   id: string;
@@ -32,6 +32,8 @@ export interface ContentItem {
   factCheck: boolean;
   /** The prompt is the owner's finished script: narrated as written. */
   ownScript: boolean;
+  /** Background music chosen on New video; null = automatic. */
+  music: { off?: true; mood?: MusicMood; assetId?: string } | null;
   status: string;
   /** MANUAL: the owner runs each step. AUTO: steps run by themselves up to review. */
   mode: 'MANUAL' | 'AUTO';

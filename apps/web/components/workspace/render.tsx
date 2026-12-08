@@ -6,6 +6,7 @@ import { Button, Card, Empty } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fmtSeconds } from '@/lib/flow';
 import { errorText, useUI } from '@/lib/store';
+import { musicChoice, MusicPicker, type MusicPick } from '@/components/music-picker';
 import { RenderPreview } from './render-preview';
 import { RevisionChoice, type RenderTarget } from './revision-choice';
 import type { ContentItem, Video } from './types';
@@ -33,6 +34,8 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
   // Starts with the project's default watermark (none unless the owner saved one).
   const projectMark = projectWatermark(item.project.settings);
   const [watermark, setWatermark] = useState<WatermarkSetting | null>(projectMark);
+  // Starts with what was chosen on New video (auto → a calm track).
+  const [music, setMusic] = useState<MusicPick>(item.music?.off ? 'off' : (item.music?.mood ?? 'calm'));
   const [asking, setAsking] = useState(false);
   // Revisions already made from this script version: a new render asks whether to replace the latest.
   const existing = useQuery({
@@ -43,7 +46,7 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
   const newest = existing.data?.[0] ?? null;
   const render = useMutation({
     mutationFn: (target: RenderTarget) =>
-      api.post<{ videoId: string; jobId: string; sameRevision?: boolean }>(`/script-versions/${latest!.id}/generate-video`, { ...opts, watermark, target }),
+      api.post<{ videoId: string; jobId: string; sameRevision?: boolean }>(`/script-versions/${latest!.id}/generate-video`, { ...opts, watermark, target, music: musicChoice(music) ?? null }),
     onSuccess: (r) => {
       setAsking(false);
       if (r.sameRevision) toast('info', 'Updating the existing revision');
@@ -120,6 +123,7 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
                 </span>
               </label>
             ))}
+            <MusicPicker value={music} onChange={setMusic} projectId={item.projectId} />
             <WatermarkOption projectId={item.projectId} value={watermark} onChange={setWatermark} projectDefault={projectMark} />
             <p className="text-xs text-muted">The big bold line in the preview is each scene’s headline; you can change it per scene after rendering.</p>
           </div>

@@ -7,7 +7,7 @@ export { readableIssue, readableIssues } from './readable';
 
 /** Longest idea or pasted script accepted (a full 60–90 s script with notes is ~8,000 characters). */
 export const PROMPT_MAX = 20_000;
-import { ContentCategory, EvidenceRelation, isCreatorPlatformUrl, LANGUAGE_CODES, Platform, SourceType, TEMPLATE_IDS } from '@avs/shared-types';
+import { ContentCategory, EvidenceRelation, isCreatorPlatformUrl, LANGUAGE_CODES, Platform, SourceType, MUSIC_MOODS, TEMPLATE_IDS } from '@avs/shared-types';
 
 export const Lang = z.enum(LANGUAGE_CODES);
 
@@ -76,6 +76,14 @@ export const AudienceSchema = z
   })
   .refine((a) => a.ageMin === undefined || a.ageMax === undefined || a.ageMin <= a.ageMax, 'ageMin must be ≤ ageMax');
 
+/** Background music for a video idea: off, a mood for a track the app makes, or the owner's own audio upload. */
+export const MusicChoiceSchema = z.union([
+  z.object({ off: z.literal(true) }).strict(),
+  z.object({ mood: z.enum(MUSIC_MOODS) }).strict(),
+  z.object({ assetId: z.string().min(1).max(64) }).strict(),
+]);
+export type MusicChoice = z.infer<typeof MusicChoiceSchema>;
+
 /* Phase 4 */
 export const CreateContentItemSchema = z
   .object({
@@ -93,6 +101,8 @@ export const CreateContentItemSchema = z
     factCheck: z.boolean().default(false),
     /** The prompt is a finished script: keep its words, split it into scenes (no AI rewrite). */
     ownScript: z.boolean().default(false),
+    /** Background music: omitted = auto (the brief's Music line or the video's mood), or off / a mood / the owner's own track. */
+    music: MusicChoiceSchema.optional(),
   })
   .refine((b) => b.mode !== 'AUTO' || b.safetyConfirmed, {
     message: 'Auto mode needs you to confirm the video is safe, suits the audience, is original and you have the rights',
@@ -321,6 +331,8 @@ export const RenderOptionsSchema = z
     target: z.enum(['new', 'same']).default('new'),
     /** Optional watermark for the whole video; null = none. */
     watermark: WatermarkSchema.nullable().default(null),
+    /** Background music under the narration; null = none. */
+    music: MusicChoiceSchema.nullable().default(null),
   })
   .strict();
 

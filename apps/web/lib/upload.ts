@@ -37,6 +37,20 @@ export function visualFileProblem(f: File): string | null {
   return null;
 }
 
+/**
+ * Words of a file's name as tags ("beach-sunset_2.jpg" → beach, sunset), so auto mode can put an
+ * upload on the scene it shows. Camera names (IMG_1234, DSC, PXL…) carry no meaning and are skipped.
+ */
+export function fileNameTags(name: string): string[] {
+  const words = name
+    .replace(/\.[a-z0-9]{2,5}$/i, '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^\p{L}]+/u)
+    .filter((w) => w.length >= 3 && !/^(img|dsc|dscn|pxl|vid|mov|mvimg|screenshot|image|photo|video|copy|final|edit|whatsapp)$/.test(w));
+  return [...new Set(words)].slice(0, 12);
+}
+
 /** Signed URL → storage PUT → confirm (which may start a malware scan before the file is usable). */
 export async function uploadAsset(projectId: string, file: File, opts: { tags?: string[]; license?: string } = {}): Promise<UploadedAsset> {
   const { assetId, uploadUrl } = await api.post<{ assetId: string; uploadUrl: string }>('/assets/upload-url', {
@@ -44,7 +58,7 @@ export async function uploadAsset(projectId: string, file: File, opts: { tags?: 
     mimeType: file.type,
     size: file.size,
     license: opts.license || undefined,
-    tags: opts.tags ?? [],
+    tags: [...new Set([...(opts.tags ?? []), ...fileNameTags(file.name)])].slice(0, 20),
   });
   const put = await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'content-type': file.type } });
   if (!put.ok) throw new Error('Upload to storage failed');
