@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useLogout, useSession } from '@/features/auth/session';
+import { NotificationBell } from '@/features/operations/notification-bell';
 import { redirectToLogin } from '@/lib/api';
 import { ErrorState, LoadingState } from '../ui/states';
 import { NAV_ITEMS } from './nav';
@@ -116,6 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
           <div className="flex-1" />
           <div className="flex items-center gap-3 text-sm">
+            <NotificationBell />
             <span
               className="hidden text-zinc-600 sm:inline dark:text-zinc-400"
               data-testid="current-user"

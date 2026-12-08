@@ -73,7 +73,7 @@ export interface CreateWorkerOptions {
   connection: ConnectionOptions;
   concurrency?: number;
   /** Called after the final failed attempt, after the job is copied to the dead-letter queue. */
-  onDeadLetter?: (jobId: string | undefined, error: Error) => void;
+  onDeadLetter?: (jobId: string | undefined, error: Error, data: unknown) => void;
 }
 
 /**
@@ -105,7 +105,7 @@ export function createWorker<T extends QueueEnvelopeV1>(
         { original: job.data, failedReason: err.message, queue: name, jobId: job.id },
         { removeOnComplete: false },
       )
-      .then(() => onDeadLetter?.(job.id, err));
+      .then(() => onDeadLetter?.(job.id, err, job.data));
   });
   return { worker, dlq };
 }

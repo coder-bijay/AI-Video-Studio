@@ -14,5 +14,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/rules', label: 'Content Rules', phase: 3 },
   { href: '/audiences', label: 'Audience Profiles', phase: 3 },
   { href: '/integrations', label: 'Integrations', phase: 11 },
+  { href: '/operations', label: 'Operations', phase: 13 },
   { href: '/settings', label: 'Settings', phase: 3 },
 ];

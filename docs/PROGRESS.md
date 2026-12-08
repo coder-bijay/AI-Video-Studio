@@ -12,14 +12,14 @@ Questions waiting for you: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 | 10    | Review & approval bound to the exact revision and checksum; publishing guard; Review page                              | merged |
 | 11    | Social accounts: encrypted tokens, OAuth with PKCE, health checks, Integrations page                                   | merged |
 | 12    | Publishing: per-account jobs, idempotency, time-zone scheduling, retries without duplicates, publish panel and history | merged |
+| 13    | Dashboard, notifications bell, usage and estimated cost per project and job, queue and job metrics, dead-letter retry  | merged |
 
 ## In progress
 
-- Phase 13: dashboard, notifications, usage and cost, queue metrics, dead letters, cancel and retry.
+- Phase 14: per-service deploy workflows, security scans, backups and restore, runbooks, full end-to-end test.
 
 ## Next
 
-- Phase 14: per-service deploy workflows, security scans, backups and restore, runbooks, full end-to-end test.
 - Video types: idea only, full brief (with or without assets), footage to video, kids rhymes, exact
   brief, product videos. All of them get background music, sound effects, an SRT export, hook and CTA,
   and originality checks.

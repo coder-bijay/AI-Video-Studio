@@ -17,3 +17,4 @@ export async function isDatabaseHealthy(client: PrismaClient): Promise<boolean> 
   }
 }
 export * from './usage.js';
+export * from './dead-letter.js';
