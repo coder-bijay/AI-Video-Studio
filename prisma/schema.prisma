@@ -49,6 +49,7 @@ model User {
   assets               Asset[]
   mediaSelections      MediaSelection[]
   videos               Video[]
+  approvals            Approval[]
 }
 
 /// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
@@ -222,6 +223,7 @@ model ContentItem {
   scripts          Script[]
   assets           Asset[]
   videos           Video[]
+  approvals        Approval[]
 
   @@index([ownerId, projectId, updatedAt])
   @@index([ownerId, status])
@@ -924,7 +926,8 @@ model Video {
   createdAt       DateTime      @default(now())
   completedAt     DateTime?
 
-  scenes VideoScene[]
+  scenes    VideoScene[]
+  approvals Approval[]
 
   @@unique([contentItemId, revision])
   @@index([ownerId, contentItemId])
@@ -953,4 +956,34 @@ model VideoScene {
   clipAssetId   String?   @db.Uuid
 
   @@unique([videoId, index])
+}
+
+enum ApprovalDecision {
+  APPROVED
+  REJECTED
+}
+
+/// A review decision on one exact video revision (PRD §8). Rows are never edited, except that an
+/// approval is revoked (revokedAt) when a newer revision is rendered; approval never transfers.
+model Approval {
+  id                   String           @id @default(uuid()) @db.Uuid
+  ownerId              String           @db.Uuid
+  owner                User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  contentItemId        String           @db.Uuid
+  contentItem          ContentItem      @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  videoId              String           @db.Uuid
+  video                Video            @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  revision             Int
+  /// SHA-256 of the exact MP4 that was reviewed.
+  checksum             String
+  decision             ApprovalDecision
+  comment              String
+  reviewerId           String           @db.Uuid
+  createdAt            DateTime         @default(now())
+  revokedAt            DateTime?
+  revokedReason        String?
+  supersededByRevision Int?
+
+  @@index([ownerId, contentItemId, createdAt])
+  @@index([videoId])
 }

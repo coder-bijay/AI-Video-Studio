@@ -18,6 +18,7 @@ import {
   useRender,
   useRenderOptions,
   useVideo,
+  type VideoDetail,
   useVideos,
   type VideoView,
   videoKeys,
@@ -43,6 +44,20 @@ const STATUS_TONE = {
   RENDERING: 'indigo',
   READY: 'green',
   FAILED: 'red',
+} as const;
+export const REVIEW_LABEL = {
+  NOT_READY: 'Not ready',
+  PENDING: 'Awaiting review',
+  APPROVED: 'Approved',
+  REJECTED: 'Changes requested',
+  SUPERSEDED: 'Superseded',
+} as const;
+export const REVIEW_TONE = {
+  NOT_READY: 'neutral',
+  PENDING: 'amber',
+  APPROVED: 'green',
+  REJECTED: 'red',
+  SUPERSEDED: 'neutral',
 } as const;
 const PRESET_LABEL: Record<string, string> = {
   'portrait-1080': 'Vertical 1080×1920 (9:16)',
@@ -432,6 +447,9 @@ function RevisionRow({
           {video.settings.height} · {video.settings.fps} fps · {formatDate(video.createdAt)}
           {video.durationSec ? ` · ${video.durationSec.toFixed(1)} s` : ''}
         </span>
+        {video.status === 'READY' ? (
+          <Badge tone={REVIEW_TONE[video.review.state]}>{REVIEW_LABEL[video.review.state]}</Badge>
+        ) : null}
         {running ? <Spinner label={`Rendering (${String(job.progress)}%)`} /> : null}
       </button>
       {open ? <RevisionDetail id={video.id} /> : null}
@@ -444,43 +462,19 @@ function RevisionDetail({ id }: { id: string }) {
   if (v.isPending) return <LoadingState />;
   if (v.isError) return <ErrorState message="Could not load this revision." />;
   const d = v.data;
-  const portrait = d.settings.height > d.settings.width;
   return (
     <div className="grid gap-4 border-t border-zinc-200 p-3 md:grid-cols-[minmax(0,20rem)_1fr] dark:border-zinc-800">
       <div>
-        {d.videoUrl ? (
-          <video
-            controls
-            preload="metadata"
-            poster={d.posterUrl ?? undefined}
-            crossOrigin="anonymous"
-            className={`w-full rounded bg-black ${portrait ? 'max-h-[70vh]' : ''}`}
-            aria-label={`Revision ${String(d.revision)}`}
-          >
-            <source src={d.videoUrl} type="video/mp4" />
-            {d.subtitlesUrl && !d.settings.burnSubtitles ? (
-              <track
-                kind="subtitles"
-                src={d.subtitlesUrl}
-                srcLang={d.language}
-                label={d.language}
-                default
-              />
-            ) : null}
-          </video>
-        ) : d.status === 'FAILED' ? (
-          <p
-            role="alert"
-            className="rounded bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
-          >
-            {d.error ?? 'The render failed.'}
-          </p>
-        ) : (
-          <div className="flex aspect-[9/16] items-center justify-center rounded bg-zinc-100 text-sm text-zinc-500 dark:bg-zinc-800">
-            Not rendered yet
-          </div>
-        )}
+        <VideoPlayer video={d} />
         <div className="mt-2 flex flex-wrap gap-3 text-sm">
+          {d.status === 'READY' ? (
+            <Link
+              href={`/content/${d.contentItemId}/review?video=${d.id}`}
+              className="text-indigo-700 hover:underline dark:text-indigo-300"
+            >
+              Review and approve
+            </Link>
+          ) : null}
           {d.downloadUrl ? (
             <a
               href={d.downloadUrl}
@@ -548,5 +542,45 @@ function RevisionDetail({ id }: { id: string }) {
         </div>
       </div>
     </div>
+  );
+}
+
+export function VideoPlayer({ video: d }: { video: VideoDetail }) {
+  const portrait = d.settings.height > d.settings.width;
+  return (
+    <>
+      {d.videoUrl ? (
+        <video
+          controls
+          preload="metadata"
+          poster={d.posterUrl ?? undefined}
+          crossOrigin="anonymous"
+          className={`w-full rounded bg-black ${portrait ? 'max-h-[70vh]' : ''}`}
+          aria-label={`Revision ${String(d.revision)}`}
+        >
+          <source src={d.videoUrl} type="video/mp4" />
+          {d.subtitlesUrl && !d.settings.burnSubtitles ? (
+            <track
+              kind="subtitles"
+              src={d.subtitlesUrl}
+              srcLang={d.language}
+              label={d.language}
+              default
+            />
+          ) : null}
+        </video>
+      ) : d.status === 'FAILED' ? (
+        <p
+          role="alert"
+          className="rounded bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
+        >
+          {d.error ?? 'The render failed.'}
+        </p>
+      ) : (
+        <div className="flex aspect-[9/16] items-center justify-center rounded bg-zinc-100 text-sm text-zinc-500 dark:bg-zinc-800">
+          Not rendered yet
+        </div>
+      )}
+    </>
   );
 }

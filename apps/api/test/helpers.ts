@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { HttpException, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@uvs/database';
@@ -60,6 +61,11 @@ export class FakeStorage {
   }
   getRange(key: string, length: number) {
     return Promise.resolve((this.objects.get(key)?.body ?? new Uint8Array()).slice(0, length));
+  }
+  sha256(key: string) {
+    const o = this.objects.get(key);
+    if (!o) return Promise.reject(new Error(`Missing object: ${key}`));
+    return Promise.resolve(createHash('sha256').update(o.body).digest('hex'));
   }
   getBytes(key: string) {
     return Promise.resolve(this.objects.get(key)?.body ?? new Uint8Array());

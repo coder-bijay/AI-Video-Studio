@@ -48,6 +48,23 @@ export interface VideoView {
   posterUrl: string | null;
   subtitlesUrl: string | null;
   job: Job | null;
+  review: { state: ReviewState; approval: ApprovalView | null };
+}
+
+export type ReviewState = 'NOT_READY' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED';
+
+export interface ApprovalView {
+  id: string;
+  videoId: string;
+  revision: number;
+  checksum: string;
+  decision: 'APPROVED' | 'REJECTED';
+  comment: string;
+  reviewerId: string;
+  createdAt: string;
+  revokedAt: string | null;
+  revokedReason: string | null;
+  supersededByRevision: number | null;
 }
 
 export interface VideoDetail extends VideoView {
@@ -62,6 +79,8 @@ export interface VideoDetail extends VideoView {
     plannedSec: number;
     startSec: number | null;
     durationSec: number | null;
+    visualAssetId: string;
+    voiceAssetId: string | null;
     clipAssetId: string | null;
     thumbnailUrl: string | null;
   }[];

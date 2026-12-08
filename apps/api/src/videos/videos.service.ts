@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import type { Asset, PrismaClient, Video, VideoScene } from '@uvs/database';
+import type { Approval, Asset, PrismaClient, Video, VideoScene } from '@uvs/database';
 import type { ObjectStorage } from '@uvs/storage';
 import {
   OUTPUT_PRESETS,
@@ -8,6 +8,7 @@ import {
   type RenderVideo,
   VIDEO_JOBS,
 } from '@uvs/validation';
+import { activeApproval, approvalState, toApprovalView } from '../approvals/approval-state.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
 import { AppError, conflict } from '../common/errors.js';
 import { assertFound } from '../common/owner-scope.js';
@@ -71,6 +72,16 @@ export class VideosService {
       videoUrl: await this.sign(v.outputAsset),
       posterUrl: await this.sign(v.posterAsset),
       subtitlesUrl: await this.sign(v.subtitleAsset),
+    };
+  }
+
+  /** Review state of each video, given all of an item's videos and approvals. */
+  private review(v: Video, all: Pick<Video, 'revision' | 'status'>[], approvals: Approval[]) {
+    const newer = all.some((x) => x.revision > v.revision && x.status !== 'FAILED');
+    const active = activeApproval(v, approvals);
+    return {
+      state: approvalState(v, approvals, newer),
+      approval: active ? toApprovalView(active) : null,
     };
   }
 
@@ -166,6 +177,19 @@ export class VideosService {
             },
           },
         });
+        // Any new render withdraws standing approvals of earlier revisions; approval never transfers.
+        await tx.approval.updateMany({
+          where: { ownerId, contentItemId: v.item.id, decision: 'APPROVED', revokedAt: null },
+          data: {
+            revokedAt: new Date(),
+            revokedReason: 'A newer revision was rendered',
+            supersededByRevision: video.revision,
+          },
+        });
+        await tx.contentItem.updateMany({
+          where: { id: v.item.id, ownerId, status: { in: ['IN_REVIEW', 'APPROVED'] } },
+          data: { status: 'PRODUCING' },
+        });
         const job = await tx.generationJob.create({
           data: {
             ownerId,
@@ -226,13 +250,20 @@ export class VideosService {
       orderBy: { revision: 'desc' },
       include: { outputAsset: true, posterAsset: true, subtitleAsset: true },
     });
-    const jobs = await this.prisma.generationJob.findMany({
-      where: { ownerId, entityType: VIDEO_ENTITY, entityId: { in: videos.map((x) => x.id) } },
-    });
+    const [jobs, approvals] = await Promise.all([
+      this.prisma.generationJob.findMany({
+        where: { ownerId, entityType: VIDEO_ENTITY, entityId: { in: videos.map((x) => x.id) } },
+      }),
+      this.prisma.approval.findMany({ where: { ownerId, contentItemId: itemId } }),
+    ]);
     return Promise.all(
       videos.map(async (x) => {
         const job = jobs.find((j) => j.id === x.generationJobId);
-        return { ...(await this.view(x)), job: job ? toJobView(job) : null };
+        return {
+          ...(await this.view(x)),
+          job: job ? toJobView(job) : null,
+          review: this.review(x, videos, approvals),
+        };
       }),
     );
   }
@@ -250,11 +281,19 @@ export class VideosService {
       }),
       'Video',
     );
-    const job = v.generationJobId
-      ? await this.prisma.generationJob.findFirst({ where: { id: v.generationJobId, ownerId } })
-      : null;
+    const [job, siblings, approvals] = await Promise.all([
+      v.generationJobId
+        ? this.prisma.generationJob.findFirst({ where: { id: v.generationJobId, ownerId } })
+        : null,
+      this.prisma.video.findMany({
+        where: { ownerId, contentItemId: v.contentItemId },
+        select: { revision: true, status: true },
+      }),
+      this.prisma.approval.findMany({ where: { ownerId, videoId: v.id } }),
+    ]);
     return {
       ...(await this.view(v)),
+      review: this.review(v, siblings, approvals),
       downloadUrl: await this.sign(v.outputAsset, `video-r${String(v.revision)}.mp4`),
       job: job ? toJobView(job) : null,
       scenes: await Promise.all(

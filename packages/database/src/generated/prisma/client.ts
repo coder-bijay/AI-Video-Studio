@@ -201,3 +201,9 @@ export type Video = Prisma.VideoModel
  * A scene as rendered: frozen asset choices, mode and timing.
  */
 export type VideoScene = Prisma.VideoSceneModel
+/**
+ * Model Approval
+ * A review decision on one exact video revision (PRD §8). Rows are never edited, except that an
+ * approval is revoked (revokedAt) when a newer revision is rendered; approval never transfers.
+ */
+export type Approval = Prisma.ApprovalModel
