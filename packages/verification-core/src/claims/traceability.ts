@@ -104,3 +104,90 @@ export function checkScriptTraceability(
   });
   return issues;
 }
+
+export interface SafetyIssue {
+  severity: 'error';
+  code: 'DISALLOWED_TOPIC' | 'BANNED_PHRASE';
+  message: string;
+}
+
+const containsPhrase = (text: string, phrase: string) =>
+  new RegExp(
+    `(^|[^\\p{L}\\p{N}])${phrase.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`,
+    'iu',
+  ).test(text);
+
+/**
+ * Rules-based safety check over the script text (PRD §5.4: fiction skips sourcing but not this).
+ * Uses the resolved disallowed topics and banned phrases; matching is whole-word, case-insensitive.
+ */
+export function checkScriptSafety(
+  texts: string[],
+  rules: { disallowedTopics: readonly string[]; bannedPhrases: readonly string[] },
+): SafetyIssue[] {
+  const all = texts.join('\n');
+  const issues: SafetyIssue[] = [];
+  for (const t of rules.disallowedTopics)
+    if (t.trim() && containsPhrase(all, t))
+      issues.push({
+        severity: 'error',
+        code: 'DISALLOWED_TOPIC',
+        message: `Mentions a disallowed topic: “${t}”`,
+      });
+  for (const p of rules.bannedPhrases)
+    if (p.trim() && containsPhrase(all, p))
+      issues.push({
+        severity: 'error',
+        code: 'BANNED_PHRASE',
+        message: `Uses a banned phrase: “${p}”`,
+      });
+  return issues;
+}
+
+export interface CheckableScript {
+  title: string;
+  hook: string;
+  intro: string;
+  keyPoints: string[];
+  scenes: TraceScene[];
+  cta: string;
+  ending: string;
+  metadata: { title: string; description: string; caption: string; thumbnailText: string };
+}
+
+export type ScriptIssue = TraceIssue | SafetyIssue;
+
+/** Every check a stored script version goes through; error-level issues block production. */
+export function scriptIssues(
+  s: CheckableScript,
+  opts: {
+    claims: TraceClaim[];
+    compareWording: boolean;
+    factualPath: boolean;
+    rules: { disallowedTopics: readonly string[]; bannedPhrases: readonly string[] };
+  },
+): ScriptIssue[] {
+  const texts = [
+    s.title,
+    s.hook,
+    s.intro,
+    ...s.keyPoints,
+    ...s.scenes.flatMap((x) => [x.narration, x.onScreenText]),
+    s.cta,
+    s.ending,
+    s.metadata.title,
+    s.metadata.description,
+    s.metadata.caption,
+    s.metadata.thumbnailText,
+  ];
+  // On the fictional path no claims exist, so any scene marked factual is an error by design.
+  return [
+    ...checkScriptTraceability(s.scenes, opts.factualPath ? opts.claims : [], {
+      compareWording: opts.compareWording,
+    }),
+    ...checkScriptSafety(texts, opts.rules),
+  ];
+}
+
+export const hasBlockingIssue = (issues: ScriptIssue[]) =>
+  issues.some((i) => i.severity === 'error');

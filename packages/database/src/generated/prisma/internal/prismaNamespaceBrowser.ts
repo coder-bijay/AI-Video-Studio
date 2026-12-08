@@ -76,7 +76,9 @@ export const ModelName = {
   FactClaim: 'FactClaim',
   ClaimEvidence: 'ClaimEvidence',
   VerificationReview: 'VerificationReview',
-  VerificationSnapshot: 'VerificationSnapshot'
+  VerificationSnapshot: 'VerificationSnapshot',
+  Script: 'Script',
+  ScriptVersion: 'ScriptVersion'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -518,6 +520,49 @@ export const VerificationSnapshotScalarFieldEnum = {
 } as const
 
 export type VerificationSnapshotScalarFieldEnum = (typeof VerificationSnapshotScalarFieldEnum)[keyof typeof VerificationSnapshotScalarFieldEnum]
+
+
+export const ScriptScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  contentItemId: 'contentItemId',
+  language: 'language',
+  latestVersion: 'latestVersion',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ScriptScalarFieldEnum = (typeof ScriptScalarFieldEnum)[keyof typeof ScriptScalarFieldEnum]
+
+
+export const ScriptVersionScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  scriptId: 'scriptId',
+  version: 'version',
+  language: 'language',
+  origin: 'origin',
+  parentVersionId: 'parentVersionId',
+  content: 'content',
+  contentHash: 'contentHash',
+  context: 'context',
+  contextHash: 'contextHash',
+  contextSnapshotId: 'contextSnapshotId',
+  researchSnapshotId: 'researchSnapshotId',
+  verificationSnapshotId: 'verificationSnapshotId',
+  claimIds: 'claimIds',
+  issues: 'issues',
+  traceable: 'traceable',
+  needsReview: 'needsReview',
+  notes: 'notes',
+  durationSec: 'durationSec',
+  provider: 'provider',
+  model: 'model',
+  createdById: 'createdById',
+  createdAt: 'createdAt'
+} as const
+
+export type ScriptVersionScalarFieldEnum = (typeof ScriptVersionScalarFieldEnum)[keyof typeof ScriptVersionScalarFieldEnum]
 
 
 export const SortOrder = {

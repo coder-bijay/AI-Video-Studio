@@ -19,6 +19,7 @@
     "@uvs/queue": "workspace:*",
     "@uvs/research-core": "workspace:*",
     "@uvs/shared-types": "workspace:*",
+    "@uvs/verification-core": "workspace:*",
     "@uvs/validation": "workspace:*"
   },
   "devDependencies": {

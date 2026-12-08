@@ -73,3 +73,15 @@ describe('checkScriptTraceability (P07-QA-01)', () => {
     ]);
   });
 });
+
+describe('checkScriptSafety', () => {
+  it('flags disallowed topics and banned phrases as whole words', async () => {
+    const { checkScriptSafety } = await import('./traceability.js');
+    const rules = { disallowedTopics: ['gambling'], bannedPhrases: ['smash that like button'] };
+    expect(checkScriptSafety(['A story about Gambling.'], rules)[0]?.code).toBe('DISALLOWED_TOPIC');
+    expect(checkScriptSafety(['Please SMASH that like button!'], rules)[0]?.code).toBe(
+      'BANNED_PHRASE',
+    );
+    expect(checkScriptSafety(['A tale of gamblingly odd cats'], rules)).toEqual([]);
+  });
+});

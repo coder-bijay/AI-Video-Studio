@@ -691,6 +691,23 @@ export type EnumClaimStatusNullableWithAggregatesFilter<$PrismaModel = never> = 
   _max?: Prisma.NestedEnumClaimStatusNullableFilter<$PrismaModel>
 }
 
+export type EnumScriptOriginFilter<$PrismaModel = never> = {
+  equals?: $Enums.ScriptOrigin | Prisma.EnumScriptOriginFieldRefInput<$PrismaModel>
+  in?: $Enums.ScriptOrigin[] | Prisma.ListEnumScriptOriginFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ScriptOrigin[] | Prisma.ListEnumScriptOriginFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumScriptOriginFilter<$PrismaModel> | $Enums.ScriptOrigin
+}
+
+export type EnumScriptOriginWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ScriptOrigin | Prisma.EnumScriptOriginFieldRefInput<$PrismaModel>
+  in?: $Enums.ScriptOrigin[] | Prisma.ListEnumScriptOriginFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ScriptOrigin[] | Prisma.ListEnumScriptOriginFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumScriptOriginWithAggregatesFilter<$PrismaModel> | $Enums.ScriptOrigin
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumScriptOriginFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumScriptOriginFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1310,6 +1327,23 @@ export type NestedEnumClaimStatusNullableWithAggregatesFilter<$PrismaModel = nev
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumClaimStatusNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumClaimStatusNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumScriptOriginFilter<$PrismaModel = never> = {
+  equals?: $Enums.ScriptOrigin | Prisma.EnumScriptOriginFieldRefInput<$PrismaModel>
+  in?: $Enums.ScriptOrigin[] | Prisma.ListEnumScriptOriginFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ScriptOrigin[] | Prisma.ListEnumScriptOriginFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumScriptOriginFilter<$PrismaModel> | $Enums.ScriptOrigin
+}
+
+export type NestedEnumScriptOriginWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ScriptOrigin | Prisma.EnumScriptOriginFieldRefInput<$PrismaModel>
+  in?: $Enums.ScriptOrigin[] | Prisma.ListEnumScriptOriginFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ScriptOrigin[] | Prisma.ListEnumScriptOriginFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumScriptOriginWithAggregatesFilter<$PrismaModel> | $Enums.ScriptOrigin
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumScriptOriginFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumScriptOriginFilter<$PrismaModel>
 }
 
 

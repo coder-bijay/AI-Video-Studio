@@ -171,3 +171,13 @@ export type VerificationReview = Prisma.VerificationReviewModel
  * Immutable record of the claims and gate result at finalisation. Scripts reference one of these.
  */
 export type VerificationSnapshot = Prisma.VerificationSnapshotModel
+/**
+ * Model Script
+ * One script per content item and language. Its versions are immutable.
+ */
+export type Script = Prisma.ScriptModel
+/**
+ * Model ScriptVersion
+ * Immutable script version. Edits, regenerations and translations always add a new version.
+ */
+export type ScriptVersion = Prisma.ScriptVersionModel

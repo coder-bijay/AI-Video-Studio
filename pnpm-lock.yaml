@@ -150,6 +150,9 @@ importers:
       '@uvs/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@uvs/verification-core':
+        specifier: workspace:*
+        version: link:../../packages/verification-core
     devDependencies:
       '@types/node':
         specifier: ^22.19.0

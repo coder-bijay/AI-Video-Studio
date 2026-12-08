@@ -7,6 +7,7 @@ import { CONTENT_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
 import { ping } from './handlers/ping.js';
 import { createResearchHandler } from './handlers/research.js';
+import { createScriptHandler } from './handlers/script.js';
 import { createUnderstandHandler } from './handlers/understand.js';
 
 const config = loadWorkerConfig();
@@ -29,6 +30,7 @@ startWorkerRuntime({
   handlers: {
     ping,
     [CONTENT_JOBS.understand]: createUnderstandHandler({ prisma, llm, logger }),
+    [CONTENT_JOBS.script]: createScriptHandler({ prisma, llm, logger }),
     // Untrusted URLs only go through safeFetch (SSRF guard, size and time limits).
     [CONTENT_JOBS.research]: createResearchHandler({
       prisma,

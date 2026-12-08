@@ -210,6 +210,8 @@ export type UserWhereInput = {
   claimEvidence?: Prisma.ClaimEvidenceListRelationFilter
   verificationReviews?: Prisma.VerificationReviewListRelationFilter
   verificationSnaps?: Prisma.VerificationSnapshotListRelationFilter
+  scripts?: Prisma.ScriptListRelationFilter
+  scriptVersions?: Prisma.ScriptVersionListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -239,6 +241,8 @@ export type UserOrderByWithRelationInput = {
   claimEvidence?: Prisma.ClaimEvidenceOrderByRelationAggregateInput
   verificationReviews?: Prisma.VerificationReviewOrderByRelationAggregateInput
   verificationSnaps?: Prisma.VerificationSnapshotOrderByRelationAggregateInput
+  scripts?: Prisma.ScriptOrderByRelationAggregateInput
+  scriptVersions?: Prisma.ScriptVersionOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -271,6 +275,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   claimEvidence?: Prisma.ClaimEvidenceListRelationFilter
   verificationReviews?: Prisma.VerificationReviewListRelationFilter
   verificationSnaps?: Prisma.VerificationSnapshotListRelationFilter
+  scripts?: Prisma.ScriptListRelationFilter
+  scriptVersions?: Prisma.ScriptVersionListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -324,6 +330,8 @@ export type UserCreateInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -353,6 +361,8 @@ export type UserUncheckedCreateInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUpdateInput = {
@@ -382,6 +392,8 @@ export type UserUpdateInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -411,6 +423,8 @@ export type UserUncheckedUpdateInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -760,6 +774,34 @@ export type UserUpdateOneRequiredWithoutVerificationSnapsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutVerificationSnapsInput, Prisma.UserUpdateWithoutVerificationSnapsInput>, Prisma.UserUncheckedUpdateWithoutVerificationSnapsInput>
 }
 
+export type UserCreateNestedOneWithoutScriptsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutScriptsInput, Prisma.UserUncheckedCreateWithoutScriptsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutScriptsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutScriptsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutScriptsInput, Prisma.UserUncheckedCreateWithoutScriptsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutScriptsInput
+  upsert?: Prisma.UserUpsertWithoutScriptsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutScriptsInput, Prisma.UserUpdateWithoutScriptsInput>, Prisma.UserUncheckedUpdateWithoutScriptsInput>
+}
+
+export type UserCreateNestedOneWithoutScriptVersionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutScriptVersionsInput, Prisma.UserUncheckedCreateWithoutScriptVersionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutScriptVersionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutScriptVersionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutScriptVersionsInput, Prisma.UserUncheckedCreateWithoutScriptVersionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutScriptVersionsInput
+  upsert?: Prisma.UserUpsertWithoutScriptVersionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutScriptVersionsInput, Prisma.UserUpdateWithoutScriptVersionsInput>, Prisma.UserUncheckedUpdateWithoutScriptVersionsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   email: string
@@ -786,6 +828,8 @@ export type UserCreateWithoutSessionsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -814,6 +858,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -858,6 +904,8 @@ export type UserUpdateWithoutSessionsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -886,6 +934,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutGenerationJobsInput = {
@@ -914,6 +964,8 @@ export type UserCreateWithoutGenerationJobsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutGenerationJobsInput = {
@@ -942,6 +994,8 @@ export type UserUncheckedCreateWithoutGenerationJobsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutGenerationJobsInput = {
@@ -986,6 +1040,8 @@ export type UserUpdateWithoutGenerationJobsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGenerationJobsInput = {
@@ -1014,6 +1070,8 @@ export type UserUncheckedUpdateWithoutGenerationJobsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutProjectsInput = {
@@ -1042,6 +1100,8 @@ export type UserCreateWithoutProjectsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutProjectsInput = {
@@ -1070,6 +1130,8 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutProjectsInput = {
@@ -1114,6 +1176,8 @@ export type UserUpdateWithoutProjectsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectsInput = {
@@ -1142,6 +1206,8 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContentItemsInput = {
@@ -1170,6 +1236,8 @@ export type UserCreateWithoutContentItemsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContentItemsInput = {
@@ -1198,6 +1266,8 @@ export type UserUncheckedCreateWithoutContentItemsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContentItemsInput = {
@@ -1242,6 +1312,8 @@ export type UserUpdateWithoutContentItemsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContentItemsInput = {
@@ -1270,6 +1342,8 @@ export type UserUncheckedUpdateWithoutContentItemsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMotorcyclesInput = {
@@ -1298,6 +1372,8 @@ export type UserCreateWithoutMotorcyclesInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMotorcyclesInput = {
@@ -1326,6 +1402,8 @@ export type UserUncheckedCreateWithoutMotorcyclesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMotorcyclesInput = {
@@ -1370,6 +1448,8 @@ export type UserUpdateWithoutMotorcyclesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMotorcyclesInput = {
@@ -1398,6 +1478,8 @@ export type UserUncheckedUpdateWithoutMotorcyclesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutWorkspaceSettingsInput = {
@@ -1426,6 +1508,8 @@ export type UserCreateWithoutWorkspaceSettingsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
@@ -1454,6 +1538,8 @@ export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutWorkspaceSettingsInput = {
@@ -1498,6 +1584,8 @@ export type UserUpdateWithoutWorkspaceSettingsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
@@ -1526,6 +1614,8 @@ export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContentRuleSetsInput = {
@@ -1554,6 +1644,8 @@ export type UserCreateWithoutContentRuleSetsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContentRuleSetsInput = {
@@ -1582,6 +1674,8 @@ export type UserUncheckedCreateWithoutContentRuleSetsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContentRuleSetsInput = {
@@ -1626,6 +1720,8 @@ export type UserUpdateWithoutContentRuleSetsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
@@ -1654,6 +1750,8 @@ export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutAudienceProfilesInput = {
@@ -1682,6 +1780,8 @@ export type UserCreateWithoutAudienceProfilesInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutAudienceProfilesInput = {
@@ -1710,6 +1810,8 @@ export type UserUncheckedCreateWithoutAudienceProfilesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutAudienceProfilesInput = {
@@ -1754,6 +1856,8 @@ export type UserUpdateWithoutAudienceProfilesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
@@ -1782,6 +1886,8 @@ export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutProjectRuleOverridesInput = {
@@ -1810,6 +1916,8 @@ export type UserCreateWithoutProjectRuleOverridesInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
@@ -1838,6 +1946,8 @@ export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutProjectRuleOverridesInput = {
@@ -1882,6 +1992,8 @@ export type UserUpdateWithoutProjectRuleOverridesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
@@ -1910,6 +2022,8 @@ export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContextSnapshotsInput = {
@@ -1938,6 +2052,8 @@ export type UserCreateWithoutContextSnapshotsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContextSnapshotsInput = {
@@ -1966,6 +2082,8 @@ export type UserUncheckedCreateWithoutContextSnapshotsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContextSnapshotsInput = {
@@ -2010,6 +2128,8 @@ export type UserUpdateWithoutContextSnapshotsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
@@ -2038,6 +2158,8 @@ export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -2066,6 +2188,8 @@ export type UserCreateWithoutConversationsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -2094,6 +2218,8 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -2138,6 +2264,8 @@ export type UserUpdateWithoutConversationsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -2166,6 +2294,8 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMessagesInput = {
@@ -2194,6 +2324,8 @@ export type UserCreateWithoutMessagesInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMessagesInput = {
@@ -2222,6 +2354,8 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMessagesInput = {
@@ -2266,6 +2400,8 @@ export type UserUpdateWithoutMessagesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMessagesInput = {
@@ -2294,6 +2430,8 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutResearchReportsInput = {
@@ -2322,6 +2460,8 @@ export type UserCreateWithoutResearchReportsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutResearchReportsInput = {
@@ -2350,6 +2490,8 @@ export type UserUncheckedCreateWithoutResearchReportsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutResearchReportsInput = {
@@ -2394,6 +2536,8 @@ export type UserUpdateWithoutResearchReportsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResearchReportsInput = {
@@ -2422,6 +2566,8 @@ export type UserUncheckedUpdateWithoutResearchReportsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSourcesInput = {
@@ -2450,6 +2596,8 @@ export type UserCreateWithoutSourcesInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSourcesInput = {
@@ -2478,6 +2626,8 @@ export type UserUncheckedCreateWithoutSourcesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSourcesInput = {
@@ -2522,6 +2672,8 @@ export type UserUpdateWithoutSourcesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSourcesInput = {
@@ -2550,6 +2702,8 @@ export type UserUncheckedUpdateWithoutSourcesInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSourceAuditEventsInput = {
@@ -2578,6 +2732,8 @@ export type UserCreateWithoutSourceAuditEventsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSourceAuditEventsInput = {
@@ -2606,6 +2762,8 @@ export type UserUncheckedCreateWithoutSourceAuditEventsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSourceAuditEventsInput = {
@@ -2650,6 +2808,8 @@ export type UserUpdateWithoutSourceAuditEventsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSourceAuditEventsInput = {
@@ -2678,6 +2838,8 @@ export type UserUncheckedUpdateWithoutSourceAuditEventsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutResearchSnapshotsInput = {
@@ -2706,6 +2868,8 @@ export type UserCreateWithoutResearchSnapshotsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutResearchSnapshotsInput = {
@@ -2734,6 +2898,8 @@ export type UserUncheckedCreateWithoutResearchSnapshotsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutResearchSnapshotsInput = {
@@ -2778,6 +2944,8 @@ export type UserUpdateWithoutResearchSnapshotsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResearchSnapshotsInput = {
@@ -2806,6 +2974,8 @@ export type UserUncheckedUpdateWithoutResearchSnapshotsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutFactClaimsInput = {
@@ -2834,6 +3004,8 @@ export type UserCreateWithoutFactClaimsInput = {
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutFactClaimsInput = {
@@ -2862,6 +3034,8 @@ export type UserUncheckedCreateWithoutFactClaimsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutFactClaimsInput = {
@@ -2906,6 +3080,8 @@ export type UserUpdateWithoutFactClaimsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFactClaimsInput = {
@@ -2934,6 +3110,8 @@ export type UserUncheckedUpdateWithoutFactClaimsInput = {
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutClaimEvidenceInput = {
@@ -2962,6 +3140,8 @@ export type UserCreateWithoutClaimEvidenceInput = {
   factClaims?: Prisma.FactClaimCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutClaimEvidenceInput = {
@@ -2990,6 +3170,8 @@ export type UserUncheckedCreateWithoutClaimEvidenceInput = {
   factClaims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutClaimEvidenceInput = {
@@ -3034,6 +3216,8 @@ export type UserUpdateWithoutClaimEvidenceInput = {
   factClaims?: Prisma.FactClaimUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClaimEvidenceInput = {
@@ -3062,6 +3246,8 @@ export type UserUncheckedUpdateWithoutClaimEvidenceInput = {
   factClaims?: Prisma.FactClaimUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVerificationReviewsInput = {
@@ -3090,6 +3276,8 @@ export type UserCreateWithoutVerificationReviewsInput = {
   factClaims?: Prisma.FactClaimCreateNestedManyWithoutOwnerInput
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVerificationReviewsInput = {
@@ -3118,6 +3306,8 @@ export type UserUncheckedCreateWithoutVerificationReviewsInput = {
   factClaims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutOwnerInput
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVerificationReviewsInput = {
@@ -3162,6 +3352,8 @@ export type UserUpdateWithoutVerificationReviewsInput = {
   factClaims?: Prisma.FactClaimUpdateManyWithoutOwnerNestedInput
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVerificationReviewsInput = {
@@ -3190,6 +3382,8 @@ export type UserUncheckedUpdateWithoutVerificationReviewsInput = {
   factClaims?: Prisma.FactClaimUncheckedUpdateManyWithoutOwnerNestedInput
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVerificationSnapsInput = {
@@ -3218,6 +3412,8 @@ export type UserCreateWithoutVerificationSnapsInput = {
   factClaims?: Prisma.FactClaimCreateNestedManyWithoutOwnerInput
   claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVerificationSnapsInput = {
@@ -3246,6 +3442,8 @@ export type UserUncheckedCreateWithoutVerificationSnapsInput = {
   factClaims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutOwnerInput
   claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
   verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVerificationSnapsInput = {
@@ -3290,6 +3488,8 @@ export type UserUpdateWithoutVerificationSnapsInput = {
   factClaims?: Prisma.FactClaimUpdateManyWithoutOwnerNestedInput
   claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVerificationSnapsInput = {
@@ -3318,6 +3518,280 @@ export type UserUncheckedUpdateWithoutVerificationSnapsInput = {
   factClaims?: Prisma.FactClaimUncheckedUpdateManyWithoutOwnerNestedInput
   claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
   verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutScriptsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutScriptsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutScriptsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutScriptsInput, Prisma.UserUncheckedCreateWithoutScriptsInput>
+}
+
+export type UserUpsertWithoutScriptsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutScriptsInput, Prisma.UserUncheckedUpdateWithoutScriptsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutScriptsInput, Prisma.UserUncheckedCreateWithoutScriptsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutScriptsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutScriptsInput, Prisma.UserUncheckedUpdateWithoutScriptsInput>
+}
+
+export type UserUpdateWithoutScriptsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutScriptsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUncheckedUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutScriptVersionsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutScriptVersionsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutScriptVersionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutScriptVersionsInput, Prisma.UserUncheckedCreateWithoutScriptVersionsInput>
+}
+
+export type UserUpsertWithoutScriptVersionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutScriptVersionsInput, Prisma.UserUncheckedUpdateWithoutScriptVersionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutScriptVersionsInput, Prisma.UserUncheckedCreateWithoutScriptVersionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutScriptVersionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutScriptVersionsInput, Prisma.UserUncheckedUpdateWithoutScriptVersionsInput>
+}
+
+export type UserUpdateWithoutScriptVersionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutScriptVersionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUncheckedUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 
@@ -3345,6 +3819,8 @@ export type UserCountOutputType = {
   claimEvidence: number
   verificationReviews: number
   verificationSnaps: number
+  scripts: number
+  scriptVersions: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3367,6 +3843,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   claimEvidence?: boolean | UserCountOutputTypeCountClaimEvidenceArgs
   verificationReviews?: boolean | UserCountOutputTypeCountVerificationReviewsArgs
   verificationSnaps?: boolean | UserCountOutputTypeCountVerificationSnapsArgs
+  scripts?: boolean | UserCountOutputTypeCountScriptsArgs
+  scriptVersions?: boolean | UserCountOutputTypeCountScriptVersionsArgs
 }
 
 /**
@@ -3512,6 +3990,20 @@ export type UserCountOutputTypeCountVerificationSnapsArgs<ExtArgs extends runtim
   where?: Prisma.VerificationSnapshotWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountScriptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ScriptWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountScriptVersionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ScriptVersionWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3540,6 +4032,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   claimEvidence?: boolean | Prisma.User$claimEvidenceArgs<ExtArgs>
   verificationReviews?: boolean | Prisma.User$verificationReviewsArgs<ExtArgs>
   verificationSnaps?: boolean | Prisma.User$verificationSnapsArgs<ExtArgs>
+  scripts?: boolean | Prisma.User$scriptsArgs<ExtArgs>
+  scriptVersions?: boolean | Prisma.User$scriptVersionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -3592,6 +4086,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   claimEvidence?: boolean | Prisma.User$claimEvidenceArgs<ExtArgs>
   verificationReviews?: boolean | Prisma.User$verificationReviewsArgs<ExtArgs>
   verificationSnaps?: boolean | Prisma.User$verificationSnapsArgs<ExtArgs>
+  scripts?: boolean | Prisma.User$scriptsArgs<ExtArgs>
+  scriptVersions?: boolean | Prisma.User$scriptVersionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -3620,6 +4116,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     claimEvidence: Prisma.$ClaimEvidencePayload<ExtArgs>[]
     verificationReviews: Prisma.$VerificationReviewPayload<ExtArgs>[]
     verificationSnaps: Prisma.$VerificationSnapshotPayload<ExtArgs>[]
+    scripts: Prisma.$ScriptPayload<ExtArgs>[]
+    scriptVersions: Prisma.$ScriptVersionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -4042,6 +4540,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   claimEvidence<T extends Prisma.User$claimEvidenceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$claimEvidenceArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClaimEvidencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   verificationReviews<T extends Prisma.User$verificationReviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$verificationReviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VerificationReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   verificationSnaps<T extends Prisma.User$verificationSnapsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$verificationSnapsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VerificationSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  scripts<T extends Prisma.User$scriptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$scriptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ScriptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  scriptVersions<T extends Prisma.User$scriptVersionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$scriptVersionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ScriptVersionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4942,6 +5442,54 @@ export type User$verificationSnapsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.VerificationSnapshotScalarFieldEnum | Prisma.VerificationSnapshotScalarFieldEnum[]
+}
+
+/**
+ * User.scripts
+ */
+export type User$scriptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Script
+   */
+  select?: Prisma.ScriptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Script
+   */
+  omit?: Prisma.ScriptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScriptInclude<ExtArgs> | null
+  where?: Prisma.ScriptWhereInput
+  orderBy?: Prisma.ScriptOrderByWithRelationInput | Prisma.ScriptOrderByWithRelationInput[]
+  cursor?: Prisma.ScriptWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ScriptScalarFieldEnum | Prisma.ScriptScalarFieldEnum[]
+}
+
+/**
+ * User.scriptVersions
+ */
+export type User$scriptVersionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ScriptVersion
+   */
+  select?: Prisma.ScriptVersionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ScriptVersion
+   */
+  omit?: Prisma.ScriptVersionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScriptVersionInclude<ExtArgs> | null
+  where?: Prisma.ScriptVersionWhereInput
+  orderBy?: Prisma.ScriptVersionOrderByWithRelationInput | Prisma.ScriptVersionOrderByWithRelationInput[]
+  cursor?: Prisma.ScriptVersionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ScriptVersionScalarFieldEnum | Prisma.ScriptVersionScalarFieldEnum[]
 }
 
 /**

@@ -29,6 +29,7 @@ export type SendMessage = z.output<typeof sendMessageSchema>;
 export const CONTENT_JOBS = {
   understand: 'content.understand',
   research: 'content.research',
+  script: 'content.script',
 } as const;
 
 export const understandJobPayloadSchema = queuePayloadV1(
