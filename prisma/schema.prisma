@@ -51,6 +51,8 @@ model User {
   videos               Video[]
   approvals            Approval[]
   socialAccounts       SocialAccount[]
+  publishRequests      PublishRequest[]
+  publishJobs          PublishJob[]
   oauthStates          OAuthState[]
 }
 
@@ -928,8 +930,9 @@ model Video {
   createdAt       DateTime      @default(now())
   completedAt     DateTime?
 
-  scenes    VideoScene[]
-  approvals Approval[]
+  scenes      VideoScene[]
+  approvals   Approval[]
+  publishJobs PublishJob[]
 
   @@unique([contentItemId, revision])
   @@index([ownerId, contentItemId])
@@ -1032,6 +1035,8 @@ model SocialAccount {
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
+  publishJobs PublishJob[]
+
   @@unique([ownerId, platform, remoteId])
   @@index([ownerId, status])
 }
@@ -1050,4 +1055,91 @@ model OAuthState {
   createdAt   DateTime       @default(now())
 
   @@index([expiresAt])
+}
+
+enum PublishStatus {
+  SCHEDULED
+  QUEUED
+  UPLOADING
+  PROCESSING
+  PUBLISHED
+  FAILED
+  CANCELLED
+}
+
+/// One confirmed publish action (one or more destinations), keyed for idempotency (P12-BE-04).
+model PublishRequest {
+  id             String       @id @default(uuid()) @db.Uuid
+  ownerId        String       @db.Uuid
+  owner          User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  videoId        String       @db.Uuid
+  revision       Int
+  checksum       String
+  approvalId     String       @db.Uuid
+  idempotencyKey String
+  /// SHA-256 of the normalized request; a reused key with a different request is refused.
+  payloadHash    String
+  scheduledAt    DateTime?
+  timezone       String?
+  confirmedAt    DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  jobs           PublishJob[]
+
+  @@unique([ownerId, idempotencyKey])
+}
+
+/// One destination of a publish request, tracked on its own (P12-BE-06).
+model PublishJob {
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerId         String         @db.Uuid
+  owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  requestId       String         @db.Uuid
+  request         PublishRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  contentItemId   String         @db.Uuid
+  videoId         String         @db.Uuid
+  video           Video          @relation(fields: [videoId], references: [id], onDelete: Restrict)
+  revision        Int
+  checksum        String
+  approvalId      String         @db.Uuid
+  socialAccountId String         @db.Uuid
+  socialAccount   SocialAccount  @relation(fields: [socialAccountId], references: [id], onDelete: Restrict)
+  platform        SocialPlatform
+  /// Title, caption, hashtags, privacy, cover and thumbnail as confirmed.
+  metadata        Json
+  scheduledAt     DateTime?
+  timezone        String?
+  status          PublishStatus
+  /// Hidden tag used to find this post again if a response is lost (reconciliation).
+  marker          String         @unique
+  /// Upload handle (YouTube video id, Instagram container id, TikTok publish id).
+  remoteId        String?
+  remotePostId    String?
+  remoteUrl       String?
+  attempts        Int            @default(0)
+  polls           Int            @default(0)
+  error           String?
+  errorKind       String?
+  startedAt       DateTime?
+  publishedAt     DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  logs            PublishLog[]
+
+  @@index([ownerId, status])
+  @@index([ownerId, videoId])
+  @@index([ownerId, contentItemId])
+}
+
+model PublishLog {
+  id           String     @id @default(uuid()) @db.Uuid
+  publishJobId String     @db.Uuid
+  job          PublishJob @relation(fields: [publishJobId], references: [id], onDelete: Cascade)
+  at           DateTime   @default(now())
+  level        String
+  event        String
+  message      String
+  data         Json?
+
+  @@index([publishJobId, at])
 }

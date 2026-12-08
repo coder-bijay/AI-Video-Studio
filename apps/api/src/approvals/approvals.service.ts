@@ -6,6 +6,7 @@ import { AppError, conflict } from '../common/errors.js';
 import { assertFound } from '../common/owner-scope.js';
 import { PRISMA, STORAGE } from '../infra/tokens.js';
 import { MediaService } from '../media/media.service.js';
+import { cancelPendingPublishes } from '../publishing/pending.js';
 import { activeApproval, approvalState, toApprovalView } from './approval-state.js';
 
 type VideoRow = Video & { outputAsset: Asset | null };
@@ -150,6 +151,11 @@ export class ApprovalsService {
         where: { id: v.contentItemId, ownerId, status: { in: ['IN_REVIEW', 'APPROVED'] } },
         data: { status: 'DRAFT' },
       });
+      await cancelPendingPublishes(
+        tx,
+        { ownerId, contentItemId: v.contentItemId, videoId: v.id },
+        `Revision ${String(v.revision)} was rejected, so it can no longer be published`,
+      );
       return a;
     });
     return toApprovalView(approval);

@@ -44,6 +44,7 @@ jobs:
       WORKER_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_worker_test
       VERIFICATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_verification_test
       VIDEO_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_video_test
+      PUBLISHING_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_publishing_test
       AI_PROVIDER: mock
       REDIS_URL: redis://localhost:6379
     steps:
@@ -73,6 +74,8 @@ jobs:
           DATABASE_URL=$VERIFICATION_TEST_DATABASE_URL pnpm db:deploy
           PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE universal_video_video_test'
           DATABASE_URL=$VIDEO_TEST_DATABASE_URL pnpm db:deploy
+          PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE universal_video_publishing_test'
+          DATABASE_URL=$PUBLISHING_TEST_DATABASE_URL pnpm db:deploy
       # On PRs only affected packages run; on main/develop everything runs.
       - name: Select scope
         id: scope

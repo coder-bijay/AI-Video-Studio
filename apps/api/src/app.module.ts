@@ -20,6 +20,7 @@ import { MediaModule } from './media/media.module.js';
 import { VideosModule } from './videos/videos.module.js';
 import { ApprovalsModule } from './approvals/approvals.module.js';
 import { SocialModule } from './social/social.module.js';
+import { PublishingModule } from './publishing/publishing.module.js';
 import { ScriptsModule } from './scripts/scripts.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { VerificationModule } from './verification/verification.module.js';
@@ -46,6 +47,7 @@ import { VerificationModule } from './verification/verification.module.js';
     VideosModule,
     ApprovalsModule,
     SocialModule,
+    PublishingModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],

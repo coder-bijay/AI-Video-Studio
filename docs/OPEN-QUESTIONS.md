@@ -1,0 +1,40 @@
+# Open questions for the product owner
+
+Work continues while these are open. Each question lists the default used until you answer.
+
+## Platforms and providers
+
+1. **Social apps.** Do you already have a Google Cloud project, a Meta app and a TikTok developer app?
+   If yes, set `GOOGLE_CLIENT_ID/SECRET`, `INSTAGRAM_CLIENT_ID/SECRET` and `TIKTOK_CLIENT_KEY/SECRET`.
+   _Until then: publishing is built and tested with stand-in platforms (`SOCIAL_PROVIDER_MODE=mock`)._
+2. **Platform review.** Each platform's app review (YouTube API audit, Meta App Review, TikTok audit) needs
+   a person to submit. Should we plan for that? _Until then: posts from unreviewed apps stay private._
+3. **Image-to-video provider** (for "AI animation" scenes): which one (for example Runway, Luma, Kling,
+   Pika), and do you have an API key? _Until then: an FFmpeg stand-in animates stills._
+4. **Remotion vs FFmpeg.** Templates (titles, captions, transitions, motion) are built with FFmpeg and libass.
+   Remotion needs a paid company licence for teams of more than three people. Keep FFmpeg?
+   _Default: FFmpeg._
+5. **Voice and music.** ElevenLabs is wired for voice. For background music and sound effects: generate
+   them (ElevenLabs sound effects or music API), or use a licensed royalty-free library you supply?
+   _Default: original music and effects synthesized in-house (simple, royalty-free), plus user uploads._
+6. **LLM provider for scripts and research.** Which provider and model should production use, and is
+   there a monthly budget cap? _Default: the configured provider, with deterministic fallbacks in
+   development._
+
+## Product
+
+7. **Kids rhymes (mode 4).** The reference link is used only as a style reference. We create original
+   lyrics, melodies, characters and avatar. Do you have a mascot or avatar design, a channel name and an age
+   range (for example 2–5)? _Default: an original mascot generated per project, ages 2–6._
+8. **"Exact same video" (mode 5).** We read this as "follow the user's brief exactly", not "copy someone
+   else's video". Confirm? _Default: follow the brief exactly; never copy third-party content._
+9. **Product videos (mode 6).** Should specs and prices come only from sources the user gives (for example
+   the manufacturer page), or should we also research them on the web? _Default: research, verify, and
+   show the sources; prices are always marked with a date._
+10. **Teams.** Is this single-user (one owner per workspace) for now, or do you need teams with roles
+    (editor, reviewer, publisher)? _Default: single owner; the reviewer is the owner._
+11. **Hosting.** Where will production run (AWS, GCP, Fly.io, Render, a VPS)? This decides the deploy
+    workflows and managed services. _Default: generic container deploy with GitHub Actions and GHCR images,
+    plus docs for managed Postgres, Redis and S3._
+12. **Pushing to `main`.** All work is pushed under `rebuild/*` branches; `main` and your existing
+    branches are untouched. When should `rebuild/develop` be merged into `main`?

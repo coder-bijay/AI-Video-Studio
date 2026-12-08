@@ -431,7 +431,10 @@ export const ModelName = {
   VideoScene: 'VideoScene',
   Approval: 'Approval',
   SocialAccount: 'SocialAccount',
-  OAuthState: 'OAuthState'
+  OAuthState: 'OAuthState',
+  PublishRequest: 'PublishRequest',
+  PublishJob: 'PublishJob',
+  PublishLog: 'PublishLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -447,7 +450,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "approval" | "socialAccount" | "oAuthState"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "approval" | "socialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3041,6 +3044,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PublishRequest: {
+      payload: Prisma.$PublishRequestPayload<ExtArgs>
+      fields: Prisma.PublishRequestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PublishRequestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PublishRequestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload>
+        }
+        findFirst: {
+          args: Prisma.PublishRequestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PublishRequestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload>
+        }
+        findMany: {
+          args: Prisma.PublishRequestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload>[]
+        }
+        create: {
+          args: Prisma.PublishRequestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload>
+        }
+        createMany: {
+          args: Prisma.PublishRequestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PublishRequestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload>[]
+        }
+        delete: {
+          args: Prisma.PublishRequestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload>
+        }
+        update: {
+          args: Prisma.PublishRequestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload>
+        }
+        deleteMany: {
+          args: Prisma.PublishRequestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PublishRequestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PublishRequestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload>[]
+        }
+        upsert: {
+          args: Prisma.PublishRequestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishRequestPayload>
+        }
+        aggregate: {
+          args: Prisma.PublishRequestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePublishRequest>
+        }
+        groupBy: {
+          args: Prisma.PublishRequestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PublishRequestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PublishRequestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PublishRequestCountAggregateOutputType> | number
+        }
+      }
+    }
+    PublishJob: {
+      payload: Prisma.$PublishJobPayload<ExtArgs>
+      fields: Prisma.PublishJobFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PublishJobFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PublishJobFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload>
+        }
+        findFirst: {
+          args: Prisma.PublishJobFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PublishJobFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload>
+        }
+        findMany: {
+          args: Prisma.PublishJobFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload>[]
+        }
+        create: {
+          args: Prisma.PublishJobCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload>
+        }
+        createMany: {
+          args: Prisma.PublishJobCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PublishJobCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload>[]
+        }
+        delete: {
+          args: Prisma.PublishJobDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload>
+        }
+        update: {
+          args: Prisma.PublishJobUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload>
+        }
+        deleteMany: {
+          args: Prisma.PublishJobDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PublishJobUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PublishJobUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload>[]
+        }
+        upsert: {
+          args: Prisma.PublishJobUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishJobPayload>
+        }
+        aggregate: {
+          args: Prisma.PublishJobAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePublishJob>
+        }
+        groupBy: {
+          args: Prisma.PublishJobGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PublishJobGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PublishJobCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PublishJobCountAggregateOutputType> | number
+        }
+      }
+    }
+    PublishLog: {
+      payload: Prisma.$PublishLogPayload<ExtArgs>
+      fields: Prisma.PublishLogFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PublishLogFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PublishLogFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload>
+        }
+        findFirst: {
+          args: Prisma.PublishLogFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PublishLogFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload>
+        }
+        findMany: {
+          args: Prisma.PublishLogFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload>[]
+        }
+        create: {
+          args: Prisma.PublishLogCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload>
+        }
+        createMany: {
+          args: Prisma.PublishLogCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PublishLogCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload>[]
+        }
+        delete: {
+          args: Prisma.PublishLogDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload>
+        }
+        update: {
+          args: Prisma.PublishLogUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload>
+        }
+        deleteMany: {
+          args: Prisma.PublishLogDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PublishLogUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PublishLogUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload>[]
+        }
+        upsert: {
+          args: Prisma.PublishLogUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PublishLogPayload>
+        }
+        aggregate: {
+          args: Prisma.PublishLogAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePublishLog>
+        }
+        groupBy: {
+          args: Prisma.PublishLogGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PublishLogGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PublishLogCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PublishLogCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3706,6 +3931,70 @@ export const OAuthStateScalarFieldEnum = {
 export type OAuthStateScalarFieldEnum = (typeof OAuthStateScalarFieldEnum)[keyof typeof OAuthStateScalarFieldEnum]
 
 
+export const PublishRequestScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  videoId: 'videoId',
+  revision: 'revision',
+  checksum: 'checksum',
+  approvalId: 'approvalId',
+  idempotencyKey: 'idempotencyKey',
+  payloadHash: 'payloadHash',
+  scheduledAt: 'scheduledAt',
+  timezone: 'timezone',
+  confirmedAt: 'confirmedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PublishRequestScalarFieldEnum = (typeof PublishRequestScalarFieldEnum)[keyof typeof PublishRequestScalarFieldEnum]
+
+
+export const PublishJobScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  requestId: 'requestId',
+  contentItemId: 'contentItemId',
+  videoId: 'videoId',
+  revision: 'revision',
+  checksum: 'checksum',
+  approvalId: 'approvalId',
+  socialAccountId: 'socialAccountId',
+  platform: 'platform',
+  metadata: 'metadata',
+  scheduledAt: 'scheduledAt',
+  timezone: 'timezone',
+  status: 'status',
+  marker: 'marker',
+  remoteId: 'remoteId',
+  remotePostId: 'remotePostId',
+  remoteUrl: 'remoteUrl',
+  attempts: 'attempts',
+  polls: 'polls',
+  error: 'error',
+  errorKind: 'errorKind',
+  startedAt: 'startedAt',
+  publishedAt: 'publishedAt',
+  cancelledAt: 'cancelledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PublishJobScalarFieldEnum = (typeof PublishJobScalarFieldEnum)[keyof typeof PublishJobScalarFieldEnum]
+
+
+export const PublishLogScalarFieldEnum = {
+  id: 'id',
+  publishJobId: 'publishJobId',
+  at: 'at',
+  level: 'level',
+  event: 'event',
+  message: 'message',
+  data: 'data'
+} as const
+
+export type PublishLogScalarFieldEnum = (typeof PublishLogScalarFieldEnum)[keyof typeof PublishLogScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -4214,6 +4503,20 @@ export type EnumSocialAccountStatusFieldRefInput<$PrismaModel> = FieldRefInputTy
 export type ListEnumSocialAccountStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SocialAccountStatus[]'>
     
 
+
+/**
+ * Reference to a field of type 'PublishStatus'
+ */
+export type EnumPublishStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PublishStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'PublishStatus[]'
+ */
+export type ListEnumPublishStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PublishStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -4400,6 +4703,9 @@ export type GlobalOmitConfig = {
   approval?: Prisma.ApprovalOmit
   socialAccount?: Prisma.SocialAccountOmit
   oAuthState?: Prisma.OAuthStateOmit
+  publishRequest?: Prisma.PublishRequestOmit
+  publishJob?: Prisma.PublishJobOmit
+  publishLog?: Prisma.PublishLogOmit
 }
 
 /* Types for Logging */

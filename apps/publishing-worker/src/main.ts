@@ -1,7 +1,12 @@
+import { createPrismaClient } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
-import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
+import { createSocialAdapters, TokenCipher } from '@uvs/publishing-core';
+import { createQueue, QUEUE_NAMES, redisConnection, startWorkerRuntime } from '@uvs/queue';
+import { ObjectStorage } from '@uvs/storage';
+import { PUBLISH_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
 import { ping } from './handlers/ping.js';
+import { createPublishHandler } from './handlers/publish.js';
 
 const config = loadWorkerConfig();
 const logger = createLogger({
@@ -9,6 +14,37 @@ const logger = createLogger({
   level: config.LOG_LEVEL,
   pretty: config.NODE_ENV === 'development',
 });
+const prisma = createPrismaClient(config.DATABASE_URL);
+const storage = new ObjectStorage({
+  endpoint: config.S3_ENDPOINT,
+  publicEndpoint: config.S3_PUBLIC_ENDPOINT,
+  region: config.S3_REGION,
+  bucket: config.S3_BUCKET,
+  accessKeyId: config.S3_ACCESS_KEY,
+  secretAccessKey: config.S3_SECRET_KEY,
+  forcePathStyle: config.S3_FORCE_PATH_STYLE,
+});
+const cipher = config.ENCRYPTION_KEY
+  ? new TokenCipher(
+      config.ENCRYPTION_KEY,
+      (config.ENCRYPTION_KEY_PREVIOUS ?? '')
+        .split(',')
+        .map((k) => k.trim())
+        .filter(Boolean),
+    )
+  : null;
+const adapters = createSocialAdapters(config);
+const followUps = createQueue(QUEUE_NAMES.publishing, redisConnection(config.REDIS_URL));
+logger.info(
+  {
+    mode: config.SOCIAL_PROVIDER_MODE,
+    platforms: Object.entries(adapters)
+      .filter(([, a]) => a)
+      .map(([p]) => p),
+    encryption: !!cipher,
+  },
+  'publishing configured',
+);
 
 startWorkerRuntime({
   queue: QUEUE_NAMES.publishing,
@@ -16,5 +52,23 @@ startWorkerRuntime({
   concurrency: config.PUBLISH_WORKER_CONCURRENCY,
   logger,
   healthPort: config.HEALTH_PORT ?? 4104,
-  handlers: { ping },
+  handlers: {
+    ping,
+    [PUBLISH_JOBS.publish]: createPublishHandler({
+      prisma,
+      storage,
+      cipher,
+      adapters,
+      logger,
+      tempDir: config.TEMP_STORAGE_PATH,
+      pollMs: config.PUBLISH_POLL_MS,
+      maxPolls: config.PUBLISH_MAX_POLLS,
+      requeue: async (payload, jobId, delayMs) => {
+        await followUps.add(PUBLISH_JOBS.publish, payload, {
+          jobId,
+          delay: Math.max(0, Math.round(delayMs)),
+        });
+      },
+    }),
+  },
 });

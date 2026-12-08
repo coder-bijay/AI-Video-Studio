@@ -1,0 +1,561 @@
+import { createHash } from 'node:crypto';
+import { heuristicScript } from '@uvs/ai-core';
+import type { Agent } from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createTestApp, createUser, loginAgent, resetDb, type TestApp } from './helpers.js';
+
+describe('Publishing (e2e)', () => {
+  let t: TestApp;
+  let agent: Agent;
+  let csrf: string;
+  let ownerId: string;
+  let itemId: string;
+  let versionId: string;
+  let sceneCount: number;
+
+  const post = (path: string, body: object = {}) =>
+    agent.post(`/api/v1${path}`).set('x-csrf-token', csrf).send(body);
+  const get = (path: string) => agent.get(`/api/v1${path}`);
+
+  async function asset(kind: 'IMAGE' | 'AUDIO' | 'VIDEO') {
+    return t.prisma.asset.create({
+      data: {
+        ownerId,
+        kind,
+        origin: 'GENERATED',
+        status: 'READY',
+        storageKey: `owners/${ownerId}/${kind}/${String(Math.random())}`,
+        mimeType: kind === 'IMAGE' ? 'image/png' : kind === 'AUDIO' ? 'audio/wav' : 'video/mp4',
+        title: kind,
+        license: 'test',
+        durationSec: kind === 'IMAGE' ? null : 2,
+      },
+    });
+  }
+  async function select(
+    scene: number,
+    role: 'VISUAL' | 'VOICE',
+    kind: 'IMAGE' | 'AUDIO' | 'VIDEO',
+  ) {
+    const a = await asset(kind);
+    await t.prisma.mediaSelection.upsert({
+      where: {
+        scriptVersionId_sceneIndex_role: { scriptVersionId: versionId, sceneIndex: scene, role },
+      },
+      create: { ownerId, scriptVersionId: versionId, sceneIndex: scene, role, assetId: a.id },
+      update: { assetId: a.id },
+    });
+    return a;
+  }
+  async function allMedia() {
+    for (let i = 0; i < sceneCount; i++) {
+      await select(i, 'VISUAL', 'IMAGE');
+      await select(i, 'VOICE', 'AUDIO');
+    }
+  }
+
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+  beforeEach(async () => {
+    await resetDb(t.prisma);
+    t.queue.jobs = [];
+    ownerId = (await createUser(t.prisma, 'owner@example.com')).id;
+    ({ agent, csrf } = await loginAgent(t.app, 'owner@example.com'));
+    const projectId = (
+      await post('/projects', { name: 'Cat Facts', category: 'ANIMALS_NATURE' }).expect(201)
+    ).body.id;
+    itemId = (
+      await post(`/projects/${projectId}/content-items`, { title: 'Why cats purr' }).expect(201)
+    ).body.id;
+    await t.prisma.contentItem.update({
+      where: { id: itemId },
+      data: { contentType: 'FICTIONAL' },
+    });
+    const content = heuristicScript({
+      language: 'en',
+      item: {
+        title: 'Why cats purr',
+        topic: 'purring',
+        prompt: '',
+        contentType: 'FICTIONAL',
+        category: 'ANIMALS_NATURE',
+        riskLevel: 'LOW',
+      },
+      rules: {
+        safety: {},
+        style: { tone: '', readingLevel: '', callToAction: '' },
+        disclosure: { aiGeneratedLabel: true },
+      },
+      defaults: { channelName: 'Cat Facts', durationSec: 30, visualStyle: 'watercolor', tone: '' },
+      audience: null,
+      template: { customInstructions: '' },
+      claims: [],
+      instructions: '',
+      references: {
+        contextSnapshotId: null,
+        researchSnapshotId: null,
+        verificationSnapshotId: null,
+      },
+    });
+    sceneCount = content.scenes.length;
+    const script = await t.prisma.script.create({
+      data: { ownerId, contentItemId: itemId, language: 'en', latestVersion: 1 },
+    });
+    versionId = (
+      await t.prisma.scriptVersion.create({
+        data: {
+          ownerId,
+          scriptId: script.id,
+          version: 1,
+          language: 'en',
+          origin: 'GENERATED',
+          content,
+          contentHash: 'h',
+          claimIds: [],
+          durationSec: 30,
+          notes: [],
+        },
+      })
+    ).id;
+  });
+
+  /** What the render worker does on success: store the MP4 and record its checksum. */
+  async function finish(videoId: string, content = `mp4 ${videoId}`) {
+    const body = new TextEncoder().encode(content);
+    const checksum = createHash('sha256').update(body).digest('hex');
+    const key = `owners/${ownerId}/VIDEO/${videoId}.mp4`;
+    t.storage.objects.set(key, { body, contentType: 'video/mp4' });
+    const out = await t.prisma.asset.create({
+      data: {
+        ownerId,
+        kind: 'VIDEO',
+        origin: 'GENERATED',
+        status: 'READY',
+        storageKey: key,
+        mimeType: 'video/mp4',
+        title: 'render',
+        license: 'test',
+        checksum,
+      },
+    });
+    await t.prisma.video.update({
+      where: { id: videoId },
+      data: {
+        status: 'READY',
+        outputAssetId: out.id,
+        checksum,
+        validation: { passed: true, checks: [] },
+      },
+    });
+    await t.prisma.contentItem.update({ where: { id: itemId }, data: { status: 'IN_REVIEW' } });
+    return { checksum, key };
+  }
+  async function render() {
+    return (await post(`/script-versions/${versionId}/videos`).expect(202)).body.video as {
+      id: string;
+      revision: number;
+    };
+  }
+  const itemStatus = async () =>
+    (await t.prisma.contentItem.findUniqueOrThrow({ where: { id: itemId } })).status;
+  const approve = (id: string, revision: number, checksum: string, comment = '') =>
+    post(`/videos/${id}/revisions/${String(revision)}/approve`, { checksum, comment });
+  const reject = (id: string, revision: number, checksum: string, comment: string) =>
+    post(`/videos/${id}/revisions/${String(revision)}/reject`, { checksum, comment });
+  const publishability = async (id: string, revision: number) =>
+    (await get(`/videos/${id}/revisions/${String(revision)}/publishability`).expect(200)).body as {
+      publishable: boolean;
+      code: string | null;
+    };
+
+  /** Connects a stand-in account through the real OAuth endpoints. */
+  async function account(platform: 'youtube' | 'instagram' | 'tiktok', code?: string) {
+    const { authorizeUrl } = (await post(`/social-accounts/${platform}/connect`).expect(200))
+      .body as {
+      authorizeUrl: string;
+    };
+    const u = new URL(authorizeUrl);
+    const a = (
+      await post(`/social-accounts/${platform}/callback`, {
+        state: u.searchParams.get('state'),
+        code: code ?? u.searchParams.get('code'),
+      }).expect(201)
+    ).body as { id: string };
+    return a.id;
+  }
+
+  /** An approved, rendered revision ready to publish. */
+  async function approvedVideo() {
+    await allMedia();
+    const v = await render();
+    const { checksum } = await finish(v.id);
+    await t.prisma.video.update({
+      where: { id: v.id },
+      data: { durationSec: 45, sizeBytes: 20_000_000 },
+    });
+    await approve(v.id, v.revision, checksum).expect(201);
+    return { ...v, checksum };
+  }
+
+  let yt: string;
+  let ig: string;
+  let tt: string;
+  const dests = () => [
+    {
+      socialAccountId: yt,
+      title: 'Why cats purr',
+      caption: 'Cats purr.',
+      hashtags: ['cats'],
+      privacy: 'public',
+    },
+    { socialAccountId: ig, caption: 'Cats purr.', hashtags: ['#cats', 'science'] },
+    { socialAccountId: tt, caption: 'Cats purr.', privacy: 'SELF_ONLY', coverTimeSec: 2 },
+  ];
+  const key = () => crypto.randomUUID();
+  type Job = {
+    id: string;
+    platform: string;
+    status: string;
+    scheduledAt: string | null;
+    scheduledLocal: string | null;
+  };
+
+  beforeEach(async () => {
+    yt = await account('youtube');
+    ig = await account('instagram');
+    tt = await account('tiktok');
+  });
+
+  it('refuses unapproved, stale and mismatched revisions and needs confirmation (P12-QA-01, AC-12.1/2)', async () => {
+    await allMedia();
+    const r1 = await render();
+    const { checksum } = await finish(r1.id);
+    const body = {
+      revision: 1,
+      checksum,
+      confirm: true,
+      idempotencyKey: key(),
+      destinations: dests(),
+    };
+    expect((await post(`/videos/${r1.id}/publish`, body).expect(409)).body.code).toBe(
+      'NOT_APPROVED',
+    );
+    await approve(r1.id, 1, checksum).expect(201);
+    await post(`/videos/${r1.id}/publish`, { ...body, confirm: false }).expect(400);
+    const { confirm: _c, ...noConfirm } = body;
+    await post(`/videos/${r1.id}/publish`, noConfirm).expect(400);
+    expect(
+      (await post(`/videos/${r1.id}/publish`, { ...body, checksum: 'f'.repeat(64) }).expect(409))
+        .body.code,
+    ).toBe('CHECKSUM_MISMATCH');
+    expect(
+      (await post(`/videos/${r1.id}/publish`, { ...body, revision: 2 }).expect(409)).body.code,
+    ).toBe('REVISION_MISMATCH');
+    // A newer render makes revision 1 stale.
+    await render();
+    expect((await post(`/videos/${r1.id}/publish`, body).expect(409)).body.code).toBe(
+      'APPROVAL_STALE',
+    );
+    expect(await t.prisma.publishJob.count()).toBe(0);
+    expect(t.queue.jobs.filter((j) => j.queue === 'publishing')).toHaveLength(0);
+  });
+
+  it('creates one job per destination, queues ids only, and never duplicates (P12-QA-02, AC-12.3/4)', async () => {
+    const v = await approvedVideo();
+    const idem = key();
+    const body = {
+      revision: v.revision,
+      checksum: v.checksum,
+      confirm: true,
+      idempotencyKey: idem,
+      destinations: dests(),
+    };
+    const res = (await post(`/videos/${v.id}/publish`, body).expect(202)).body as {
+      jobs: Job[];
+      replayed: boolean;
+    };
+    expect(res.replayed).toBe(false);
+    expect(res.jobs.map((j) => [j.platform, j.status])).toEqual([
+      ['YOUTUBE', 'QUEUED'],
+      ['INSTAGRAM', 'QUEUED'],
+      ['TIKTOK', 'QUEUED'],
+    ]);
+    const queued = t.queue.jobs.filter((j) => j.queue === 'publishing');
+    expect(queued).toHaveLength(3);
+    for (const q of queued) {
+      expect(q.name).toBe('publishing.publish');
+      expect(q.jobId).toMatch(/^publishing\.publish__[0-9a-f-]+__0$/);
+      expect(Object.keys((q.payload as { data: object }).data).sort()).toEqual([
+        'attempt',
+        'publishJobId',
+      ]);
+      expect(JSON.stringify(q.payload)).not.toMatch(/mock-access|Cats purr/);
+    }
+    const ig = await t.prisma.publishJob.findFirstOrThrow({ where: { platform: 'INSTAGRAM' } });
+    expect(ig.metadata).toMatchObject({ hashtags: ['cats', 'science'], privacy: null });
+
+    // The same request again (double click, network retry): same jobs, nothing new queued.
+    const again = (await post(`/videos/${v.id}/publish`, body).expect(202)).body as {
+      jobs: Job[];
+      replayed: boolean;
+    };
+    expect(again.replayed).toBe(true);
+    expect(again.jobs.map((j) => j.id)).toEqual(res.jobs.map((j) => j.id));
+    expect(t.queue.jobs.filter((j) => j.queue === 'publishing')).toHaveLength(3);
+    // The same key with a different request is refused.
+    expect(
+      (
+        await post(`/videos/${v.id}/publish`, {
+          ...body,
+          destinations: dests().slice(0, 1),
+        }).expect(409)
+      ).body.code,
+    ).toBe('IDEMPOTENCY_KEY_REUSED');
+    // A new request to an account that already has this revision is refused.
+    expect(
+      (
+        await post(`/videos/${v.id}/publish`, {
+          ...body,
+          idempotencyKey: key(),
+          destinations: dests().slice(0, 1),
+        }).expect(409)
+      ).body.code,
+    ).toBe('ALREADY_PUBLISHED');
+    // Two identical requests at the same moment still create one set of jobs.
+    const k2 = key();
+    await t.prisma.publishJob.updateMany({ data: { status: 'CANCELLED' } });
+    const both = await Promise.all([
+      post(`/videos/${v.id}/publish`, { ...body, idempotencyKey: k2 }),
+      post(`/videos/${v.id}/publish`, { ...body, idempotencyKey: k2 }),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([202, 202]);
+    expect(await t.prisma.publishRequest.count({ where: { idempotencyKey: k2 } })).toBe(1);
+    expect(await t.prisma.publishJob.count({ where: { status: 'QUEUED' } })).toBe(3);
+  });
+
+  it('checks every destination against its platform and account (P12-BE-02)', async () => {
+    const v = await approvedVideo();
+    const limited = await account('tiktok', 'mock-limited-2');
+    const res = await post(`/videos/${v.id}/publish`, {
+      revision: v.revision,
+      checksum: v.checksum,
+      confirm: true,
+      idempotencyKey: key(),
+      destinations: [
+        { socialAccountId: yt, title: '', privacy: 'friends' },
+        {
+          socialAccountId: ig,
+          caption: 'x',
+          privacy: 'public',
+          thumbnailAssetId: crypto.randomUUID(),
+        },
+        { socialAccountId: tt, caption: 'x', privacy: 'PUBLIC' },
+      ],
+    }).expect(422);
+    expect(res.body.code).toBe('METADATA_INVALID');
+    const problems = res.body.details.problems as {
+      platform: string;
+      errors: { field: string }[];
+    }[];
+    expect(problems.map((p) => [p.platform, p.errors.map((e) => e.field).sort()])).toEqual([
+      ['YOUTUBE', ['privacy', 'title']],
+      ['INSTAGRAM', ['privacy', 'thumbnailAssetId']],
+      ['TIKTOK', ['privacy']],
+    ]);
+    // An account missing a permission cannot be used.
+    const r2 = await post(`/videos/${v.id}/publish`, {
+      revision: v.revision,
+      checksum: v.checksum,
+      confirm: true,
+      idempotencyKey: key(),
+      destinations: [{ socialAccountId: limited, caption: 'x', privacy: 'SELF_ONLY' }],
+    }).expect(422);
+    expect(r2.body.details.problems[0].errors[0].message).toMatch(/permission/);
+    // Too short for Instagram and TikTok.
+    await t.prisma.video.update({ where: { id: v.id }, data: { durationSec: 2 } });
+    const r3 = await post(`/videos/${v.id}/publish/preview`, {
+      revision: v.revision,
+      checksum: v.checksum,
+      confirm: true,
+      idempotencyKey: key(),
+      destinations: dests(),
+    }).expect(422);
+    expect((r3.body.details.problems as { platform: string }[]).map((p) => p.platform)).toEqual([
+      'INSTAGRAM',
+      'TIKTOK',
+    ]);
+    // Duplicate accounts and unknown accounts.
+    await post(`/videos/${v.id}/publish`, {
+      revision: v.revision,
+      checksum: v.checksum,
+      confirm: true,
+      idempotencyKey: key(),
+      destinations: [dests()[0], dests()[0]],
+    }).expect(400);
+    expect(
+      (
+        await post(`/videos/${v.id}/publish`, {
+          revision: v.revision,
+          checksum: v.checksum,
+          confirm: true,
+          idempotencyKey: key(),
+          destinations: [{ socialAccountId: crypto.randomUUID(), caption: 'x' }],
+        }).expect(422)
+      ).body.code,
+    ).toBe('ACCOUNT_NOT_FOUND');
+    expect(await t.prisma.publishJob.count()).toBe(0);
+  });
+
+  it('schedules in the user’s time zone, refuses impossible times, and cancels (P12-QA-04, P12-FE-03/04)', async () => {
+    const v = await approvedVideo();
+    const base = {
+      revision: v.revision,
+      checksum: v.checksum,
+      confirm: true,
+      destinations: dests().slice(0, 1),
+    };
+    const sched = async (localTime: string, timezone: string, status = 202) =>
+      post(`/videos/${v.id}/schedule`, {
+        ...base,
+        idempotencyKey: key(),
+        schedule: { localTime, timezone },
+      }).expect(status);
+
+    expect((await sched('2027-03-14T02:30', 'America/New_York', 422)).body.code).toBe(
+      'SCHEDULE_TIME_NONEXISTENT',
+    );
+    expect((await sched('2020-01-01T09:00', 'Asia/Kathmandu', 422)).body.code).toBe(
+      'SCHEDULE_TOO_SOON',
+    );
+    expect((await sched('2099-01-01T09:00', 'Asia/Kathmandu', 422)).body.code).toBe(
+      'SCHEDULE_TOO_FAR',
+    );
+    await sched('2027-01-10T09:00', 'Mars/Olympus', 400);
+    await sched('2027-02-30T09:00', 'UTC', 422);
+
+    // A time 3 days ahead in Kathmandu (UTC+05:45).
+    const when = new Date(Date.now() + 3 * 86_400_000);
+    const local = new Date(when.getTime() + 345 * 60_000).toISOString().slice(0, 16);
+    const res = (await sched(local, 'Asia/Kathmandu')).body as { jobs: Job[] };
+    const job = res.jobs[0];
+    expect(job?.status).toBe('SCHEDULED');
+    // 09:00 local in Kathmandu is 03:15 UTC.
+    expect(new Date(job?.scheduledAt ?? 0).getTime()).toBe(
+      new Date(`${local}:00Z`).getTime() - 345 * 60_000,
+    );
+    expect(job?.scheduledLocal).toContain('(Asia/Kathmandu, UTC+05:45)');
+    const q = t.queue.jobs.find((j) => j.queue === 'publishing');
+    expect(q?.delayMs).toBeGreaterThan(3 * 86_400_000 - 120_000);
+    expect(q?.delayMs).toBeLessThan(3 * 86_400_000 + 60_000);
+
+    const cancelled = (await post(`/publish-jobs/${job?.id ?? ''}/cancel`).expect(200)).body as Job;
+    expect(cancelled.status).toBe('CANCELLED');
+    expect(t.queue.removed).toContain(`publishing.publish__${job?.id ?? ''}__0`);
+    expect((await post(`/publish-jobs/${job?.id ?? ''}/cancel`).expect(409)).body.code).toBe(
+      'NOT_CANCELLABLE',
+    );
+
+    // Rescheduling after a cancel is allowed; a new render then cancels it automatically.
+    const again = (await sched(local, 'Asia/Kathmandu')).body as { jobs: Job[] };
+    await render();
+    const stale = await t.prisma.publishJob.findUniqueOrThrow({
+      where: { id: again.jobs[0]?.id ?? '' },
+    });
+    expect(stale).toMatchObject({ status: 'CANCELLED', errorKind: 'APPROVAL_STALE' });
+  });
+
+  it('retries failed destinations independently and lists history per platform (P12-QA-03)', async () => {
+    const v = await approvedVideo();
+    const res = (
+      await post(`/videos/${v.id}/publish`, {
+        revision: v.revision,
+        checksum: v.checksum,
+        confirm: true,
+        idempotencyKey: key(),
+        destinations: dests(),
+      }).expect(202)
+    ).body as { jobs: Job[] };
+    const [a, b, c] = res.jobs;
+    // Partial success: YouTube published, Instagram failed, TikTok still processing.
+    await t.prisma.publishJob.update({
+      where: { id: a?.id },
+      data: { status: 'PUBLISHED', remoteUrl: 'https://youtu.be/x', publishedAt: new Date() },
+    });
+    await t.prisma.publishJob.update({
+      where: { id: b?.id },
+      data: { status: 'FAILED', error: 'Instagram is down', errorKind: 'UNAVAILABLE', attempts: 3 },
+    });
+    await t.prisma.publishJob.update({
+      where: { id: c?.id },
+      data: { status: 'PROCESSING', remoteId: 'p1', attempts: 1 },
+    });
+
+    expect((await post(`/publish-jobs/${a?.id ?? ''}/retry`).expect(409)).body.code).toBe(
+      'NOT_RETRYABLE',
+    );
+    expect((await post(`/publish-jobs/${c?.id ?? ''}/cancel`).expect(409)).body.code).toBe(
+      'NOT_CANCELLABLE',
+    );
+    const retried = (await post(`/publish-jobs/${b?.id ?? ''}/retry`).expect(202)).body as Job & {
+      logs: { event: string }[];
+    };
+    expect(retried.status).toBe('QUEUED');
+    expect(retried.logs.map((l) => l.event)).toEqual(['queued', 'retry']);
+    expect(t.queue.jobs.at(-1)?.jobId).toBe(`publishing.publish__${b?.id ?? ''}__4`);
+
+    const list = (await get(`/publish-jobs?videoId=${v.id}`).expect(200)).body as {
+      items: Job[];
+      total: number;
+    };
+    expect(list.total).toBe(3);
+    expect(Object.fromEntries(list.items.map((j) => [j.platform, j.status]))).toEqual({
+      YOUTUBE: 'PUBLISHED',
+      INSTAGRAM: 'QUEUED',
+      TIKTOK: 'PROCESSING',
+    });
+    expect(
+      (await get('/publish-jobs?platform=YOUTUBE&status=PUBLISHED').expect(200)).body.total,
+    ).toBe(1);
+    await get('/publish-jobs?status=DONE').expect(400);
+
+    // Retrying is refused once the approval is stale.
+    await t.prisma.publishJob.update({ where: { id: b?.id }, data: { status: 'FAILED' } });
+    await render();
+    expect((await post(`/publish-jobs/${b?.id ?? ''}/retry`).expect(409)).body.code).toBe(
+      'APPROVAL_STALE',
+    );
+
+    // Owner scoping.
+    await createUser(t.prisma, 'other@example.com');
+    const o = await loginAgent(t.app, 'other@example.com');
+    await o.agent.get(`/api/v1/publish-jobs/${a?.id ?? ''}`).expect(404);
+    await o.agent
+      .post(`/api/v1/publish-jobs/${b?.id ?? ''}/retry`)
+      .set('x-csrf-token', o.csrf)
+      .expect(404);
+    expect((await o.agent.get('/api/v1/publish-jobs').expect(200)).body.total).toBe(0);
+    await o.agent
+      .post(`/api/v1/videos/${v.id}/publish`)
+      .set('x-csrf-token', o.csrf)
+      .send({
+        revision: v.revision,
+        checksum: v.checksum,
+        confirm: true,
+        idempotencyKey: key(),
+        destinations: [{ socialAccountId: yt, title: 't', privacy: 'public' }],
+      })
+      .expect(404);
+  });
+
+  it('suggests metadata from the script', async () => {
+    const v = await approvedVideo();
+    const d = (await get(`/videos/${v.id}/publish-defaults`).expect(200)).body;
+    expect(d.title).toBeTruthy();
+    expect(d.durationSec).toBe(45);
+    expect(Array.isArray(d.hashtags)).toBe(true);
+  });
+});

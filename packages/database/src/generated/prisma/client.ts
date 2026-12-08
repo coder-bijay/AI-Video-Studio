@@ -217,3 +217,18 @@ export type SocialAccount = Prisma.SocialAccountModel
  * One OAuth attempt: the state is stored hashed, single-use and short-lived (P11-BE-01).
  */
 export type OAuthState = Prisma.OAuthStateModel
+/**
+ * Model PublishRequest
+ * One confirmed publish action (one or more destinations), keyed for idempotency (P12-BE-04).
+ */
+export type PublishRequest = Prisma.PublishRequestModel
+/**
+ * Model PublishJob
+ * One destination of a publish request, tracked on its own (P12-BE-06).
+ */
+export type PublishJob = Prisma.PublishJobModel
+/**
+ * Model PublishLog
+ * 
+ */
+export type PublishLog = Prisma.PublishLogModel

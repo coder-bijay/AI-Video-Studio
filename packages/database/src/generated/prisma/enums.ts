@@ -277,3 +277,16 @@ export const SocialAccountStatus = {
 } as const
 
 export type SocialAccountStatus = (typeof SocialAccountStatus)[keyof typeof SocialAccountStatus]
+
+
+export const PublishStatus = {
+  SCHEDULED: 'SCHEDULED',
+  QUEUED: 'QUEUED',
+  UPLOADING: 'UPLOADING',
+  PROCESSING: 'PROCESSING',
+  PUBLISHED: 'PUBLISHED',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type PublishStatus = (typeof PublishStatus)[keyof typeof PublishStatus]
