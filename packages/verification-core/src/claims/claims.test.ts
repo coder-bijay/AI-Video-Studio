@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type ClaimPolicy,
+  decideClaimStatus,
+  type EvidenceSource,
+  evaluateClaim,
+  matchEvidence,
+} from './evaluate.js';
+import { extractClaims } from './extract.js';
+import { evaluateGate, type GateClaim } from './gate.js';
+import { isTimeSensitive, normalizeClaim } from './text.js';
+
+const src = (id: string, site: string, excerpts: string[], over: Partial<EvidenceSource> = {}) => ({
+  id,
+  site,
+  status: 'OK' as const,
+  flagged: false,
+  excerpts,
+  ...over,
+});
+const policy: ClaimPolicy = {
+  minSourcesPerClaim: 1,
+  minIndependentSourcesHighRisk: 2,
+  humanReviewRiskLevels: ['CRITICAL'],
+};
+const factual = (text: string, riskLevel: 'LOW' | 'HIGH' | 'CRITICAL' = 'LOW') => ({
+  text,
+  type: 'FACTUAL' as const,
+  riskLevel,
+});
+
+const wiki = src('w', 'wikipedia.org', [
+  'Domestic cats purr at frequencies between 25 and 150 hertz.',
+  'Purring is produced by the laryngeal muscles.',
+]);
+const museum = src('m', 'si.edu', ['Cats purr at frequencies between 25 and 150 hertz.']);
+
+describe('matchEvidence (P06-BE-03)', () => {
+  it('finds supporting sentences quoted verbatim', () => {
+    const m = matchEvidence('Cats purr at frequencies between 25 and 150 hertz.', [wiki, museum]);
+    expect(m.map((x) => x.stance)).toEqual(['SUPPORTS', 'SUPPORTS']);
+    for (const x of m)
+      expect([...wiki.excerpts, ...museum.excerpts].join(' ')).toContain(x.excerpt);
+  });
+
+  it('treats different numbers or negation as a contradiction', () => {
+    expect(
+      matchEvidence('Cats purr at frequencies between 5 and 10 hertz.', [museum])[0]?.stance,
+    ).toBe('CONTRADICTS');
+    expect(
+      matchEvidence('Purring is not produced by the laryngeal muscles.', [wiki])[0]?.stance,
+    ).toBe('CONTRADICTS');
+  });
+
+  it('ignores sources without readable evidence', () => {
+    expect(
+      matchEvidence('Cats purr.', [src('x', 'x.org', ['Cats purr.'], { status: 'INACCESSIBLE' })]),
+    ).toEqual([]);
+  });
+});
+
+describe('decideClaimStatus (P06-BE-04, PRD §5.2)', () => {
+  it('verifies a low-risk claim with one source', () => {
+    expect(
+      evaluateClaim(factual('Purring is produced by the laryngeal muscles.'), [wiki], policy)
+        .status,
+    ).toBe('VERIFIED');
+  });
+
+  it('needs independent sites for high-risk claims', () => {
+    const c = factual('Cats purr at frequencies between 25 and 150 hertz.', 'HIGH');
+    expect(evaluateClaim(c, [museum], policy).status).toBe('PARTIALLY_VERIFIED');
+    expect(evaluateClaim(c, [museum, wiki], policy).status).toBe('VERIFIED');
+  });
+
+  it('sends policy risk levels to a human (P06-QA-04)', () => {
+    const c = factual('Cats purr at frequencies between 25 and 150 hertz.', 'CRITICAL');
+    expect(evaluateClaim(c, [museum, wiki], policy).status).toBe('NEEDS_HUMAN_REVIEW');
+  });
+
+  it('flags disputes, contradictions, staleness and missing evidence', () => {
+    const conflicting = src('c', 'other.org', ['Cats purr at frequencies between 5 and 10 hertz.']);
+    const c = factual('Cats purr at frequencies between 25 and 150 hertz.');
+    expect(evaluateClaim(c, [museum, conflicting], policy).status).toBe('NEEDS_HUMAN_REVIEW');
+    expect(evaluateClaim(c, [conflicting], policy).status).toBe('CONTRADICTED');
+    expect(evaluateClaim(c, [{ ...museum, status: 'STALE' }], policy).status).toBe('OUTDATED');
+    expect(evaluateClaim(factual('Lions roar at night.'), [wiki], policy).status).toBe(
+      'UNVERIFIED',
+    );
+    expect(evaluateClaim(c, [{ ...museum, flagged: true }], policy).status).toBe(
+      'NEEDS_HUMAN_REVIEW',
+    );
+  });
+
+  it('never needs sources for creative elements (P06-QA-02)', () => {
+    expect(
+      decideClaimStatus(
+        { text: 'Mittens the cat flew to the moon.', type: 'CREATIVE', riskLevel: 'LOW' },
+        [],
+        policy,
+      ).status,
+    ).toBe('NOT_APPLICABLE');
+  });
+});
+
+describe('extractClaims (P06-BE-02)', () => {
+  it('returns de-duplicated sentences that exist in the sources', () => {
+    const claims = extractClaims('cat purring', [
+      wiki,
+      museum,
+      src('q', 'q.org', ['Why do cats purr? Nobody knows for sure.']),
+    ]);
+    const all = [...wiki.excerpts, ...museum.excerpts];
+    expect(claims.length).toBeGreaterThan(0);
+    for (const c of claims) expect(all.some((e) => e.includes(c.text))).toBe(true);
+    // The two near-identical frequency sentences become one corroborated claim, ranked first.
+    expect(claims[0]?.sourceIds.sort()).toEqual(['m', 'w']);
+    expect(claims.some((c) => c.text.endsWith('?'))).toBe(false);
+  });
+
+  it('skips flagged sources and marks time-sensitive claims', () => {
+    expect(extractClaims('x', [{ ...wiki, flagged: true }])).toEqual([]);
+    expect(isTimeSensitive('The 2026 model costs less.')).toBe(true);
+    expect(isTimeSensitive('Cats have whiskers on their face.')).toBe(false);
+  });
+
+  it('normalises claims so meaning-changing edits are detected', () => {
+    expect(normalizeClaim('Cats purr at 25 Hz.')).not.toBe(normalizeClaim('Cats purr at 50 Hz.'));
+    expect(normalizeClaim('Cats purr.')).not.toBe(normalizeClaim('Cats do not purr.'));
+    expect(normalizeClaim('Cats  purr.')).toBe(normalizeClaim('cats purr'));
+  });
+});
+
+describe('evaluateGate (P06-BE-06, PRD §5.4)', () => {
+  const claim = (over: Partial<GateClaim>): GateClaim => ({
+    id: 'c1',
+    text: 'Cats purr.',
+    type: 'FACTUAL',
+    status: 'VERIFIED',
+    removed: false,
+    mandatory: true,
+    ...over,
+  });
+
+  it('allows only verified or not-applicable claims', () => {
+    expect(evaluateGate({ contentType: 'FACTUAL', claims: [claim({})] }).allowed).toBe(true);
+    const r = evaluateGate({
+      contentType: 'FACTUAL',
+      claims: [claim({}), claim({ id: 'c2', status: 'PARTIALLY_VERIFIED' })],
+    });
+    expect(r.allowed).toBe(false);
+    expect(r.issues).toEqual([
+      expect.objectContaining({ code: 'CLAIM_NOT_VERIFIED', claimId: 'c2' }),
+    ]);
+  });
+
+  it('requires a decision for review claims and ignores removed ones', () => {
+    expect(
+      evaluateGate({ contentType: 'FACTUAL', claims: [claim({ status: 'NEEDS_HUMAN_REVIEW' })] })
+        .issues[0]?.code,
+    ).toBe('CLAIM_NEEDS_REVIEW');
+    expect(
+      evaluateGate({
+        contentType: 'FACTUAL',
+        claims: [claim({}), claim({ id: 'c2', status: 'CONTRADICTED', removed: true })],
+      }).allowed,
+    ).toBe(true);
+  });
+
+  it('blocks factual content without claims', () => {
+    expect(evaluateGate({ contentType: 'FACTUAL', claims: [] }).issues[0]?.code).toBe('NO_CLAIMS');
+  });
+
+  it('verifies the factual part of mixed content (P06-QA-03)', () => {
+    const r = evaluateGate({
+      contentType: 'MIXED',
+      claims: [
+        claim({ type: 'CREATIVE', status: 'NOT_APPLICABLE' }),
+        claim({ id: 'f', status: 'UNVERIFIED' }),
+      ],
+    });
+    expect(r).toMatchObject({ allowed: false, path: 'FACTUAL' });
+  });
+
+  it('takes the fictional path without sourcing (P06-QA-02)', () => {
+    expect(evaluateGate({ contentType: 'FICTIONAL', claims: [] })).toEqual({
+      allowed: true,
+      path: 'FICTIONAL',
+      issues: [],
+    });
+  });
+});
