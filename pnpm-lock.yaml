@@ -209,15 +209,24 @@ importers:
       '@uvs/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@uvs/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@uvs/logger':
         specifier: workspace:*
         version: link:../../packages/logger
       '@uvs/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@uvs/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@uvs/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@uvs/verification-core':
+        specifier: workspace:*
+        version: link:../../packages/verification-core
     devDependencies:
       '@types/node':
         specifier: ^22.19.0

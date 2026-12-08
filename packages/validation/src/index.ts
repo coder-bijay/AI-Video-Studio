@@ -4,3 +4,4 @@ export * from './projects.js';
 export * from './settings.js';
 export * from './chat.js';
 export * from './research.js';
+export * from './verification.js';

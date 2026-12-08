@@ -151,3 +151,23 @@ export type SourceAuditEvent = Prisma.SourceAuditEventModel
  * Immutable copy of the usable sources at a point in time. Verification runs against one of these.
  */
 export type ResearchSnapshot = Prisma.ResearchSnapshotModel
+/**
+ * Model FactClaim
+ * An atomic claim the content may assert. `status` is the effective status (after human decisions).
+ */
+export type FactClaim = Prisma.FactClaimModel
+/**
+ * Model ClaimEvidence
+ * A verbatim sentence from a source that supports, contradicts or gives context to a claim.
+ */
+export type ClaimEvidence = Prisma.ClaimEvidenceModel
+/**
+ * Model VerificationReview
+ * Append-only decision log: automated evaluations and human reviews with policy version.
+ */
+export type VerificationReview = Prisma.VerificationReviewModel
+/**
+ * Model VerificationSnapshot
+ * Immutable record of the claims and gate result at finalisation. Scripts reference one of these.
+ */
+export type VerificationSnapshot = Prisma.VerificationSnapshotModel

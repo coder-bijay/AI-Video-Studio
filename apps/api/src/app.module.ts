@@ -16,6 +16,7 @@ import { ContextModule } from './context/context.module.js';
 import { ConversationsModule } from './conversations/conversations.module.js';
 import { ResearchModule } from './research/research.module.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { VerificationModule } from './verification/verification.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { SettingsModule } from './settings/settings.module.js';
     ContextModule,
     ConversationsModule,
     ResearchModule,
+    VerificationModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],

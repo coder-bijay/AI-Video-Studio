@@ -251,6 +251,8 @@ export type ResearchReportWhereInput = {
   contextSnapshot?: Prisma.XOR<Prisma.ContextSnapshotNullableScalarRelationFilter, Prisma.ContextSnapshotWhereInput> | null
   sources?: Prisma.SourceListRelationFilter
   snapshots?: Prisma.ResearchSnapshotListRelationFilter
+  claims?: Prisma.FactClaimListRelationFilter
+  verificationSnapshots?: Prisma.VerificationSnapshotListRelationFilter
 }
 
 export type ResearchReportOrderByWithRelationInput = {
@@ -273,6 +275,8 @@ export type ResearchReportOrderByWithRelationInput = {
   contextSnapshot?: Prisma.ContextSnapshotOrderByWithRelationInput
   sources?: Prisma.SourceOrderByRelationAggregateInput
   snapshots?: Prisma.ResearchSnapshotOrderByRelationAggregateInput
+  claims?: Prisma.FactClaimOrderByRelationAggregateInput
+  verificationSnapshots?: Prisma.VerificationSnapshotOrderByRelationAggregateInput
 }
 
 export type ResearchReportWhereUniqueInput = Prisma.AtLeast<{
@@ -298,6 +302,8 @@ export type ResearchReportWhereUniqueInput = Prisma.AtLeast<{
   contextSnapshot?: Prisma.XOR<Prisma.ContextSnapshotNullableScalarRelationFilter, Prisma.ContextSnapshotWhereInput> | null
   sources?: Prisma.SourceListRelationFilter
   snapshots?: Prisma.ResearchSnapshotListRelationFilter
+  claims?: Prisma.FactClaimListRelationFilter
+  verificationSnapshots?: Prisma.VerificationSnapshotListRelationFilter
 }, "id">
 
 export type ResearchReportOrderByWithAggregationInput = {
@@ -357,6 +363,8 @@ export type ResearchReportCreateInput = {
   contextSnapshot?: Prisma.ContextSnapshotCreateNestedOneWithoutResearchReportsInput
   sources?: Prisma.SourceCreateNestedManyWithoutReportInput
   snapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportUncheckedCreateInput = {
@@ -376,6 +384,8 @@ export type ResearchReportUncheckedCreateInput = {
   completedAt?: Date | string | null
   sources?: Prisma.SourceUncheckedCreateNestedManyWithoutReportInput
   snapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportUpdateInput = {
@@ -395,6 +405,8 @@ export type ResearchReportUpdateInput = {
   contextSnapshot?: Prisma.ContextSnapshotUpdateOneWithoutResearchReportsNestedInput
   sources?: Prisma.SourceUpdateManyWithoutReportNestedInput
   snapshots?: Prisma.ResearchSnapshotUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportUncheckedUpdateInput = {
@@ -414,6 +426,8 @@ export type ResearchReportUncheckedUpdateInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sources?: Prisma.SourceUncheckedUpdateManyWithoutReportNestedInput
   snapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUncheckedUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportCreateManyInput = {
@@ -688,6 +702,34 @@ export type ResearchReportUpdateOneRequiredWithoutSnapshotsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ResearchReportUpdateToOneWithWhereWithoutSnapshotsInput, Prisma.ResearchReportUpdateWithoutSnapshotsInput>, Prisma.ResearchReportUncheckedUpdateWithoutSnapshotsInput>
 }
 
+export type ResearchReportCreateNestedOneWithoutClaimsInput = {
+  create?: Prisma.XOR<Prisma.ResearchReportCreateWithoutClaimsInput, Prisma.ResearchReportUncheckedCreateWithoutClaimsInput>
+  connectOrCreate?: Prisma.ResearchReportCreateOrConnectWithoutClaimsInput
+  connect?: Prisma.ResearchReportWhereUniqueInput
+}
+
+export type ResearchReportUpdateOneRequiredWithoutClaimsNestedInput = {
+  create?: Prisma.XOR<Prisma.ResearchReportCreateWithoutClaimsInput, Prisma.ResearchReportUncheckedCreateWithoutClaimsInput>
+  connectOrCreate?: Prisma.ResearchReportCreateOrConnectWithoutClaimsInput
+  upsert?: Prisma.ResearchReportUpsertWithoutClaimsInput
+  connect?: Prisma.ResearchReportWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ResearchReportUpdateToOneWithWhereWithoutClaimsInput, Prisma.ResearchReportUpdateWithoutClaimsInput>, Prisma.ResearchReportUncheckedUpdateWithoutClaimsInput>
+}
+
+export type ResearchReportCreateNestedOneWithoutVerificationSnapshotsInput = {
+  create?: Prisma.XOR<Prisma.ResearchReportCreateWithoutVerificationSnapshotsInput, Prisma.ResearchReportUncheckedCreateWithoutVerificationSnapshotsInput>
+  connectOrCreate?: Prisma.ResearchReportCreateOrConnectWithoutVerificationSnapshotsInput
+  connect?: Prisma.ResearchReportWhereUniqueInput
+}
+
+export type ResearchReportUpdateOneRequiredWithoutVerificationSnapshotsNestedInput = {
+  create?: Prisma.XOR<Prisma.ResearchReportCreateWithoutVerificationSnapshotsInput, Prisma.ResearchReportUncheckedCreateWithoutVerificationSnapshotsInput>
+  connectOrCreate?: Prisma.ResearchReportCreateOrConnectWithoutVerificationSnapshotsInput
+  upsert?: Prisma.ResearchReportUpsertWithoutVerificationSnapshotsInput
+  connect?: Prisma.ResearchReportWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ResearchReportUpdateToOneWithWhereWithoutVerificationSnapshotsInput, Prisma.ResearchReportUpdateWithoutVerificationSnapshotsInput>, Prisma.ResearchReportUncheckedUpdateWithoutVerificationSnapshotsInput>
+}
+
 export type ResearchReportCreateWithoutOwnerInput = {
   id?: string
   generationJobId?: string | null
@@ -704,6 +746,8 @@ export type ResearchReportCreateWithoutOwnerInput = {
   contextSnapshot?: Prisma.ContextSnapshotCreateNestedOneWithoutResearchReportsInput
   sources?: Prisma.SourceCreateNestedManyWithoutReportInput
   snapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportUncheckedCreateWithoutOwnerInput = {
@@ -722,6 +766,8 @@ export type ResearchReportUncheckedCreateWithoutOwnerInput = {
   completedAt?: Date | string | null
   sources?: Prisma.SourceUncheckedCreateNestedManyWithoutReportInput
   snapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportCreateOrConnectWithoutOwnerInput = {
@@ -786,6 +832,8 @@ export type ResearchReportCreateWithoutContentItemInput = {
   contextSnapshot?: Prisma.ContextSnapshotCreateNestedOneWithoutResearchReportsInput
   sources?: Prisma.SourceCreateNestedManyWithoutReportInput
   snapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportUncheckedCreateWithoutContentItemInput = {
@@ -804,6 +852,8 @@ export type ResearchReportUncheckedCreateWithoutContentItemInput = {
   completedAt?: Date | string | null
   sources?: Prisma.SourceUncheckedCreateNestedManyWithoutReportInput
   snapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportCreateOrConnectWithoutContentItemInput = {
@@ -848,6 +898,8 @@ export type ResearchReportCreateWithoutContextSnapshotInput = {
   contentItem: Prisma.ContentItemCreateNestedOneWithoutResearchReportsInput
   sources?: Prisma.SourceCreateNestedManyWithoutReportInput
   snapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportUncheckedCreateWithoutContextSnapshotInput = {
@@ -866,6 +918,8 @@ export type ResearchReportUncheckedCreateWithoutContextSnapshotInput = {
   completedAt?: Date | string | null
   sources?: Prisma.SourceUncheckedCreateNestedManyWithoutReportInput
   snapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportCreateOrConnectWithoutContextSnapshotInput = {
@@ -910,6 +964,8 @@ export type ResearchReportCreateWithoutSourcesInput = {
   contentItem: Prisma.ContentItemCreateNestedOneWithoutResearchReportsInput
   contextSnapshot?: Prisma.ContextSnapshotCreateNestedOneWithoutResearchReportsInput
   snapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportUncheckedCreateWithoutSourcesInput = {
@@ -928,6 +984,8 @@ export type ResearchReportUncheckedCreateWithoutSourcesInput = {
   updatedAt?: Date | string
   completedAt?: Date | string | null
   snapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportCreateOrConnectWithoutSourcesInput = {
@@ -962,6 +1020,8 @@ export type ResearchReportUpdateWithoutSourcesInput = {
   contentItem?: Prisma.ContentItemUpdateOneRequiredWithoutResearchReportsNestedInput
   contextSnapshot?: Prisma.ContextSnapshotUpdateOneWithoutResearchReportsNestedInput
   snapshots?: Prisma.ResearchSnapshotUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportUncheckedUpdateWithoutSourcesInput = {
@@ -980,6 +1040,8 @@ export type ResearchReportUncheckedUpdateWithoutSourcesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   snapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUncheckedUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportCreateWithoutSnapshotsInput = {
@@ -998,6 +1060,8 @@ export type ResearchReportCreateWithoutSnapshotsInput = {
   contentItem: Prisma.ContentItemCreateNestedOneWithoutResearchReportsInput
   contextSnapshot?: Prisma.ContextSnapshotCreateNestedOneWithoutResearchReportsInput
   sources?: Prisma.SourceCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportUncheckedCreateWithoutSnapshotsInput = {
@@ -1016,6 +1080,8 @@ export type ResearchReportUncheckedCreateWithoutSnapshotsInput = {
   updatedAt?: Date | string
   completedAt?: Date | string | null
   sources?: Prisma.SourceUncheckedCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutReportInput
 }
 
 export type ResearchReportCreateOrConnectWithoutSnapshotsInput = {
@@ -1050,6 +1116,8 @@ export type ResearchReportUpdateWithoutSnapshotsInput = {
   contentItem?: Prisma.ContentItemUpdateOneRequiredWithoutResearchReportsNestedInput
   contextSnapshot?: Prisma.ContextSnapshotUpdateOneWithoutResearchReportsNestedInput
   sources?: Prisma.SourceUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportUncheckedUpdateWithoutSnapshotsInput = {
@@ -1068,6 +1136,200 @@ export type ResearchReportUncheckedUpdateWithoutSnapshotsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sources?: Prisma.SourceUncheckedUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUncheckedUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutReportNestedInput
+}
+
+export type ResearchReportCreateWithoutClaimsInput = {
+  id?: string
+  generationJobId?: string | null
+  status?: $Enums.ResearchStatus
+  topic: string
+  riskLevel: $Enums.RiskLevel
+  plan: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  completedAt?: Date | string | null
+  owner: Prisma.UserCreateNestedOneWithoutResearchReportsInput
+  contentItem: Prisma.ContentItemCreateNestedOneWithoutResearchReportsInput
+  contextSnapshot?: Prisma.ContextSnapshotCreateNestedOneWithoutResearchReportsInput
+  sources?: Prisma.SourceCreateNestedManyWithoutReportInput
+  snapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotCreateNestedManyWithoutReportInput
+}
+
+export type ResearchReportUncheckedCreateWithoutClaimsInput = {
+  id?: string
+  ownerId: string
+  contentItemId: string
+  contextSnapshotId?: string | null
+  generationJobId?: string | null
+  status?: $Enums.ResearchStatus
+  topic: string
+  riskLevel: $Enums.RiskLevel
+  plan: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  completedAt?: Date | string | null
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutReportInput
+  snapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutReportInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutReportInput
+}
+
+export type ResearchReportCreateOrConnectWithoutClaimsInput = {
+  where: Prisma.ResearchReportWhereUniqueInput
+  create: Prisma.XOR<Prisma.ResearchReportCreateWithoutClaimsInput, Prisma.ResearchReportUncheckedCreateWithoutClaimsInput>
+}
+
+export type ResearchReportUpsertWithoutClaimsInput = {
+  update: Prisma.XOR<Prisma.ResearchReportUpdateWithoutClaimsInput, Prisma.ResearchReportUncheckedUpdateWithoutClaimsInput>
+  create: Prisma.XOR<Prisma.ResearchReportCreateWithoutClaimsInput, Prisma.ResearchReportUncheckedCreateWithoutClaimsInput>
+  where?: Prisma.ResearchReportWhereInput
+}
+
+export type ResearchReportUpdateToOneWithWhereWithoutClaimsInput = {
+  where?: Prisma.ResearchReportWhereInput
+  data: Prisma.XOR<Prisma.ResearchReportUpdateWithoutClaimsInput, Prisma.ResearchReportUncheckedUpdateWithoutClaimsInput>
+}
+
+export type ResearchReportUpdateWithoutClaimsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumResearchStatusFieldUpdateOperationsInput | $Enums.ResearchStatus
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  riskLevel?: Prisma.EnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  owner?: Prisma.UserUpdateOneRequiredWithoutResearchReportsNestedInput
+  contentItem?: Prisma.ContentItemUpdateOneRequiredWithoutResearchReportsNestedInput
+  contextSnapshot?: Prisma.ContextSnapshotUpdateOneWithoutResearchReportsNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutReportNestedInput
+  snapshots?: Prisma.ResearchSnapshotUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUpdateManyWithoutReportNestedInput
+}
+
+export type ResearchReportUncheckedUpdateWithoutClaimsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
+  contextSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumResearchStatusFieldUpdateOperationsInput | $Enums.ResearchStatus
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  riskLevel?: Prisma.EnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutReportNestedInput
+  snapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutReportNestedInput
+}
+
+export type ResearchReportCreateWithoutVerificationSnapshotsInput = {
+  id?: string
+  generationJobId?: string | null
+  status?: $Enums.ResearchStatus
+  topic: string
+  riskLevel: $Enums.RiskLevel
+  plan: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  completedAt?: Date | string | null
+  owner: Prisma.UserCreateNestedOneWithoutResearchReportsInput
+  contentItem: Prisma.ContentItemCreateNestedOneWithoutResearchReportsInput
+  contextSnapshot?: Prisma.ContextSnapshotCreateNestedOneWithoutResearchReportsInput
+  sources?: Prisma.SourceCreateNestedManyWithoutReportInput
+  snapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimCreateNestedManyWithoutReportInput
+}
+
+export type ResearchReportUncheckedCreateWithoutVerificationSnapshotsInput = {
+  id?: string
+  ownerId: string
+  contentItemId: string
+  contextSnapshotId?: string | null
+  generationJobId?: string | null
+  status?: $Enums.ResearchStatus
+  topic: string
+  riskLevel: $Enums.RiskLevel
+  plan: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  completedAt?: Date | string | null
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutReportInput
+  snapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutReportInput
+  claims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutReportInput
+}
+
+export type ResearchReportCreateOrConnectWithoutVerificationSnapshotsInput = {
+  where: Prisma.ResearchReportWhereUniqueInput
+  create: Prisma.XOR<Prisma.ResearchReportCreateWithoutVerificationSnapshotsInput, Prisma.ResearchReportUncheckedCreateWithoutVerificationSnapshotsInput>
+}
+
+export type ResearchReportUpsertWithoutVerificationSnapshotsInput = {
+  update: Prisma.XOR<Prisma.ResearchReportUpdateWithoutVerificationSnapshotsInput, Prisma.ResearchReportUncheckedUpdateWithoutVerificationSnapshotsInput>
+  create: Prisma.XOR<Prisma.ResearchReportCreateWithoutVerificationSnapshotsInput, Prisma.ResearchReportUncheckedCreateWithoutVerificationSnapshotsInput>
+  where?: Prisma.ResearchReportWhereInput
+}
+
+export type ResearchReportUpdateToOneWithWhereWithoutVerificationSnapshotsInput = {
+  where?: Prisma.ResearchReportWhereInput
+  data: Prisma.XOR<Prisma.ResearchReportUpdateWithoutVerificationSnapshotsInput, Prisma.ResearchReportUncheckedUpdateWithoutVerificationSnapshotsInput>
+}
+
+export type ResearchReportUpdateWithoutVerificationSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumResearchStatusFieldUpdateOperationsInput | $Enums.ResearchStatus
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  riskLevel?: Prisma.EnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  owner?: Prisma.UserUpdateOneRequiredWithoutResearchReportsNestedInput
+  contentItem?: Prisma.ContentItemUpdateOneRequiredWithoutResearchReportsNestedInput
+  contextSnapshot?: Prisma.ContextSnapshotUpdateOneWithoutResearchReportsNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutReportNestedInput
+  snapshots?: Prisma.ResearchSnapshotUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUpdateManyWithoutReportNestedInput
+}
+
+export type ResearchReportUncheckedUpdateWithoutVerificationSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
+  contextSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumResearchStatusFieldUpdateOperationsInput | $Enums.ResearchStatus
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  riskLevel?: Prisma.EnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutReportNestedInput
+  snapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUncheckedUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportCreateManyOwnerInput = {
@@ -1102,6 +1364,8 @@ export type ResearchReportUpdateWithoutOwnerInput = {
   contextSnapshot?: Prisma.ContextSnapshotUpdateOneWithoutResearchReportsNestedInput
   sources?: Prisma.SourceUpdateManyWithoutReportNestedInput
   snapshots?: Prisma.ResearchSnapshotUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportUncheckedUpdateWithoutOwnerInput = {
@@ -1120,6 +1384,8 @@ export type ResearchReportUncheckedUpdateWithoutOwnerInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sources?: Prisma.SourceUncheckedUpdateManyWithoutReportNestedInput
   snapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUncheckedUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportUncheckedUpdateManyWithoutOwnerInput = {
@@ -1170,6 +1436,8 @@ export type ResearchReportUpdateWithoutContentItemInput = {
   contextSnapshot?: Prisma.ContextSnapshotUpdateOneWithoutResearchReportsNestedInput
   sources?: Prisma.SourceUpdateManyWithoutReportNestedInput
   snapshots?: Prisma.ResearchSnapshotUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportUncheckedUpdateWithoutContentItemInput = {
@@ -1188,6 +1456,8 @@ export type ResearchReportUncheckedUpdateWithoutContentItemInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sources?: Prisma.SourceUncheckedUpdateManyWithoutReportNestedInput
   snapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUncheckedUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportUncheckedUpdateManyWithoutContentItemInput = {
@@ -1238,6 +1508,8 @@ export type ResearchReportUpdateWithoutContextSnapshotInput = {
   contentItem?: Prisma.ContentItemUpdateOneRequiredWithoutResearchReportsNestedInput
   sources?: Prisma.SourceUpdateManyWithoutReportNestedInput
   snapshots?: Prisma.ResearchSnapshotUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportUncheckedUpdateWithoutContextSnapshotInput = {
@@ -1256,6 +1528,8 @@ export type ResearchReportUncheckedUpdateWithoutContextSnapshotInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sources?: Prisma.SourceUncheckedUpdateManyWithoutReportNestedInput
   snapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutReportNestedInput
+  claims?: Prisma.FactClaimUncheckedUpdateManyWithoutReportNestedInput
+  verificationSnapshots?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutReportNestedInput
 }
 
 export type ResearchReportUncheckedUpdateManyWithoutContextSnapshotInput = {
@@ -1282,11 +1556,15 @@ export type ResearchReportUncheckedUpdateManyWithoutContextSnapshotInput = {
 export type ResearchReportCountOutputType = {
   sources: number
   snapshots: number
+  claims: number
+  verificationSnapshots: number
 }
 
 export type ResearchReportCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sources?: boolean | ResearchReportCountOutputTypeCountSourcesArgs
   snapshots?: boolean | ResearchReportCountOutputTypeCountSnapshotsArgs
+  claims?: boolean | ResearchReportCountOutputTypeCountClaimsArgs
+  verificationSnapshots?: boolean | ResearchReportCountOutputTypeCountVerificationSnapshotsArgs
 }
 
 /**
@@ -1313,6 +1591,20 @@ export type ResearchReportCountOutputTypeCountSnapshotsArgs<ExtArgs extends runt
   where?: Prisma.ResearchSnapshotWhereInput
 }
 
+/**
+ * ResearchReportCountOutputType without action
+ */
+export type ResearchReportCountOutputTypeCountClaimsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FactClaimWhereInput
+}
+
+/**
+ * ResearchReportCountOutputType without action
+ */
+export type ResearchReportCountOutputTypeCountVerificationSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VerificationSnapshotWhereInput
+}
+
 
 export type ResearchReportSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1334,6 +1626,8 @@ export type ResearchReportSelect<ExtArgs extends runtime.Types.Extensions.Intern
   contextSnapshot?: boolean | Prisma.ResearchReport$contextSnapshotArgs<ExtArgs>
   sources?: boolean | Prisma.ResearchReport$sourcesArgs<ExtArgs>
   snapshots?: boolean | Prisma.ResearchReport$snapshotsArgs<ExtArgs>
+  claims?: boolean | Prisma.ResearchReport$claimsArgs<ExtArgs>
+  verificationSnapshots?: boolean | Prisma.ResearchReport$verificationSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.ResearchReportCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["researchReport"]>
 
@@ -1401,6 +1695,8 @@ export type ResearchReportInclude<ExtArgs extends runtime.Types.Extensions.Inter
   contextSnapshot?: boolean | Prisma.ResearchReport$contextSnapshotArgs<ExtArgs>
   sources?: boolean | Prisma.ResearchReport$sourcesArgs<ExtArgs>
   snapshots?: boolean | Prisma.ResearchReport$snapshotsArgs<ExtArgs>
+  claims?: boolean | Prisma.ResearchReport$claimsArgs<ExtArgs>
+  verificationSnapshots?: boolean | Prisma.ResearchReport$verificationSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.ResearchReportCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ResearchReportIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1422,6 +1718,8 @@ export type $ResearchReportPayload<ExtArgs extends runtime.Types.Extensions.Inte
     contextSnapshot: Prisma.$ContextSnapshotPayload<ExtArgs> | null
     sources: Prisma.$SourcePayload<ExtArgs>[]
     snapshots: Prisma.$ResearchSnapshotPayload<ExtArgs>[]
+    claims: Prisma.$FactClaimPayload<ExtArgs>[]
+    verificationSnapshots: Prisma.$VerificationSnapshotPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1843,6 +2141,8 @@ export interface Prisma__ResearchReportClient<T, Null = never, ExtArgs extends r
   contextSnapshot<T extends Prisma.ResearchReport$contextSnapshotArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ResearchReport$contextSnapshotArgs<ExtArgs>>): Prisma.Prisma__ContextSnapshotClient<runtime.Types.Result.GetResult<Prisma.$ContextSnapshotPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   sources<T extends Prisma.ResearchReport$sourcesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ResearchReport$sourcesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SourcePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   snapshots<T extends Prisma.ResearchReport$snapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ResearchReport$snapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ResearchSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  claims<T extends Prisma.ResearchReport$claimsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ResearchReport$claimsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FactClaimPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  verificationSnapshots<T extends Prisma.ResearchReport$verificationSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ResearchReport$verificationSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VerificationSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2351,6 +2651,54 @@ export type ResearchReport$snapshotsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.ResearchSnapshotScalarFieldEnum | Prisma.ResearchSnapshotScalarFieldEnum[]
+}
+
+/**
+ * ResearchReport.claims
+ */
+export type ResearchReport$claimsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FactClaim
+   */
+  select?: Prisma.FactClaimSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FactClaim
+   */
+  omit?: Prisma.FactClaimOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FactClaimInclude<ExtArgs> | null
+  where?: Prisma.FactClaimWhereInput
+  orderBy?: Prisma.FactClaimOrderByWithRelationInput | Prisma.FactClaimOrderByWithRelationInput[]
+  cursor?: Prisma.FactClaimWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FactClaimScalarFieldEnum | Prisma.FactClaimScalarFieldEnum[]
+}
+
+/**
+ * ResearchReport.verificationSnapshots
+ */
+export type ResearchReport$verificationSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VerificationSnapshot
+   */
+  select?: Prisma.VerificationSnapshotSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VerificationSnapshot
+   */
+  omit?: Prisma.VerificationSnapshotOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VerificationSnapshotInclude<ExtArgs> | null
+  where?: Prisma.VerificationSnapshotWhereInput
+  orderBy?: Prisma.VerificationSnapshotOrderByWithRelationInput | Prisma.VerificationSnapshotOrderByWithRelationInput[]
+  cursor?: Prisma.VerificationSnapshotWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VerificationSnapshotScalarFieldEnum | Prisma.VerificationSnapshotScalarFieldEnum[]
 }
 
 /**

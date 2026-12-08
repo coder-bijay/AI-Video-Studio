@@ -117,3 +117,61 @@ export const SourceAuditAction = {
 } as const
 
 export type SourceAuditAction = (typeof SourceAuditAction)[keyof typeof SourceAuditAction]
+
+
+export const ClaimStatus = {
+  VERIFIED: 'VERIFIED',
+  PARTIALLY_VERIFIED: 'PARTIALLY_VERIFIED',
+  UNVERIFIED: 'UNVERIFIED',
+  CONTRADICTED: 'CONTRADICTED',
+  OUTDATED: 'OUTDATED',
+  NEEDS_HUMAN_REVIEW: 'NEEDS_HUMAN_REVIEW',
+  NOT_APPLICABLE: 'NOT_APPLICABLE'
+} as const
+
+export type ClaimStatus = (typeof ClaimStatus)[keyof typeof ClaimStatus]
+
+
+export const ClaimType = {
+  FACTUAL: 'FACTUAL',
+  CREATIVE: 'CREATIVE'
+} as const
+
+export type ClaimType = (typeof ClaimType)[keyof typeof ClaimType]
+
+
+export const ClaimOrigin = {
+  EXTRACTED: 'EXTRACTED',
+  MANUAL: 'MANUAL'
+} as const
+
+export type ClaimOrigin = (typeof ClaimOrigin)[keyof typeof ClaimOrigin]
+
+
+export const EvidenceStance = {
+  SUPPORTS: 'SUPPORTS',
+  CONTRADICTS: 'CONTRADICTS',
+  CONTEXT: 'CONTEXT'
+} as const
+
+export type EvidenceStance = (typeof EvidenceStance)[keyof typeof EvidenceStance]
+
+
+export const ReviewerType = {
+  SYSTEM: 'SYSTEM',
+  HUMAN: 'HUMAN'
+} as const
+
+export type ReviewerType = (typeof ReviewerType)[keyof typeof ReviewerType]
+
+
+export const ReviewDecision = {
+  EVALUATED: 'EVALUATED',
+  APPROVE: 'APPROVE',
+  REJECT: 'REJECT',
+  REMOVE: 'REMOVE',
+  RESTORE: 'RESTORE',
+  EDITED: 'EDITED'
+} as const
+
+export type ReviewDecision = (typeof ReviewDecision)[keyof typeof ReviewDecision]
