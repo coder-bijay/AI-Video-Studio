@@ -54,6 +54,11 @@ function AutopilotCard({ item }: { item: ContentItem }) {
         </Button>
       ) : null}
       {s.stage === 'REVIEW' ? (
+        <span className="w-full text-xs text-zinc-500 sm:order-last">
+          Edited the script afterwards? Autopilot waits; press Continue now to make a new revision.
+        </span>
+      ) : null}
+      {s.stage === 'REVIEW' ? (
         <Link
           href={`/content/${item.id}/review`}
           className="font-medium text-indigo-700 hover:underline dark:text-indigo-300"

@@ -166,6 +166,31 @@ describe('Autopilot (e2e)', () => {
     expect(await t.app.get(AutopilotService).run()).toBe(0);
     expect(await t.prisma.approval.count()).toBe(0);
     expect(await t.prisma.publishJob.count()).toBe(0);
+
+    // The person edits the script: no new render on its own, only when they continue.
+    const v1 = await t.prisma.scriptVersion.findUniqueOrThrow({ where: { id: versionId } });
+    const v2 = await t.prisma.scriptVersion.create({
+      data: {
+        ownerId,
+        scriptId: v1.scriptId,
+        version: 2,
+        language: 'en',
+        origin: 'EDITED',
+        content: v1.content as object,
+        contentHash: 'h2',
+        claimIds: [],
+        durationSec: 30,
+        notes: [],
+      },
+    });
+    const waiting = await status(id);
+    expect(waiting).toMatchObject({ stage: 'MEDIA' });
+    expect(waiting.message).toMatch(/script changed/);
+    expect(await t.app.get(AutopilotService).run()).toBe(0);
+    expect(t.queue.jobs).toHaveLength(3);
+    await advance(id);
+    expect(t.queue.jobs.at(-1)?.name).toBe('video.media');
+    expect(await t.prisma.generationJob.count({ where: { entityId: v2.id } })).toBe(1);
   });
 
   it('waits at the verification gate for factual items and at a failed step', async () => {

@@ -38,6 +38,8 @@ export interface AutopilotStatus {
 
 interface Plan extends AutopilotStatus {
   act?: () => Promise<unknown>;
+  /** False when the step waits for the person's "continue" instead of the background sweep. */
+  auto?: boolean;
 }
 
 const ACTIVE = new Set(['QUEUED', 'RUNNING']);
@@ -112,13 +114,13 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
   /** Take the next step now (the "continue" button), then report where the item stands. */
   async advance(ownerId: string, itemId: string): Promise<AutopilotStatus> {
     const item = await this.items.get(ownerId, itemId);
-    await this.step(item);
+    await this.step(item, true);
     return this.status(ownerId, itemId);
   }
 
-  private async step(item: ContentItem): Promise<{ acted: boolean }> {
+  private async step(item: ContentItem, byPerson = false): Promise<{ acted: boolean }> {
     const p = await this.plan(item);
-    if (!p.enabled || !p.act) return { acted: false };
+    if (!p.enabled || !p.act || (p.auto === false && !byPerson)) return { acted: false };
     try {
       await p.act();
       this.logger.info({ contentItemId: item.id, stage: p.stage }, 'autopilot step');
@@ -186,6 +188,19 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
         message: 'Waiting for you: the script has issues to fix before media can be made.',
       };
 
+    // Once a video is ready to review, edits to the script do not start new renders on their own:
+    // the person continues when they are done editing (no surprise provider costs).
+    const earlier = await this.prisma.video.count({
+      where: {
+        ownerId,
+        contentItemId: item.id,
+        status: 'READY',
+        scriptVersionId: { not: version.id },
+      },
+    });
+    const auto = earlier === 0;
+    const changed = 'The script changed since the last video. Continue when you are done editing';
+
     const mediaJob = await this.prisma.generationJob.findFirst({
       where: { ownerId, entityType: MEDIA_ENTITY, entityId: version.id },
       orderBy: { createdAt: 'desc' },
@@ -202,7 +217,8 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
       return {
         enabled,
         stage: 'MEDIA',
-        message: 'Next: make narration, visuals and subtitles.',
+        message: auto ? 'Next: make narration, visuals and subtitles.' : `${changed}.`,
+        auto,
         act: async () => {
           const { voices } = await this.media.voices();
           const voice = voices.find((v) => v.languages.includes(version.language)) ?? voices[0];
@@ -228,7 +244,8 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
       return {
         enabled,
         stage: 'RENDER',
-        message: 'Next: render the video.',
+        message: auto ? 'Next: render the video.' : `${changed}.`,
+        auto,
         act: () => this.videos.render(ownerId, version.id, renderVideoSchema.parse({})),
       };
     if (video.status === 'FAILED')
