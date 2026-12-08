@@ -50,6 +50,8 @@ model User {
   mediaSelections      MediaSelection[]
   videos               Video[]
   approvals            Approval[]
+  socialAccounts       SocialAccount[]
+  oauthStates          OAuthState[]
 }
 
 /// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
@@ -986,4 +988,66 @@ model Approval {
 
   @@index([ownerId, contentItemId, createdAt])
   @@index([videoId])
+}
+
+enum SocialPlatform {
+  YOUTUBE
+  INSTAGRAM
+  TIKTOK
+}
+
+enum SocialAccountStatus {
+  CONNECTED
+  /// Connected, but a required permission was not granted.
+  NEEDS_PERMISSIONS
+  /// The token expired and could not be refreshed; reconnect.
+  EXPIRED
+  /// The user removed our access on the platform.
+  REVOKED
+  ERROR
+  DISCONNECTED
+}
+
+/// A connected social account (PRD §13). Tokens are AES-256-GCM encrypted (enc:v1:<keyId>:...).
+model SocialAccount {
+  id               String              @id @default(uuid()) @db.Uuid
+  ownerId          String              @db.Uuid
+  owner            User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  platform         SocialPlatform
+  remoteId         String
+  displayName      String
+  handle           String?
+  accountType      String?
+  avatarUrl        String?
+  accessTokenEnc   String?
+  refreshTokenEnc  String?
+  tokenExpiresAt   DateTime?
+  refreshExpiresAt DateTime?
+  scopes           String[]
+  status           SocialAccountStatus @default(CONNECTED)
+  lastError        String?
+  lastCheckedAt    DateTime?
+  connectedAt      DateTime            @default(now())
+  disconnectedAt   DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@unique([ownerId, platform, remoteId])
+  @@index([ownerId, status])
+}
+
+/// One OAuth attempt: the state is stored hashed, single-use and short-lived (P11-BE-01).
+model OAuthState {
+  id          String         @id @default(uuid()) @db.Uuid
+  ownerId     String         @db.Uuid
+  owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  platform    SocialPlatform
+  stateHash   String         @unique
+  verifierEnc String
+  redirectUri String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime       @default(now())
+
+  @@index([expiresAt])
 }

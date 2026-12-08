@@ -207,3 +207,13 @@ export type VideoScene = Prisma.VideoSceneModel
  * approval is revoked (revokedAt) when a newer revision is rendered; approval never transfers.
  */
 export type Approval = Prisma.ApprovalModel
+/**
+ * Model SocialAccount
+ * A connected social account (PRD §13). Tokens are AES-256-GCM encrypted (enc:v1:<keyId>:...).
+ */
+export type SocialAccount = Prisma.SocialAccountModel
+/**
+ * Model OAuthState
+ * One OAuth attempt: the state is stored hashed, single-use and short-lived (P11-BE-01).
+ */
+export type OAuthState = Prisma.OAuthStateModel

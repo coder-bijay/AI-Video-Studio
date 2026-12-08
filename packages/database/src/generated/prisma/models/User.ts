@@ -216,6 +216,8 @@ export type UserWhereInput = {
   mediaSelections?: Prisma.MediaSelectionListRelationFilter
   videos?: Prisma.VideoListRelationFilter
   approvals?: Prisma.ApprovalListRelationFilter
+  socialAccounts?: Prisma.SocialAccountListRelationFilter
+  oauthStates?: Prisma.OAuthStateListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -251,6 +253,8 @@ export type UserOrderByWithRelationInput = {
   mediaSelections?: Prisma.MediaSelectionOrderByRelationAggregateInput
   videos?: Prisma.VideoOrderByRelationAggregateInput
   approvals?: Prisma.ApprovalOrderByRelationAggregateInput
+  socialAccounts?: Prisma.SocialAccountOrderByRelationAggregateInput
+  oauthStates?: Prisma.OAuthStateOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -289,6 +293,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   mediaSelections?: Prisma.MediaSelectionListRelationFilter
   videos?: Prisma.VideoListRelationFilter
   approvals?: Prisma.ApprovalListRelationFilter
+  socialAccounts?: Prisma.SocialAccountListRelationFilter
+  oauthStates?: Prisma.OAuthStateListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -348,6 +354,8 @@ export type UserCreateInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -383,6 +391,8 @@ export type UserUncheckedCreateInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUpdateInput = {
@@ -418,6 +428,8 @@ export type UserUpdateInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -453,6 +465,8 @@ export type UserUncheckedUpdateInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -886,6 +900,34 @@ export type UserUpdateOneRequiredWithoutApprovalsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutApprovalsInput, Prisma.UserUpdateWithoutApprovalsInput>, Prisma.UserUncheckedUpdateWithoutApprovalsInput>
 }
 
+export type UserCreateNestedOneWithoutSocialAccountsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSocialAccountsInput, Prisma.UserUncheckedCreateWithoutSocialAccountsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSocialAccountsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutSocialAccountsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSocialAccountsInput, Prisma.UserUncheckedCreateWithoutSocialAccountsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSocialAccountsInput
+  upsert?: Prisma.UserUpsertWithoutSocialAccountsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSocialAccountsInput, Prisma.UserUpdateWithoutSocialAccountsInput>, Prisma.UserUncheckedUpdateWithoutSocialAccountsInput>
+}
+
+export type UserCreateNestedOneWithoutOauthStatesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOauthStatesInput, Prisma.UserUncheckedCreateWithoutOauthStatesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOauthStatesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutOauthStatesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOauthStatesInput, Prisma.UserUncheckedCreateWithoutOauthStatesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOauthStatesInput
+  upsert?: Prisma.UserUpsertWithoutOauthStatesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutOauthStatesInput, Prisma.UserUpdateWithoutOauthStatesInput>, Prisma.UserUncheckedUpdateWithoutOauthStatesInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   email: string
@@ -918,6 +960,8 @@ export type UserCreateWithoutSessionsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -952,6 +996,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -1002,6 +1048,8 @@ export type UserUpdateWithoutSessionsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -1036,6 +1084,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutGenerationJobsInput = {
@@ -1070,6 +1120,8 @@ export type UserCreateWithoutGenerationJobsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutGenerationJobsInput = {
@@ -1104,6 +1156,8 @@ export type UserUncheckedCreateWithoutGenerationJobsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutGenerationJobsInput = {
@@ -1154,6 +1208,8 @@ export type UserUpdateWithoutGenerationJobsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGenerationJobsInput = {
@@ -1188,6 +1244,8 @@ export type UserUncheckedUpdateWithoutGenerationJobsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutProjectsInput = {
@@ -1222,6 +1280,8 @@ export type UserCreateWithoutProjectsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutProjectsInput = {
@@ -1256,6 +1316,8 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutProjectsInput = {
@@ -1306,6 +1368,8 @@ export type UserUpdateWithoutProjectsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectsInput = {
@@ -1340,6 +1404,8 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContentItemsInput = {
@@ -1374,6 +1440,8 @@ export type UserCreateWithoutContentItemsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContentItemsInput = {
@@ -1408,6 +1476,8 @@ export type UserUncheckedCreateWithoutContentItemsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContentItemsInput = {
@@ -1458,6 +1528,8 @@ export type UserUpdateWithoutContentItemsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContentItemsInput = {
@@ -1492,6 +1564,8 @@ export type UserUncheckedUpdateWithoutContentItemsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMotorcyclesInput = {
@@ -1526,6 +1600,8 @@ export type UserCreateWithoutMotorcyclesInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMotorcyclesInput = {
@@ -1560,6 +1636,8 @@ export type UserUncheckedCreateWithoutMotorcyclesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMotorcyclesInput = {
@@ -1610,6 +1688,8 @@ export type UserUpdateWithoutMotorcyclesInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMotorcyclesInput = {
@@ -1644,6 +1724,8 @@ export type UserUncheckedUpdateWithoutMotorcyclesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutWorkspaceSettingsInput = {
@@ -1678,6 +1760,8 @@ export type UserCreateWithoutWorkspaceSettingsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
@@ -1712,6 +1796,8 @@ export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutWorkspaceSettingsInput = {
@@ -1762,6 +1848,8 @@ export type UserUpdateWithoutWorkspaceSettingsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
@@ -1796,6 +1884,8 @@ export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContentRuleSetsInput = {
@@ -1830,6 +1920,8 @@ export type UserCreateWithoutContentRuleSetsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContentRuleSetsInput = {
@@ -1864,6 +1956,8 @@ export type UserUncheckedCreateWithoutContentRuleSetsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContentRuleSetsInput = {
@@ -1914,6 +2008,8 @@ export type UserUpdateWithoutContentRuleSetsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
@@ -1948,6 +2044,8 @@ export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutAudienceProfilesInput = {
@@ -1982,6 +2080,8 @@ export type UserCreateWithoutAudienceProfilesInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutAudienceProfilesInput = {
@@ -2016,6 +2116,8 @@ export type UserUncheckedCreateWithoutAudienceProfilesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutAudienceProfilesInput = {
@@ -2066,6 +2168,8 @@ export type UserUpdateWithoutAudienceProfilesInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
@@ -2100,6 +2204,8 @@ export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutProjectRuleOverridesInput = {
@@ -2134,6 +2240,8 @@ export type UserCreateWithoutProjectRuleOverridesInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
@@ -2168,6 +2276,8 @@ export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutProjectRuleOverridesInput = {
@@ -2218,6 +2328,8 @@ export type UserUpdateWithoutProjectRuleOverridesInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
@@ -2252,6 +2364,8 @@ export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContextSnapshotsInput = {
@@ -2286,6 +2400,8 @@ export type UserCreateWithoutContextSnapshotsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContextSnapshotsInput = {
@@ -2320,6 +2436,8 @@ export type UserUncheckedCreateWithoutContextSnapshotsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContextSnapshotsInput = {
@@ -2370,6 +2488,8 @@ export type UserUpdateWithoutContextSnapshotsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
@@ -2404,6 +2524,8 @@ export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -2438,6 +2560,8 @@ export type UserCreateWithoutConversationsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -2472,6 +2596,8 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -2522,6 +2648,8 @@ export type UserUpdateWithoutConversationsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -2556,6 +2684,8 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMessagesInput = {
@@ -2590,6 +2720,8 @@ export type UserCreateWithoutMessagesInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMessagesInput = {
@@ -2624,6 +2756,8 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMessagesInput = {
@@ -2674,6 +2808,8 @@ export type UserUpdateWithoutMessagesInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMessagesInput = {
@@ -2708,6 +2844,8 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutResearchReportsInput = {
@@ -2742,6 +2880,8 @@ export type UserCreateWithoutResearchReportsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutResearchReportsInput = {
@@ -2776,6 +2916,8 @@ export type UserUncheckedCreateWithoutResearchReportsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutResearchReportsInput = {
@@ -2826,6 +2968,8 @@ export type UserUpdateWithoutResearchReportsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResearchReportsInput = {
@@ -2860,6 +3004,8 @@ export type UserUncheckedUpdateWithoutResearchReportsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSourcesInput = {
@@ -2894,6 +3040,8 @@ export type UserCreateWithoutSourcesInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSourcesInput = {
@@ -2928,6 +3076,8 @@ export type UserUncheckedCreateWithoutSourcesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSourcesInput = {
@@ -2978,6 +3128,8 @@ export type UserUpdateWithoutSourcesInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSourcesInput = {
@@ -3012,6 +3164,8 @@ export type UserUncheckedUpdateWithoutSourcesInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSourceAuditEventsInput = {
@@ -3046,6 +3200,8 @@ export type UserCreateWithoutSourceAuditEventsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSourceAuditEventsInput = {
@@ -3080,6 +3236,8 @@ export type UserUncheckedCreateWithoutSourceAuditEventsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSourceAuditEventsInput = {
@@ -3130,6 +3288,8 @@ export type UserUpdateWithoutSourceAuditEventsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSourceAuditEventsInput = {
@@ -3164,6 +3324,8 @@ export type UserUncheckedUpdateWithoutSourceAuditEventsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutResearchSnapshotsInput = {
@@ -3198,6 +3360,8 @@ export type UserCreateWithoutResearchSnapshotsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutResearchSnapshotsInput = {
@@ -3232,6 +3396,8 @@ export type UserUncheckedCreateWithoutResearchSnapshotsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutResearchSnapshotsInput = {
@@ -3282,6 +3448,8 @@ export type UserUpdateWithoutResearchSnapshotsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResearchSnapshotsInput = {
@@ -3316,6 +3484,8 @@ export type UserUncheckedUpdateWithoutResearchSnapshotsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutFactClaimsInput = {
@@ -3350,6 +3520,8 @@ export type UserCreateWithoutFactClaimsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutFactClaimsInput = {
@@ -3384,6 +3556,8 @@ export type UserUncheckedCreateWithoutFactClaimsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutFactClaimsInput = {
@@ -3434,6 +3608,8 @@ export type UserUpdateWithoutFactClaimsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFactClaimsInput = {
@@ -3468,6 +3644,8 @@ export type UserUncheckedUpdateWithoutFactClaimsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutClaimEvidenceInput = {
@@ -3502,6 +3680,8 @@ export type UserCreateWithoutClaimEvidenceInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutClaimEvidenceInput = {
@@ -3536,6 +3716,8 @@ export type UserUncheckedCreateWithoutClaimEvidenceInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutClaimEvidenceInput = {
@@ -3586,6 +3768,8 @@ export type UserUpdateWithoutClaimEvidenceInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClaimEvidenceInput = {
@@ -3620,6 +3804,8 @@ export type UserUncheckedUpdateWithoutClaimEvidenceInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVerificationReviewsInput = {
@@ -3654,6 +3840,8 @@ export type UserCreateWithoutVerificationReviewsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVerificationReviewsInput = {
@@ -3688,6 +3876,8 @@ export type UserUncheckedCreateWithoutVerificationReviewsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVerificationReviewsInput = {
@@ -3738,6 +3928,8 @@ export type UserUpdateWithoutVerificationReviewsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVerificationReviewsInput = {
@@ -3772,6 +3964,8 @@ export type UserUncheckedUpdateWithoutVerificationReviewsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVerificationSnapsInput = {
@@ -3806,6 +4000,8 @@ export type UserCreateWithoutVerificationSnapsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVerificationSnapsInput = {
@@ -3840,6 +4036,8 @@ export type UserUncheckedCreateWithoutVerificationSnapsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVerificationSnapsInput = {
@@ -3890,6 +4088,8 @@ export type UserUpdateWithoutVerificationSnapsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVerificationSnapsInput = {
@@ -3924,6 +4124,8 @@ export type UserUncheckedUpdateWithoutVerificationSnapsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutScriptsInput = {
@@ -3958,6 +4160,8 @@ export type UserCreateWithoutScriptsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutScriptsInput = {
@@ -3992,6 +4196,8 @@ export type UserUncheckedCreateWithoutScriptsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutScriptsInput = {
@@ -4042,6 +4248,8 @@ export type UserUpdateWithoutScriptsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutScriptsInput = {
@@ -4076,6 +4284,8 @@ export type UserUncheckedUpdateWithoutScriptsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutScriptVersionsInput = {
@@ -4110,6 +4320,8 @@ export type UserCreateWithoutScriptVersionsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutScriptVersionsInput = {
@@ -4144,6 +4356,8 @@ export type UserUncheckedCreateWithoutScriptVersionsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutScriptVersionsInput = {
@@ -4194,6 +4408,8 @@ export type UserUpdateWithoutScriptVersionsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutScriptVersionsInput = {
@@ -4228,6 +4444,8 @@ export type UserUncheckedUpdateWithoutScriptVersionsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutAssetsInput = {
@@ -4262,6 +4480,8 @@ export type UserCreateWithoutAssetsInput = {
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutAssetsInput = {
@@ -4296,6 +4516,8 @@ export type UserUncheckedCreateWithoutAssetsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutAssetsInput = {
@@ -4346,6 +4568,8 @@ export type UserUpdateWithoutAssetsInput = {
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAssetsInput = {
@@ -4380,6 +4604,8 @@ export type UserUncheckedUpdateWithoutAssetsInput = {
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMediaSelectionsInput = {
@@ -4414,6 +4640,8 @@ export type UserCreateWithoutMediaSelectionsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMediaSelectionsInput = {
@@ -4448,6 +4676,8 @@ export type UserUncheckedCreateWithoutMediaSelectionsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMediaSelectionsInput = {
@@ -4498,6 +4728,8 @@ export type UserUpdateWithoutMediaSelectionsInput = {
   assets?: Prisma.AssetUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMediaSelectionsInput = {
@@ -4532,6 +4764,8 @@ export type UserUncheckedUpdateWithoutMediaSelectionsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVideosInput = {
@@ -4566,6 +4800,8 @@ export type UserCreateWithoutVideosInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOwnerInput
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVideosInput = {
@@ -4600,6 +4836,8 @@ export type UserUncheckedCreateWithoutVideosInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOwnerInput
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVideosInput = {
@@ -4650,6 +4888,8 @@ export type UserUpdateWithoutVideosInput = {
   assets?: Prisma.AssetUpdateManyWithoutOwnerNestedInput
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVideosInput = {
@@ -4684,6 +4924,8 @@ export type UserUncheckedUpdateWithoutVideosInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOwnerNestedInput
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutApprovalsInput = {
@@ -4718,6 +4960,8 @@ export type UserCreateWithoutApprovalsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutOwnerInput
   mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutApprovalsInput = {
@@ -4752,6 +4996,8 @@ export type UserUncheckedCreateWithoutApprovalsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOwnerInput
   mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutApprovalsInput = {
@@ -4802,6 +5048,8 @@ export type UserUpdateWithoutApprovalsInput = {
   assets?: Prisma.AssetUpdateManyWithoutOwnerNestedInput
   mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApprovalsInput = {
@@ -4836,6 +5084,328 @@ export type UserUncheckedUpdateWithoutApprovalsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutOwnerNestedInput
   mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
   videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutSocialAccountsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
+  assets?: Prisma.AssetCreateNestedManyWithoutOwnerInput
+  mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
+  videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutSocialAccountsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
+  assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOwnerInput
+  mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
+  videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutSocialAccountsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutSocialAccountsInput, Prisma.UserUncheckedCreateWithoutSocialAccountsInput>
+}
+
+export type UserUpsertWithoutSocialAccountsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutSocialAccountsInput, Prisma.UserUncheckedUpdateWithoutSocialAccountsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutSocialAccountsInput, Prisma.UserUncheckedCreateWithoutSocialAccountsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutSocialAccountsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutSocialAccountsInput, Prisma.UserUncheckedUpdateWithoutSocialAccountsInput>
+}
+
+export type UserUpdateWithoutSocialAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
+  assets?: Prisma.AssetUpdateManyWithoutOwnerNestedInput
+  mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
+  videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutSocialAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUncheckedUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
+  assets?: Prisma.AssetUncheckedUpdateManyWithoutOwnerNestedInput
+  mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
+  videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutOauthStatesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
+  assets?: Prisma.AssetCreateNestedManyWithoutOwnerInput
+  mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
+  videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutOauthStatesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
+  assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOwnerInput
+  mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
+  videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutOauthStatesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutOauthStatesInput, Prisma.UserUncheckedCreateWithoutOauthStatesInput>
+}
+
+export type UserUpsertWithoutOauthStatesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutOauthStatesInput, Prisma.UserUncheckedUpdateWithoutOauthStatesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutOauthStatesInput, Prisma.UserUncheckedCreateWithoutOauthStatesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutOauthStatesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutOauthStatesInput, Prisma.UserUncheckedUpdateWithoutOauthStatesInput>
+}
+
+export type UserUpdateWithoutOauthStatesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
+  assets?: Prisma.AssetUpdateManyWithoutOwnerNestedInput
+  mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
+  videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutOauthStatesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUncheckedUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
+  assets?: Prisma.AssetUncheckedUpdateManyWithoutOwnerNestedInput
+  mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
+  videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 
@@ -4869,6 +5439,8 @@ export type UserCountOutputType = {
   mediaSelections: number
   videos: number
   approvals: number
+  socialAccounts: number
+  oauthStates: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4897,6 +5469,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   mediaSelections?: boolean | UserCountOutputTypeCountMediaSelectionsArgs
   videos?: boolean | UserCountOutputTypeCountVideosArgs
   approvals?: boolean | UserCountOutputTypeCountApprovalsArgs
+  socialAccounts?: boolean | UserCountOutputTypeCountSocialAccountsArgs
+  oauthStates?: boolean | UserCountOutputTypeCountOauthStatesArgs
 }
 
 /**
@@ -5084,6 +5658,20 @@ export type UserCountOutputTypeCountApprovalsArgs<ExtArgs extends runtime.Types.
   where?: Prisma.ApprovalWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountSocialAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SocialAccountWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountOauthStatesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OAuthStateWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -5118,6 +5706,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   mediaSelections?: boolean | Prisma.User$mediaSelectionsArgs<ExtArgs>
   videos?: boolean | Prisma.User$videosArgs<ExtArgs>
   approvals?: boolean | Prisma.User$approvalsArgs<ExtArgs>
+  socialAccounts?: boolean | Prisma.User$socialAccountsArgs<ExtArgs>
+  oauthStates?: boolean | Prisma.User$oauthStatesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -5176,6 +5766,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   mediaSelections?: boolean | Prisma.User$mediaSelectionsArgs<ExtArgs>
   videos?: boolean | Prisma.User$videosArgs<ExtArgs>
   approvals?: boolean | Prisma.User$approvalsArgs<ExtArgs>
+  socialAccounts?: boolean | Prisma.User$socialAccountsArgs<ExtArgs>
+  oauthStates?: boolean | Prisma.User$oauthStatesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -5210,6 +5802,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     mediaSelections: Prisma.$MediaSelectionPayload<ExtArgs>[]
     videos: Prisma.$VideoPayload<ExtArgs>[]
     approvals: Prisma.$ApprovalPayload<ExtArgs>[]
+    socialAccounts: Prisma.$SocialAccountPayload<ExtArgs>[]
+    oauthStates: Prisma.$OAuthStatePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -5638,6 +6232,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   mediaSelections<T extends Prisma.User$mediaSelectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$mediaSelectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MediaSelectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   videos<T extends Prisma.User$videosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$videosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   approvals<T extends Prisma.User$approvalsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$approvalsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApprovalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  socialAccounts<T extends Prisma.User$socialAccountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$socialAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SocialAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  oauthStates<T extends Prisma.User$oauthStatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$oauthStatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OAuthStatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6682,6 +7278,54 @@ export type User$approvalsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.ApprovalScalarFieldEnum | Prisma.ApprovalScalarFieldEnum[]
+}
+
+/**
+ * User.socialAccounts
+ */
+export type User$socialAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SocialAccount
+   */
+  select?: Prisma.SocialAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SocialAccount
+   */
+  omit?: Prisma.SocialAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SocialAccountInclude<ExtArgs> | null
+  where?: Prisma.SocialAccountWhereInput
+  orderBy?: Prisma.SocialAccountOrderByWithRelationInput | Prisma.SocialAccountOrderByWithRelationInput[]
+  cursor?: Prisma.SocialAccountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SocialAccountScalarFieldEnum | Prisma.SocialAccountScalarFieldEnum[]
+}
+
+/**
+ * User.oauthStates
+ */
+export type User$oauthStatesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OAuthState
+   */
+  select?: Prisma.OAuthStateSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OAuthState
+   */
+  omit?: Prisma.OAuthStateOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OAuthStateInclude<ExtArgs> | null
+  where?: Prisma.OAuthStateWhereInput
+  orderBy?: Prisma.OAuthStateOrderByWithRelationInput | Prisma.OAuthStateOrderByWithRelationInput[]
+  cursor?: Prisma.OAuthStateWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OAuthStateScalarFieldEnum | Prisma.OAuthStateScalarFieldEnum[]
 }
 
 /**

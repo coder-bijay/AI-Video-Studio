@@ -83,7 +83,9 @@ export const ModelName = {
   MediaSelection: 'MediaSelection',
   Video: 'Video',
   VideoScene: 'VideoScene',
-  Approval: 'Approval'
+  Approval: 'Approval',
+  SocialAccount: 'SocialAccount',
+  OAuthState: 'OAuthState'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -685,6 +687,47 @@ export const ApprovalScalarFieldEnum = {
 } as const
 
 export type ApprovalScalarFieldEnum = (typeof ApprovalScalarFieldEnum)[keyof typeof ApprovalScalarFieldEnum]
+
+
+export const SocialAccountScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  platform: 'platform',
+  remoteId: 'remoteId',
+  displayName: 'displayName',
+  handle: 'handle',
+  accountType: 'accountType',
+  avatarUrl: 'avatarUrl',
+  accessTokenEnc: 'accessTokenEnc',
+  refreshTokenEnc: 'refreshTokenEnc',
+  tokenExpiresAt: 'tokenExpiresAt',
+  refreshExpiresAt: 'refreshExpiresAt',
+  scopes: 'scopes',
+  status: 'status',
+  lastError: 'lastError',
+  lastCheckedAt: 'lastCheckedAt',
+  connectedAt: 'connectedAt',
+  disconnectedAt: 'disconnectedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SocialAccountScalarFieldEnum = (typeof SocialAccountScalarFieldEnum)[keyof typeof SocialAccountScalarFieldEnum]
+
+
+export const OAuthStateScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  platform: 'platform',
+  stateHash: 'stateHash',
+  verifierEnc: 'verifierEnc',
+  redirectUri: 'redirectUri',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type OAuthStateScalarFieldEnum = (typeof OAuthStateScalarFieldEnum)[keyof typeof OAuthStateScalarFieldEnum]
 
 
 export const SortOrder = {
