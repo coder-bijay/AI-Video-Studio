@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states';
 import { useLiveJob } from '@/lib/jobs';
+import { API_BASE_URL } from '@/lib/api';
 import { formatDate, LANGUAGE_LABELS } from '@/lib/labels';
 import { type MediaPlan, useMediaPlan } from '@/features/media/api';
 import { useScripts, useVersions } from '@/features/scripts/api';
@@ -544,6 +545,15 @@ function RevisionDetail({ id }: { id: string }) {
               className="text-indigo-700 hover:underline dark:text-indigo-300"
             >
               Subtitles (WebVTT)
+            </a>
+          ) : null}
+          {d.subtitlesUrl ? (
+            <a
+              href={`${API_BASE_URL}/videos/${d.id}/subtitles.srt`}
+              download
+              className="text-indigo-700 hover:underline dark:text-indigo-300"
+            >
+              Subtitles (SRT)
             </a>
           ) : null}
         </div>

@@ -257,4 +257,45 @@ describe('Video rendering (e2e)', () => {
       .send({})
       .expect(404);
   });
+
+  it('exports SubRip subtitles: planned from the script, exact from the rendered video', async () => {
+    // Before any render: planned timing from the script, voiced scenes timed by their narration.
+    await allMedia();
+    const planned = await get(`/script-versions/${versionId}/subtitles.srt`).expect(200);
+    expect(planned.headers['content-type']).toContain('application/x-subrip');
+    expect(planned.headers['content-disposition']).toBe(
+      'attachment; filename="why-cats-purr-v1.srt"',
+    );
+    expect(planned.text).toMatch(/^1\n00:00:00,000 --> 00:00:0\d,\d{3}\n/);
+    expect(planned.text.split('\n\n').length).toBeGreaterThanOrEqual(sceneCount - 1);
+
+    const v = (await post(`/script-versions/${versionId}/videos`).expect(202)).body.video;
+    expect((await get(`/videos/${v.id}/subtitles.srt`).expect(409)).body.code).toBe(
+      'SUBTITLES_NOT_READY',
+    );
+    const vtt = await asset('VIDEO');
+    const key = `owners/${ownerId}/subs.vtt`;
+    t.storage.put(
+      key,
+      new TextEncoder().encode('WEBVTT\n\n1\n00:00:00.500 --> 00:00:02.000\nCats purr.\n'),
+      'text/vtt',
+    );
+    const sub = await t.prisma.asset.update({
+      where: { id: vtt.id },
+      data: { kind: 'SUBTITLE', storageKey: key, mimeType: 'text/vtt' },
+    });
+    await t.prisma.video.update({
+      where: { id: v.id },
+      data: { status: 'READY', subtitleAssetId: sub.id },
+    });
+    const srt = await get(`/videos/${v.id}/subtitles.srt`).expect(200);
+    expect(srt.text).toBe('1\n00:00:00,500 --> 00:00:02,000\nCats purr.\n');
+    expect(srt.headers['content-disposition']).toBe('attachment; filename="why-cats-purr-r1.srt"');
+
+    // Owner-scoped like everything else.
+    await createUser(t.prisma, 'other@example.com');
+    const other = await loginAgent(t.app, 'other@example.com');
+    await other.agent.get(`/api/v1/videos/${v.id}/subtitles.srt`).expect(404);
+    await other.agent.get(`/api/v1/script-versions/${versionId}/subtitles.srt`).expect(404);
+  });
 });

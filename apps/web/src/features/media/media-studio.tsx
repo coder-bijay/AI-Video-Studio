@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states';
+import { API_BASE_URL } from '@/lib/api';
 import { useLiveJob } from '@/lib/jobs';
 import { LANGUAGE_LABELS } from '@/lib/labels';
 import { useScripts, useVersions } from '@/features/scripts/api';
@@ -333,6 +334,13 @@ function Plan({
         ) : (
           <p className="text-sm text-zinc-500">Not generated yet.</p>
         )}
+        <a
+          href={`${API_BASE_URL}/script-versions/${versionId}/subtitles.srt`}
+          download
+          className="mt-2 inline-block text-xs text-indigo-700 hover:underline dark:text-indigo-300"
+        >
+          Download SRT (planned timing; a rendered video has exact timing)
+        </a>
       </section>
     </div>
   );

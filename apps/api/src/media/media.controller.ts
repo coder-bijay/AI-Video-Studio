@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Req, Res } from '@nestjs/common';
 import {
   type GenerateMedia,
   generateMediaSchema,
@@ -7,7 +7,8 @@ import {
   selectMediaSchema,
   z,
 } from '@uvs/validation';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { sendText } from '../common/download.js';
 import { type AuthContext, CurrentUser } from '../common/auth-context.js';
 import { ZodPipe } from '../common/zod-validation.pipe.js';
 import { MediaService } from './media.service.js';
@@ -33,6 +34,17 @@ export class MediaController {
     @Req() req: Request,
   ) {
     return this.svc.generate(auth.userId, id, dto, req.requestId);
+  }
+
+  /** Subtitles with planned timing, before a render. */
+  @Get('script-versions/:id/subtitles.srt')
+  async srt(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', idPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { body, filename } = await this.svc.plannedSrt(auth.userId, id);
+    return sendText(res, body, filename, 'application/x-subrip');
   }
 
   @Get('script-versions/:id/media')

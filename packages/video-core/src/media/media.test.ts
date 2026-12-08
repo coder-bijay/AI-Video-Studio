@@ -16,6 +16,7 @@ import {
   synthWav,
   toSrt,
   toVtt,
+  vttToSrt,
   wavDuration,
   wrapCue,
 } from './index.js';
@@ -100,6 +101,13 @@ describe('subtitles', () => {
     const cues = [{ index: 1, start: 61.5, end: 63.25, text: 'Hello' }];
     expect(toVtt(cues)).toBe('WEBVTT\n\n1\n00:01:01.500 --> 00:01:03.250\nHello\n');
     expect(toSrt(cues)).toBe('1\n00:01:01,500 --> 00:01:03,250\nHello\n');
+    // Our own VTT round-trips to the same SRT, and stray blocks or cue settings are dropped.
+    expect(vttToSrt(toVtt(cues))).toBe(toSrt(cues));
+    expect(
+      vttToSrt(
+        'WEBVTT\r\n\r\nNOTE hi\r\n\r\n00:00:01.000 --> 00:00:02.000 align:start\r\nA\nB\r\n\r\n9\n00:00:03.000 --> 00:00:04.000\n   \n',
+      ),
+    ).toBe('1\n00:00:01,000 --> 00:00:02,000\nA\nB\n');
   });
 });
 
