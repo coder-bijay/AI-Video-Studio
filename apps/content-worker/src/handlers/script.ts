@@ -9,8 +9,9 @@ import {
   type ScriptContext,
   totalDuration,
   translateScript,
+  type GenerationUsage,
 } from '@uvs/ai-core';
-import type { Prisma, PrismaClient } from '@uvs/database';
+import { type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
 import type { Language } from '@uvs/shared-types';
@@ -229,8 +230,29 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
     };
 
     const versionIds: string[] = [];
+    const used = (u: GenerationUsage) =>
+      recordUsage(
+        prisma,
+        {
+          ownerId,
+          kind: 'LLM',
+          provider: u.provider,
+          model: u.model,
+          quantity: u.inputTokens + u.outputTokens,
+          unit: 'tokens',
+          inputTokens: u.inputTokens,
+          outputTokens: u.outputTokens,
+          projectId: item.projectId,
+          contentItemId: item.id,
+          generationJobId: gj.id,
+        },
+        (err) => {
+          logger.warn({ err: safeMessage(err) }, 'usage not recorded');
+        },
+      );
     try {
       const written = await generateScript(llm, context, signal);
+      await used(written.usage);
       const first = await store(written.content, 'GENERATED', null, []);
       versionIds.push(first.id);
       await prisma.generationJob.updateMany({
@@ -239,6 +261,7 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
       });
       for (const lang of others) {
         const t = await translateScript(llm, written.content, lang, signal);
+        await used(t.usage);
         const notes =
           llm.provider === 'mock'
             ? [

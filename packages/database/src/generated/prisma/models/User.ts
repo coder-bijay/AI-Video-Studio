@@ -31,6 +31,7 @@ export type UserMinAggregateOutputType = {
   displayName: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  notificationsReadAt: Date | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -40,6 +41,7 @@ export type UserMaxAggregateOutputType = {
   displayName: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  notificationsReadAt: Date | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -49,6 +51,7 @@ export type UserCountAggregateOutputType = {
   displayName: number
   createdAt: number
   updatedAt: number
+  notificationsReadAt: number
   _all: number
 }
 
@@ -60,6 +63,7 @@ export type UserMinAggregateInputType = {
   displayName?: true
   createdAt?: true
   updatedAt?: true
+  notificationsReadAt?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -69,6 +73,7 @@ export type UserMaxAggregateInputType = {
   displayName?: true
   createdAt?: true
   updatedAt?: true
+  notificationsReadAt?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -78,6 +83,7 @@ export type UserCountAggregateInputType = {
   displayName?: true
   createdAt?: true
   updatedAt?: true
+  notificationsReadAt?: true
   _all?: true
 }
 
@@ -160,6 +166,7 @@ export type UserGroupByOutputType = {
   displayName: string
   createdAt: Date
   updatedAt: Date
+  notificationsReadAt: Date | null
   _count: UserCountAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
@@ -190,6 +197,7 @@ export type UserWhereInput = {
   displayName?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  notificationsReadAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   sessions?: Prisma.SessionListRelationFilter
   generationJobs?: Prisma.GenerationJobListRelationFilter
   projects?: Prisma.ProjectListRelationFilter
@@ -220,6 +228,7 @@ export type UserWhereInput = {
   publishRequests?: Prisma.PublishRequestListRelationFilter
   publishJobs?: Prisma.PublishJobListRelationFilter
   oauthStates?: Prisma.OAuthStateListRelationFilter
+  usageEvents?: Prisma.UsageEventListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -229,6 +238,7 @@ export type UserOrderByWithRelationInput = {
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  notificationsReadAt?: Prisma.SortOrderInput | Prisma.SortOrder
   sessions?: Prisma.SessionOrderByRelationAggregateInput
   generationJobs?: Prisma.GenerationJobOrderByRelationAggregateInput
   projects?: Prisma.ProjectOrderByRelationAggregateInput
@@ -259,6 +269,7 @@ export type UserOrderByWithRelationInput = {
   publishRequests?: Prisma.PublishRequestOrderByRelationAggregateInput
   publishJobs?: Prisma.PublishJobOrderByRelationAggregateInput
   oauthStates?: Prisma.OAuthStateOrderByRelationAggregateInput
+  usageEvents?: Prisma.UsageEventOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -271,6 +282,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   displayName?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  notificationsReadAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   sessions?: Prisma.SessionListRelationFilter
   generationJobs?: Prisma.GenerationJobListRelationFilter
   projects?: Prisma.ProjectListRelationFilter
@@ -301,6 +313,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   publishRequests?: Prisma.PublishRequestListRelationFilter
   publishJobs?: Prisma.PublishJobListRelationFilter
   oauthStates?: Prisma.OAuthStateListRelationFilter
+  usageEvents?: Prisma.UsageEventListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -310,6 +323,7 @@ export type UserOrderByWithAggregationInput = {
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  notificationsReadAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
   _min?: Prisma.UserMinOrderByAggregateInput
@@ -325,6 +339,7 @@ export type UserScalarWhereWithAggregatesInput = {
   displayName?: Prisma.StringWithAggregatesFilter<"User"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
+  notificationsReadAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
 }
 
 export type UserCreateInput = {
@@ -334,6 +349,7 @@ export type UserCreateInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -364,6 +380,7 @@ export type UserCreateInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -373,6 +390,7 @@ export type UserUncheckedCreateInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -403,6 +421,7 @@ export type UserUncheckedCreateInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUpdateInput = {
@@ -412,6 +431,7 @@ export type UserUpdateInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -442,6 +462,7 @@ export type UserUpdateInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -451,6 +472,7 @@ export type UserUncheckedUpdateInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -481,6 +503,7 @@ export type UserUncheckedUpdateInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -490,6 +513,7 @@ export type UserCreateManyInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
 }
 
 export type UserUpdateManyMutationInput = {
@@ -499,6 +523,7 @@ export type UserUpdateManyMutationInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type UserUncheckedUpdateManyInput = {
@@ -508,6 +533,7 @@ export type UserUncheckedUpdateManyInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -517,6 +543,7 @@ export type UserCountOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  notificationsReadAt?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -526,6 +553,7 @@ export type UserMaxOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  notificationsReadAt?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -535,6 +563,7 @@ export type UserMinOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  notificationsReadAt?: Prisma.SortOrder
 }
 
 export type UserScalarRelationFilter = {
@@ -548,6 +577,10 @@ export type StringFieldUpdateOperationsInput = {
 
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
 }
 
 export type UserCreateNestedOneWithoutSessionsInput = {
@@ -970,6 +1003,20 @@ export type UserUpdateOneRequiredWithoutPublishJobsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPublishJobsInput, Prisma.UserUpdateWithoutPublishJobsInput>, Prisma.UserUncheckedUpdateWithoutPublishJobsInput>
 }
 
+export type UserCreateNestedOneWithoutUsageEventsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUsageEventsInput, Prisma.UserUncheckedCreateWithoutUsageEventsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUsageEventsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutUsageEventsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUsageEventsInput, Prisma.UserUncheckedCreateWithoutUsageEventsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUsageEventsInput
+  upsert?: Prisma.UserUpsertWithoutUsageEventsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutUsageEventsInput, Prisma.UserUpdateWithoutUsageEventsInput>, Prisma.UserUncheckedUpdateWithoutUsageEventsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   email: string
@@ -977,6 +1024,7 @@ export type UserCreateWithoutSessionsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
@@ -1006,6 +1054,7 @@ export type UserCreateWithoutSessionsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -1015,6 +1064,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
@@ -1044,6 +1094,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -1069,6 +1120,7 @@ export type UserUpdateWithoutSessionsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
@@ -1098,6 +1150,7 @@ export type UserUpdateWithoutSessionsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -1107,6 +1160,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
@@ -1136,6 +1190,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutGenerationJobsInput = {
@@ -1145,6 +1200,7 @@ export type UserCreateWithoutGenerationJobsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
@@ -1174,6 +1230,7 @@ export type UserCreateWithoutGenerationJobsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutGenerationJobsInput = {
@@ -1183,6 +1240,7 @@ export type UserUncheckedCreateWithoutGenerationJobsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
@@ -1212,6 +1270,7 @@ export type UserUncheckedCreateWithoutGenerationJobsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutGenerationJobsInput = {
@@ -1237,6 +1296,7 @@ export type UserUpdateWithoutGenerationJobsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
@@ -1266,6 +1326,7 @@ export type UserUpdateWithoutGenerationJobsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGenerationJobsInput = {
@@ -1275,6 +1336,7 @@ export type UserUncheckedUpdateWithoutGenerationJobsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
@@ -1304,6 +1366,7 @@ export type UserUncheckedUpdateWithoutGenerationJobsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutProjectsInput = {
@@ -1313,6 +1376,7 @@ export type UserCreateWithoutProjectsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
@@ -1342,6 +1406,7 @@ export type UserCreateWithoutProjectsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutProjectsInput = {
@@ -1351,6 +1416,7 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
@@ -1380,6 +1446,7 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutProjectsInput = {
@@ -1405,6 +1472,7 @@ export type UserUpdateWithoutProjectsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
@@ -1434,6 +1502,7 @@ export type UserUpdateWithoutProjectsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectsInput = {
@@ -1443,6 +1512,7 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
@@ -1472,6 +1542,7 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContentItemsInput = {
@@ -1481,6 +1552,7 @@ export type UserCreateWithoutContentItemsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -1510,6 +1582,7 @@ export type UserCreateWithoutContentItemsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContentItemsInput = {
@@ -1519,6 +1592,7 @@ export type UserUncheckedCreateWithoutContentItemsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -1548,6 +1622,7 @@ export type UserUncheckedCreateWithoutContentItemsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContentItemsInput = {
@@ -1573,6 +1648,7 @@ export type UserUpdateWithoutContentItemsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -1602,6 +1678,7 @@ export type UserUpdateWithoutContentItemsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContentItemsInput = {
@@ -1611,6 +1688,7 @@ export type UserUncheckedUpdateWithoutContentItemsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -1640,6 +1718,7 @@ export type UserUncheckedUpdateWithoutContentItemsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMotorcyclesInput = {
@@ -1649,6 +1728,7 @@ export type UserCreateWithoutMotorcyclesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -1678,6 +1758,7 @@ export type UserCreateWithoutMotorcyclesInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMotorcyclesInput = {
@@ -1687,6 +1768,7 @@ export type UserUncheckedCreateWithoutMotorcyclesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -1716,6 +1798,7 @@ export type UserUncheckedCreateWithoutMotorcyclesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMotorcyclesInput = {
@@ -1741,6 +1824,7 @@ export type UserUpdateWithoutMotorcyclesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -1770,6 +1854,7 @@ export type UserUpdateWithoutMotorcyclesInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMotorcyclesInput = {
@@ -1779,6 +1864,7 @@ export type UserUncheckedUpdateWithoutMotorcyclesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -1808,6 +1894,7 @@ export type UserUncheckedUpdateWithoutMotorcyclesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutWorkspaceSettingsInput = {
@@ -1817,6 +1904,7 @@ export type UserCreateWithoutWorkspaceSettingsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -1846,6 +1934,7 @@ export type UserCreateWithoutWorkspaceSettingsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
@@ -1855,6 +1944,7 @@ export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -1884,6 +1974,7 @@ export type UserUncheckedCreateWithoutWorkspaceSettingsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutWorkspaceSettingsInput = {
@@ -1909,6 +2000,7 @@ export type UserUpdateWithoutWorkspaceSettingsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -1938,6 +2030,7 @@ export type UserUpdateWithoutWorkspaceSettingsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
@@ -1947,6 +2040,7 @@ export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -1976,6 +2070,7 @@ export type UserUncheckedUpdateWithoutWorkspaceSettingsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContentRuleSetsInput = {
@@ -1985,6 +2080,7 @@ export type UserCreateWithoutContentRuleSetsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -2014,6 +2110,7 @@ export type UserCreateWithoutContentRuleSetsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContentRuleSetsInput = {
@@ -2023,6 +2120,7 @@ export type UserUncheckedCreateWithoutContentRuleSetsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -2052,6 +2150,7 @@ export type UserUncheckedCreateWithoutContentRuleSetsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContentRuleSetsInput = {
@@ -2077,6 +2176,7 @@ export type UserUpdateWithoutContentRuleSetsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -2106,6 +2206,7 @@ export type UserUpdateWithoutContentRuleSetsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
@@ -2115,6 +2216,7 @@ export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -2144,6 +2246,7 @@ export type UserUncheckedUpdateWithoutContentRuleSetsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutAudienceProfilesInput = {
@@ -2153,6 +2256,7 @@ export type UserCreateWithoutAudienceProfilesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -2182,6 +2286,7 @@ export type UserCreateWithoutAudienceProfilesInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutAudienceProfilesInput = {
@@ -2191,6 +2296,7 @@ export type UserUncheckedCreateWithoutAudienceProfilesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -2220,6 +2326,7 @@ export type UserUncheckedCreateWithoutAudienceProfilesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutAudienceProfilesInput = {
@@ -2245,6 +2352,7 @@ export type UserUpdateWithoutAudienceProfilesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -2274,6 +2382,7 @@ export type UserUpdateWithoutAudienceProfilesInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
@@ -2283,6 +2392,7 @@ export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -2312,6 +2422,7 @@ export type UserUncheckedUpdateWithoutAudienceProfilesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutProjectRuleOverridesInput = {
@@ -2321,6 +2432,7 @@ export type UserCreateWithoutProjectRuleOverridesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -2350,6 +2462,7 @@ export type UserCreateWithoutProjectRuleOverridesInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
@@ -2359,6 +2472,7 @@ export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -2388,6 +2502,7 @@ export type UserUncheckedCreateWithoutProjectRuleOverridesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutProjectRuleOverridesInput = {
@@ -2413,6 +2528,7 @@ export type UserUpdateWithoutProjectRuleOverridesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -2442,6 +2558,7 @@ export type UserUpdateWithoutProjectRuleOverridesInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
@@ -2451,6 +2568,7 @@ export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -2480,6 +2598,7 @@ export type UserUncheckedUpdateWithoutProjectRuleOverridesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutContextSnapshotsInput = {
@@ -2489,6 +2608,7 @@ export type UserCreateWithoutContextSnapshotsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -2518,6 +2638,7 @@ export type UserCreateWithoutContextSnapshotsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutContextSnapshotsInput = {
@@ -2527,6 +2648,7 @@ export type UserUncheckedCreateWithoutContextSnapshotsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -2556,6 +2678,7 @@ export type UserUncheckedCreateWithoutContextSnapshotsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutContextSnapshotsInput = {
@@ -2581,6 +2704,7 @@ export type UserUpdateWithoutContextSnapshotsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -2610,6 +2734,7 @@ export type UserUpdateWithoutContextSnapshotsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
@@ -2619,6 +2744,7 @@ export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -2648,6 +2774,7 @@ export type UserUncheckedUpdateWithoutContextSnapshotsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -2657,6 +2784,7 @@ export type UserCreateWithoutConversationsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -2686,6 +2814,7 @@ export type UserCreateWithoutConversationsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -2695,6 +2824,7 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -2724,6 +2854,7 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -2749,6 +2880,7 @@ export type UserUpdateWithoutConversationsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -2778,6 +2910,7 @@ export type UserUpdateWithoutConversationsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -2787,6 +2920,7 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -2816,6 +2950,7 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMessagesInput = {
@@ -2825,6 +2960,7 @@ export type UserCreateWithoutMessagesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -2854,6 +2990,7 @@ export type UserCreateWithoutMessagesInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMessagesInput = {
@@ -2863,6 +3000,7 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -2892,6 +3030,7 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMessagesInput = {
@@ -2917,6 +3056,7 @@ export type UserUpdateWithoutMessagesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -2946,6 +3086,7 @@ export type UserUpdateWithoutMessagesInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMessagesInput = {
@@ -2955,6 +3096,7 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -2984,6 +3126,7 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutResearchReportsInput = {
@@ -2993,6 +3136,7 @@ export type UserCreateWithoutResearchReportsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -3022,6 +3166,7 @@ export type UserCreateWithoutResearchReportsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutResearchReportsInput = {
@@ -3031,6 +3176,7 @@ export type UserUncheckedCreateWithoutResearchReportsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -3060,6 +3206,7 @@ export type UserUncheckedCreateWithoutResearchReportsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutResearchReportsInput = {
@@ -3085,6 +3232,7 @@ export type UserUpdateWithoutResearchReportsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -3114,6 +3262,7 @@ export type UserUpdateWithoutResearchReportsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResearchReportsInput = {
@@ -3123,6 +3272,7 @@ export type UserUncheckedUpdateWithoutResearchReportsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -3152,6 +3302,7 @@ export type UserUncheckedUpdateWithoutResearchReportsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSourcesInput = {
@@ -3161,6 +3312,7 @@ export type UserCreateWithoutSourcesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -3190,6 +3342,7 @@ export type UserCreateWithoutSourcesInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSourcesInput = {
@@ -3199,6 +3352,7 @@ export type UserUncheckedCreateWithoutSourcesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -3228,6 +3382,7 @@ export type UserUncheckedCreateWithoutSourcesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSourcesInput = {
@@ -3253,6 +3408,7 @@ export type UserUpdateWithoutSourcesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -3282,6 +3438,7 @@ export type UserUpdateWithoutSourcesInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSourcesInput = {
@@ -3291,6 +3448,7 @@ export type UserUncheckedUpdateWithoutSourcesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -3320,6 +3478,7 @@ export type UserUncheckedUpdateWithoutSourcesInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSourceAuditEventsInput = {
@@ -3329,6 +3488,7 @@ export type UserCreateWithoutSourceAuditEventsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -3358,6 +3518,7 @@ export type UserCreateWithoutSourceAuditEventsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSourceAuditEventsInput = {
@@ -3367,6 +3528,7 @@ export type UserUncheckedCreateWithoutSourceAuditEventsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -3396,6 +3558,7 @@ export type UserUncheckedCreateWithoutSourceAuditEventsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSourceAuditEventsInput = {
@@ -3421,6 +3584,7 @@ export type UserUpdateWithoutSourceAuditEventsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -3450,6 +3614,7 @@ export type UserUpdateWithoutSourceAuditEventsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSourceAuditEventsInput = {
@@ -3459,6 +3624,7 @@ export type UserUncheckedUpdateWithoutSourceAuditEventsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -3488,6 +3654,7 @@ export type UserUncheckedUpdateWithoutSourceAuditEventsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutResearchSnapshotsInput = {
@@ -3497,6 +3664,7 @@ export type UserCreateWithoutResearchSnapshotsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -3526,6 +3694,7 @@ export type UserCreateWithoutResearchSnapshotsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutResearchSnapshotsInput = {
@@ -3535,6 +3704,7 @@ export type UserUncheckedCreateWithoutResearchSnapshotsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -3564,6 +3734,7 @@ export type UserUncheckedCreateWithoutResearchSnapshotsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutResearchSnapshotsInput = {
@@ -3589,6 +3760,7 @@ export type UserUpdateWithoutResearchSnapshotsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -3618,6 +3790,7 @@ export type UserUpdateWithoutResearchSnapshotsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResearchSnapshotsInput = {
@@ -3627,6 +3800,7 @@ export type UserUncheckedUpdateWithoutResearchSnapshotsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -3656,6 +3830,7 @@ export type UserUncheckedUpdateWithoutResearchSnapshotsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutFactClaimsInput = {
@@ -3665,6 +3840,7 @@ export type UserCreateWithoutFactClaimsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -3694,6 +3870,7 @@ export type UserCreateWithoutFactClaimsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutFactClaimsInput = {
@@ -3703,6 +3880,7 @@ export type UserUncheckedCreateWithoutFactClaimsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -3732,6 +3910,7 @@ export type UserUncheckedCreateWithoutFactClaimsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutFactClaimsInput = {
@@ -3757,6 +3936,7 @@ export type UserUpdateWithoutFactClaimsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -3786,6 +3966,7 @@ export type UserUpdateWithoutFactClaimsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFactClaimsInput = {
@@ -3795,6 +3976,7 @@ export type UserUncheckedUpdateWithoutFactClaimsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -3824,6 +4006,7 @@ export type UserUncheckedUpdateWithoutFactClaimsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutClaimEvidenceInput = {
@@ -3833,6 +4016,7 @@ export type UserCreateWithoutClaimEvidenceInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -3862,6 +4046,7 @@ export type UserCreateWithoutClaimEvidenceInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutClaimEvidenceInput = {
@@ -3871,6 +4056,7 @@ export type UserUncheckedCreateWithoutClaimEvidenceInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -3900,6 +4086,7 @@ export type UserUncheckedCreateWithoutClaimEvidenceInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutClaimEvidenceInput = {
@@ -3925,6 +4112,7 @@ export type UserUpdateWithoutClaimEvidenceInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -3954,6 +4142,7 @@ export type UserUpdateWithoutClaimEvidenceInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClaimEvidenceInput = {
@@ -3963,6 +4152,7 @@ export type UserUncheckedUpdateWithoutClaimEvidenceInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -3992,6 +4182,7 @@ export type UserUncheckedUpdateWithoutClaimEvidenceInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVerificationReviewsInput = {
@@ -4001,6 +4192,7 @@ export type UserCreateWithoutVerificationReviewsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -4030,6 +4222,7 @@ export type UserCreateWithoutVerificationReviewsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVerificationReviewsInput = {
@@ -4039,6 +4232,7 @@ export type UserUncheckedCreateWithoutVerificationReviewsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -4068,6 +4262,7 @@ export type UserUncheckedCreateWithoutVerificationReviewsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVerificationReviewsInput = {
@@ -4093,6 +4288,7 @@ export type UserUpdateWithoutVerificationReviewsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -4122,6 +4318,7 @@ export type UserUpdateWithoutVerificationReviewsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVerificationReviewsInput = {
@@ -4131,6 +4328,7 @@ export type UserUncheckedUpdateWithoutVerificationReviewsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -4160,6 +4358,7 @@ export type UserUncheckedUpdateWithoutVerificationReviewsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVerificationSnapsInput = {
@@ -4169,6 +4368,7 @@ export type UserCreateWithoutVerificationSnapsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -4198,6 +4398,7 @@ export type UserCreateWithoutVerificationSnapsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVerificationSnapsInput = {
@@ -4207,6 +4408,7 @@ export type UserUncheckedCreateWithoutVerificationSnapsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -4236,6 +4438,7 @@ export type UserUncheckedCreateWithoutVerificationSnapsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVerificationSnapsInput = {
@@ -4261,6 +4464,7 @@ export type UserUpdateWithoutVerificationSnapsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -4290,6 +4494,7 @@ export type UserUpdateWithoutVerificationSnapsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVerificationSnapsInput = {
@@ -4299,6 +4504,7 @@ export type UserUncheckedUpdateWithoutVerificationSnapsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -4328,6 +4534,7 @@ export type UserUncheckedUpdateWithoutVerificationSnapsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutScriptsInput = {
@@ -4337,6 +4544,7 @@ export type UserCreateWithoutScriptsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -4366,6 +4574,7 @@ export type UserCreateWithoutScriptsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutScriptsInput = {
@@ -4375,6 +4584,7 @@ export type UserUncheckedCreateWithoutScriptsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -4404,6 +4614,7 @@ export type UserUncheckedCreateWithoutScriptsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutScriptsInput = {
@@ -4429,6 +4640,7 @@ export type UserUpdateWithoutScriptsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -4458,6 +4670,7 @@ export type UserUpdateWithoutScriptsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutScriptsInput = {
@@ -4467,6 +4680,7 @@ export type UserUncheckedUpdateWithoutScriptsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -4496,6 +4710,7 @@ export type UserUncheckedUpdateWithoutScriptsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutScriptVersionsInput = {
@@ -4505,6 +4720,7 @@ export type UserCreateWithoutScriptVersionsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -4534,6 +4750,7 @@ export type UserCreateWithoutScriptVersionsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutScriptVersionsInput = {
@@ -4543,6 +4760,7 @@ export type UserUncheckedCreateWithoutScriptVersionsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -4572,6 +4790,7 @@ export type UserUncheckedCreateWithoutScriptVersionsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutScriptVersionsInput = {
@@ -4597,6 +4816,7 @@ export type UserUpdateWithoutScriptVersionsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -4626,6 +4846,7 @@ export type UserUpdateWithoutScriptVersionsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutScriptVersionsInput = {
@@ -4635,6 +4856,7 @@ export type UserUncheckedUpdateWithoutScriptVersionsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -4664,6 +4886,7 @@ export type UserUncheckedUpdateWithoutScriptVersionsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutAssetsInput = {
@@ -4673,6 +4896,7 @@ export type UserCreateWithoutAssetsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -4702,6 +4926,7 @@ export type UserCreateWithoutAssetsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutAssetsInput = {
@@ -4711,6 +4936,7 @@ export type UserUncheckedCreateWithoutAssetsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -4740,6 +4966,7 @@ export type UserUncheckedCreateWithoutAssetsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutAssetsInput = {
@@ -4765,6 +4992,7 @@ export type UserUpdateWithoutAssetsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -4794,6 +5022,7 @@ export type UserUpdateWithoutAssetsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAssetsInput = {
@@ -4803,6 +5032,7 @@ export type UserUncheckedUpdateWithoutAssetsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -4832,6 +5062,7 @@ export type UserUncheckedUpdateWithoutAssetsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutMediaSelectionsInput = {
@@ -4841,6 +5072,7 @@ export type UserCreateWithoutMediaSelectionsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -4870,6 +5102,7 @@ export type UserCreateWithoutMediaSelectionsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMediaSelectionsInput = {
@@ -4879,6 +5112,7 @@ export type UserUncheckedCreateWithoutMediaSelectionsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -4908,6 +5142,7 @@ export type UserUncheckedCreateWithoutMediaSelectionsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMediaSelectionsInput = {
@@ -4933,6 +5168,7 @@ export type UserUpdateWithoutMediaSelectionsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -4962,6 +5198,7 @@ export type UserUpdateWithoutMediaSelectionsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMediaSelectionsInput = {
@@ -4971,6 +5208,7 @@ export type UserUncheckedUpdateWithoutMediaSelectionsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -5000,6 +5238,7 @@ export type UserUncheckedUpdateWithoutMediaSelectionsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVideosInput = {
@@ -5009,6 +5248,7 @@ export type UserCreateWithoutVideosInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -5038,6 +5278,7 @@ export type UserCreateWithoutVideosInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVideosInput = {
@@ -5047,6 +5288,7 @@ export type UserUncheckedCreateWithoutVideosInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -5076,6 +5318,7 @@ export type UserUncheckedCreateWithoutVideosInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVideosInput = {
@@ -5101,6 +5344,7 @@ export type UserUpdateWithoutVideosInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -5130,6 +5374,7 @@ export type UserUpdateWithoutVideosInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVideosInput = {
@@ -5139,6 +5384,7 @@ export type UserUncheckedUpdateWithoutVideosInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -5168,6 +5414,7 @@ export type UserUncheckedUpdateWithoutVideosInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutApprovalsInput = {
@@ -5177,6 +5424,7 @@ export type UserCreateWithoutApprovalsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -5206,6 +5454,7 @@ export type UserCreateWithoutApprovalsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutApprovalsInput = {
@@ -5215,6 +5464,7 @@ export type UserUncheckedCreateWithoutApprovalsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -5244,6 +5494,7 @@ export type UserUncheckedCreateWithoutApprovalsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutApprovalsInput = {
@@ -5269,6 +5520,7 @@ export type UserUpdateWithoutApprovalsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -5298,6 +5550,7 @@ export type UserUpdateWithoutApprovalsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApprovalsInput = {
@@ -5307,6 +5560,7 @@ export type UserUncheckedUpdateWithoutApprovalsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -5336,6 +5590,7 @@ export type UserUncheckedUpdateWithoutApprovalsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSocialAccountsInput = {
@@ -5345,6 +5600,7 @@ export type UserCreateWithoutSocialAccountsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -5374,6 +5630,7 @@ export type UserCreateWithoutSocialAccountsInput = {
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSocialAccountsInput = {
@@ -5383,6 +5640,7 @@ export type UserUncheckedCreateWithoutSocialAccountsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -5412,6 +5670,7 @@ export type UserUncheckedCreateWithoutSocialAccountsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSocialAccountsInput = {
@@ -5437,6 +5696,7 @@ export type UserUpdateWithoutSocialAccountsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -5466,6 +5726,7 @@ export type UserUpdateWithoutSocialAccountsInput = {
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSocialAccountsInput = {
@@ -5475,6 +5736,7 @@ export type UserUncheckedUpdateWithoutSocialAccountsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -5504,6 +5766,7 @@ export type UserUncheckedUpdateWithoutSocialAccountsInput = {
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutOauthStatesInput = {
@@ -5513,6 +5776,7 @@ export type UserCreateWithoutOauthStatesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -5542,6 +5806,7 @@ export type UserCreateWithoutOauthStatesInput = {
   socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutOauthStatesInput = {
@@ -5551,6 +5816,7 @@ export type UserUncheckedCreateWithoutOauthStatesInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -5580,6 +5846,7 @@ export type UserUncheckedCreateWithoutOauthStatesInput = {
   socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutOauthStatesInput = {
@@ -5605,6 +5872,7 @@ export type UserUpdateWithoutOauthStatesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -5634,6 +5902,7 @@ export type UserUpdateWithoutOauthStatesInput = {
   socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOauthStatesInput = {
@@ -5643,6 +5912,7 @@ export type UserUncheckedUpdateWithoutOauthStatesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -5672,6 +5942,7 @@ export type UserUncheckedUpdateWithoutOauthStatesInput = {
   socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutPublishRequestsInput = {
@@ -5681,6 +5952,7 @@ export type UserCreateWithoutPublishRequestsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -5710,6 +5982,7 @@ export type UserCreateWithoutPublishRequestsInput = {
   socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutPublishRequestsInput = {
@@ -5719,6 +5992,7 @@ export type UserUncheckedCreateWithoutPublishRequestsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -5748,6 +6022,7 @@ export type UserUncheckedCreateWithoutPublishRequestsInput = {
   socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutPublishRequestsInput = {
@@ -5773,6 +6048,7 @@ export type UserUpdateWithoutPublishRequestsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -5802,6 +6078,7 @@ export type UserUpdateWithoutPublishRequestsInput = {
   socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPublishRequestsInput = {
@@ -5811,6 +6088,7 @@ export type UserUncheckedUpdateWithoutPublishRequestsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -5840,6 +6118,7 @@ export type UserUncheckedUpdateWithoutPublishRequestsInput = {
   socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutPublishJobsInput = {
@@ -5849,6 +6128,7 @@ export type UserCreateWithoutPublishJobsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
@@ -5878,6 +6158,7 @@ export type UserCreateWithoutPublishJobsInput = {
   socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
   publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutPublishJobsInput = {
@@ -5887,6 +6168,7 @@ export type UserUncheckedCreateWithoutPublishJobsInput = {
   displayName: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
@@ -5916,6 +6198,7 @@ export type UserUncheckedCreateWithoutPublishJobsInput = {
   socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
   publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
   oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+  usageEvents?: Prisma.UsageEventUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutPublishJobsInput = {
@@ -5941,6 +6224,7 @@ export type UserUpdateWithoutPublishJobsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
@@ -5970,6 +6254,7 @@ export type UserUpdateWithoutPublishJobsInput = {
   socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
   publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPublishJobsInput = {
@@ -5979,6 +6264,7 @@ export type UserUncheckedUpdateWithoutPublishJobsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
@@ -6007,6 +6293,183 @@ export type UserUncheckedUpdateWithoutPublishJobsInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
   socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
   publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
+  usageEvents?: Prisma.UsageEventUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutUsageEventsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionCreateNestedManyWithoutOwnerInput
+  assets?: Prisma.AssetCreateNestedManyWithoutOwnerInput
+  mediaSelections?: Prisma.MediaSelectionCreateNestedManyWithoutOwnerInput
+  videos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountCreateNestedManyWithoutOwnerInput
+  publishRequests?: Prisma.PublishRequestCreateNestedManyWithoutOwnerInput
+  publishJobs?: Prisma.PublishJobCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutUsageEventsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  notificationsReadAt?: Date | string | null
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  generationJobs?: Prisma.GenerationJobUncheckedCreateNestedManyWithoutOwnerInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOwnerInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOwnerInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutOwnerInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedCreateNestedOneWithoutOwnerInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedCreateNestedManyWithoutOwnerInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedCreateNestedManyWithoutOwnerInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutOwnerInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutOwnerInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutOwnerInput
+  researchReports?: Prisma.ResearchReportUncheckedCreateNestedManyWithoutOwnerInput
+  sources?: Prisma.SourceUncheckedCreateNestedManyWithoutOwnerInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutOwnerInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  factClaims?: Prisma.FactClaimUncheckedCreateNestedManyWithoutOwnerInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutOwnerInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedCreateNestedManyWithoutOwnerInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedCreateNestedManyWithoutOwnerInput
+  scripts?: Prisma.ScriptUncheckedCreateNestedManyWithoutOwnerInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedCreateNestedManyWithoutOwnerInput
+  assets?: Prisma.AssetUncheckedCreateNestedManyWithoutOwnerInput
+  mediaSelections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutOwnerInput
+  videos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutOwnerInput
+  socialAccounts?: Prisma.SocialAccountUncheckedCreateNestedManyWithoutOwnerInput
+  publishRequests?: Prisma.PublishRequestUncheckedCreateNestedManyWithoutOwnerInput
+  publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutOwnerInput
+  oauthStates?: Prisma.OAuthStateUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutUsageEventsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutUsageEventsInput, Prisma.UserUncheckedCreateWithoutUsageEventsInput>
+}
+
+export type UserUpsertWithoutUsageEventsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutUsageEventsInput, Prisma.UserUncheckedUpdateWithoutUsageEventsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutUsageEventsInput, Prisma.UserUncheckedCreateWithoutUsageEventsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutUsageEventsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutUsageEventsInput, Prisma.UserUncheckedUpdateWithoutUsageEventsInput>
+}
+
+export type UserUpdateWithoutUsageEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUpdateManyWithoutOwnerNestedInput
+  assets?: Prisma.AssetUpdateManyWithoutOwnerNestedInput
+  mediaSelections?: Prisma.MediaSelectionUpdateManyWithoutOwnerNestedInput
+  videos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUpdateManyWithoutOwnerNestedInput
+  publishRequests?: Prisma.PublishRequestUpdateManyWithoutOwnerNestedInput
+  publishJobs?: Prisma.PublishJobUpdateManyWithoutOwnerNestedInput
+  oauthStates?: Prisma.OAuthStateUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutUsageEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notificationsReadAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  generationJobs?: Prisma.GenerationJobUncheckedUpdateManyWithoutOwnerNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOwnerNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOwnerNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutOwnerNestedInput
+  workspaceSettings?: Prisma.WorkspaceSettingsUncheckedUpdateOneWithoutOwnerNestedInput
+  contentRuleSets?: Prisma.ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput
+  audienceProfiles?: Prisma.AudienceProfileUncheckedUpdateManyWithoutOwnerNestedInput
+  projectRuleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutOwnerNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutOwnerNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutOwnerNestedInput
+  researchReports?: Prisma.ResearchReportUncheckedUpdateManyWithoutOwnerNestedInput
+  sources?: Prisma.SourceUncheckedUpdateManyWithoutOwnerNestedInput
+  sourceAuditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutOwnerNestedInput
+  researchSnapshots?: Prisma.ResearchSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  factClaims?: Prisma.FactClaimUncheckedUpdateManyWithoutOwnerNestedInput
+  claimEvidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationReviews?: Prisma.VerificationReviewUncheckedUpdateManyWithoutOwnerNestedInput
+  verificationSnaps?: Prisma.VerificationSnapshotUncheckedUpdateManyWithoutOwnerNestedInput
+  scripts?: Prisma.ScriptUncheckedUpdateManyWithoutOwnerNestedInput
+  scriptVersions?: Prisma.ScriptVersionUncheckedUpdateManyWithoutOwnerNestedInput
+  assets?: Prisma.AssetUncheckedUpdateManyWithoutOwnerNestedInput
+  mediaSelections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutOwnerNestedInput
+  videos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutOwnerNestedInput
+  socialAccounts?: Prisma.SocialAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  publishRequests?: Prisma.PublishRequestUncheckedUpdateManyWithoutOwnerNestedInput
+  publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutOwnerNestedInput
   oauthStates?: Prisma.OAuthStateUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
@@ -6045,6 +6508,7 @@ export type UserCountOutputType = {
   publishRequests: number
   publishJobs: number
   oauthStates: number
+  usageEvents: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -6077,6 +6541,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   publishRequests?: boolean | UserCountOutputTypeCountPublishRequestsArgs
   publishJobs?: boolean | UserCountOutputTypeCountPublishJobsArgs
   oauthStates?: boolean | UserCountOutputTypeCountOauthStatesArgs
+  usageEvents?: boolean | UserCountOutputTypeCountUsageEventsArgs
 }
 
 /**
@@ -6292,6 +6757,13 @@ export type UserCountOutputTypeCountOauthStatesArgs<ExtArgs extends runtime.Type
   where?: Prisma.OAuthStateWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountUsageEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UsageEventWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -6300,6 +6772,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   displayName?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  notificationsReadAt?: boolean
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   generationJobs?: boolean | Prisma.User$generationJobsArgs<ExtArgs>
   projects?: boolean | Prisma.User$projectsArgs<ExtArgs>
@@ -6330,6 +6803,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   publishRequests?: boolean | Prisma.User$publishRequestsArgs<ExtArgs>
   publishJobs?: boolean | Prisma.User$publishJobsArgs<ExtArgs>
   oauthStates?: boolean | Prisma.User$oauthStatesArgs<ExtArgs>
+  usageEvents?: boolean | Prisma.User$usageEventsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -6340,6 +6814,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   displayName?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  notificationsReadAt?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -6349,6 +6824,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   displayName?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  notificationsReadAt?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectScalar = {
@@ -6358,9 +6834,10 @@ export type UserSelectScalar = {
   displayName?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  notificationsReadAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "displayName" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "displayName" | "createdAt" | "updatedAt" | "notificationsReadAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   generationJobs?: boolean | Prisma.User$generationJobsArgs<ExtArgs>
@@ -6392,6 +6869,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   publishRequests?: boolean | Prisma.User$publishRequestsArgs<ExtArgs>
   publishJobs?: boolean | Prisma.User$publishJobsArgs<ExtArgs>
   oauthStates?: boolean | Prisma.User$oauthStatesArgs<ExtArgs>
+  usageEvents?: boolean | Prisma.User$usageEventsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -6430,6 +6908,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     publishRequests: Prisma.$PublishRequestPayload<ExtArgs>[]
     publishJobs: Prisma.$PublishJobPayload<ExtArgs>[]
     oauthStates: Prisma.$OAuthStatePayload<ExtArgs>[]
+    usageEvents: Prisma.$UsageEventPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -6438,6 +6917,10 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     displayName: string
     createdAt: Date
     updatedAt: Date
+    /**
+     * Notifications newer than this are unread (P13-FE-02).
+     */
+    notificationsReadAt: Date | null
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -6862,6 +7345,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   publishRequests<T extends Prisma.User$publishRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$publishRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PublishRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   publishJobs<T extends Prisma.User$publishJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$publishJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PublishJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   oauthStates<T extends Prisma.User$oauthStatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$oauthStatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OAuthStatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  usageEvents<T extends Prisma.User$usageEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$usageEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UsageEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6897,6 +7381,7 @@ export interface UserFieldRefs {
   readonly displayName: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly notificationsReadAt: Prisma.FieldRef<"User", 'DateTime'>
 }
     
 
@@ -8002,6 +8487,30 @@ export type User$oauthStatesArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.OAuthStateScalarFieldEnum | Prisma.OAuthStateScalarFieldEnum[]
+}
+
+/**
+ * User.usageEvents
+ */
+export type User$usageEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UsageEvent
+   */
+  select?: Prisma.UsageEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UsageEvent
+   */
+  omit?: Prisma.UsageEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UsageEventInclude<ExtArgs> | null
+  where?: Prisma.UsageEventWhereInput
+  orderBy?: Prisma.UsageEventOrderByWithRelationInput | Prisma.UsageEventOrderByWithRelationInput[]
+  cursor?: Prisma.UsageEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UsageEventScalarFieldEnum | Prisma.UsageEventScalarFieldEnum[]
 }
 
 /**

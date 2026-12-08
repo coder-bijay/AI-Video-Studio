@@ -232,3 +232,9 @@ export type PublishJob = Prisma.PublishJobModel
  * 
  */
 export type PublishLog = Prisma.PublishLogModel
+/**
+ * Model UsageEvent
+ * One provider call or unit of work, attributed to its project and job (P13-BE-03, AC-13.3).
+ * Costs are estimates from a price table; the provider's bill is the source of truth.
+ */
+export type UsageEvent = Prisma.UsageEventModel

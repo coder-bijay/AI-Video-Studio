@@ -267,6 +267,14 @@ describe('publishing.publish', () => {
     );
     const item = await prisma.contentItem.findUniqueOrThrow({ where: { id: s.item.id } });
     expect(item.status).toBe('PUBLISHED');
+    // One upload is recorded against the project and the publish job (AC-13.3).
+    const usage = await prisma.usageEvent.findMany({ where: { publishJobId: s.job.id } });
+    expect(usage).toHaveLength(1);
+    expect(usage[0]).toMatchObject({
+      kind: 'PUBLISH',
+      unit: 'uploads',
+      projectId: s.item.projectId,
+    });
 
     // A duplicate delivery of a finished job does nothing.
     await expect(env.handler(fakeJob(s.payload()), undefined)).resolves.toEqual({

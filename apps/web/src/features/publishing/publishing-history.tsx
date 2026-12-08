@@ -31,9 +31,9 @@ const PLATFORM_LABEL: Record<SocialPlatform, string> = {
 };
 
 /** Publishing (PRD §9, P12-FE-03): every post with its status, logs, retry and cancel. */
-export function PublishingHistory({ videoId }: { videoId?: string }) {
+export function PublishingHistory({ videoId, status }: { videoId?: string; status?: string }) {
   const [filters, setFilters] = useState<PublishFilters>({
-    status: '',
+    status: status && status in STATUS_LABEL ? (status as PublishStatus) : '',
     platform: '',
     page: 1,
     ...(videoId ? { videoId } : {}),

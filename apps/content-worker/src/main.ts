@@ -1,5 +1,5 @@
 import { createLlmAdapter } from '@uvs/ai-core';
-import { createPrismaClient } from '@uvs/database';
+import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
 import { safeFetch, WikipediaSearchAdapter } from '@uvs/research-core';
@@ -27,6 +27,9 @@ startWorkerRuntime({
   concurrency: config.CONTENT_WORKER_CONCURRENCY,
   logger,
   healthPort: config.HEALTH_PORT ?? 4101,
+  onDeadLetter: async (data) => {
+    await markDeadLetterFailed(prisma, data);
+  },
   handlers: {
     ping,
     [CONTENT_JOBS.understand]: createUnderstandHandler({ prisma, llm, logger }),

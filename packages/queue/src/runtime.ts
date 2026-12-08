@@ -20,6 +20,12 @@ export interface WorkerRuntimeOptions {
   /** Handlers keyed by job name. Unknown job names fail without retry. */
   handlers: Record<string, JobHandler>;
   healthPort?: number | undefined;
+  /**
+   * Called once a job has used up its retries (or was refused outright), after it is copied to the
+   * dead-letter queue. Workers use it to mark the tracked record failed, so nothing is left
+   * looking "queued" forever.
+   */
+  onDeadLetter?: (data: unknown, err: Error) => Promise<void>;
 }
 
 export interface WorkerRuntime {
@@ -62,8 +68,11 @@ export function startWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
   const { worker, dlq } = createWorker(opts.queue, processor, {
     connection,
     concurrency: opts.concurrency,
-    onDeadLetter: (jobId, err) => {
+    onDeadLetter: (jobId, err, data) => {
       logger.error({ jobId, err: err.message }, 'job moved to dead-letter queue');
+      opts.onDeadLetter?.(data, err).catch((e: unknown) => {
+        logger.error({ jobId, err: (e as Error).message }, 'could not mark the dead job failed');
+      });
     },
   });
   worker.on('error', (err) => {

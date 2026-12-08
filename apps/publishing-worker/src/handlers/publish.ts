@@ -1,6 +1,6 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Prisma, PrismaClient } from '@uvs/database';
+import { type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import {
   accessTokenFor,
@@ -327,6 +327,22 @@ export function createPublishHandler(deps: PublishDeps): JobHandler {
         data: { remoteId, status: 'PROCESSING' },
       });
       await log('info', 'uploaded', `Sent to ${label}`);
+      await recordUsage(
+        prisma,
+        {
+          ownerId,
+          kind: 'PUBLISH',
+          provider: platform.toLowerCase(),
+          model: adapter.mode,
+          quantity: 1,
+          unit: 'uploads',
+          contentItemId: job.contentItemId,
+          publishJobId: job.id,
+        },
+        (err) => {
+          logger.warn({ err: (err as Error).message }, 'usage not recorded');
+        },
+      );
       return await applyStatus(await adapter.status(ctx, remoteId), remoteId);
     } catch (err) {
       if (err instanceof FinalFailure) throw err;

@@ -1,4 +1,4 @@
-import { createPrismaClient } from '@uvs/database';
+import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { createSocialAdapters, TokenCipher } from '@uvs/publishing-core';
 import { createQueue, QUEUE_NAMES, redisConnection, startWorkerRuntime } from '@uvs/queue';
@@ -52,6 +52,9 @@ startWorkerRuntime({
   concurrency: config.PUBLISH_WORKER_CONCURRENCY,
   logger,
   healthPort: config.HEALTH_PORT ?? 4104,
+  onDeadLetter: async (data) => {
+    await markDeadLetterFailed(prisma, data);
+  },
   handlers: {
     ping,
     [PUBLISH_JOBS.publish]: createPublishHandler({

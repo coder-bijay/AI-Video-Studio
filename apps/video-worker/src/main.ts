@@ -1,4 +1,4 @@
-import { createPrismaClient } from '@uvs/database';
+import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
 import { ObjectStorage } from '@uvs/storage';
@@ -40,6 +40,9 @@ startWorkerRuntime({
   concurrency: config.VIDEO_WORKER_CONCURRENCY,
   logger,
   healthPort: config.HEALTH_PORT ?? 4103,
+  onDeadLetter: async (data) => {
+    await markDeadLetterFailed(prisma, data);
+  },
   handlers: {
     ping,
     [VIDEO_JOBS.media]: createMediaHandler({ prisma, storage, adapters, logger }),

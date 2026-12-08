@@ -209,6 +209,10 @@ describe('video.media handler (P08-BE-02..06)', () => {
     );
     expect(r).toEqual({ scenes: 2, reused: 4 });
     expect(synth).not.toHaveBeenCalled();
+    // Only new provider work is counted: 2 narrations + 2 images, nothing for the reused run.
+    const usage = await prisma.usageEvent.findMany({ where: { ownerId: s.user.id } });
+    expect(usage.map((u) => u.kind).sort()).toEqual(['IMAGE', 'IMAGE', 'VOICE', 'VOICE']);
+    expect(usage.filter((u) => u.generationJobId === gj2.id)).toHaveLength(0);
     expect(gen).not.toHaveBeenCalled();
 
     const gj3 = await s.newJob();

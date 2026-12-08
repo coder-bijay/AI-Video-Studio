@@ -1,4 +1,4 @@
-import { createPrismaClient } from '@uvs/database';
+import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
 import { VERIFICATION_JOBS } from '@uvs/validation';
@@ -20,5 +20,8 @@ startWorkerRuntime({
   concurrency: config.VERIFICATION_WORKER_CONCURRENCY,
   logger,
   healthPort: config.HEALTH_PORT ?? 4102,
+  onDeadLetter: async (data) => {
+    await markDeadLetterFailed(prisma, data);
+  },
   handlers: { ping, [VERIFICATION_JOBS.run]: createVerifyHandler({ prisma, logger }) },
 });

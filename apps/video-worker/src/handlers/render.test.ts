@@ -303,6 +303,13 @@ describe('video.render handler (P09-WK-01..07)', () => {
     );
     expect(animate).toHaveBeenCalledTimes(1);
     expect((await prisma.video.findUniqueOrThrow({ where: { id: v2.id } })).status).toBe('READY');
+    // One animation (the reused clip is free) and two renders, all attributed to their jobs.
+    const usage = await prisma.usageEvent.findMany({ orderBy: { createdAt: 'asc' } });
+    expect(usage.map((u) => u.kind)).toEqual(['MOTION', 'RENDER', 'RENDER']);
+    expect(usage[2]?.generationJobId).toBe(gj2.id);
+    expect(
+      usage.every((u) => u.unit === 'seconds' && u.contentItemId === s.video.contentItemId),
+    ).toBe(true);
   }, 90_000);
 
   it('fails clearly when AI animation is requested without a provider', async () => {

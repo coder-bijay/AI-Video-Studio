@@ -165,6 +165,14 @@ describe('content.script handler (P07-BE-02..06)', () => {
     expect(ne?.notes[0]).toMatch(/translation/);
     expect(ne?.claimIds).toEqual(en?.claimIds);
     expect(en?.script.id).not.toBe(ne?.script.id); // separately versioned per language
+    // Model use is attributed to the job and project: one write, one translation (AC-13.3).
+    const usage = await prisma.usageEvent.findMany({ where: { generationJobId: s.gj.id } });
+    expect(usage).toHaveLength(2);
+    expect(usage.every((u) => u.kind === 'LLM' && u.unit === 'tokens' && u.quantity > 0)).toBe(
+      true,
+    );
+    expect(usage[0]?.projectId).toBeTruthy();
+    expect(Number(usage[0]?.costUsd)).toBe(0); // the mock provider is free
     expect((await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } })).status).toBe(
       'SUCCEEDED',
     );

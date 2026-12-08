@@ -4,7 +4,7 @@ import {
   understandContent,
   type UnderstandingInput,
 } from '@uvs/ai-core';
-import type { PrismaClient } from '@uvs/database';
+import { type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
 import type { Language } from '@uvs/shared-types';
@@ -138,6 +138,24 @@ export function createUnderstandHandler({ prisma, llm, logger }: UnderstandDeps)
     if (current?.status === 'CANCELLED') return { skipped: 'cancelled' };
 
     const { intent, usage, reply } = result;
+    await recordUsage(
+      prisma,
+      {
+        ownerId,
+        kind: 'LLM',
+        provider: usage.provider,
+        model: usage.model,
+        quantity: usage.inputTokens + usage.outputTokens,
+        unit: 'tokens',
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        contentItemId: message.conversation.contentItemId,
+        generationJobId: gj.id,
+      },
+      (err) => {
+        logger.warn({ err: safeMessage(err) }, 'usage not recorded');
+      },
+    );
     await prisma.$transaction(async (tx) => {
       await tx.message.create({
         data: {
