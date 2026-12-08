@@ -551,6 +551,43 @@ describe('Publishing (e2e)', () => {
       .expect(404);
   });
 
+  it('cancels scheduled posts when the revision is rejected or re-rendered (AC-12.2)', async () => {
+    const v = await approvedVideo();
+    const later = new Date(Date.now() + 2 * 86400_000).toISOString().slice(0, 16);
+    const schedule = (dest: ReturnType<typeof dests>) =>
+      post(`/videos/${v.id}/schedule`, {
+        revision: v.revision,
+        checksum: v.checksum,
+        confirm: true,
+        idempotencyKey: key(),
+        destinations: dest,
+        schedule: { localTime: later, timezone: 'UTC' },
+      }).expect(202);
+    const first = (await schedule(dests().slice(0, 1))).body as { jobs: Job[] };
+    expect(first.jobs[0]?.status).toBe('SCHEDULED');
+    expect((await publishability(v.id, v.revision)).publishable).toBe(true);
+
+    await reject(v.id, v.revision, v.checksum, 'The intro is too long').expect(201);
+    const cancelled = await t.prisma.publishJob.findUniqueOrThrow({
+      where: { id: first.jobs[0]?.id ?? '' },
+    });
+    expect(cancelled.status).toBe('CANCELLED');
+    expect(cancelled.errorKind).toBe('APPROVAL_STALE');
+    expect(await itemStatus()).toBe('DRAFT');
+    expect((await publishability(v.id, v.revision)).publishable).toBe(false);
+    expect(t.queue.removed.length).toBeGreaterThan(0);
+
+    // Approved again, scheduled again, then a new render withdraws it.
+    await approve(v.id, v.revision, v.checksum).expect(201);
+    const second = (await schedule(dests().slice(1, 2))).body as { jobs: Job[] };
+    await render();
+    const gone = await t.prisma.publishJob.findUniqueOrThrow({
+      where: { id: second.jobs[0]?.id ?? '' },
+    });
+    expect(gone.status).toBe('CANCELLED');
+    expect((await publishability(v.id, v.revision)).code).not.toBeNull();
+  });
+
   it('suggests metadata from the script', async () => {
     const v = await approvedVideo();
     const d = (await get(`/videos/${v.id}/publish-defaults`).expect(200)).body;

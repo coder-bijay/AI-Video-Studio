@@ -356,7 +356,7 @@ export class PublishingService {
               approvalId: approval.id,
               socialAccountId: a.id,
               platform: a.platform,
-              metadata: metadata as unknown as Prisma.InputJsonObject,
+              metadata: metadata,
               scheduledAt,
               timezone: schedule?.timezone ?? null,
               status: scheduledAt ? 'SCHEDULED' : 'QUEUED',

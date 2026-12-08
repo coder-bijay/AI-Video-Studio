@@ -5,21 +5,20 @@ Questions waiting for you: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 
 ## Done
 
-| Phase | What | Branch |
-| --- | --- | --- |
-| 0–8 | Foundation, auth, projects, rules, chat, research, verification gate, scripts, voice/images/assets | merged |
-| 9 | Video rendering (template, AI animation, hybrid), technical checks, Video Studio | merged |
-| 10 | Review & approval bound to the exact revision and checksum; publishing guard; Review page | merged |
-| 11 | Social accounts: encrypted tokens, OAuth with PKCE, health checks, Integrations page | merged |
+| Phase | What                                                                                                                   | Branch |
+| ----- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0–8   | Foundation, auth, projects, rules, chat, research, verification gate, scripts, voice/images/assets                     | merged |
+| 9     | Video rendering (template, AI animation, hybrid), technical checks, Video Studio                                       | merged |
+| 10    | Review & approval bound to the exact revision and checksum; publishing guard; Review page                              | merged |
+| 11    | Social accounts: encrypted tokens, OAuth with PKCE, health checks, Integrations page                                   | merged |
+| 12    | Publishing: per-account jobs, idempotency, time-zone scheduling, retries without duplicates, publish panel and history | merged |
 
 ## In progress
 
-- Phase 12: publishing (per-destination jobs, idempotency, scheduling with time zones, retries,
-  reconciliation, history).
+- Phase 13: dashboard, notifications, usage and cost, queue metrics, dead letters, cancel and retry.
 
 ## Next
 
-- Phase 13: dashboard, notifications, usage and cost, queue metrics, dead letters, cancel and retry.
 - Phase 14: per-service deploy workflows, security scans, backups and restore, runbooks, full end-to-end test.
 - Video types: idea only, full brief (with or without assets), footage to video, kids rhymes, exact
   brief, product videos. All of them get background music, sound effects, an SRT export, hook and CTA,

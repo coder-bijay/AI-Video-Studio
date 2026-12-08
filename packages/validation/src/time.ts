@@ -53,7 +53,7 @@ export type LocalTimeResult =
 export function localTimeToUtc(local: string, timeZone: string): LocalTimeResult {
   const m = LOCAL.exec(local);
   if (!m || !isValidTimeZone(timeZone)) return { ok: false, reason: 'INVALID' };
-  const [y, mo, d, h, mi, s] = m.slice(1).map((x) => Number(x ?? 0)) as [
+  const [y, mo, d, h, mi, s] = m.slice(1).map((x) => Number((x as string | undefined) ?? 0)) as [
     number,
     number,
     number,

@@ -34,7 +34,7 @@ export class PublishingController {
       body && typeof body === 'object' && 'schedule' in body
         ? new ZodPipe(schedulePublishSchema).transform(body)
         : new ZodPipe(publishNowSchema).transform(body);
-    return this.svc.preview(auth.userId, id, dto as PublishNow | SchedulePublish);
+    return this.svc.preview(auth.userId, id, dto);
   }
 
   @Post('videos/:id/publish')
