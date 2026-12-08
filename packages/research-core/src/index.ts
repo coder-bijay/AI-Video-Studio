@@ -1,12 +1,9 @@
-/** Search/research provider adapter (PRD §20: provider still to be chosen). */
-export interface SearchResult {
-  url: string;
-  title: string;
-  snippet: string;
-  publishedAt?: string;
-}
-
-export interface SearchAdapter {
-  readonly provider: string;
-  search(query: string, opts?: { limit?: number; freshnessDays?: number }): Promise<SearchResult[]>;
-}
+export * from './net/ip.js';
+export * from './net/url.js';
+export * from './net/safe-fetch.js';
+export * from './extract.js';
+export * from './plan.js';
+export * from './pipeline.js';
+export * from './search/types.js';
+export * from './search/wikipedia.js';
+export * from './search/static.js';
