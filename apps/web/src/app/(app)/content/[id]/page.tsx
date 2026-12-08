@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
+import { buttonClass } from '@/components/ui/button';
 import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { useContentItem } from '@/features/projects/api';
 import { ResearchStudio } from '@/features/research/research-studio';
@@ -23,7 +24,14 @@ export default function ContentItemPage() {
       <Link href={`/projects/${c.projectId}`} className="text-sm text-zinc-500 hover:underline">
         ← Project
       </Link>
-      <PageHeader title={c.title} />
+      <PageHeader
+        title={c.title}
+        actions={
+          <Link href={`/content/${c.id}/script`} className={buttonClass('secondary')}>
+            Script Studio
+          </Link>
+        }
+      />
       <div className="mb-6 flex flex-wrap gap-2">
         <Badge tone="indigo">{CATEGORY_LABELS[c.category]}</Badge>
         <Badge>{STATUS_LABELS[c.status] ?? c.status}</Badge>

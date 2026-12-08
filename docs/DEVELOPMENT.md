@@ -133,3 +133,14 @@ If your registry access differs, set `MINIO_IMAGE` to another S3-compatible MinI
 - `POST /research-reports/:id/finalize` freezes a versioned verification snapshot. Any later change to a claim or the
   research snapshot makes it stale, and the gate closes until it is finalised again.
 - Every factual generation path must call `VerificationGateService.assertAllowed`. Never rely on the UI to block.
+
+## Scripts (Phase 7)
+
+- Script versions are immutable. Generating, translating and editing always add a new `ScriptVersion`. Each one
+  records the context, research and verification snapshots it was built from.
+- Factual scenes may cite only claims from the verification snapshot. Every saved version is re-checked
+  (`scriptIssues` in `@uvs/verification-core`), and a version with blocking issues is stored but marked
+  `traceable: false`.
+- Generation runs on the content worker (`content.script`). With no LLM key configured, the mock provider writes a
+  deterministic script and a partial Nepali translation, flagged for review.
+- To try Nepali locally, add `ne` to the project's languages.

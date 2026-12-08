@@ -39,9 +39,12 @@ export function distributeDurations(scenes: Scene[], target: number): Scene[] {
  * Keyless, deterministic script for local development and tests. Factual scenes quote verified
  * claims verbatim; nothing else states a fact.
  */
+/** Topic without trailing punctuation, so templates can add their own. */
+const bareTopic = (t: string) => t.trim().replace(/[\s?!.।]+$/u, '');
+
 export function heuristicScript(ctx: ScriptContext): ScriptContent {
   const p = PHRASES[ctx.language];
-  const topic = ctx.item.topic || ctx.item.title;
+  const topic = bareTopic(ctx.item.topic || ctx.item.title);
   const style = ctx.defaults.visualStyle || 'clean illustrated';
   const visual = (what: string) => `${style} style scene showing ${what}; no real people, no text`;
   const scene = (kind: Scene['kind'], narration: string, extra: Partial<Scene> = {}): Scene => ({
@@ -109,6 +112,7 @@ export function heuristicTranslate(
   topic: string,
 ): ScriptContent {
   const p = PHRASES[target];
+  topic = bareTopic(topic);
   const fixed: Partial<Record<Scene['kind'], string>> = {
     HOOK: p.hook(topic),
     INTRO: p.intro(topic),
