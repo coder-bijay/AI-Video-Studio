@@ -733,7 +733,8 @@ export function heuristicScript(ctx: ScriptContext): ScriptContent {
     scene: (kind, narration, extra = {}) => ({
       kind,
       narration,
-      onScreenText: firstWords(narration, 7),
+      // A complete short line, or nothing: subtitles already carry longer narration.
+      onScreenText: words(narration) <= 7 ? narration.slice(0, 200) : '',
       visualPrompt: visual(firstWords(narration, 12)),
       motionPrompt: kind === 'HOOK' ? 'slow push-in' : 'gentle pan',
       transition: kind === 'HOOK' ? 'NONE' : 'FADE',

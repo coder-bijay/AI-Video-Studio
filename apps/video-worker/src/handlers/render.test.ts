@@ -16,7 +16,7 @@ import {
 } from '@uvs/video-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryStorage, resetDb } from '../test-utils.js';
-import { createRenderHandler } from './render.js';
+import { createRenderHandler, echoesNarration } from './render.js';
 
 const logger = createLogger({ service: 'test', level: 'silent' });
 let prisma: PrismaClient;
@@ -215,6 +215,21 @@ const adapters = (motion = false): MediaAdapters => ({
   voice: new MockVoiceAdapter(),
   image: new MockImageAdapter(),
   motion: motion ? new FfmpegMockMotionAdapter() : null,
+});
+
+describe('on-screen text', () => {
+  it('drops lines that only repeat the subtitled narration', () => {
+    expect(
+      echoesNarration(
+        'Pip wakes up with the morning sun,…',
+        'Pip wakes up with the morning sun, it is fun!',
+      ),
+    ).toBe(true);
+    expect(echoesNarration('Step 1: Neck rolls', 'Step 1: Neck rolls')).toBe(true);
+    expect(echoesNarration('from $8,999 (Dec 2026)', 'Price: from $8,999 (Dec 2026).')).toBe(false);
+    expect(echoesNarration('25–150 Hz', 'Cats purr at 25 to 150 hertz.')).toBe(false);
+    expect(echoesNarration('', 'Anything')).toBe(false);
+  });
 });
 
 describe('video.render handler (P09-WK-01..07)', () => {

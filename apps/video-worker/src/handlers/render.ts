@@ -50,6 +50,18 @@ interface RenderSettings {
   soundEffects?: boolean;
 }
 
+const plain = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[…]|\.\.\./g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+/** On-screen text that is just the start of (or all of) what is being said. */
+export function echoesNarration(onScreen: string, narration: string): boolean {
+  const a = plain(onScreen);
+  return !!a && plain(narration).startsWith(a);
+}
+
 const EXT: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -340,7 +352,11 @@ export function createRenderHandler({
           const t = timeline.scenes[i];
           const next = timeline.scenes[i + 1];
           return {
-            text: s.onScreenText,
+            // With subtitles burned in, a line that only repeats the narration is left out.
+            text:
+              settings.burnSubtitles && echoesNarration(s.onScreenText, s.narration)
+                ? ''
+                : s.onScreenText,
             start: t ? t.narrationStart : 0,
             end: t ? t.start + t.duration - (next?.transitionIn.duration ?? 0) : 0,
           };
