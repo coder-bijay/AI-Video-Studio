@@ -250,6 +250,24 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
             await tick();
             continue;
           }
+          // The user's own image or clip for this scene (Phase 15), if it is still theirs and ready.
+          // It replaces a picture generated earlier; a visual picked by hand was kept above.
+          const own = scene.assetId
+            ? await prisma.asset.findFirst({
+                where: {
+                  id: scene.assetId,
+                  ownerId,
+                  status: 'READY',
+                  deletedAt: null,
+                  kind: { in: ['IMAGE', 'VIDEO'] },
+                },
+              })
+            : null;
+          if (own) {
+            if (current?.assetId !== own.id) await select(i, 'VISUAL', own.id);
+            await tick();
+            continue;
+          }
           const image = adapters.image;
           const prompt = scene.visualPrompt;
           const key = generationKey({

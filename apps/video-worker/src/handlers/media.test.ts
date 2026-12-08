@@ -263,6 +263,57 @@ describe('video.media handler (P08-BE-02..06)', () => {
     expect(sel.assetId).toBe(upload.id);
   });
 
+  it("uses the scene's own image or clip from the brief, never another owner's (Phase 15)", async () => {
+    const s = await seed();
+    const mk = (ownerId: string, key: string, kind: 'IMAGE' | 'VIDEO' = 'VIDEO') =>
+      prisma.asset.create({
+        data: {
+          ownerId,
+          kind,
+          origin: 'UPLOADED',
+          status: 'READY',
+          storageKey: `k/${key}`,
+          mimeType: kind === 'VIDEO' ? 'video/mp4' : 'image/png',
+          title: key,
+          license: 'Own footage',
+        },
+      });
+    const clip = await mk(s.user.id, 'clip.mp4');
+    const other = await prisma.user.create({
+      data: { email: `o${String(Date.now())}@x.test`, passwordHash: 'x', displayName: 'O' },
+    });
+    const foreign = await mk(other.id, 'foreign.png', 'IMAGE');
+    const content = s.version.content as { scenes: Record<string, unknown>[] };
+    await prisma.scriptVersion.update({
+      where: { id: s.version.id },
+      data: {
+        content: {
+          ...content,
+          scenes: [
+            { ...content.scenes[0], assetId: clip.id },
+            { ...content.scenes[1], assetId: foreign.id },
+          ],
+        },
+      },
+    });
+    const run = async (gjId: string) =>
+      createMediaHandler({ prisma, storage: new MemoryStorage(), adapters: adapters(), logger })(
+        fakeJob(s.payload(gjId)),
+        undefined,
+      );
+    await run(s.gj.id);
+    const visuals = await prisma.mediaSelection.findMany({
+      where: { role: 'VISUAL' },
+      include: { asset: true },
+      orderBy: { sceneIndex: 'asc' },
+    });
+    expect(visuals[0]?.assetId).toBe(clip.id);
+    expect(visuals[1]?.asset.origin).toBe('GENERATED');
+    expect(visuals[1]?.asset.ownerId).toBe(s.user.id);
+    // Only one picture was generated: the scene with its own clip used no image provider call.
+    expect(await prisma.usageEvent.count({ where: { kind: 'IMAGE' } })).toBe(1);
+  });
+
   it('refuses script versions with blocking issues', async () => {
     const s = await seed({ traceable: false });
     await expect(
