@@ -8,3 +8,4 @@ export * from './verification.js';
 export * from './scripts.js';
 export * from './media.js';
 export * from './approvals.js';
+export * from './social.js';

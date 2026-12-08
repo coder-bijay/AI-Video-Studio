@@ -256,3 +256,24 @@ export const ApprovalDecision = {
 } as const
 
 export type ApprovalDecision = (typeof ApprovalDecision)[keyof typeof ApprovalDecision]
+
+
+export const SocialPlatform = {
+  YOUTUBE: 'YOUTUBE',
+  INSTAGRAM: 'INSTAGRAM',
+  TIKTOK: 'TIKTOK'
+} as const
+
+export type SocialPlatform = (typeof SocialPlatform)[keyof typeof SocialPlatform]
+
+
+export const SocialAccountStatus = {
+  CONNECTED: 'CONNECTED',
+  NEEDS_PERMISSIONS: 'NEEDS_PERMISSIONS',
+  EXPIRED: 'EXPIRED',
+  REVOKED: 'REVOKED',
+  ERROR: 'ERROR',
+  DISCONNECTED: 'DISCONNECTED'
+} as const
+
+export type SocialAccountStatus = (typeof SocialAccountStatus)[keyof typeof SocialAccountStatus]

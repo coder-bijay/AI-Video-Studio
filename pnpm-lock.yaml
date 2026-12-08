@@ -44,6 +44,9 @@ importers:
       '@uvs/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      '@uvs/publishing-core':
+        specifier: workspace:*
+        version: link:../../packages/publishing-core
       '@uvs/queue':
         specifier: workspace:*
         version: link:../../packages/queue
@@ -181,12 +184,24 @@ importers:
       '@uvs/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@uvs/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@uvs/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      '@uvs/publishing-core':
+        specifier: workspace:*
+        version: link:../../packages/publishing-core
       '@uvs/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@uvs/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
+      '@uvs/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@uvs/validation':
         specifier: workspace:*
         version: link:../../packages/validation

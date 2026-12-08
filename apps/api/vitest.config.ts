@@ -27,6 +27,8 @@ export default defineConfig({
       JWT_REFRESH_SECRET: 'test-refresh-secret-0123456789abcdef012345678',
       WEB_URL: 'http://localhost:3000',
       AUTH_RATE_LIMIT_PER_MIN: '1000',
+      ENCRYPTION_KEY: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=',
+      SOCIAL_PROVIDER_MODE: 'mock',
     },
   },
 });

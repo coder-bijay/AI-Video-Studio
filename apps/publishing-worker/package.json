@@ -13,8 +13,12 @@
   },
   "dependencies": {
     "@uvs/config": "workspace:*",
+    "@uvs/database": "workspace:*",
     "@uvs/logger": "workspace:*",
+    "@uvs/publishing-core": "workspace:*",
     "@uvs/queue": "workspace:*",
+    "@uvs/shared-types": "workspace:*",
+    "@uvs/storage": "workspace:*",
     "@uvs/validation": "workspace:*"
   },
   "devDependencies": {
