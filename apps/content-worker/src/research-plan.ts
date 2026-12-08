@@ -1,3 +1,5 @@
+import { onSubject } from '@avs/ai-core';
+
 /**
  * Auto mode's deeper research round: the AI's planned queries, plus every fact that is still not
  * backed searched on its own (a short fact is often the best query), plus the topic itself.
@@ -20,7 +22,8 @@ export function deeperQueries(
     seen.add(key(clean));
     out.push(clean);
   };
-  for (const c of claims) if (c.status !== 'VERIFIED') add(c.text);
+  // A fact searched on its own must still name the subject ("They live in prides" → "lions They…").
+  for (const c of claims) if (c.status !== 'VERIFIED') add(onSubject(c.text, topic));
   for (const q of planned) add(q);
   add(topic);
   return out;

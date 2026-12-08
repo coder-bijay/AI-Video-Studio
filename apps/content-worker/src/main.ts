@@ -6,7 +6,7 @@
  */
 import './tracing';
 import { randomUUID } from 'node:crypto';
-import { assembleContext, createSearchProvider, fitSceneDurations, createTextProvider, type ExtractedClaim, type SearchProvider } from '@avs/ai-core';
+import { assembleContext, createSearchProvider, fitSceneDurations, parsePastedScript, createTextProvider, type ExtractedClaim, type SearchProvider } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -125,9 +125,11 @@ async function research(p: ResearchPayload, ctx: JobContext) {
     language: (item.languages[0] ?? 'en') as 'en' | 'ne',
     timeSensitive: item.timeSensitive,
     riskLevel: item.riskLevel ?? 'LOW',
-    topic: item.topic ?? item.prompt.slice(0, 80),
+    // A pasted script's first words are not its subject: its title is.
+    topic: item.topic ?? (item.ownScript ? parsePastedScript(item.prompt).title : item.prompt.slice(0, 80)),
     needsClarification: false,
   };
+  const subject = classification.topic;
 
   // A retry or a deeper round works on the claims this report already has (with their evidence):
   // extracting again would add the same facts in new words.
@@ -136,7 +138,7 @@ async function research(p: ResearchPayload, ctx: JobContext) {
   const claims: ExtractedClaim[] = stored.length
     ? stored.filter((c) => !c.removed)
     : await timed(ctx, { provider: ai.name, model: ai.model, operation: 'extract_claims', projectId: item.projectId }, () =>
-        ai.extractClaims(item.prompt, classification),
+        ai.extractClaims(item.prompt, classification, { ownScript: item.ownScript }),
       );
   const existing = new Map(stored.map((c) => [c.normalizedText, c]));
   const seen = new Set<string>();
@@ -170,12 +172,12 @@ async function research(p: ResearchPayload, ctx: JobContext) {
   if (factual.length) {
     await ctx.progress(30, 'Planning research');
     const planned = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'plan_research', projectId: item.projectId }, () =>
-      ai.planResearch(claims),
+      ai.planResearch(claims, subject),
     );
     // Deeper round (auto mode, when few facts were backed): also search every still-unbacked fact
     // on its own, plus the topic, and keep the queries already tried out of it.
     const tried = new Set(Array.isArray(report.researchPlan) ? (report.researchPlan as unknown[]).filter((q): q is string => typeof q === 'string') : []);
-    const plan = p.deeper ? deeperQueries(planned, factual, classification.topic, tried) : planned;
+    const plan = p.deeper ? deeperQueries(planned, factual, subject, tried) : planned;
     await db.researchReport.update({ where: { id: report.id }, data: { researchPlan: p.deeper ? [...tried, ...plan] : plan } });
 
     let done = 0;
@@ -221,7 +223,7 @@ async function research(p: ResearchPayload, ctx: JobContext) {
         for (const claim of factual) {
           // The parts of the page about this claim (menus at the top no longer crowd out the article).
           const j = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'judge_evidence', projectId: item.projectId }, () =>
-            ai.judgeEvidence(claim.text, { ...src, excerpt: relevantExcerpt(excerpt ?? '', claim.text) }),
+            ai.judgeEvidence(claim.text, { ...src, excerpt: relevantExcerpt(excerpt ?? '', claim.text) }, subject),
           );
           await db.claimEvidence.upsert({
             where: { claimId_sourceId: { claimId: claim.id, sourceId: source.id } },

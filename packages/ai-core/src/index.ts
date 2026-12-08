@@ -23,6 +23,7 @@ import {
   type SourceType,
   type StructuredScript,
 } from '@avs/shared-types';
+import { factBrief, onSubject, type FactBriefOptions } from './fact-plan';
 import { isKidsVoice, type LibraryVoice, type VoiceOption } from './voice';
 
 /* ------------------------------------------------------------------ */
@@ -89,11 +90,14 @@ export interface TextAIProvider {
   readonly name: string;
   readonly model: string;
   classify(prompt: string, projectContext: string): Promise<Classification>;
-  extractClaims(prompt: string, classification: Classification): Promise<ExtractedClaim[]>;
-  planResearch(claims: ExtractedClaim[]): Promise<string[]>;
+  /** Facts the request would state, following the request (count asked for, facts it states, own script). */
+  extractClaims(prompt: string, classification: Classification, opts?: FactBriefOptions): Promise<ExtractedClaim[]>;
+  /** Search queries for the claims, each kept on the request's subject (`topic`). */
+  planResearch(claims: ExtractedClaim[], topic?: string): Promise<string[]>;
   /** Candidate source pages for a query. Never evidence by itself: each page is opened and judged. */
   suggestSources(query: string): Promise<SuggestedPage[]>;
-  judgeEvidence(claim: string, source: FoundSource): Promise<EvidenceJudgement>;
+  /** `topic` names the subject, so a page about something else with the same name is not evidence. */
+  judgeEvidence(claim: string, source: FoundSource, topic?: string): Promise<EvidenceJudgement>;
   generateScript(req: ScriptRequest): Promise<StructuredScript>;
 }
 
@@ -245,9 +249,11 @@ export class JsonTextProvider implements TextAIProvider {
     return ClassificationReplySchema(prompt).parse(raw);
   }
 
-  async extractClaims(prompt: string, c: Classification) {
+  async extractClaims(prompt: string, c: Classification, opts: FactBriefOptions = {}) {
     const raw = await this.json<unknown>(
       'Extract atomic claims a short video on this request would assert. Mark invented story events as CREATIVE. ' +
+        factBrief(prompt, opts) +
+        ' Set "mandatory" true for facts the request itself states or explicitly asks for. ' +
         'Return {"claims":[{"text":string,"type":"FACTUAL|CREATIVE|OPINION|INSTRUCTIONAL","mandatory":boolean,' +
         '"riskLevel":"LOW|MEDIUM|HIGH","timeSensitive":boolean}]}. Never invent facts or sources.',
       `Classification: ${JSON.stringify(c)}\nRequest: ${prompt}`,
@@ -255,12 +261,14 @@ export class JsonTextProvider implements TextAIProvider {
     return parseClaimsReply(raw);
   }
 
-  async planResearch(claims: ExtractedClaim[]) {
+  async planResearch(claims: ExtractedClaim[], topic = '') {
     const r = await this.json<{ queries: string[] }>(
-      'Write web search queries that would find primary/official/scientific sources for these claims. Return {"queries":[]}.',
+      'Write web search queries that would find primary/official/scientific sources for these claims. ' +
+        (topic ? `Every query is about "${topic}": name that subject in each query so it cannot match something else with the same name. ` : '') +
+        'About one query per claim. Return {"queries":[]}.',
       claims.map((c) => c.text).join('\n'),
     );
-    return r.queries ?? [];
+    return (r.queries ?? []).map((q) => (topic ? onSubject(q, topic) : q));
   }
 
   async suggestSources(query: string) {
@@ -275,12 +283,13 @@ export class JsonTextProvider implements TextAIProvider {
     return parseSuggestedPages(raw);
   }
 
-  async judgeEvidence(claim: string, source: FoundSource): Promise<EvidenceJudgement> {
+  async judgeEvidence(claim: string, source: FoundSource, topic = ''): Promise<EvidenceJudgement> {
     const raw = await this.json<unknown>(
       'Decide whether the source excerpt SUPPORTS the claim, CONTRADICTS it, or only gives CONTEXT. ' +
         'SUPPORTS only when the excerpt itself states the claim. ' +
+        (topic ? `The video is about "${topic}": a page about a different thing with the same name is only CONTEXT. ` : '') +
         'Return {"relation":"SUPPORTS"|"CONTRADICTS"|"CONTEXT","summary":"one sentence, your own words","locator":"section or heading"}.',
-      `Claim: ${claim}\nSource: ${source.title} (${source.publisher})\nExcerpt: ${source.excerpt}`,
+      `${topic ? `Topic: ${topic}\n` : ''}Claim: ${claim}\nSource: ${source.title} (${source.publisher})\nExcerpt: ${source.excerpt}`,
     );
     return EvidenceReplySchema.parse(raw);
   }
@@ -372,8 +381,8 @@ export class MockTextProvider implements TextAIProvider {
     }));
   }
 
-  async planResearch(claims: ExtractedClaim[]) {
-    return claims.filter((c) => c.type !== 'CREATIVE').map((c) => c.text);
+  async planResearch(claims: ExtractedClaim[], topic = '') {
+    return claims.filter((c) => c.type !== 'CREATIVE').map((c) => (topic ? onSubject(c.text, topic) : c.text));
   }
 
   /** The demo provider knows no real pages, so it suggests none (sources are never invented). */
@@ -658,3 +667,4 @@ export * from './json-reply';
 export * from './image-gen';
 export * from './video-gen';
 export * from './pasted-script';
+export * from './fact-plan';

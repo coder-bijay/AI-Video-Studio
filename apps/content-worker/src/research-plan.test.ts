@@ -20,3 +20,8 @@ test('the list is capped', () => {
   const claims = Array.from({ length: 30 }, (_, i) => ({ text: `fact ${i}`, status: 'UNVERIFIED' }));
   assert.equal(deeperQueries([], claims, 't', new Set()).length, DEEPER_MAX_QUERIES);
 });
+
+test('deeper queries keep each unbacked fact on the subject', () => {
+  const q = deeperQueries([], [{ text: 'They hunt at night', status: 'UNVERIFIED' }], 'owls', new Set());
+  assert.equal(q[0], 'owls hunt at night');
+});

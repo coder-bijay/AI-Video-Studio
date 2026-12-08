@@ -1,5 +1,6 @@
 import type { Classification, EvidenceJudgement, ExtractedClaim, FoundSource, ScriptRequest, SuggestedPage, TextAIProvider } from './index';
 import type { StructuredScript } from '@avs/shared-types';
+import type { FactBriefOptions } from './fact-plan';
 
 /**
  * How long a text AI is left out after a failure. A used-up daily allowance, missing credits or a
@@ -103,17 +104,17 @@ export class FailoverTextProvider implements TextAIProvider {
   classify(prompt: string, projectContext: string): Promise<Classification> {
     return this.run('classify', (p) => p.classify(prompt, projectContext));
   }
-  extractClaims(prompt: string, c: Classification): Promise<ExtractedClaim[]> {
-    return this.run('extract facts', (p) => p.extractClaims(prompt, c));
+  extractClaims(prompt: string, c: Classification, opts?: FactBriefOptions): Promise<ExtractedClaim[]> {
+    return this.run('extract facts', (p) => p.extractClaims(prompt, c, opts));
   }
-  planResearch(claims: ExtractedClaim[]): Promise<string[]> {
-    return this.run('plan research', (p) => p.planResearch(claims));
+  planResearch(claims: ExtractedClaim[], topic?: string): Promise<string[]> {
+    return this.run('plan research', (p) => p.planResearch(claims, topic));
   }
   suggestSources(query: string): Promise<SuggestedPage[]> {
     return this.run('suggest sources', (p) => p.suggestSources(query));
   }
-  judgeEvidence(claim: string, source: FoundSource): Promise<EvidenceJudgement> {
-    return this.run('judge evidence', (p) => p.judgeEvidence(claim, source));
+  judgeEvidence(claim: string, source: FoundSource, topic?: string): Promise<EvidenceJudgement> {
+    return this.run('judge evidence', (p) => p.judgeEvidence(claim, source, topic));
   }
   generateScript(req: ScriptRequest): Promise<StructuredScript> {
     return this.run('write script', (p) => p.generateScript(req));

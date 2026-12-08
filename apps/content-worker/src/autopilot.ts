@@ -5,9 +5,10 @@
  *
  *   - Facts: with fact check off (the default) the script is written straight away, the AI stating only
  *     well-known facts (CAREFUL_FACT_RULES). With fact check on, only claims that the verification
- *     policy already marked VERIFIED are used. When fewer
- *     than half of the facts found a source, research runs once more, deeper (every fact searched
- *     on its own). Anything still not backed (unverified, contradicted, needs a human) is LEFT OUT,
+ *     policy already marked VERIFIED are used. The facts follow the request (the count it asks
+ *     for, the facts it states, a pasted script's own sentences) and every search names its subject.
+ *     When fewer than half of the facts found a source, fewer than the prompt asked for, or a fact
+ *     the request states is unbacked, research runs once more, deeper (every fact searched on its own). Anything still not backed (unverified, contradicted, needs a human) is LEFT OUT,
  *     never approved; each omission is recorded as a SYSTEM review. A factual video with no backed
  *     fact first gets one fresh research round (new facts, new search); only then does it stop.
  *   - A step that fails for a passing reason (AI busy, per-minute or daily limit, dropped
@@ -23,6 +24,7 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@avs/database';
 import { AUTO_RETRY_MARK, RETRY_NOTE, retryDelayMs, retryWait, type JobMap } from '@avs/queue';
 import type { ContentType, Language } from '@avs/shared-types';
+import { requestedFactCount } from '@avs/ai-core';
 import { evaluateScriptGate, needsFactualSupport, POLICY_VERSION } from '@avs/verification-core';
 
 type StartableJob = 'classify' | 'research' | 'script' | 'produce';
@@ -101,6 +103,8 @@ export async function runAutopilot(itemId: string, deps: AutopilotDeps, opts: Au
       autoStage: true,
       safetyChecked: true,
       factCheck: true,
+      prompt: true,
+      ownScript: true,
       project: { select: { ownerId: true } },
     },
   });
@@ -178,7 +182,7 @@ export async function runAutopilot(itemId: string, deps: AutopilotDeps, opts: Au
       });
       if (busy) return { action: 'waiting' };
       // Too few facts backed: one more, deeper round on the same report before leaving facts out.
-      if (item.autoStage !== DEEPER_RESEARCH && (await needsDeeperResearch(db, report.id)) && (await claim(DEEPER_RESEARCH))) {
+      if (item.autoStage !== DEEPER_RESEARCH && (await needsDeeperResearch(db, report.id, item.ownScript ? null : requestedFactCount(item.prompt))) && (await claim(DEEPER_RESEARCH))) {
         await db.researchReport.update({ where: { id: report.id }, data: { status: 'PENDING' } });
         await db.contentItem.update({ where: { id: item.id }, data: { status: 'RESEARCHING' } });
         await deps.start('research', 'RESEARCH', ownerId, { type: 'ResearchReport', id: report.id }, { reportId: report.id, deeper: true });
@@ -248,11 +252,28 @@ async function noFactBacked(db: PrismaClient, reportId: string): Promise<boolean
   return factual.length > 0 && factual.every((c) => c.status !== 'VERIFIED');
 }
 
-/** True when under half of the factual claims are VERIFIED (so a deeper search may find more). */
-export async function needsDeeperResearch(db: PrismaClient, reportId: string): Promise<boolean> {
-  const factual = await db.factClaim.findMany({ where: { reportId, removed: false, type: { not: 'CREATIVE' } }, select: { status: true } });
+/**
+ * True when a deeper search may find what the request needs: under half of the facts are backed,
+ * fewer are backed than the prompt asked for ("5 facts about…"), or a fact the request itself
+ * states or asks for (mandatory) is still unbacked.
+ */
+export async function needsDeeperResearch(db: PrismaClient, reportId: string, wanted: number | null = null): Promise<boolean> {
+  const factual = await db.factClaim.findMany({
+    where: { reportId, removed: false, type: { not: 'CREATIVE' } },
+    select: { status: true, mandatory: true },
+  });
+  return deeperNeeded(factual, wanted);
+}
+
+export function deeperNeeded(factual: readonly { status: string; mandatory: boolean }[], wanted: number | null): boolean {
   if (!factual.length) return false;
-  return factual.filter((c) => c.status === 'VERIFIED').length * 2 < factual.length;
+  const backed = factual.filter((c) => c.status === 'VERIFIED').length;
+  if (backed * 2 < factual.length) return true;
+  if (wanted && backed < Math.min(wanted, factual.length)) return true;
+  // "mandatory" defaults to true when the AI leaves it out; it only means "the request states or asks
+  // for this" when the AI actually told some facts apart from others.
+  const told = factual.some((c) => c.mandatory) && factual.some((c) => !c.mandatory);
+  return told && factual.some((c) => c.mandatory && c.status !== 'VERIFIED');
 }
 
 /**
