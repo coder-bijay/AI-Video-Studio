@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { heuristicScript } from '@uvs/ai-core';
+import { EMPTY_SCRIPT_BRIEF, heuristicScript } from '@uvs/ai-core';
 import type { Agent } from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, createUser, loginAgent, resetDb, type TestApp } from './helpers.js';
@@ -77,6 +77,9 @@ describe('Publishing (e2e)', () => {
     });
     const content = heuristicScript({
       language: 'en',
+      mode: 'IDEA',
+      brief: EMPTY_SCRIPT_BRIEF,
+      assets: [],
       item: {
         title: 'Why cats purr',
         topic: 'purring',

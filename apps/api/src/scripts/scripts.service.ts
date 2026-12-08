@@ -1,10 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { type ScriptContent, scriptContentSchema, totalDuration } from '@uvs/ai-core';
+import { type ScriptContent, parseScriptContent, totalDuration } from '@uvs/ai-core';
+import { readBrief } from '../content-items/content-items.service.js';
 import type { Prisma, PrismaClient, Script, ScriptVersion } from '@uvs/database';
 import type { Language } from '@uvs/shared-types';
 import {
   CONTENT_JOBS,
+  briefIssues,
   type EditScriptVersion,
   type GenerateScripts,
   type ScriptJobPayload,
@@ -100,6 +102,9 @@ export class ScriptsService {
       where: { ownerId, entityType: SCRIPT_ENTITY, entityId: item.id, status: { in: [...ACTIVE] } },
     });
     if (busy) throw conflict('SCRIPT_IN_PROGRESS', 'A script is already being generated');
+    // What the video mode needs must be in the brief before any model is called (Phase 15).
+    const missing = briefIssues(item.mode, readBrief(item.brief));
+    if (missing[0]) throw unprocessable('BRIEF_INCOMPLETE', missing[0].message);
 
     const gate = await this.gate.assertAllowed(ownerId, item.id);
     const ctx = await this.rules.snapshot(ownerId, item.projectId, {
@@ -200,7 +205,7 @@ export class ScriptsService {
    */
   async edit(ownerId: string, id: string, input: EditScriptVersion, userId: string) {
     const parent = await this.getVersionRow(ownerId, id);
-    const parsed = scriptContentSchema.safeParse(input.content);
+    const parsed = parseScriptContent(input.content);
     if (!parsed.success)
       throw unprocessable('INVALID_SCRIPT', 'The script does not match the expected structure', {
         issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),

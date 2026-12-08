@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MockLlmAdapter } from '../adapters/mock.js';
 import { strictJsonSchema } from '../adapters/json-schema.js';
 import { createMockLlm } from '../factory.js';
-import { assembleScriptContext, type ScriptContext } from './context.js';
+import { assembleScriptContext, EMPTY_SCRIPT_BRIEF, type ScriptContext } from './context.js';
 import {
   checkClaimReferences,
   checkTranslationConsistency,
@@ -16,6 +16,9 @@ import { scriptContentSchema, totalDuration } from './schema.js';
 
 const ctx = (over: Partial<ScriptContext> = {}): ScriptContext => ({
   language: 'en',
+  mode: 'IDEA',
+  brief: EMPTY_SCRIPT_BRIEF,
+  assets: [],
   item: {
     title: 'Why cats purr',
     topic: 'cat purring',

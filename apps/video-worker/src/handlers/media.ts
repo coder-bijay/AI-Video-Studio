@@ -1,4 +1,4 @@
-import { scriptContentSchema } from '@uvs/ai-core';
+import { parseScriptContent } from '@uvs/ai-core';
 import { type Asset, type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
@@ -67,7 +67,7 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
     // Same rule as the API: media is only made for versions without blocking issues.
     if (!version.traceable)
       return fail('This script version has blocking issues; fix them before producing media');
-    const content = scriptContentSchema.safeParse(version.content);
+    const content = parseScriptContent(version.content);
     if (!content.success) return fail('The script version could not be read');
     const scenes = content.data.scenes;
     const item = version.script.contentItem;

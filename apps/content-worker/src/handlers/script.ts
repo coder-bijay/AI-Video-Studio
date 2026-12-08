@@ -4,6 +4,7 @@ import {
   generateScript,
   type LlmAdapter,
   LlmError,
+  type ScriptAsset,
   type ScriptClaim,
   type ScriptContent,
   type ScriptContext,
@@ -15,7 +16,7 @@ import { type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
 import type { Language } from '@uvs/shared-types';
-import { scriptJobPayloadSchema } from '@uvs/validation';
+import { scriptJobPayloadSchema, videoBriefSchema } from '@uvs/validation';
 import {
   claimsHash,
   hasBlockingIssue,
@@ -118,6 +119,40 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
     } | null;
     const settings = (item.project.settings ?? {}) as { customInstructions?: string };
 
+    // The user's brief (Phase 15). Its assets are re-read so a deleted one is never used.
+    const briefParsed = videoBriefSchema.safeParse(item.brief ?? {});
+    const brief = briefParsed.success ? briefParsed.data : videoBriefSchema.parse({});
+    const found = brief.assetIds.length
+      ? await prisma.asset.findMany({
+          where: {
+            id: { in: brief.assetIds },
+            ownerId,
+            deletedAt: null,
+            status: 'READY',
+            kind: { in: ['IMAGE', 'VIDEO'] },
+          },
+        })
+      : [];
+    const byId = new Map(found.map((a) => [a.id, a]));
+    const assets: ScriptAsset[] = brief.assetIds.flatMap((id) => {
+      const a = byId.get(id);
+      return a
+        ? [
+            {
+              id: a.id,
+              kind: a.kind as 'IMAGE' | 'VIDEO',
+              title: a.title,
+              tags: a.tags,
+              durationSec: a.durationSec,
+            },
+          ]
+        : [];
+    });
+    if (item.mode === 'FOOTAGE' && !assets.length)
+      return fail('Add at least one image or clip to the brief first');
+    if (item.mode === 'EXACT_BRIEF' && !brief.script)
+      return fail('Add the script to follow exactly to the brief first');
+
     await prisma.generationJob.update({
       where: { id: gj.id },
       data: {
@@ -133,6 +168,21 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
     const [primary, ...others] = data.languages as Language[];
     const { context, hash } = assembleScriptContext({
       language: primary ?? 'en',
+      mode: item.mode,
+      brief: {
+        durationSec: brief.durationSec,
+        script: brief.script,
+        steps: brief.steps,
+        hook: brief.hook,
+        cta: brief.cta,
+        product: brief.product,
+        character: brief.character,
+        music: brief.music,
+        soundEffects: brief.soundEffects,
+        referenceNotes: brief.reference.notes,
+        hasReference: !!brief.reference.url || !!brief.reference.notes,
+      },
+      assets,
       item: {
         title: item.title,
         topic: item.topic ?? item.title,
@@ -152,7 +202,7 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
       },
       defaults: {
         channelName: defaults.channelName,
-        durationSec: defaults.durationSec,
+        durationSec: brief.durationSec ?? defaults.durationSec,
         visualStyle: defaults.visualStyle,
         tone: defaults.tone,
       },
@@ -219,7 +269,11 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
             claimIds: [...new Set(content.scenes.flatMap((s) => s.claimIds))],
             issues: issues as unknown as Prisma.InputJsonArray,
             traceable: !hasBlockingIssue(issues),
-            needsReview: origin === 'TRANSLATED' || hasBlockingIssue(issues),
+            // Statements of the user's that no verified claim backs always go to a person first.
+            needsReview:
+              origin === 'TRANSLATED' ||
+              hasBlockingIssue(issues) ||
+              content.suggestions.some((x) => x.includes('not among the verified claims')),
             notes,
             durationSec: totalDuration(content),
             provider: llm.provider,

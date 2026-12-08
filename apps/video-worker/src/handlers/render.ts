@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { scriptContentSchema } from '@uvs/ai-core';
+import { parseScriptContent } from '@uvs/ai-core';
 import { type Asset, type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
@@ -119,7 +119,7 @@ export function createRenderHandler({
     };
     if (!video) return fail('The video no longer exists');
     if (video.status === 'READY') return { skipped: 'READY' };
-    const content = scriptContentSchema.safeParse(video.scriptVersion.content);
+    const content = parseScriptContent(video.scriptVersion.content);
     if (!content.success) return fail('The script version could not be read');
     const settings = video.settings as unknown as RenderSettings;
     const output = { width: settings.width, height: settings.height, fps: settings.fps };

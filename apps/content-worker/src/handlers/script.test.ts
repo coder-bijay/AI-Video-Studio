@@ -1,5 +1,5 @@
 import { createMockLlm, MockLlmAdapter, SCRIPT_SCHEMA_NAME } from '@uvs/ai-core';
-import { createPrismaClient, type PrismaClient } from '@uvs/database';
+import { createPrismaClient, type Prisma, type PrismaClient } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import type { Job } from '@uvs/queue';
 import type { ScriptJobPayload } from '@uvs/validation';
@@ -248,5 +248,97 @@ describe('content.script handler (P07-BE-02..06)', () => {
       createScriptHandler({ prisma, llm: bad, logger })(fakeJob(s.data), undefined),
     ).rejects.toThrow(/unknown claim/);
     expect(await prisma.scriptVersion.count()).toBe(0);
+  });
+
+  describe('video modes (Phase 15)', () => {
+    async function withBrief(
+      mode: 'FOOTAGE' | 'EXACT_BRIEF' | 'KIDS_RHYME',
+      brief: Prisma.InputJsonObject,
+      contentType: 'FACTUAL' | 'FICTIONAL' = 'FICTIONAL',
+    ) {
+      const s = await seed({ contentType });
+      await prisma.contentItem.update({ where: { id: s.item.id }, data: { mode, brief } });
+      return { ...s, data: { ...s.data, data: { ...s.data.data, languages: ['en'] as ['en'] } } };
+    }
+    const asset = (ownerId: string, title: string, over: Record<string, unknown> = {}) =>
+      prisma.asset.create({
+        data: {
+          ownerId,
+          kind: 'IMAGE',
+          origin: 'UPLOADED',
+          status: 'READY',
+          storageKey: `k/${title}`,
+          mimeType: 'image/png',
+          title,
+          license: 'owner',
+          ...over,
+        },
+      });
+
+    it('footage: one scene per ready asset in brief order; deleted ones are skipped', async () => {
+      const seeded = await seed({ contentType: 'FICTIONAL' });
+      const a = await asset(seeded.user.id, 'Harbour at dawn');
+      const gone = await asset(seeded.user.id, 'Old', { status: 'DELETED', deletedAt: new Date() });
+      const b = await asset(seeded.user.id, 'Fishing boats');
+      await prisma.contentItem.update({
+        where: { id: seeded.item.id },
+        data: { mode: 'FOOTAGE', brief: { assetIds: [b.id, gone.id, a.id], durationSec: 20 } },
+      });
+      const data = { ...seeded.data, data: { ...seeded.data.data, languages: ['en'] as ['en'] } };
+      await createScriptHandler({ prisma, llm: createMockLlm(), logger })(fakeJob(data), undefined);
+      const v = await prisma.scriptVersion.findFirstOrThrow();
+      const content = v.content as {
+        mode: string;
+        scenes: { kind: string; assetId: string | null }[];
+      };
+      expect(content.mode).toBe('FOOTAGE');
+      expect(content.scenes.filter((x) => x.kind === 'POINT').map((x) => x.assetId)).toEqual([
+        b.id,
+        a.id,
+      ]);
+      expect(Math.abs(v.durationSec - 20)).toBeLessThanOrEqual(4);
+    });
+
+    it('footage without usable assets and exact brief without a script fail clearly', async () => {
+      const f = await withBrief('FOOTAGE', {});
+      await expect(
+        createScriptHandler({ prisma, llm: createMockLlm(), logger })(fakeJob(f.data), undefined),
+      ).rejects.toThrow(/Add at least one image or clip/);
+      expect(
+        (await prisma.generationJob.findUniqueOrThrow({ where: { id: f.gj.id } })).status,
+      ).toBe('FAILED');
+      await resetDb();
+      const e = await withBrief('EXACT_BRIEF', { script: '' });
+      await expect(
+        createScriptHandler({ prisma, llm: createMockLlm(), logger })(fakeJob(e.data), undefined),
+      ).rejects.toThrow(/script to follow exactly/);
+    });
+
+    it('exact brief: the narration is the user script; unverified facts send it to review', async () => {
+      const script = `${FACT} Cats sleep 16 hours every day. Follow us for more!`;
+      const e = await withBrief('EXACT_BRIEF', { script }, 'FACTUAL');
+      await createScriptHandler({ prisma, llm: createMockLlm(), logger })(
+        fakeJob(e.data),
+        undefined,
+      );
+      const v = await prisma.scriptVersion.findFirstOrThrow();
+      const content = v.content as { scenes: { narration: string }[]; suggestions: string[] };
+      expect(content.scenes.map((x) => x.narration).join(' ')).toBe(script);
+      expect(v.claimIds).toEqual([e.claim.id]);
+      expect(content.suggestions.join(' ')).toMatch(/16 hours/);
+      expect(v.needsReview).toBe(true);
+    });
+
+    it('kids rhyme: original mascot and playful music are stored with the script', async () => {
+      const k = await withBrief('KIDS_RHYME', { steps: ['wash', 'rinse'] });
+      await createScriptHandler({ prisma, llm: createMockLlm(), logger })(
+        fakeJob(k.data),
+        undefined,
+      );
+      const v = await prisma.scriptVersion.findFirstOrThrow();
+      const content = v.content as { characters: unknown[]; music: { mood: string } };
+      expect(content.characters).toHaveLength(1);
+      expect(content.music.mood).toBe('PLAYFUL');
+    });
   });
 });

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { scriptContentSchema } from '@uvs/ai-core';
+import { parseScriptContent } from '@uvs/ai-core';
 import type { PrismaClient } from '@uvs/database';
 import { type GenerateMedia, type MediaJobPayload, VIDEO_JOBS } from '@uvs/validation';
 import {
@@ -71,7 +71,7 @@ export class MediaService {
       }),
       'Script version',
     );
-    const content = scriptContentSchema.safeParse(v.content);
+    const content = parseScriptContent(v.content);
     if (!content.success)
       throw unprocessable('INVALID_SCRIPT', 'This script version cannot be read');
     return { ...v, scenes: content.data.scenes, item: v.script.contentItem };

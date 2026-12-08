@@ -8,7 +8,13 @@ export const SCRIPT_SCHEMA_NAME = 'video_script';
 export const TRANSLATE_SCHEMA_NAME = 'video_script_translation';
 
 export interface StructureIssue {
-  code: 'UNKNOWN_CLAIM' | 'FACTUAL_WITHOUT_CLAIM' | 'STRUCTURE_MISMATCH' | 'WRONG_LANGUAGE';
+  code:
+    | 'UNKNOWN_CLAIM'
+    | 'FACTUAL_WITHOUT_CLAIM'
+    | 'STRUCTURE_MISMATCH'
+    | 'WRONG_LANGUAGE'
+    | 'UNKNOWN_ASSET'
+    | 'NOT_EXACT';
   message: string;
   scene?: number;
 }
@@ -35,6 +41,34 @@ export function checkClaimReferences(
       });
   });
   return issues;
+}
+
+/** Scenes may only show the user's own assets from the brief. */
+export function checkAssetReferences(
+  content: ScriptContent,
+  allowed: Set<string>,
+): StructureIssue[] {
+  return content.scenes.flatMap((s, i) =>
+    s.assetId && !allowed.has(s.assetId)
+      ? [
+          {
+            code: 'UNKNOWN_ASSET' as const,
+            message: `Scene ${String(i + 1)} uses an unknown asset`,
+            scene: i,
+          },
+        ]
+      : [],
+  );
+}
+
+const normWords = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/** EXACT_BRIEF: the narration, joined, is the user's script with only whitespace changed. */
+export function checkExactScript(content: ScriptContent, script: string): StructureIssue[] {
+  const said = normWords(content.scenes.map((s) => s.narration).join(' '));
+  return said === normWords(script)
+    ? []
+    : [{ code: 'NOT_EXACT', message: 'The narration does not match your script word for word' }];
 }
 
 /** A translation keeps scene count, order, kinds, timing, factual flags and claim ids (P07-QA-02). */
@@ -81,8 +115,12 @@ export async function generateScript(
     schemaName: SCRIPT_SCHEMA_NAME,
     ...(signal ? { signal } : {}),
   });
-  const content: ScriptContent = { ...output, language: ctx.language };
-  const issues = checkClaimReferences(content, new Set(ctx.claims.map((c) => c.id)));
+  const content: ScriptContent = { ...output, language: ctx.language, mode: ctx.mode };
+  const issues = [
+    ...checkClaimReferences(content, new Set(ctx.claims.map((c) => c.id))),
+    ...checkAssetReferences(content, new Set(ctx.assets.map((a) => a.id))),
+    ...(ctx.mode === 'EXACT_BRIEF' ? checkExactScript(content, ctx.brief.script) : []),
+  ];
   if (issues.length) throw fail(issues);
   return { content, usage };
 }

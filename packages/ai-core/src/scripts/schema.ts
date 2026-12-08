@@ -1,7 +1,23 @@
+import { VIDEO_MODES } from '@uvs/shared-types';
 import { z } from 'zod';
 
 export const SCENE_KINDS = ['HOOK', 'INTRO', 'POINT', 'CTA', 'ENDING'] as const;
 export const TRANSITIONS = ['CUT', 'FADE', 'SLIDE', 'ZOOM', 'NONE'] as const;
+/** Short original sound effects, synthesized at render time (never sampled from anyone). */
+export const SOUND_EFFECTS = ['WHOOSH', 'POP', 'CHIME', 'DING', 'SPARKLE', 'DRUM'] as const;
+/** Colour treatments ("shades") applied to a scene's picture at render time. */
+export const SHADES = ['NONE', 'WARM', 'COOL', 'VINTAGE', 'VIGNETTE', 'BRIGHT', 'DUSK'] as const;
+export const SCRIPT_MUSIC_MOODS = [
+  'NONE',
+  'CALM',
+  'UPBEAT',
+  'PLAYFUL',
+  'EPIC',
+  'CORPORATE',
+] as const;
+export type SoundEffect = (typeof SOUND_EFFECTS)[number];
+export type Shade = (typeof SHADES)[number];
+export type ScriptMusicMood = (typeof SCRIPT_MUSIC_MOODS)[number];
 
 /** One timed scene. Order is the array order. Factual scenes must cite verified claim ids. */
 export const sceneSchema = z.strictObject({
@@ -14,6 +30,13 @@ export const sceneSchema = z.strictObject({
   durationSec: z.number().min(1).max(120),
   factual: z.boolean(),
   claimIds: z.array(z.string().max(64)).max(10),
+  /** Who says the line (dialogue, rhymes); null for the narrator. */
+  speaker: z.string().trim().max(40).nullable(),
+  /** One of the user's own images or clips to show instead of a generated picture. */
+  assetId: z.string().max(64).nullable(),
+  /** Sound effect played as the scene starts. */
+  sfx: z.enum(SOUND_EFFECTS).nullable(),
+  shade: z.enum(SHADES).nullable(),
 });
 export type Scene = z.infer<typeof sceneSchema>;
 
@@ -37,8 +60,50 @@ export const scriptContentSchema = z.strictObject({
   cta: z.string().max(300),
   ending: z.string().max(500),
   metadata: platformMetadataSchema,
+  mode: z.enum(VIDEO_MODES),
+  /** Original background music, synthesized at render time. */
+  music: z.strictObject({
+    mood: z.enum(SCRIPT_MUSIC_MOODS),
+    bpm: z.number().int().min(60).max(180),
+  }),
+  /** Original characters (kids rhymes, dialogue). Never a copy of an existing character. */
+  characters: z
+    .array(z.strictObject({ name: z.string().max(60), description: z.string().max(300) }))
+    .max(4),
+  /** What the user could add or check: missing assets, a CTA, unverified statements. */
+  suggestions: z.array(z.string().max(300)).max(12),
 });
 export type ScriptContent = z.infer<typeof scriptContentSchema>;
 
 export const totalDuration = (s: Pick<ScriptContent, 'scenes'>) =>
   Math.round(s.scenes.reduce((n, x) => n + x.durationSec, 0) * 10) / 10;
+
+const SCENE_DEFAULTS = { speaker: null, assetId: null, sfx: null, shade: null } as const;
+const SCRIPT_DEFAULTS = {
+  mode: 'IDEA',
+  music: { mood: 'NONE', bpm: 100 },
+  characters: [],
+  suggestions: [],
+} as const;
+
+/**
+ * Scripts stored before Phase 15 lack the newer fields; they read as having no music, effects,
+ * shades or speakers, so they render exactly as before. Anything else is validated as usual.
+ */
+export function normalizeScriptContent(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const r = raw as Record<string, unknown>;
+  return {
+    ...SCRIPT_DEFAULTS,
+    ...r,
+    scenes: Array.isArray(r.scenes)
+      ? r.scenes.map((sc: unknown) =>
+          sc && typeof sc === 'object' && !Array.isArray(sc) ? { ...SCENE_DEFAULTS, ...sc } : sc,
+        )
+      : r.scenes,
+  };
+}
+
+/** Parse stored or edited script content (normalized first). */
+export const parseScriptContent = (raw: unknown) =>
+  scriptContentSchema.safeParse(normalizeScriptContent(raw));
