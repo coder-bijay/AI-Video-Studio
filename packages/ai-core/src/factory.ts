@@ -1,6 +1,11 @@
 import { MockLlmAdapter } from './adapters/mock.js';
 import { OpenAiAdapter } from './adapters/openai.js';
 import type { LlmAdapter } from './llm.js';
+import type { ScriptContext } from './scripts/context.js';
+import { SCRIPT_SCHEMA_NAME, TRANSLATE_SCHEMA_NAME } from './scripts/generate.js';
+import { heuristicScript, heuristicTranslate } from './scripts/heuristic.js';
+import { parseUntrustedJson } from './scripts/prompt.js';
+import type { ScriptContent } from './scripts/schema.js';
 import { heuristicIntent } from './understanding/heuristic.js';
 import { CONTENT_INTENT_SCHEMA_NAME } from './understanding/understand.js';
 
@@ -13,7 +18,15 @@ export interface LlmConfig {
 
 /** Keyless mock with the heuristic analyser (tests and local development only). */
 export const createMockLlm = () =>
-  new MockLlmAdapter({ [CONTENT_INTENT_SCHEMA_NAME]: (req) => heuristicIntent(req.input) });
+  new MockLlmAdapter({
+    [CONTENT_INTENT_SCHEMA_NAME]: (req) => heuristicIntent(req.input),
+    [SCRIPT_SCHEMA_NAME]: (req) => heuristicScript(parseUntrustedJson(req.input) as ScriptContext),
+    [TRANSLATE_SCHEMA_NAME]: (req) => {
+      const source = parseUntrustedJson(req.input) as ScriptContent;
+      const target = /"language" to "(en|ne)"/.exec(req.input)?.[1] === 'ne' ? 'ne' : 'en';
+      return heuristicTranslate(source, target, source.title);
+    },
+  });
 
 export function createLlmAdapter(c: LlmConfig): LlmAdapter {
   if (c.AI_PROVIDER === 'mock') return createMockLlm();

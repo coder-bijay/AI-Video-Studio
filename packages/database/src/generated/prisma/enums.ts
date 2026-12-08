@@ -175,3 +175,12 @@ export const ReviewDecision = {
 } as const
 
 export type ReviewDecision = (typeof ReviewDecision)[keyof typeof ReviewDecision]
+
+
+export const ScriptOrigin = {
+  GENERATED: 'GENERATED',
+  TRANSLATED: 'TRANSLATED',
+  EDITED: 'EDITED'
+} as const
+
+export type ScriptOrigin = (typeof ScriptOrigin)[keyof typeof ScriptOrigin]

@@ -37,3 +37,6 @@ Thumbs.db
 
 # --- Next.js generated ---
 next-env.d.ts
+
+# Local Redis snapshots
+*.rdb

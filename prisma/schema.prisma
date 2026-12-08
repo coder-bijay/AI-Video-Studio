@@ -44,6 +44,8 @@ model User {
   claimEvidence        ClaimEvidence[]
   verificationReviews  VerificationReview[]
   verificationSnaps    VerificationSnapshot[]
+  scripts              Script[]
+  scriptVersions       ScriptVersion[]
 }
 
 /// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
@@ -213,6 +215,7 @@ model ContentItem {
   contextSnapshots ContextSnapshot[]
   conversations    Conversation[]
   researchReports  ResearchReport[]
+  scripts          Script[]
 
   @@index([ownerId, projectId, updatedAt])
   @@index([ownerId, status])
@@ -701,4 +704,66 @@ model VerificationSnapshot {
 
   @@unique([reportId, version])
   @@index([ownerId, contentItemId, createdAt])
+}
+
+// ─── Phase 7: scripts ───────────────────────────────────────────────────────
+
+enum ScriptOrigin {
+  GENERATED
+  TRANSLATED
+  EDITED
+}
+
+/// One script per content item and language. Its versions are immutable.
+model Script {
+  id            String          @id @default(uuid()) @db.Uuid
+  ownerId       String          @db.Uuid
+  owner         User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  contentItemId String          @db.Uuid
+  contentItem   ContentItem     @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  language      String
+  latestVersion Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  versions      ScriptVersion[]
+
+  @@unique([contentItemId, language])
+  @@index([ownerId, contentItemId])
+}
+
+/// Immutable script version. Edits, regenerations and translations always add a new version.
+model ScriptVersion {
+  id                     String       @id @default(uuid()) @db.Uuid
+  ownerId                String       @db.Uuid
+  owner                  User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  scriptId               String       @db.Uuid
+  script                 Script       @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  version                Int
+  language               String
+  origin                 ScriptOrigin
+  parentVersionId        String?      @db.Uuid
+  /// Structured ScriptContent (validated with @uvs/ai-core scriptContentSchema).
+  content                Json
+  contentHash            String
+  /// The assembled generation context and its hash (null for edits, which inherit the parent's).
+  context                Json?
+  contextHash            String?
+  contextSnapshotId      String?      @db.Uuid
+  researchSnapshotId     String?      @db.Uuid
+  verificationSnapshotId String?      @db.Uuid
+  claimIds               String[]
+  /// Traceability and structure issues found when the version was stored.
+  issues                 Json         @default("[]")
+  /// False when any error-level traceability issue exists: such a version cannot go to production.
+  traceable              Boolean      @default(true)
+  needsReview            Boolean      @default(false)
+  notes                  String[]
+  durationSec            Float
+  provider               String?
+  model                  String?
+  createdById            String?      @db.Uuid
+  createdAt              DateTime     @default(now())
+
+  @@unique([scriptId, version])
+  @@index([ownerId, scriptId])
 }

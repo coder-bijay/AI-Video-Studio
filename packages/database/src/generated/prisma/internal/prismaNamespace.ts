@@ -422,7 +422,9 @@ export const ModelName = {
   FactClaim: 'FactClaim',
   ClaimEvidence: 'ClaimEvidence',
   VerificationReview: 'VerificationReview',
-  VerificationSnapshot: 'VerificationSnapshot'
+  VerificationSnapshot: 'VerificationSnapshot',
+  Script: 'Script',
+  ScriptVersion: 'ScriptVersion'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -438,7 +440,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2366,6 +2368,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Script: {
+      payload: Prisma.$ScriptPayload<ExtArgs>
+      fields: Prisma.ScriptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ScriptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ScriptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload>
+        }
+        findFirst: {
+          args: Prisma.ScriptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ScriptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload>
+        }
+        findMany: {
+          args: Prisma.ScriptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload>[]
+        }
+        create: {
+          args: Prisma.ScriptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload>
+        }
+        createMany: {
+          args: Prisma.ScriptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ScriptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload>[]
+        }
+        delete: {
+          args: Prisma.ScriptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload>
+        }
+        update: {
+          args: Prisma.ScriptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload>
+        }
+        deleteMany: {
+          args: Prisma.ScriptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ScriptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ScriptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload>[]
+        }
+        upsert: {
+          args: Prisma.ScriptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptPayload>
+        }
+        aggregate: {
+          args: Prisma.ScriptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateScript>
+        }
+        groupBy: {
+          args: Prisma.ScriptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ScriptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ScriptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ScriptCountAggregateOutputType> | number
+        }
+      }
+    }
+    ScriptVersion: {
+      payload: Prisma.$ScriptVersionPayload<ExtArgs>
+      fields: Prisma.ScriptVersionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ScriptVersionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ScriptVersionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload>
+        }
+        findFirst: {
+          args: Prisma.ScriptVersionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ScriptVersionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload>
+        }
+        findMany: {
+          args: Prisma.ScriptVersionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload>[]
+        }
+        create: {
+          args: Prisma.ScriptVersionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload>
+        }
+        createMany: {
+          args: Prisma.ScriptVersionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ScriptVersionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload>[]
+        }
+        delete: {
+          args: Prisma.ScriptVersionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload>
+        }
+        update: {
+          args: Prisma.ScriptVersionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload>
+        }
+        deleteMany: {
+          args: Prisma.ScriptVersionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ScriptVersionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ScriptVersionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload>[]
+        }
+        upsert: {
+          args: Prisma.ScriptVersionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ScriptVersionPayload>
+        }
+        aggregate: {
+          args: Prisma.ScriptVersionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateScriptVersion>
+        }
+        groupBy: {
+          args: Prisma.ScriptVersionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ScriptVersionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ScriptVersionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ScriptVersionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2830,6 +2980,49 @@ export const VerificationSnapshotScalarFieldEnum = {
 export type VerificationSnapshotScalarFieldEnum = (typeof VerificationSnapshotScalarFieldEnum)[keyof typeof VerificationSnapshotScalarFieldEnum]
 
 
+export const ScriptScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  contentItemId: 'contentItemId',
+  language: 'language',
+  latestVersion: 'latestVersion',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ScriptScalarFieldEnum = (typeof ScriptScalarFieldEnum)[keyof typeof ScriptScalarFieldEnum]
+
+
+export const ScriptVersionScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  scriptId: 'scriptId',
+  version: 'version',
+  language: 'language',
+  origin: 'origin',
+  parentVersionId: 'parentVersionId',
+  content: 'content',
+  contentHash: 'contentHash',
+  context: 'context',
+  contextHash: 'contextHash',
+  contextSnapshotId: 'contextSnapshotId',
+  researchSnapshotId: 'researchSnapshotId',
+  verificationSnapshotId: 'verificationSnapshotId',
+  claimIds: 'claimIds',
+  issues: 'issues',
+  traceable: 'traceable',
+  needsReview: 'needsReview',
+  notes: 'notes',
+  durationSec: 'durationSec',
+  provider: 'provider',
+  model: 'model',
+  createdById: 'createdById',
+  createdAt: 'createdAt'
+} as const
+
+export type ScriptVersionScalarFieldEnum = (typeof ScriptVersionScalarFieldEnum)[keyof typeof ScriptVersionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3184,6 +3377,20 @@ export type EnumReviewDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$P
 export type ListEnumReviewDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReviewDecision[]'>
     
 
+
+/**
+ * Reference to a field of type 'ScriptOrigin'
+ */
+export type EnumScriptOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ScriptOrigin'>
+    
+
+
+/**
+ * Reference to a field of type 'ScriptOrigin[]'
+ */
+export type ListEnumScriptOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ScriptOrigin[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -3361,6 +3568,8 @@ export type GlobalOmitConfig = {
   claimEvidence?: Prisma.ClaimEvidenceOmit
   verificationReview?: Prisma.VerificationReviewOmit
   verificationSnapshot?: Prisma.VerificationSnapshotOmit
+  script?: Prisma.ScriptOmit
+  scriptVersion?: Prisma.ScriptVersionOmit
 }
 
 /* Types for Logging */
