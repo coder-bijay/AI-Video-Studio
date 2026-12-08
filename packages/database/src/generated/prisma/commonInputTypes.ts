@@ -803,6 +803,57 @@ export type EnumMediaRoleWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumMediaRoleFilter<$PrismaModel>
 }
 
+export type EnumRenderModeFilter<$PrismaModel = never> = {
+  equals?: $Enums.RenderMode | Prisma.EnumRenderModeFieldRefInput<$PrismaModel>
+  in?: $Enums.RenderMode[] | Prisma.ListEnumRenderModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RenderMode[] | Prisma.ListEnumRenderModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRenderModeFilter<$PrismaModel> | $Enums.RenderMode
+}
+
+export type EnumVideoStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VideoStatus | Prisma.EnumVideoStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VideoStatus[] | Prisma.ListEnumVideoStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VideoStatus[] | Prisma.ListEnumVideoStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVideoStatusFilter<$PrismaModel> | $Enums.VideoStatus
+}
+
+export type EnumRenderModeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.RenderMode | Prisma.EnumRenderModeFieldRefInput<$PrismaModel>
+  in?: $Enums.RenderMode[] | Prisma.ListEnumRenderModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RenderMode[] | Prisma.ListEnumRenderModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRenderModeWithAggregatesFilter<$PrismaModel> | $Enums.RenderMode
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRenderModeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRenderModeFilter<$PrismaModel>
+}
+
+export type EnumVideoStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VideoStatus | Prisma.EnumVideoStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VideoStatus[] | Prisma.ListEnumVideoStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VideoStatus[] | Prisma.ListEnumVideoStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVideoStatusWithAggregatesFilter<$PrismaModel> | $Enums.VideoStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVideoStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVideoStatusFilter<$PrismaModel>
+}
+
+export type EnumSceneModeFilter<$PrismaModel = never> = {
+  equals?: $Enums.SceneMode | Prisma.EnumSceneModeFieldRefInput<$PrismaModel>
+  in?: $Enums.SceneMode[] | Prisma.ListEnumSceneModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SceneMode[] | Prisma.ListEnumSceneModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSceneModeFilter<$PrismaModel> | $Enums.SceneMode
+}
+
+export type EnumSceneModeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SceneMode | Prisma.EnumSceneModeFieldRefInput<$PrismaModel>
+  in?: $Enums.SceneMode[] | Prisma.ListEnumSceneModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SceneMode[] | Prisma.ListEnumSceneModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSceneModeWithAggregatesFilter<$PrismaModel> | $Enums.SceneMode
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSceneModeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSceneModeFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1523,6 +1574,57 @@ export type NestedEnumMediaRoleWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumMediaRoleFilter<$PrismaModel>
   _max?: Prisma.NestedEnumMediaRoleFilter<$PrismaModel>
+}
+
+export type NestedEnumRenderModeFilter<$PrismaModel = never> = {
+  equals?: $Enums.RenderMode | Prisma.EnumRenderModeFieldRefInput<$PrismaModel>
+  in?: $Enums.RenderMode[] | Prisma.ListEnumRenderModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RenderMode[] | Prisma.ListEnumRenderModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRenderModeFilter<$PrismaModel> | $Enums.RenderMode
+}
+
+export type NestedEnumVideoStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VideoStatus | Prisma.EnumVideoStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VideoStatus[] | Prisma.ListEnumVideoStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VideoStatus[] | Prisma.ListEnumVideoStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVideoStatusFilter<$PrismaModel> | $Enums.VideoStatus
+}
+
+export type NestedEnumRenderModeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.RenderMode | Prisma.EnumRenderModeFieldRefInput<$PrismaModel>
+  in?: $Enums.RenderMode[] | Prisma.ListEnumRenderModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RenderMode[] | Prisma.ListEnumRenderModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRenderModeWithAggregatesFilter<$PrismaModel> | $Enums.RenderMode
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRenderModeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRenderModeFilter<$PrismaModel>
+}
+
+export type NestedEnumVideoStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VideoStatus | Prisma.EnumVideoStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VideoStatus[] | Prisma.ListEnumVideoStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VideoStatus[] | Prisma.ListEnumVideoStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVideoStatusWithAggregatesFilter<$PrismaModel> | $Enums.VideoStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVideoStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVideoStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumSceneModeFilter<$PrismaModel = never> = {
+  equals?: $Enums.SceneMode | Prisma.EnumSceneModeFieldRefInput<$PrismaModel>
+  in?: $Enums.SceneMode[] | Prisma.ListEnumSceneModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SceneMode[] | Prisma.ListEnumSceneModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSceneModeFilter<$PrismaModel> | $Enums.SceneMode
+}
+
+export type NestedEnumSceneModeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SceneMode | Prisma.EnumSceneModeFieldRefInput<$PrismaModel>
+  in?: $Enums.SceneMode[] | Prisma.ListEnumSceneModeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SceneMode[] | Prisma.ListEnumSceneModeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSceneModeWithAggregatesFilter<$PrismaModel> | $Enums.SceneMode
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSceneModeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSceneModeFilter<$PrismaModel>
 }
 
 

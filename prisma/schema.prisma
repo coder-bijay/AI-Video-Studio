@@ -48,6 +48,7 @@ model User {
   scriptVersions       ScriptVersion[]
   assets               Asset[]
   mediaSelections      MediaSelection[]
+  videos               Video[]
 }
 
 /// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
@@ -220,6 +221,7 @@ model ContentItem {
   researchReports  ResearchReport[]
   scripts          Script[]
   assets           Asset[]
+  videos           Video[]
 
   @@index([ownerId, projectId, updatedAt])
   @@index([ownerId, status])
@@ -768,6 +770,7 @@ model ScriptVersion {
   createdById            String?          @db.Uuid
   createdAt              DateTime         @default(now())
   mediaSelections        MediaSelection[]
+  videos                 Video[]
 
   @@unique([scriptId, version])
   @@index([ownerId, scriptId])
@@ -839,7 +842,12 @@ model Asset {
   updatedAt       DateTime     @updatedAt
   deletedAt       DateTime?
 
-  selections MediaSelection[]
+  selections     MediaSelection[]
+  videoOutputs   Video[]          @relation("VideoOutput")
+  videoPosters   Video[]          @relation("VideoPoster")
+  videoSubtitles Video[]          @relation("VideoSubtitles")
+  sceneVisuals   VideoScene[]     @relation("SceneVisual")
+  sceneVoices    VideoScene[]     @relation("SceneVoice")
 
   @@index([ownerId, kind, status])
   @@index([ownerId, projectId])
@@ -861,4 +869,88 @@ model MediaSelection {
 
   @@unique([scriptVersionId, sceneIndex, role])
   @@index([ownerId, assetId])
+}
+
+// ─── Video rendering (Phase 9) ──────────────────────────────────────────────
+
+enum RenderMode {
+  TEMPLATE
+  AI_ANIMATION
+  HYBRID
+}
+
+enum SceneMode {
+  TEMPLATE
+  AI_ANIMATION
+}
+
+enum VideoStatus {
+  QUEUED
+  RENDERING
+  READY
+  FAILED
+}
+
+/// One render of a script version. Each render is a new revision; inputs are frozen when it is requested.
+model Video {
+  id              String        @id @default(uuid()) @db.Uuid
+  ownerId         String        @db.Uuid
+  owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  contentItemId   String        @db.Uuid
+  contentItem     ContentItem   @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  scriptVersionId String        @db.Uuid
+  scriptVersion   ScriptVersion @relation(fields: [scriptVersionId], references: [id], onDelete: Restrict)
+  revision        Int
+  language        String
+  mode            RenderMode
+  status          VideoStatus   @default(QUEUED)
+  /// Output settings and options (size, fps, subtitles burned in, title card) as requested.
+  settings        Json
+  outputAssetId   String?       @db.Uuid
+  outputAsset     Asset?        @relation("VideoOutput", fields: [outputAssetId], references: [id], onDelete: Restrict)
+  posterAssetId   String?       @db.Uuid
+  posterAsset     Asset?        @relation("VideoPoster", fields: [posterAssetId], references: [id], onDelete: Restrict)
+  subtitleAssetId String?       @db.Uuid
+  subtitleAsset   Asset?        @relation("VideoSubtitles", fields: [subtitleAssetId], references: [id], onDelete: Restrict)
+  /// SHA-256 of the MP4; approval (Phase 10) is tied to this exact file.
+  checksum        String?
+  durationSec     Float?
+  sizeBytes       Int?
+  /// Technical checks on the output (P09-WK-06).
+  validation      Json?
+  error           String?
+  generationJobId String?       @db.Uuid
+  createdById     String?       @db.Uuid
+  createdAt       DateTime      @default(now())
+  completedAt     DateTime?
+
+  scenes VideoScene[]
+
+  @@unique([contentItemId, revision])
+  @@index([ownerId, contentItemId])
+}
+
+/// A scene as rendered: frozen asset choices, mode and timing.
+model VideoScene {
+  id            String    @id @default(uuid()) @db.Uuid
+  videoId       String    @db.Uuid
+  video         Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  index         Int
+  mode          SceneMode
+  kind          String
+  transition    String
+  onScreenText  String
+  narration     String
+  motionPrompt  String
+  plannedSec    Float
+  startSec      Float?
+  durationSec   Float?
+  visualAssetId String    @db.Uuid
+  visualAsset   Asset     @relation("SceneVisual", fields: [visualAssetId], references: [id], onDelete: Restrict)
+  voiceAssetId  String?   @db.Uuid
+  voiceAsset    Asset?    @relation("SceneVoice", fields: [voiceAssetId], references: [id], onDelete: Restrict)
+  /// The AI-animated clip used for this scene, when one was generated.
+  clipAssetId   String?   @db.Uuid
+
+  @@unique([videoId, index])
 }

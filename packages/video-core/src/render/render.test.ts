@@ -1,0 +1,217 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { encodePng } from '../media/png.js';
+import { buildCues } from '../media/subtitles.js';
+import { synthWav } from '../media/wav.js';
+import { assText, buildAss, SAFE_AREA } from './ass.js';
+import { probe } from './ffmpeg.js';
+import { FfmpegMockMotionAdapter } from './mock-motion.js';
+import { kenBurnsFilter, motionFor } from './motion.js';
+import {
+  composeVideo,
+  decodeCheck,
+  extractPoster,
+  renderSceneClip,
+  validateOutput,
+} from './render.js';
+import { planTimeline } from './timeline.js';
+
+describe('timeline', () => {
+  it('stretches scenes to fit narration and overlaps transitions', () => {
+    const t = planTimeline(
+      [
+        { durationSec: 2, voiceDurationSec: 3, transition: 'CUT' },
+        { durationSec: 4, voiceDurationSec: 1, transition: 'FADE' },
+        { durationSec: 1, voiceDurationSec: null, transition: 'CUT' },
+      ],
+      30,
+    );
+    const [a, b, c] = t.scenes;
+    // Scene 1: 3 s narration + tail + outgoing fade.
+    expect(a?.duration).toBeCloseTo(Math.ceil((3 + 0.35 + 0.5) * 30) / 30, 3);
+    expect(b?.start).toBeCloseTo((a?.duration ?? 0) - 0.5, 3);
+    expect(b?.narrationStart).toBeCloseTo((b?.start ?? 0) + 0.5, 3);
+    expect(c?.start).toBeCloseTo((b?.start ?? 0) + (b?.duration ?? 0), 3);
+    expect(t.total).toBeCloseTo((c?.start ?? 0) + (c?.duration ?? 0), 3);
+    for (const s of t.scenes) expect(Math.round(s.duration * 30)).toBe(s.frames);
+    // Narration never runs into the next transition.
+    expect((a?.narrationStart ?? 0) + 3).toBeLessThanOrEqual((b?.start ?? 0) + 0.001);
+  });
+});
+
+describe('templates', () => {
+  it('reads camera moves from motion prompts', () => {
+    expect(motionFor('Slow zoom out to reveal')).toBe('zoom-out');
+    expect(motionFor('camera pans to the left')).toBe('pan-left');
+    expect(motionFor('tracking across the room')).toBe('pan-right');
+    expect(motionFor('hold, static shot')).toBe('still');
+    expect(motionFor('')).toBe('zoom-in');
+    expect(kenBurnsFilter('zoom-in', 1080, 1920, 30, 90)).toContain('zoompan=');
+  });
+  it('treats text as data in ASS and keeps it inside safe areas', () => {
+    expect(assText('{\\b1}Hi\\N there}\nnext')).toBe('b1HiN there\\Nnext');
+    const { ass, margins } = buildAss({
+      width: 1080,
+      height: 1920,
+      title: { text: 'Why cats purr', start: 0, end: 2 },
+      overlays: [{ start: 0, end: 3, text: '25–150 Hz' }],
+      captions: [{ index: 1, start: 0.5, end: 2, text: 'बिरालो किन घुर्घुराउँछ?' }],
+    });
+    expect(ass).toContain('PlayResY: 1920');
+    expect(ass).toContain('Dialogue: 0,0:00:00.50,0:00:02.00,Caption,,0,0,0,,बिरालो किन घुर्घुराउँछ?');
+    expect(margins.bottom).toBe(Math.round(1920 * SAFE_AREA.captionBottom));
+  });
+});
+
+describe('render (real FFmpeg, small output)', () => {
+  let dir: string;
+  const o = { width: 180, height: 320, fps: 30 };
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'uvs-render-test-'));
+    await writeFile(
+      join(dir, 'a.png'),
+      encodePng(90, 160, (x, y) => [200, (y * 2) % 255, x]),
+    );
+    await writeFile(
+      join(dir, 'b.png'),
+      encodePng(160, 90, (x) => [20, 80, (x * 3) % 255]),
+    );
+    await writeFile(join(dir, 'n0.wav'), synthWav(1.2));
+    await writeFile(join(dir, 'n1.wav'), synthWav(0.8));
+  });
+  afterAll(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('renders mixed scenes with a transition, narration and captions, and passes checks (AC-09.1/3)', async () => {
+    const motion = new FfmpegMockMotionAdapter();
+    const clip = await motion.animate({
+      image: encodePng(40, 70, () => [10, 200, 90]),
+      mimeType: 'image/png',
+      prompt: 'p',
+      durationSec: 2,
+    });
+    await writeFile(join(dir, 'ai.mp4'), clip.video);
+
+    const t = planTimeline(
+      [
+        { durationSec: 1, voiceDurationSec: 1.2, transition: 'CUT' },
+        { durationSec: 1, voiceDurationSec: 0.8, transition: 'FADE' },
+        { durationSec: 1, voiceDurationSec: null, transition: 'CUT' },
+      ],
+      o.fps,
+    );
+    await renderSceneClip(
+      { kind: 'image', path: join(dir, 'a.png') },
+      t.scenes[0]?.duration ?? 0,
+      'zoom-in',
+      join(dir, 's0.mp4'),
+      o,
+    );
+    await renderSceneClip(
+      { kind: 'image', path: join(dir, 'b.png') },
+      t.scenes[1]?.duration ?? 0,
+      'pan-left',
+      join(dir, 's1.mp4'),
+      o,
+    );
+    // AI-animated scene: a clip longer or shorter than the scene is trimmed or looped to fit.
+    await renderSceneClip(
+      { kind: 'video', path: join(dir, 'ai.mp4') },
+      t.scenes[2]?.duration ?? 0,
+      'still',
+      join(dir, 's2.mp4'),
+      o,
+    );
+
+    const cues = buildCues([
+      { start: t.scenes[0]?.narrationStart ?? 0, duration: 1.2, text: 'Cats purr.' },
+      { start: t.scenes[1]?.narrationStart ?? 0, duration: 0.8, text: 'बिरालो।' },
+    ]);
+    const { ass, margins } = buildAss({
+      width: o.width,
+      height: o.height,
+      title: { text: 'Title', start: 0, end: 1 },
+      overlays: [],
+      captions: cues,
+    });
+    await writeFile(join(dir, 'text.ass'), ass);
+    await composeVideo({
+      clips: ['s0.mp4', 's1.mp4', 's2.mp4'],
+      timeline: t,
+      narration: [
+        { file: 'n0.wav', start: t.scenes[0]?.narrationStart ?? 0 },
+        { file: 'n1.wav', start: t.scenes[1]?.narrationStart ?? 0 },
+      ],
+      ass: 'text.ass',
+      out: 'out.mp4',
+      output: o,
+      cwd: dir,
+    });
+    const file = join(dir, 'out.mp4');
+    const p = await probe(file);
+    const result = validateOutput(
+      p,
+      { ...o, durationSec: t.total, cues, margins },
+      await decodeCheck(file),
+    );
+    expect(result.checks.filter((c) => !c.passed)).toEqual([]);
+    expect(result.passed).toBe(true);
+
+    await extractPoster(file, 0.5, join(dir, 'poster.jpg'));
+    expect((await probe(join(dir, 'poster.jpg'))).streams[0]?.codec_name).toBe('mjpeg');
+  }, 60_000);
+
+  it('flags wrong size, frame rate, length and missing audio', async () => {
+    const p = {
+      format: { format_name: 'mov,mp4,m4a', duration: '3.0', size: '1' },
+      streams: [
+        {
+          codec_type: 'video',
+          codec_name: 'h264',
+          width: 720,
+          height: 1280,
+          pix_fmt: 'yuv420p',
+          avg_frame_rate: '25/1',
+        },
+      ],
+    };
+    const r = validateOutput(
+      p,
+      {
+        width: 1080,
+        height: 1920,
+        fps: 30,
+        durationSec: 5,
+        cues: [{ start: 1, end: 9 }],
+        margins: null,
+      },
+      null,
+    );
+    expect(r.passed).toBe(false);
+    expect(r.checks.filter((c) => !c.passed).map((c) => c.name)).toEqual([
+      'dimensions',
+      'frame rate',
+      'duration',
+      'audio codec',
+      'audio length',
+      'subtitle timing',
+    ]);
+  });
+});
+
+describe('ffmpeg binary resolution', () => {
+  it('treats a blank FFMPEG_PATH as unset', async () => {
+    const before = process.env.FFMPEG_PATH;
+    process.env.FFMPEG_PATH = '';
+    try {
+      const { run } = await import('./ffmpeg.js');
+      await expect(run(['-version'])).resolves.toContain('ffmpeg version');
+    } finally {
+      if (before === undefined) delete process.env.FFMPEG_PATH;
+      else process.env.FFMPEG_PATH = before;
+    }
+  });
+});

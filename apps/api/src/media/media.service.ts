@@ -81,7 +81,11 @@ export class MediaService {
    * 202. Media is made only from a script version without blocking issues, and for factual
    * content only while the verification it was written from is still current.
    */
-  async generate(ownerId: string, versionId: string, dto: GenerateMedia, requestId?: string) {
+  /**
+   * Shared by media and rendering: the version must have no blocking issues and, for factual
+   * content, the verification it was written from must still be current (server-side gate).
+   */
+  async producibleVersion(ownerId: string, versionId: string) {
     const v = await this.version(ownerId, versionId);
     if (v.item.status === 'ARCHIVED')
       throw conflict('ITEM_ARCHIVED', 'This content item is archived');
@@ -98,6 +102,11 @@ export class MediaService {
         );
       await this.gate.assertAllowed(ownerId, v.item.id, v.verificationSnapshotId);
     }
+    return v;
+  }
+
+  async generate(ownerId: string, versionId: string, dto: GenerateMedia, requestId?: string) {
+    const v = await this.producibleVersion(ownerId, versionId);
     if (dto.include.voice) {
       const { voices } = await this.voices();
       if (!voices.some((x) => x.id === dto.voiceId))

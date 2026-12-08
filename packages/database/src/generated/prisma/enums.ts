@@ -221,3 +221,30 @@ export const MediaRole = {
 } as const
 
 export type MediaRole = (typeof MediaRole)[keyof typeof MediaRole]
+
+
+export const RenderMode = {
+  TEMPLATE: 'TEMPLATE',
+  AI_ANIMATION: 'AI_ANIMATION',
+  HYBRID: 'HYBRID'
+} as const
+
+export type RenderMode = (typeof RenderMode)[keyof typeof RenderMode]
+
+
+export const SceneMode = {
+  TEMPLATE: 'TEMPLATE',
+  AI_ANIMATION: 'AI_ANIMATION'
+} as const
+
+export type SceneMode = (typeof SceneMode)[keyof typeof SceneMode]
+
+
+export const VideoStatus = {
+  QUEUED: 'QUEUED',
+  RENDERING: 'RENDERING',
+  READY: 'READY',
+  FAILED: 'FAILED'
+} as const
+
+export type VideoStatus = (typeof VideoStatus)[keyof typeof VideoStatus]

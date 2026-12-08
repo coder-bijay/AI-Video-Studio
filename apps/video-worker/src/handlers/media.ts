@@ -19,6 +19,7 @@ import { mediaJobPayloadSchema } from '@uvs/validation';
 /** The part of object storage the worker needs; tests pass an in-memory fake. */
 export interface MediaStorage {
   put(key: string, body: Uint8Array, contentType: string): Promise<{ checksum: string }>;
+  getBytes(key: string): Promise<Uint8Array>;
 }
 
 export interface MediaDeps {

@@ -2,3 +2,4 @@ import { DEFAULT_VIDEO_OUTPUT, type VideoOutputSettings } from '@uvs/shared-type
 
 export { DEFAULT_VIDEO_OUTPUT, type VideoOutputSettings };
 export * from './media/index.js';
+export * from './render/index.js';

@@ -25,9 +25,19 @@ export const workerConfigSchema = baseEnvSchema
     IMAGE_PROVIDER: optional(z.enum(['openai'])),
     IMAGE_PROVIDER_API_KEY: optional(z.string().min(1)),
     IMAGE_MODEL: optional(z.string().min(1)),
+    /** `mock`: FFmpeg stand-in for image-to-video (development only). Unset: template motion only. */
+    MOTION_PROVIDER: optional(z.enum(['mock'])),
+    /** Scratch space for renders; each video gets its own folder, removed when the job ends. */
+    TEMP_STORAGE_PATH: z.string().min(1).default('/tmp/universal-video'),
   })
   .superRefine((c, ctx) => {
     if (c.NODE_ENV !== 'production') return;
+    if (c.MOTION_PROVIDER === 'mock')
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MOTION_PROVIDER'],
+        message: 'the mock is not allowed in production',
+      });
     if (!c.ELEVENLABS_API_KEY)
       ctx.addIssue({
         code: 'custom',

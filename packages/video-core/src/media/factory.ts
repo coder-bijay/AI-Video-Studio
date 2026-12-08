@@ -1,6 +1,7 @@
 import { ElevenLabsVoiceAdapter } from './elevenlabs.js';
 import { MockImageAdapter, MockVoiceAdapter } from './mock.js';
 import { OpenAiImageAdapter } from './openai-image.js';
+import { FfmpegMockMotionAdapter } from '../render/mock-motion.js';
 import type { ImageAdapter, MotionAdapter, VoiceAdapter } from './types.js';
 
 export interface MediaProviderConfig {
@@ -9,12 +10,14 @@ export interface MediaProviderConfig {
   IMAGE_PROVIDER?: string | undefined;
   IMAGE_PROVIDER_API_KEY?: string | undefined;
   IMAGE_MODEL?: string | undefined;
+  /** `mock`: FFmpeg stand-in for image-to-video. Unset: no AI animation (template motion only). */
+  MOTION_PROVIDER?: string | undefined;
 }
 
 export interface MediaAdapters {
   voice: VoiceAdapter;
   image: ImageAdapter;
-  /** No image-to-video provider is wired yet; the renderer animates stills (pan/zoom) instead. */
+  /** Image-to-video. Null when none is configured: scenes then use template motion (pan/zoom). */
   motion: MotionAdapter | null;
 }
 
@@ -28,6 +31,6 @@ export function createMediaAdapters(c: MediaProviderConfig): MediaAdapters {
       c.IMAGE_PROVIDER_API_KEY && (c.IMAGE_PROVIDER ?? 'openai') === 'openai'
         ? new OpenAiImageAdapter({ apiKey: c.IMAGE_PROVIDER_API_KEY, model: c.IMAGE_MODEL })
         : new MockImageAdapter(),
-    motion: null,
+    motion: c.MOTION_PROVIDER === 'mock' ? new FfmpegMockMotionAdapter() : null,
   };
 }
