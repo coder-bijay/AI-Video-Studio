@@ -424,7 +424,9 @@ export const ModelName = {
   VerificationReview: 'VerificationReview',
   VerificationSnapshot: 'VerificationSnapshot',
   Script: 'Script',
-  ScriptVersion: 'ScriptVersion'
+  ScriptVersion: 'ScriptVersion',
+  Asset: 'Asset',
+  MediaSelection: 'MediaSelection'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -440,7 +442,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2516,6 +2518,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Asset: {
+      payload: Prisma.$AssetPayload<ExtArgs>
+      fields: Prisma.AssetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AssetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AssetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload>
+        }
+        findFirst: {
+          args: Prisma.AssetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AssetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload>
+        }
+        findMany: {
+          args: Prisma.AssetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload>[]
+        }
+        create: {
+          args: Prisma.AssetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload>
+        }
+        createMany: {
+          args: Prisma.AssetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AssetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload>[]
+        }
+        delete: {
+          args: Prisma.AssetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload>
+        }
+        update: {
+          args: Prisma.AssetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload>
+        }
+        deleteMany: {
+          args: Prisma.AssetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AssetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AssetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload>[]
+        }
+        upsert: {
+          args: Prisma.AssetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPayload>
+        }
+        aggregate: {
+          args: Prisma.AssetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAsset>
+        }
+        groupBy: {
+          args: Prisma.AssetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AssetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AssetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AssetCountAggregateOutputType> | number
+        }
+      }
+    }
+    MediaSelection: {
+      payload: Prisma.$MediaSelectionPayload<ExtArgs>
+      fields: Prisma.MediaSelectionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MediaSelectionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MediaSelectionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload>
+        }
+        findFirst: {
+          args: Prisma.MediaSelectionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MediaSelectionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload>
+        }
+        findMany: {
+          args: Prisma.MediaSelectionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload>[]
+        }
+        create: {
+          args: Prisma.MediaSelectionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload>
+        }
+        createMany: {
+          args: Prisma.MediaSelectionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MediaSelectionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload>[]
+        }
+        delete: {
+          args: Prisma.MediaSelectionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload>
+        }
+        update: {
+          args: Prisma.MediaSelectionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload>
+        }
+        deleteMany: {
+          args: Prisma.MediaSelectionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MediaSelectionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MediaSelectionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload>[]
+        }
+        upsert: {
+          args: Prisma.MediaSelectionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MediaSelectionPayload>
+        }
+        aggregate: {
+          args: Prisma.MediaSelectionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMediaSelection>
+        }
+        groupBy: {
+          args: Prisma.MediaSelectionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MediaSelectionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MediaSelectionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MediaSelectionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3023,6 +3173,56 @@ export const ScriptVersionScalarFieldEnum = {
 export type ScriptVersionScalarFieldEnum = (typeof ScriptVersionScalarFieldEnum)[keyof typeof ScriptVersionScalarFieldEnum]
 
 
+export const AssetScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  contentItemId: 'contentItemId',
+  kind: 'kind',
+  origin: 'origin',
+  status: 'status',
+  storageKey: 'storageKey',
+  mimeType: 'mimeType',
+  sizeBytes: 'sizeBytes',
+  checksum: 'checksum',
+  title: 'title',
+  filename: 'filename',
+  tags: 'tags',
+  durationSec: 'durationSec',
+  width: 'width',
+  height: 'height',
+  language: 'language',
+  provider: 'provider',
+  model: 'model',
+  prompt: 'prompt',
+  voiceId: 'voiceId',
+  license: 'license',
+  sourceUrl: 'sourceUrl',
+  attribution: 'attribution',
+  generationJobId: 'generationJobId',
+  generationKey: 'generationKey',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type AssetScalarFieldEnum = (typeof AssetScalarFieldEnum)[keyof typeof AssetScalarFieldEnum]
+
+
+export const MediaSelectionScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  scriptVersionId: 'scriptVersionId',
+  sceneIndex: 'sceneIndex',
+  role: 'role',
+  assetId: 'assetId',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MediaSelectionScalarFieldEnum = (typeof MediaSelectionScalarFieldEnum)[keyof typeof MediaSelectionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3391,6 +3591,62 @@ export type EnumScriptOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$Pri
 export type ListEnumScriptOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ScriptOrigin[]'>
     
 
+
+/**
+ * Reference to a field of type 'AssetKind'
+ */
+export type EnumAssetKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AssetKind'>
+    
+
+
+/**
+ * Reference to a field of type 'AssetKind[]'
+ */
+export type ListEnumAssetKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AssetKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AssetOrigin'
+ */
+export type EnumAssetOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AssetOrigin'>
+    
+
+
+/**
+ * Reference to a field of type 'AssetOrigin[]'
+ */
+export type ListEnumAssetOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AssetOrigin[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AssetStatus'
+ */
+export type EnumAssetStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AssetStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'AssetStatus[]'
+ */
+export type ListEnumAssetStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AssetStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'MediaRole'
+ */
+export type EnumMediaRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MediaRole'>
+    
+
+
+/**
+ * Reference to a field of type 'MediaRole[]'
+ */
+export type ListEnumMediaRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MediaRole[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -3570,6 +3826,8 @@ export type GlobalOmitConfig = {
   verificationSnapshot?: Prisma.VerificationSnapshotOmit
   script?: Prisma.ScriptOmit
   scriptVersion?: Prisma.ScriptVersionOmit
+  asset?: Prisma.AssetOmit
+  mediaSelection?: Prisma.MediaSelectionOmit
 }
 
 /* Types for Logging */

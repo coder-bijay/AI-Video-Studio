@@ -46,6 +46,8 @@ model User {
   verificationSnaps    VerificationSnapshot[]
   scripts              Script[]
   scriptVersions       ScriptVersion[]
+  assets               Asset[]
+  mediaSelections      MediaSelection[]
 }
 
 /// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
@@ -183,6 +185,7 @@ model Project {
   contentItems     ContentItem[]
   motorcycles      Motorcycle[]
   ruleOverrides    ProjectRuleOverride[]
+  assets           Asset[]
   contextSnapshots ContextSnapshot[]
   conversations    Conversation[]
 
@@ -216,6 +219,7 @@ model ContentItem {
   conversations    Conversation[]
   researchReports  ResearchReport[]
   scripts          Script[]
+  assets           Asset[]
 
   @@index([ownerId, projectId, updatedAt])
   @@index([ownerId, status])
@@ -733,37 +737,128 @@ model Script {
 
 /// Immutable script version. Edits, regenerations and translations always add a new version.
 model ScriptVersion {
-  id                     String       @id @default(uuid()) @db.Uuid
-  ownerId                String       @db.Uuid
-  owner                  User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  scriptId               String       @db.Uuid
-  script                 Script       @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  id                     String           @id @default(uuid()) @db.Uuid
+  ownerId                String           @db.Uuid
+  owner                  User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  scriptId               String           @db.Uuid
+  script                 Script           @relation(fields: [scriptId], references: [id], onDelete: Cascade)
   version                Int
   language               String
   origin                 ScriptOrigin
-  parentVersionId        String?      @db.Uuid
+  parentVersionId        String?          @db.Uuid
   /// Structured ScriptContent (validated with @uvs/ai-core scriptContentSchema).
   content                Json
   contentHash            String
   /// The assembled generation context and its hash (null for edits, which inherit the parent's).
   context                Json?
   contextHash            String?
-  contextSnapshotId      String?      @db.Uuid
-  researchSnapshotId     String?      @db.Uuid
-  verificationSnapshotId String?      @db.Uuid
+  contextSnapshotId      String?          @db.Uuid
+  researchSnapshotId     String?          @db.Uuid
+  verificationSnapshotId String?          @db.Uuid
   claimIds               String[]
   /// Traceability and structure issues found when the version was stored.
-  issues                 Json         @default("[]")
+  issues                 Json             @default("[]")
   /// False when any error-level traceability issue exists: such a version cannot go to production.
-  traceable              Boolean      @default(true)
-  needsReview            Boolean      @default(false)
+  traceable              Boolean          @default(true)
+  needsReview            Boolean          @default(false)
   notes                  String[]
   durationSec            Float
   provider               String?
   model                  String?
-  createdById            String?      @db.Uuid
-  createdAt              DateTime     @default(now())
+  createdById            String?          @db.Uuid
+  createdAt              DateTime         @default(now())
+  mediaSelections        MediaSelection[]
 
   @@unique([scriptId, version])
   @@index([ownerId, scriptId])
+}
+
+// ─── Media assets (Phase 8) ─────────────────────────────────────────────────
+
+enum AssetKind {
+  AUDIO
+  IMAGE
+  VIDEO
+  SUBTITLE
+}
+
+enum AssetOrigin {
+  GENERATED
+  UPLOADED
+}
+
+enum AssetStatus {
+  PENDING_UPLOAD
+  READY
+  FAILED
+  DELETED
+}
+
+enum MediaRole {
+  VOICE
+  VISUAL
+  SUBTITLES
+}
+
+/// A stored media file. Objects live in a private bucket; the browser only ever gets short-lived signed URLs.
+model Asset {
+  id              String       @id @default(uuid()) @db.Uuid
+  ownerId         String       @db.Uuid
+  owner           User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId       String?      @db.Uuid
+  project         Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  contentItemId   String?      @db.Uuid
+  contentItem     ContentItem? @relation(fields: [contentItemId], references: [id], onDelete: SetNull)
+  kind            AssetKind
+  origin          AssetOrigin
+  status          AssetStatus  @default(PENDING_UPLOAD)
+  storageKey      String       @unique
+  mimeType        String
+  sizeBytes       Int          @default(0)
+  checksum        String?
+  title           String
+  filename        String?
+  tags            String[]
+  durationSec     Float?
+  width           Int?
+  height          Int?
+  language        String?
+  /// Provenance (PRD §7): provider, model, prompt, voice, source/licence and the job that made it.
+  provider        String?
+  model           String?
+  prompt          String?
+  voiceId         String?
+  license         String
+  sourceUrl       String?
+  attribution     String?
+  generationJobId String?      @db.Uuid
+  /// Hash of provider, model and inputs; a READY asset with the same key is reused instead of regenerated.
+  generationKey   String?
+  metadata        Json         @default("{}")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  selections MediaSelection[]
+
+  @@index([ownerId, kind, status])
+  @@index([ownerId, projectId])
+  @@index([ownerId, generationKey])
+}
+
+/// Which asset a scene of a script version uses. Scene -1 is the whole script (subtitles).
+model MediaSelection {
+  id              String        @id @default(uuid()) @db.Uuid
+  ownerId         String        @db.Uuid
+  owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  scriptVersionId String        @db.Uuid
+  scriptVersion   ScriptVersion @relation(fields: [scriptVersionId], references: [id], onDelete: Cascade)
+  sceneIndex      Int
+  role            MediaRole
+  assetId         String        @db.Uuid
+  asset           Asset         @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([scriptVersionId, sceneIndex, role])
+  @@index([ownerId, assetId])
 }

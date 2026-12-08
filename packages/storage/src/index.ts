@@ -66,10 +66,23 @@ export class ObjectStorage {
     );
   }
 
-  presignDownload(key: string, ttlSec = DEFAULT_DOWNLOAD_TTL_SEC): Promise<string> {
-    return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
-      expiresIn: ttlSec,
-    });
+  /** `filename` makes the browser download rather than display (used for originals). */
+  presignDownload(
+    key: string,
+    ttlSec = DEFAULT_DOWNLOAD_TTL_SEC,
+    filename?: string,
+  ): Promise<string> {
+    return getSignedUrl(
+      this.client,
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ResponseContentDisposition: filename
+          ? `attachment; filename="${filename.replace(/[^\w.\- ]/g, '_')}"`
+          : undefined,
+      }),
+      { expiresIn: ttlSec },
+    );
   }
 
   async put(
@@ -101,6 +114,19 @@ export class ObjectStorage {
 
   async getBytes(key: string): Promise<Uint8Array> {
     const r = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if (!r.Body) throw new Error(`Empty object body: ${key}`);
+    return r.Body.transformToByteArray();
+  }
+
+  /** First bytes of an object (for signature checks) without downloading all of it. */
+  async getRange(key: string, length: number): Promise<Uint8Array> {
+    const r = await this.client.send(
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Range: `bytes=0-${String(length - 1)}`,
+      }),
+    );
     if (!r.Body) throw new Error(`Empty object body: ${key}`);
     return r.Body.transformToByteArray();
   }

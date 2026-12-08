@@ -1,6 +1,11 @@
+import { createPrismaClient } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
+import { ObjectStorage } from '@uvs/storage';
+import { createMediaAdapters } from '@uvs/video-core';
+import { VIDEO_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
+import { createMediaHandler } from './handlers/media.js';
 import { ping } from './handlers/ping.js';
 
 const config = loadWorkerConfig();
@@ -9,6 +14,24 @@ const logger = createLogger({
   level: config.LOG_LEVEL,
   pretty: config.NODE_ENV === 'development',
 });
+const prisma = createPrismaClient(config.DATABASE_URL);
+const storage = new ObjectStorage({
+  endpoint: config.S3_ENDPOINT,
+  region: config.S3_REGION,
+  bucket: config.S3_BUCKET,
+  accessKeyId: config.S3_ACCESS_KEY,
+  secretAccessKey: config.S3_SECRET_KEY,
+  forcePathStyle: config.S3_FORCE_PATH_STYLE,
+});
+const adapters = createMediaAdapters(config);
+logger.info(
+  {
+    voice: adapters.voice.provider,
+    image: adapters.image.provider,
+    motion: adapters.motion?.provider ?? null,
+  },
+  'media providers configured',
+);
 
 startWorkerRuntime({
   queue: QUEUE_NAMES.video,
@@ -16,5 +39,8 @@ startWorkerRuntime({
   concurrency: config.VIDEO_WORKER_CONCURRENCY,
   logger,
   healthPort: config.HEALTH_PORT ?? 4103,
-  handlers: { ping },
+  handlers: {
+    ping,
+    [VIDEO_JOBS.media]: createMediaHandler({ prisma, storage, adapters, logger }),
+  },
 });

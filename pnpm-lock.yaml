@@ -252,18 +252,30 @@ importers:
 
   apps/video-worker:
     dependencies:
+      '@uvs/ai-core':
+        specifier: workspace:*
+        version: link:../../packages/ai-core
       '@uvs/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@uvs/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@uvs/logger':
         specifier: workspace:*
         version: link:../../packages/logger
       '@uvs/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@uvs/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@uvs/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@uvs/video-core':
+        specifier: workspace:*
+        version: link:../../packages/video-core
     devDependencies:
       '@types/node':
         specifier: ^22.19.0

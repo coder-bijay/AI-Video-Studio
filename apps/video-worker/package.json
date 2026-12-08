@@ -12,10 +12,14 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@uvs/ai-core": "workspace:*",
     "@uvs/config": "workspace:*",
+    "@uvs/database": "workspace:*",
     "@uvs/logger": "workspace:*",
     "@uvs/queue": "workspace:*",
-    "@uvs/validation": "workspace:*"
+    "@uvs/storage": "workspace:*",
+    "@uvs/validation": "workspace:*",
+    "@uvs/video-core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",
