@@ -77,6 +77,18 @@ test('voice list provider errors become 502 without leaking details', async () =
   await assert.rejects(ctrl.list(), (e: unknown) => e instanceof BadGatewayException && !String((e as Error).message).includes('sk-secret'));
 });
 
+test('voice list keeps serving the last good list during a provider outage', async () => {
+  let down = false;
+  const good = [{ id: 'v1', name: 'Aria', category: 'premade', labels: {}, previewUrl: null }];
+  const { ctrl } = setup({ provider: { listVoices: async () => (down ? Promise.reject(new Error('fetch failed')) : good) } });
+  await ctrl.list();
+  down = true;
+  (ctrl as unknown as { cache: { at: number } }).cache.at = 0; // expired
+  const r = await ctrl.list();
+  assert.equal(r.configured, true);
+  assert.equal(r.voices[0]!.name, 'Aria');
+});
+
 test('preview without a provider is a 503', async () => {
   const { ctrl } = setup({ provider: null });
   await assert.rejects(ctrl.preview(OWNER, preview({ voiceId: 'v1' })), ServiceUnavailableException);

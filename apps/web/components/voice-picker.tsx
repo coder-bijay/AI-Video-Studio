@@ -164,7 +164,9 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
       </Card>
     );
   const configured = catalogue.data?.configured ?? false;
-  const voiceName = (vid: string) => voices.find((v) => v.id === vid)?.name ?? (vid === catalogue.data?.defaultVoiceId ? 'Default narrator' : 'Custom voice');
+  // Only a successful answer saying "no key" means voice-over is off; a failed request is a temporary outage.
+  const voiceOff = catalogue.data?.configured === false;
+  const voiceName = (vid: string) => voices.find((v) => v.id === vid)?.name ?? (vid === catalogue.data?.defaultVoiceId ? 'Default narrator' : catalogue.data ? 'Custom voice' : 'Your chosen voice');
   const resolved = state.data!.resolved;
   const editing = !(scope === 'item' && inherit);
 
@@ -179,7 +181,7 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
       }
     >
       <div className="space-y-4">
-        {!configured && (
+        {voiceOff && (
           <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
             <p className="font-medium">Voice-over is off for now</p>
             <p className="mt-1 text-amber-800">
@@ -189,7 +191,14 @@ export function VoicePicker({ scope, id, projectId, languages = ['en'] }: { scop
             </p>
           </div>
         )}
-        {catalogue.error && <ErrorBox error={catalogue.error} />}
+        {catalogue.error && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <span>{errorText(catalogue.error)}</span>
+            <Button variant="secondary" onClick={() => void catalogue.refetch()} loading={catalogue.isFetching}>
+              Try again
+            </Button>
+          </div>
+        )}
 
         {scope === 'item' && (
           <label className="flex items-center gap-2 text-sm">

@@ -56,8 +56,9 @@ export class VoicesController {
       try {
         this.cache = { at: Date.now(), voices: await provider.listVoices() };
       } catch (e) {
-        logger.warn('voice list failed', { provider: provider.name, err: (e as Error).message });
-        throw new BadGatewayException('Could not load voices from the provider. Try again shortly.');
+        logger.warn('voice list failed', { provider: provider.name, err: (e as Error).message, servedStale: !!this.cache });
+        // A short provider or network outage should not hide voices we already know about.
+        if (!this.cache) throw new BadGatewayException('Could not reach the voice provider just now. Your key is set; try again in a moment.');
       }
     }
     // `kids` marks voices meant for children's videos so the picker can group them first.
