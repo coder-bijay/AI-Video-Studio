@@ -19,6 +19,7 @@ export const QUEUE_NAMES = {
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
 
 export { UnrecoverableError };
+export type { Job, Queue } from 'bullmq';
 
 export const deadLetterQueueName = (q: QueueName) => `${q}-dlq` as const;
 
@@ -49,13 +50,13 @@ export function createQueue(name: QueueName, connection: ConnectionOptions): Que
 
 /**
  * Stable job id derived from the envelope so a repeated enqueue of the same logical work
- * is de-duplicated by BullMQ (idempotent enqueue).
+ * is de-duplicated by BullMQ (idempotent enqueue). BullMQ rejects custom ids containing ":".
  */
 export function jobIdFor(
   jobName: string,
   env: Pick<QueueEnvelopeV1, 'entityId' | 'generationJobId'>,
 ): string {
-  return `${jobName}:${env.generationJobId ?? env.entityId}`;
+  return `${jobName}__${env.generationJobId ?? env.entityId}`.replace(/:/g, '_');
 }
 
 /** Fails the job immediately, skipping remaining retry attempts. */

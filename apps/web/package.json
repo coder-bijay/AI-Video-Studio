@@ -14,6 +14,7 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
     "@tanstack/react-query": "^5.108.4",
+    "@uvs/ai-core": "workspace:*",
     "@uvs/api-client": "workspace:*",
     "@uvs/shared-types": "workspace:*",
     "@uvs/validation": "workspace:*",

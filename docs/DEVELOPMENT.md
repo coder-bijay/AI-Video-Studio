@@ -65,18 +65,19 @@ Health checks:
 All variables are listed in `.env.example` (PRD §17). Each app validates its own subset at startup
 with Zod (`packages/config`) and fails fast, naming the missing variables without printing values.
 
-| Variable                                                                       | Used by                  | Notes                                        |
-| ------------------------------------------------------------------------------ | ------------------------ | -------------------------------------------- |
-| `DATABASE_URL`                                                                 | api, workers, migrations | PostgreSQL connection string                 |
-| `REDIS_URL`                                                                    | api, workers             | BullMQ queues                                |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`      | api, video-worker        | MinIO locally, managed S3 in production      |
-| `PORT`, `WEB_URL`                                                              | api                      | API port, allowed CORS origin                |
-| `NEXT_PUBLIC_API_URL`                                                          | web                      | Public. Never put secrets in `NEXT_PUBLIC_*` |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY`                    | api                      | Phase 1 / 11                                 |
-| `OPENAI_*`, `ELEVENLABS_*`, `IMAGE_PROVIDER_API_KEY`, `VIDEO_PROVIDER_API_KEY` | workers                  | Provider adapters                            |
-| `*_WORKER_CONCURRENCY`, `HEALTH_PORT`                                          | workers                  | Concurrency and health endpoint port         |
-| `FFMPEG_PATH`, `TEMP_STORAGE_PATH`                                             | video-worker             | Media tooling                                |
-| `LOG_LEVEL`                                                                    | all                      | `info` by default                            |
+| Variable                                                                  | Used by                  | Notes                                                                                                                     |
+| ------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                            | api, workers, migrations | PostgreSQL connection string                                                                                              |
+| `REDIS_URL`                                                               | api, workers             | BullMQ queues                                                                                                             |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | api, video-worker        | MinIO locally, managed S3 in production                                                                                   |
+| `PORT`, `WEB_URL`                                                         | api                      | API port, allowed CORS origin                                                                                             |
+| `NEXT_PUBLIC_API_URL`                                                     | web                      | Public. Never put secrets in `NEXT_PUBLIC_*`                                                                              |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY`               | api                      | Phase 1 / 11                                                                                                              |
+| `AI_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`        | content-worker           | `openai` if a key is set, else `mock` (keyless heuristic analyser, refused in production). Model defaults to `gpt-5-mini` |
+| `ELEVENLABS_*`, `IMAGE_PROVIDER_API_KEY`, `VIDEO_PROVIDER_API_KEY`        | workers                  | Provider adapters (later phases)                                                                                          |
+| `*_WORKER_CONCURRENCY`, `HEALTH_PORT`                                     | workers                  | Concurrency and health endpoint port                                                                                      |
+| `FFMPEG_PATH`, `TEMP_STORAGE_PATH`                                        | video-worker             | Media tooling                                                                                                             |
+| `LOG_LEVEL`                                                               | all                      | `info` by default                                                                                                         |
 
 ## MinIO image
 
@@ -97,3 +98,10 @@ If your registry access differs, set `MINIO_IMAGE` to another S3-compatible MinI
 - Provider calls (OpenAI, ElevenLabs, image/video, social APIs) always use mock adapters in tests.
   CI never makes paid API calls.
 - Business rules (verification policy, approval checks) need unit tests for both pass and failure paths.
+
+## Tests that need services
+
+- API e2e tests use `universal_video_test` (or `TEST_DATABASE_URL`). The queue is replaced with an in-memory fake.
+- Worker tests use their own database, `universal_video_worker_test` (or `WORKER_TEST_DATABASE_URL`), because Turbo runs
+  suites in parallel and both truncate tables. Create it once and run `DATABASE_URL=<worker test url> pnpm db:deploy`.
+- `packages/queue` round-trip tests need a real Redis. They use DB 15 (`QUEUE_TEST_REDIS_URL`) so development queues are untouched.

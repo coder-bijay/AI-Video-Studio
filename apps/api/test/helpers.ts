@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { HttpException, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@uvs/database';
 import request from 'supertest';
@@ -6,28 +6,56 @@ import { AppModule } from '../src/app.module.js';
 import { PasswordService } from '../src/auth/password.service.js';
 import { configureApp } from '../src/bootstrap.js';
 import { API_CONFIG, type ApiConfig } from '../src/config/app-config.js';
+import { QueueService } from '../src/infra/queue.service.js';
 import { PRISMA, REDIS, STORAGE } from '../src/infra/tokens.js';
+
+/** Records enqueued jobs instead of talking to Redis. Set `failing` to simulate an outage. */
+export class FakeQueueService {
+  jobs: { queue: string; name: string; payload: unknown }[] = [];
+  failing = false;
+  enqueue(queue: string, name: string, payload: { generationJobId?: string; entityId: string }) {
+    if (this.failing)
+      return Promise.reject(
+        new HttpException(
+          {
+            code: 'QUEUE_UNAVAILABLE',
+            message: 'Background processing is unavailable. Try again shortly.',
+          },
+          503,
+        ),
+      );
+    this.jobs.push({ queue, name, payload });
+    return Promise.resolve(`${name}:${payload.generationJobId ?? payload.entityId}`);
+  }
+  onApplicationShutdown() {
+    return Promise.resolve();
+  }
+}
 
 export interface TestApp {
   app: INestApplication;
   prisma: PrismaClient;
   config: ApiConfig;
+  queue: FakeQueueService;
   close: () => Promise<void>;
 }
 
 /** Boots the real AppModule on the test database; Redis and object storage are stubbed. */
 export async function createTestApp(): Promise<TestApp> {
+  const queue = new FakeQueueService();
   const mod = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(REDIS)
     .useValue({ quit: async () => 'OK', status: 'ready', ping: async () => 'PONG' })
     .overrideProvider(STORAGE)
     .useValue({ ensureBucket: async () => undefined, isHealthy: async () => true })
+    .overrideProvider(QueueService)
+    .useValue(queue)
     .compile();
   const config = mod.get<ApiConfig>(API_CONFIG);
   const app = configureApp(mod.createNestApplication(), config);
   await app.init();
   const prisma = mod.get<PrismaClient>(PRISMA);
-  return { app, prisma, config, close: () => app.close() };
+  return { app, prisma, config, queue, close: () => app.close() };
 }
 
 /** Wipe all tables between test files (test database only). */

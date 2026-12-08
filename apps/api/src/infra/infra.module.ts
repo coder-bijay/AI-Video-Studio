@@ -11,6 +11,7 @@ import { ObjectStorage } from '@uvs/storage';
 import { Redis } from 'ioredis';
 import { API_CONFIG, type ApiConfig, loadApiConfig } from '../config/app-config.js';
 
+import { QueueService } from './queue.service.js';
 import { LOGGER, PRISMA, REDIS, STORAGE } from './tokens.js';
 
 export { LOGGER, PRISMA, REDIS, STORAGE };
@@ -54,8 +55,9 @@ export { LOGGER, PRISMA, REDIS, STORAGE };
           forcePathStyle: c.S3_FORCE_PATH_STYLE,
         }),
     },
+    QueueService,
   ],
-  exports: [API_CONFIG, LOGGER, PRISMA, REDIS, STORAGE],
+  exports: [API_CONFIG, LOGGER, PRISMA, REDIS, STORAGE, QueueService],
 })
 export class InfraModule implements OnApplicationBootstrap, OnApplicationShutdown {
   constructor(

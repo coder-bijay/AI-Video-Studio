@@ -13,6 +13,7 @@ import { UsersModule } from './users/users.module.js';
 import { AudiencesModule } from './audiences/audiences.module.js';
 import { ContentRulesModule } from './content-rules/content-rules.module.js';
 import { ContextModule } from './context/context.module.js';
+import { ConversationsModule } from './conversations/conversations.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 
 @Module({
@@ -28,6 +29,7 @@ import { SettingsModule } from './settings/settings.module.js';
     ContentRulesModule,
     AudiencesModule,
     ContextModule,
+    ConversationsModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],

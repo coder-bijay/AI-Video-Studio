@@ -15,7 +15,11 @@ describe('queue helpers', () => {
     expect(deadLetterQueueName('video')).toBe('video-dlq');
   });
   it('derives stable job ids', () => {
-    expect(jobIdFor('classify', { entityId: 'e1' })).toBe('classify:e1');
-    expect(jobIdFor('classify', { entityId: 'e1', generationJobId: 'g1' })).toBe('classify:g1');
+    expect(jobIdFor('classify', { entityId: 'e1' })).toBe('classify__e1');
+    expect(jobIdFor('content.understand', { entityId: 'e1', generationJobId: 'g1' })).toBe(
+      'content.understand__g1',
+    );
+    // BullMQ refuses custom ids that contain ":".
+    expect(jobIdFor('a:b', { entityId: 'x:y' })).not.toContain(':');
   });
 });

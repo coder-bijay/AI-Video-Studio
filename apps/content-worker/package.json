@@ -12,9 +12,12 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@uvs/ai-core": "workspace:*",
     "@uvs/config": "workspace:*",
+    "@uvs/database": "workspace:*",
     "@uvs/logger": "workspace:*",
     "@uvs/queue": "workspace:*",
+    "@uvs/shared-types": "workspace:*",
     "@uvs/validation": "workspace:*"
   },
   "devDependencies": {
