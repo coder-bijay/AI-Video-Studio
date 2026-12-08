@@ -13,9 +13,12 @@
   },
   "dependencies": {
     "@uvs/config": "workspace:*",
+    "@uvs/database": "workspace:*",
     "@uvs/logger": "workspace:*",
     "@uvs/queue": "workspace:*",
-    "@uvs/validation": "workspace:*"
+    "@uvs/shared-types": "workspace:*",
+    "@uvs/validation": "workspace:*",
+    "@uvs/verification-core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

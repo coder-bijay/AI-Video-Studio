@@ -403,6 +403,7 @@ export type SourceWhereInput = {
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   report?: Prisma.XOR<Prisma.ResearchReportScalarRelationFilter, Prisma.ResearchReportWhereInput>
   auditEvents?: Prisma.SourceAuditEventListRelationFilter
+  evidence?: Prisma.ClaimEvidenceListRelationFilter
 }
 
 export type SourceOrderByWithRelationInput = {
@@ -438,6 +439,7 @@ export type SourceOrderByWithRelationInput = {
   owner?: Prisma.UserOrderByWithRelationInput
   report?: Prisma.ResearchReportOrderByWithRelationInput
   auditEvents?: Prisma.SourceAuditEventOrderByRelationAggregateInput
+  evidence?: Prisma.ClaimEvidenceOrderByRelationAggregateInput
 }
 
 export type SourceWhereUniqueInput = Prisma.AtLeast<{
@@ -477,6 +479,7 @@ export type SourceWhereUniqueInput = Prisma.AtLeast<{
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   report?: Prisma.XOR<Prisma.ResearchReportScalarRelationFilter, Prisma.ResearchReportWhereInput>
   auditEvents?: Prisma.SourceAuditEventListRelationFilter
+  evidence?: Prisma.ClaimEvidenceListRelationFilter
 }, "id" | "reportId_fingerprint">
 
 export type SourceOrderByWithAggregationInput = {
@@ -582,6 +585,7 @@ export type SourceCreateInput = {
   owner: Prisma.UserCreateNestedOneWithoutSourcesInput
   report: Prisma.ResearchReportCreateNestedOneWithoutSourcesInput
   auditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutSourceInput
+  evidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutSourceInput
 }
 
 export type SourceUncheckedCreateInput = {
@@ -615,6 +619,7 @@ export type SourceUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   auditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutSourceInput
+  evidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutSourceInput
 }
 
 export type SourceUpdateInput = {
@@ -648,6 +653,7 @@ export type SourceUpdateInput = {
   owner?: Prisma.UserUpdateOneRequiredWithoutSourcesNestedInput
   report?: Prisma.ResearchReportUpdateOneRequiredWithoutSourcesNestedInput
   auditEvents?: Prisma.SourceAuditEventUpdateManyWithoutSourceNestedInput
+  evidence?: Prisma.ClaimEvidenceUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceUncheckedUpdateInput = {
@@ -681,6 +687,7 @@ export type SourceUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   auditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutSourceNestedInput
+  evidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceCreateManyInput = {
@@ -1017,6 +1024,20 @@ export type SourceUpdateOneRequiredWithoutAuditEventsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SourceUpdateToOneWithWhereWithoutAuditEventsInput, Prisma.SourceUpdateWithoutAuditEventsInput>, Prisma.SourceUncheckedUpdateWithoutAuditEventsInput>
 }
 
+export type SourceCreateNestedOneWithoutEvidenceInput = {
+  create?: Prisma.XOR<Prisma.SourceCreateWithoutEvidenceInput, Prisma.SourceUncheckedCreateWithoutEvidenceInput>
+  connectOrCreate?: Prisma.SourceCreateOrConnectWithoutEvidenceInput
+  connect?: Prisma.SourceWhereUniqueInput
+}
+
+export type SourceUpdateOneRequiredWithoutEvidenceNestedInput = {
+  create?: Prisma.XOR<Prisma.SourceCreateWithoutEvidenceInput, Prisma.SourceUncheckedCreateWithoutEvidenceInput>
+  connectOrCreate?: Prisma.SourceCreateOrConnectWithoutEvidenceInput
+  upsert?: Prisma.SourceUpsertWithoutEvidenceInput
+  connect?: Prisma.SourceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SourceUpdateToOneWithWhereWithoutEvidenceInput, Prisma.SourceUpdateWithoutEvidenceInput>, Prisma.SourceUncheckedUpdateWithoutEvidenceInput>
+}
+
 export type SourceCreateWithoutOwnerInput = {
   id?: string
   url: string
@@ -1047,6 +1068,7 @@ export type SourceCreateWithoutOwnerInput = {
   updatedAt?: Date | string
   report: Prisma.ResearchReportCreateNestedOneWithoutSourcesInput
   auditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutSourceInput
+  evidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutSourceInput
 }
 
 export type SourceUncheckedCreateWithoutOwnerInput = {
@@ -1079,6 +1101,7 @@ export type SourceUncheckedCreateWithoutOwnerInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   auditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutSourceInput
+  evidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutSourceInput
 }
 
 export type SourceCreateOrConnectWithoutOwnerInput = {
@@ -1172,6 +1195,7 @@ export type SourceCreateWithoutReportInput = {
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutSourcesInput
   auditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutSourceInput
+  evidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutSourceInput
 }
 
 export type SourceUncheckedCreateWithoutReportInput = {
@@ -1204,6 +1228,7 @@ export type SourceUncheckedCreateWithoutReportInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   auditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutSourceInput
+  evidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutSourceInput
 }
 
 export type SourceCreateOrConnectWithoutReportInput = {
@@ -1262,6 +1287,7 @@ export type SourceCreateWithoutAuditEventsInput = {
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutSourcesInput
   report: Prisma.ResearchReportCreateNestedOneWithoutSourcesInput
+  evidence?: Prisma.ClaimEvidenceCreateNestedManyWithoutSourceInput
 }
 
 export type SourceUncheckedCreateWithoutAuditEventsInput = {
@@ -1294,6 +1320,7 @@ export type SourceUncheckedCreateWithoutAuditEventsInput = {
   flagReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  evidence?: Prisma.ClaimEvidenceUncheckedCreateNestedManyWithoutSourceInput
 }
 
 export type SourceCreateOrConnectWithoutAuditEventsInput = {
@@ -1342,6 +1369,7 @@ export type SourceUpdateWithoutAuditEventsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutSourcesNestedInput
   report?: Prisma.ResearchReportUpdateOneRequiredWithoutSourcesNestedInput
+  evidence?: Prisma.ClaimEvidenceUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceUncheckedUpdateWithoutAuditEventsInput = {
@@ -1374,6 +1402,155 @@ export type SourceUncheckedUpdateWithoutAuditEventsInput = {
   flagReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  evidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutSourceNestedInput
+}
+
+export type SourceCreateWithoutEvidenceInput = {
+  id?: string
+  url: string
+  finalUrl?: string | null
+  normalizedUrl: string
+  fingerprint: string
+  site: string
+  title?: string | null
+  publisher?: string | null
+  author?: string | null
+  publishedAt?: Date | string | null
+  modifiedAt?: Date | string | null
+  retrievedAt: Date | string
+  contentHash?: string | null
+  httpStatus?: number | null
+  status: $Enums.SourceStatus
+  statusReason?: string | null
+  excerpts?: Prisma.SourceCreateexcerptsInput | string[]
+  query: string
+  provider: string
+  preferred?: boolean
+  duplicates?: Prisma.SourceCreateduplicatesInput | string[]
+  excluded?: boolean
+  exclusionReason?: string | null
+  flagged?: boolean
+  flagReason?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutSourcesInput
+  report: Prisma.ResearchReportCreateNestedOneWithoutSourcesInput
+  auditEvents?: Prisma.SourceAuditEventCreateNestedManyWithoutSourceInput
+}
+
+export type SourceUncheckedCreateWithoutEvidenceInput = {
+  id?: string
+  ownerId: string
+  reportId: string
+  url: string
+  finalUrl?: string | null
+  normalizedUrl: string
+  fingerprint: string
+  site: string
+  title?: string | null
+  publisher?: string | null
+  author?: string | null
+  publishedAt?: Date | string | null
+  modifiedAt?: Date | string | null
+  retrievedAt: Date | string
+  contentHash?: string | null
+  httpStatus?: number | null
+  status: $Enums.SourceStatus
+  statusReason?: string | null
+  excerpts?: Prisma.SourceCreateexcerptsInput | string[]
+  query: string
+  provider: string
+  preferred?: boolean
+  duplicates?: Prisma.SourceCreateduplicatesInput | string[]
+  excluded?: boolean
+  exclusionReason?: string | null
+  flagged?: boolean
+  flagReason?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  auditEvents?: Prisma.SourceAuditEventUncheckedCreateNestedManyWithoutSourceInput
+}
+
+export type SourceCreateOrConnectWithoutEvidenceInput = {
+  where: Prisma.SourceWhereUniqueInput
+  create: Prisma.XOR<Prisma.SourceCreateWithoutEvidenceInput, Prisma.SourceUncheckedCreateWithoutEvidenceInput>
+}
+
+export type SourceUpsertWithoutEvidenceInput = {
+  update: Prisma.XOR<Prisma.SourceUpdateWithoutEvidenceInput, Prisma.SourceUncheckedUpdateWithoutEvidenceInput>
+  create: Prisma.XOR<Prisma.SourceCreateWithoutEvidenceInput, Prisma.SourceUncheckedCreateWithoutEvidenceInput>
+  where?: Prisma.SourceWhereInput
+}
+
+export type SourceUpdateToOneWithWhereWithoutEvidenceInput = {
+  where?: Prisma.SourceWhereInput
+  data: Prisma.XOR<Prisma.SourceUpdateWithoutEvidenceInput, Prisma.SourceUncheckedUpdateWithoutEvidenceInput>
+}
+
+export type SourceUpdateWithoutEvidenceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  url?: Prisma.StringFieldUpdateOperationsInput | string
+  finalUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  normalizedUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  site?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publisher?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  modifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  retrievedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  contentHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  httpStatus?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.EnumSourceStatusFieldUpdateOperationsInput | $Enums.SourceStatus
+  statusReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  excerpts?: Prisma.SourceUpdateexcerptsInput | string[]
+  query?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.StringFieldUpdateOperationsInput | string
+  preferred?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  duplicates?: Prisma.SourceUpdateduplicatesInput | string[]
+  excluded?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  exclusionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flagReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutSourcesNestedInput
+  report?: Prisma.ResearchReportUpdateOneRequiredWithoutSourcesNestedInput
+  auditEvents?: Prisma.SourceAuditEventUpdateManyWithoutSourceNestedInput
+}
+
+export type SourceUncheckedUpdateWithoutEvidenceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  reportId?: Prisma.StringFieldUpdateOperationsInput | string
+  url?: Prisma.StringFieldUpdateOperationsInput | string
+  finalUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  normalizedUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  site?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publisher?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  modifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  retrievedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  contentHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  httpStatus?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.EnumSourceStatusFieldUpdateOperationsInput | $Enums.SourceStatus
+  statusReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  excerpts?: Prisma.SourceUpdateexcerptsInput | string[]
+  query?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.StringFieldUpdateOperationsInput | string
+  preferred?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  duplicates?: Prisma.SourceUpdateduplicatesInput | string[]
+  excluded?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  exclusionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flagReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  auditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceCreateManyOwnerInput = {
@@ -1437,6 +1614,7 @@ export type SourceUpdateWithoutOwnerInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   report?: Prisma.ResearchReportUpdateOneRequiredWithoutSourcesNestedInput
   auditEvents?: Prisma.SourceAuditEventUpdateManyWithoutSourceNestedInput
+  evidence?: Prisma.ClaimEvidenceUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceUncheckedUpdateWithoutOwnerInput = {
@@ -1469,6 +1647,7 @@ export type SourceUncheckedUpdateWithoutOwnerInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   auditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutSourceNestedInput
+  evidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceUncheckedUpdateManyWithoutOwnerInput = {
@@ -1563,6 +1742,7 @@ export type SourceUpdateWithoutReportInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutSourcesNestedInput
   auditEvents?: Prisma.SourceAuditEventUpdateManyWithoutSourceNestedInput
+  evidence?: Prisma.ClaimEvidenceUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceUncheckedUpdateWithoutReportInput = {
@@ -1595,6 +1775,7 @@ export type SourceUncheckedUpdateWithoutReportInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   auditEvents?: Prisma.SourceAuditEventUncheckedUpdateManyWithoutSourceNestedInput
+  evidence?: Prisma.ClaimEvidenceUncheckedUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceUncheckedUpdateManyWithoutReportInput = {
@@ -1635,10 +1816,12 @@ export type SourceUncheckedUpdateManyWithoutReportInput = {
 
 export type SourceCountOutputType = {
   auditEvents: number
+  evidence: number
 }
 
 export type SourceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   auditEvents?: boolean | SourceCountOutputTypeCountAuditEventsArgs
+  evidence?: boolean | SourceCountOutputTypeCountEvidenceArgs
 }
 
 /**
@@ -1656,6 +1839,13 @@ export type SourceCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Exten
  */
 export type SourceCountOutputTypeCountAuditEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.SourceAuditEventWhereInput
+}
+
+/**
+ * SourceCountOutputType without action
+ */
+export type SourceCountOutputTypeCountEvidenceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ClaimEvidenceWhereInput
 }
 
 
@@ -1692,6 +1882,7 @@ export type SourceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   report?: boolean | Prisma.ResearchReportDefaultArgs<ExtArgs>
   auditEvents?: boolean | Prisma.Source$auditEventsArgs<ExtArgs>
+  evidence?: boolean | Prisma.Source$evidenceArgs<ExtArgs>
   _count?: boolean | Prisma.SourceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["source"]>
 
@@ -1800,6 +1991,7 @@ export type SourceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   report?: boolean | Prisma.ResearchReportDefaultArgs<ExtArgs>
   auditEvents?: boolean | Prisma.Source$auditEventsArgs<ExtArgs>
+  evidence?: boolean | Prisma.Source$evidenceArgs<ExtArgs>
   _count?: boolean | Prisma.SourceCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SourceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1817,6 +2009,7 @@ export type $SourcePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     owner: Prisma.$UserPayload<ExtArgs>
     report: Prisma.$ResearchReportPayload<ExtArgs>
     auditEvents: Prisma.$SourceAuditEventPayload<ExtArgs>[]
+    evidence: Prisma.$ClaimEvidencePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2254,6 +2447,7 @@ export interface Prisma__SourceClient<T, Null = never, ExtArgs extends runtime.T
   owner<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   report<T extends Prisma.ResearchReportDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ResearchReportDefaultArgs<ExtArgs>>): Prisma.Prisma__ResearchReportClient<runtime.Types.Result.GetResult<Prisma.$ResearchReportPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   auditEvents<T extends Prisma.Source$auditEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Source$auditEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SourceAuditEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  evidence<T extends Prisma.Source$evidenceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Source$evidenceArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClaimEvidencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2734,6 +2928,30 @@ export type Source$auditEventsArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.SourceAuditEventScalarFieldEnum | Prisma.SourceAuditEventScalarFieldEnum[]
+}
+
+/**
+ * Source.evidence
+ */
+export type Source$evidenceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ClaimEvidence
+   */
+  select?: Prisma.ClaimEvidenceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ClaimEvidence
+   */
+  omit?: Prisma.ClaimEvidenceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ClaimEvidenceInclude<ExtArgs> | null
+  where?: Prisma.ClaimEvidenceWhereInput
+  orderBy?: Prisma.ClaimEvidenceOrderByWithRelationInput | Prisma.ClaimEvidenceOrderByWithRelationInput[]
+  cursor?: Prisma.ClaimEvidenceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ClaimEvidenceScalarFieldEnum | Prisma.ClaimEvidenceScalarFieldEnum[]
 }
 
 /**

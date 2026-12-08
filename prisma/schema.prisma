@@ -40,6 +40,10 @@ model User {
   sources              Source[]
   sourceAuditEvents    SourceAuditEvent[]
   researchSnapshots    ResearchSnapshot[]
+  factClaims           FactClaim[]
+  claimEvidence        ClaimEvidence[]
+  verificationReviews  VerificationReview[]
+  verificationSnaps    VerificationSnapshot[]
 }
 
 /// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
@@ -478,8 +482,10 @@ model ResearchReport {
   updatedAt         DateTime         @updatedAt
   completedAt       DateTime?
 
-  sources   Source[]
-  snapshots ResearchSnapshot[]
+  sources               Source[]
+  snapshots             ResearchSnapshot[]
+  claims                FactClaim[]
+  verificationSnapshots VerificationSnapshot[]
 
   @@index([ownerId, contentItemId, createdAt])
 }
@@ -522,6 +528,7 @@ model Source {
   updatedAt       DateTime       @updatedAt
 
   auditEvents SourceAuditEvent[]
+  evidence    ClaimEvidence[]
 
   @@unique([reportId, fingerprint])
   @@index([ownerId, reportId])
@@ -556,4 +563,142 @@ model ResearchSnapshot {
   createdAt DateTime       @default(now())
 
   @@unique([reportId, version])
+}
+
+// ─── Phase 6: claims, evidence and the verification gate ────────────────────
+
+enum ClaimStatus {
+  VERIFIED
+  PARTIALLY_VERIFIED
+  UNVERIFIED
+  CONTRADICTED
+  OUTDATED
+  NEEDS_HUMAN_REVIEW
+  NOT_APPLICABLE
+}
+
+enum ClaimType {
+  FACTUAL
+  CREATIVE
+}
+
+enum ClaimOrigin {
+  EXTRACTED
+  MANUAL
+}
+
+enum EvidenceStance {
+  SUPPORTS
+  CONTRADICTS
+  CONTEXT
+}
+
+enum ReviewerType {
+  SYSTEM
+  HUMAN
+}
+
+enum ReviewDecision {
+  EVALUATED
+  APPROVE
+  REJECT
+  REMOVE
+  RESTORE
+  EDITED
+}
+
+/// An atomic claim the content may assert. `status` is the effective status (after human decisions).
+model FactClaim {
+  id                 String         @id @default(uuid()) @db.Uuid
+  ownerId            String         @db.Uuid
+  owner              User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reportId           String         @db.Uuid
+  report             ResearchReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  /// The research snapshot the evidence was taken from.
+  researchSnapshotId String         @db.Uuid
+  text               String
+  normalized         String
+  type               ClaimType      @default(FACTUAL)
+  origin             ClaimOrigin    @default(EXTRACTED)
+  status             ClaimStatus
+  /// What the automated policy decided, before any human decision.
+  autoStatus         ClaimStatus
+  reasons            String[]
+  riskLevel          RiskLevel
+  timeSensitive      Boolean        @default(false)
+  mandatory          Boolean        @default(true)
+  /// Removed claims are not asserted by the content and do not block the gate.
+  removed            Boolean        @default(false)
+  /// Increments on every edit; reviews refer to the revision they judged.
+  revision           Int            @default(1)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  evidence ClaimEvidence[]
+  reviews  VerificationReview[]
+
+  @@index([ownerId, reportId])
+}
+
+/// A verbatim sentence from a source that supports, contradicts or gives context to a claim.
+model ClaimEvidence {
+  id        String         @id @default(uuid()) @db.Uuid
+  ownerId   String         @db.Uuid
+  owner     User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  claimId   String         @db.Uuid
+  claim     FactClaim      @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  sourceId  String         @db.Uuid
+  source    Source         @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  stance    EvidenceStance
+  excerpt   String
+  score     Float
+  stale     Boolean        @default(false)
+  flagged   Boolean        @default(false)
+  createdAt DateTime       @default(now())
+
+  @@index([claimId])
+}
+
+/// Append-only decision log: automated evaluations and human reviews with policy version.
+model VerificationReview {
+  id            String         @id @default(uuid()) @db.Uuid
+  ownerId       String         @db.Uuid
+  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  claimId       String         @db.Uuid
+  claim         FactClaim      @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  claimRevision Int
+  reviewerType  ReviewerType
+  reviewerId    String?        @db.Uuid
+  decision      ReviewDecision
+  fromStatus    ClaimStatus?
+  toStatus      ClaimStatus
+  rationale     String
+  policyVersion String
+  /// Source ids the decision considered.
+  sourceIds     String[]
+  createdAt     DateTime       @default(now())
+
+  @@index([claimId, createdAt])
+}
+
+/// Immutable record of the claims and gate result at finalisation. Scripts reference one of these.
+model VerificationSnapshot {
+  id                 String         @id @default(uuid()) @db.Uuid
+  ownerId            String         @db.Uuid
+  owner              User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reportId           String         @db.Uuid
+  report             ResearchReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  contentItemId      String         @db.Uuid
+  researchSnapshotId String         @db.Uuid
+  version            Int
+  claims             Json
+  /// Hash of the active claims' ids, revisions and statuses; any change makes this snapshot stale.
+  claimsHash         String
+  policyVersion      String
+  passed             Boolean
+  issues             Json
+  createdAt          DateTime       @default(now())
+
+  @@unique([reportId, version])
+  @@index([ownerId, contentItemId, createdAt])
 }

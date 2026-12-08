@@ -72,7 +72,11 @@ export const ModelName = {
   ResearchReport: 'ResearchReport',
   Source: 'Source',
   SourceAuditEvent: 'SourceAuditEvent',
-  ResearchSnapshot: 'ResearchSnapshot'
+  ResearchSnapshot: 'ResearchSnapshot',
+  FactClaim: 'FactClaim',
+  ClaimEvidence: 'ClaimEvidence',
+  VerificationReview: 'VerificationReview',
+  VerificationSnapshot: 'VerificationSnapshot'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -437,6 +441,83 @@ export const ResearchSnapshotScalarFieldEnum = {
 } as const
 
 export type ResearchSnapshotScalarFieldEnum = (typeof ResearchSnapshotScalarFieldEnum)[keyof typeof ResearchSnapshotScalarFieldEnum]
+
+
+export const FactClaimScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  reportId: 'reportId',
+  researchSnapshotId: 'researchSnapshotId',
+  text: 'text',
+  normalized: 'normalized',
+  type: 'type',
+  origin: 'origin',
+  status: 'status',
+  autoStatus: 'autoStatus',
+  reasons: 'reasons',
+  riskLevel: 'riskLevel',
+  timeSensitive: 'timeSensitive',
+  mandatory: 'mandatory',
+  removed: 'removed',
+  revision: 'revision',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FactClaimScalarFieldEnum = (typeof FactClaimScalarFieldEnum)[keyof typeof FactClaimScalarFieldEnum]
+
+
+export const ClaimEvidenceScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  claimId: 'claimId',
+  sourceId: 'sourceId',
+  stance: 'stance',
+  excerpt: 'excerpt',
+  score: 'score',
+  stale: 'stale',
+  flagged: 'flagged',
+  createdAt: 'createdAt'
+} as const
+
+export type ClaimEvidenceScalarFieldEnum = (typeof ClaimEvidenceScalarFieldEnum)[keyof typeof ClaimEvidenceScalarFieldEnum]
+
+
+export const VerificationReviewScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  claimId: 'claimId',
+  claimRevision: 'claimRevision',
+  reviewerType: 'reviewerType',
+  reviewerId: 'reviewerId',
+  decision: 'decision',
+  fromStatus: 'fromStatus',
+  toStatus: 'toStatus',
+  rationale: 'rationale',
+  policyVersion: 'policyVersion',
+  sourceIds: 'sourceIds',
+  createdAt: 'createdAt'
+} as const
+
+export type VerificationReviewScalarFieldEnum = (typeof VerificationReviewScalarFieldEnum)[keyof typeof VerificationReviewScalarFieldEnum]
+
+
+export const VerificationSnapshotScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  reportId: 'reportId',
+  contentItemId: 'contentItemId',
+  researchSnapshotId: 'researchSnapshotId',
+  version: 'version',
+  claims: 'claims',
+  claimsHash: 'claimsHash',
+  policyVersion: 'policyVersion',
+  passed: 'passed',
+  issues: 'issues',
+  createdAt: 'createdAt'
+} as const
+
+export type VerificationSnapshotScalarFieldEnum = (typeof VerificationSnapshotScalarFieldEnum)[keyof typeof VerificationSnapshotScalarFieldEnum]
 
 
 export const SortOrder = {

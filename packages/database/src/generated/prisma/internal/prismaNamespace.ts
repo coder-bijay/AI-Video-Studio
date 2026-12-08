@@ -418,7 +418,11 @@ export const ModelName = {
   ResearchReport: 'ResearchReport',
   Source: 'Source',
   SourceAuditEvent: 'SourceAuditEvent',
-  ResearchSnapshot: 'ResearchSnapshot'
+  ResearchSnapshot: 'ResearchSnapshot',
+  FactClaim: 'FactClaim',
+  ClaimEvidence: 'ClaimEvidence',
+  VerificationReview: 'VerificationReview',
+  VerificationSnapshot: 'VerificationSnapshot'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -434,7 +438,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2066,6 +2070,302 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    FactClaim: {
+      payload: Prisma.$FactClaimPayload<ExtArgs>
+      fields: Prisma.FactClaimFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FactClaimFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FactClaimFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload>
+        }
+        findFirst: {
+          args: Prisma.FactClaimFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FactClaimFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload>
+        }
+        findMany: {
+          args: Prisma.FactClaimFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload>[]
+        }
+        create: {
+          args: Prisma.FactClaimCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload>
+        }
+        createMany: {
+          args: Prisma.FactClaimCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FactClaimCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload>[]
+        }
+        delete: {
+          args: Prisma.FactClaimDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload>
+        }
+        update: {
+          args: Prisma.FactClaimUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload>
+        }
+        deleteMany: {
+          args: Prisma.FactClaimDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FactClaimUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FactClaimUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload>[]
+        }
+        upsert: {
+          args: Prisma.FactClaimUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FactClaimPayload>
+        }
+        aggregate: {
+          args: Prisma.FactClaimAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFactClaim>
+        }
+        groupBy: {
+          args: Prisma.FactClaimGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FactClaimGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FactClaimCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FactClaimCountAggregateOutputType> | number
+        }
+      }
+    }
+    ClaimEvidence: {
+      payload: Prisma.$ClaimEvidencePayload<ExtArgs>
+      fields: Prisma.ClaimEvidenceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ClaimEvidenceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ClaimEvidenceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload>
+        }
+        findFirst: {
+          args: Prisma.ClaimEvidenceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ClaimEvidenceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload>
+        }
+        findMany: {
+          args: Prisma.ClaimEvidenceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload>[]
+        }
+        create: {
+          args: Prisma.ClaimEvidenceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload>
+        }
+        createMany: {
+          args: Prisma.ClaimEvidenceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ClaimEvidenceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload>[]
+        }
+        delete: {
+          args: Prisma.ClaimEvidenceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload>
+        }
+        update: {
+          args: Prisma.ClaimEvidenceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload>
+        }
+        deleteMany: {
+          args: Prisma.ClaimEvidenceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ClaimEvidenceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ClaimEvidenceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload>[]
+        }
+        upsert: {
+          args: Prisma.ClaimEvidenceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClaimEvidencePayload>
+        }
+        aggregate: {
+          args: Prisma.ClaimEvidenceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateClaimEvidence>
+        }
+        groupBy: {
+          args: Prisma.ClaimEvidenceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ClaimEvidenceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ClaimEvidenceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ClaimEvidenceCountAggregateOutputType> | number
+        }
+      }
+    }
+    VerificationReview: {
+      payload: Prisma.$VerificationReviewPayload<ExtArgs>
+      fields: Prisma.VerificationReviewFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VerificationReviewFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VerificationReviewFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload>
+        }
+        findFirst: {
+          args: Prisma.VerificationReviewFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VerificationReviewFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload>
+        }
+        findMany: {
+          args: Prisma.VerificationReviewFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload>[]
+        }
+        create: {
+          args: Prisma.VerificationReviewCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload>
+        }
+        createMany: {
+          args: Prisma.VerificationReviewCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VerificationReviewCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload>[]
+        }
+        delete: {
+          args: Prisma.VerificationReviewDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload>
+        }
+        update: {
+          args: Prisma.VerificationReviewUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload>
+        }
+        deleteMany: {
+          args: Prisma.VerificationReviewDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VerificationReviewUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VerificationReviewUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload>[]
+        }
+        upsert: {
+          args: Prisma.VerificationReviewUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationReviewPayload>
+        }
+        aggregate: {
+          args: Prisma.VerificationReviewAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVerificationReview>
+        }
+        groupBy: {
+          args: Prisma.VerificationReviewGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VerificationReviewGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VerificationReviewCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VerificationReviewCountAggregateOutputType> | number
+        }
+      }
+    }
+    VerificationSnapshot: {
+      payload: Prisma.$VerificationSnapshotPayload<ExtArgs>
+      fields: Prisma.VerificationSnapshotFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VerificationSnapshotFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VerificationSnapshotFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload>
+        }
+        findFirst: {
+          args: Prisma.VerificationSnapshotFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VerificationSnapshotFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload>
+        }
+        findMany: {
+          args: Prisma.VerificationSnapshotFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload>[]
+        }
+        create: {
+          args: Prisma.VerificationSnapshotCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload>
+        }
+        createMany: {
+          args: Prisma.VerificationSnapshotCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VerificationSnapshotCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload>[]
+        }
+        delete: {
+          args: Prisma.VerificationSnapshotDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload>
+        }
+        update: {
+          args: Prisma.VerificationSnapshotUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload>
+        }
+        deleteMany: {
+          args: Prisma.VerificationSnapshotDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VerificationSnapshotUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VerificationSnapshotUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload>[]
+        }
+        upsert: {
+          args: Prisma.VerificationSnapshotUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationSnapshotPayload>
+        }
+        aggregate: {
+          args: Prisma.VerificationSnapshotAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVerificationSnapshot>
+        }
+        groupBy: {
+          args: Prisma.VerificationSnapshotGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VerificationSnapshotGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VerificationSnapshotCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VerificationSnapshotCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2453,6 +2753,83 @@ export const ResearchSnapshotScalarFieldEnum = {
 export type ResearchSnapshotScalarFieldEnum = (typeof ResearchSnapshotScalarFieldEnum)[keyof typeof ResearchSnapshotScalarFieldEnum]
 
 
+export const FactClaimScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  reportId: 'reportId',
+  researchSnapshotId: 'researchSnapshotId',
+  text: 'text',
+  normalized: 'normalized',
+  type: 'type',
+  origin: 'origin',
+  status: 'status',
+  autoStatus: 'autoStatus',
+  reasons: 'reasons',
+  riskLevel: 'riskLevel',
+  timeSensitive: 'timeSensitive',
+  mandatory: 'mandatory',
+  removed: 'removed',
+  revision: 'revision',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FactClaimScalarFieldEnum = (typeof FactClaimScalarFieldEnum)[keyof typeof FactClaimScalarFieldEnum]
+
+
+export const ClaimEvidenceScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  claimId: 'claimId',
+  sourceId: 'sourceId',
+  stance: 'stance',
+  excerpt: 'excerpt',
+  score: 'score',
+  stale: 'stale',
+  flagged: 'flagged',
+  createdAt: 'createdAt'
+} as const
+
+export type ClaimEvidenceScalarFieldEnum = (typeof ClaimEvidenceScalarFieldEnum)[keyof typeof ClaimEvidenceScalarFieldEnum]
+
+
+export const VerificationReviewScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  claimId: 'claimId',
+  claimRevision: 'claimRevision',
+  reviewerType: 'reviewerType',
+  reviewerId: 'reviewerId',
+  decision: 'decision',
+  fromStatus: 'fromStatus',
+  toStatus: 'toStatus',
+  rationale: 'rationale',
+  policyVersion: 'policyVersion',
+  sourceIds: 'sourceIds',
+  createdAt: 'createdAt'
+} as const
+
+export type VerificationReviewScalarFieldEnum = (typeof VerificationReviewScalarFieldEnum)[keyof typeof VerificationReviewScalarFieldEnum]
+
+
+export const VerificationSnapshotScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  reportId: 'reportId',
+  contentItemId: 'contentItemId',
+  researchSnapshotId: 'researchSnapshotId',
+  version: 'version',
+  claims: 'claims',
+  claimsHash: 'claimsHash',
+  policyVersion: 'policyVersion',
+  passed: 'passed',
+  issues: 'issues',
+  createdAt: 'createdAt'
+} as const
+
+export type VerificationSnapshotScalarFieldEnum = (typeof VerificationSnapshotScalarFieldEnum)[keyof typeof VerificationSnapshotScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2711,6 +3088,62 @@ export type ListEnumSourceAuditActionFieldRefInput<$PrismaModel> = FieldRefInput
 
 
 /**
+ * Reference to a field of type 'ClaimType'
+ */
+export type EnumClaimTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClaimType'>
+    
+
+
+/**
+ * Reference to a field of type 'ClaimType[]'
+ */
+export type ListEnumClaimTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClaimType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ClaimOrigin'
+ */
+export type EnumClaimOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClaimOrigin'>
+    
+
+
+/**
+ * Reference to a field of type 'ClaimOrigin[]'
+ */
+export type ListEnumClaimOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClaimOrigin[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ClaimStatus'
+ */
+export type EnumClaimStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClaimStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ClaimStatus[]'
+ */
+export type ListEnumClaimStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClaimStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'EvidenceStance'
+ */
+export type EnumEvidenceStanceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EvidenceStance'>
+    
+
+
+/**
+ * Reference to a field of type 'EvidenceStance[]'
+ */
+export type ListEnumEvidenceStanceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EvidenceStance[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -2721,6 +3154,34 @@ export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, '
  * Reference to a field of type 'Float[]'
  */
 export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ReviewerType'
+ */
+export type EnumReviewerTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReviewerType'>
+    
+
+
+/**
+ * Reference to a field of type 'ReviewerType[]'
+ */
+export type ListEnumReviewerTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReviewerType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ReviewDecision'
+ */
+export type EnumReviewDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReviewDecision'>
+    
+
+
+/**
+ * Reference to a field of type 'ReviewDecision[]'
+ */
+export type ListEnumReviewDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReviewDecision[]'>
     
 
 /**
@@ -2896,6 +3357,10 @@ export type GlobalOmitConfig = {
   source?: Prisma.SourceOmit
   sourceAuditEvent?: Prisma.SourceAuditEventOmit
   researchSnapshot?: Prisma.ResearchSnapshotOmit
+  factClaim?: Prisma.FactClaimOmit
+  claimEvidence?: Prisma.ClaimEvidenceOmit
+  verificationReview?: Prisma.VerificationReviewOmit
+  verificationSnapshot?: Prisma.VerificationSnapshotOmit
 }
 
 /* Types for Logging */

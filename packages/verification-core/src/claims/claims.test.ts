@@ -190,3 +190,29 @@ describe('evaluateGate (P06-BE-06, PRD §5.4)', () => {
     });
   });
 });
+
+describe('inputs', () => {
+  it('reads policy from a context snapshot, falling back to the platform rules', async () => {
+    const { policyFromContext, sourcesFromSnapshot, claimsHash } = await import('./inputs.js');
+    expect(policyFromContext({}).minSourcesPerClaim).toBeGreaterThanOrEqual(1);
+    const ctx = {
+      rules: {
+        verification: {
+          requireForFactual: true,
+          minSourcesPerClaim: 2,
+          minIndependentSourcesHighRisk: 3,
+          maxSourceAgeDays: null,
+          humanReviewRiskLevels: ['HIGH', 'CRITICAL'],
+        },
+      },
+    };
+    expect(policyFromContext(ctx)).toEqual({
+      minSourcesPerClaim: 2,
+      minIndependentSourcesHighRisk: 3,
+      humanReviewRiskLevels: ['HIGH', 'CRITICAL'],
+    });
+    expect(sourcesFromSnapshot([wiki, { bad: true }])).toEqual([wiki]);
+    const a = { id: 'a', revision: 1, status: 'VERIFIED', type: 'FACTUAL', removed: false };
+    expect(claimsHash([a])).not.toBe(claimsHash([{ ...a, revision: 2 }]));
+  });
+});
