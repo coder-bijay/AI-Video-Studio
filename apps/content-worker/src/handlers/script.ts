@@ -37,6 +37,9 @@ interface FrozenClaim {
   removed: boolean;
 }
 
+/** Language the evidence (and so the claim text) is in. */
+export const CLAIMS_LANGUAGE = 'en';
+
 const safeMessage = (err: unknown) =>
   err instanceof LlmError ? err.message : 'Script generation failed';
 const hashContent = (c: ScriptContent) =>
@@ -186,8 +189,8 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
     ) => {
       const issues = scriptIssues(content, {
         claims,
-        // Claims are in the research language; wording is only compared for the written original.
-        compareWording: origin === 'GENERATED',
+        // Claims are quoted from (English) sources; wording is compared only in that language.
+        compareWording: content.language === CLAIMS_LANGUAGE,
         factualPath,
         rules: checkRules,
       });

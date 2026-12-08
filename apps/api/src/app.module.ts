@@ -15,6 +15,7 @@ import { ContentRulesModule } from './content-rules/content-rules.module.js';
 import { ContextModule } from './context/context.module.js';
 import { ConversationsModule } from './conversations/conversations.module.js';
 import { ResearchModule } from './research/research.module.js';
+import { ScriptsModule } from './scripts/scripts.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { VerificationModule } from './verification/verification.module.js';
 
@@ -34,6 +35,7 @@ import { VerificationModule } from './verification/verification.module.js';
     ConversationsModule,
     ResearchModule,
     VerificationModule,
+    ScriptsModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
