@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildObjectKey, sha256 } from './index.js';
+import { buildObjectKey, ObjectStorage, sha256 } from './index.js';
 
 describe('storage helpers', () => {
   it('hashes deterministically', () => {
@@ -11,5 +11,27 @@ describe('storage helpers', () => {
   });
   it('rejects path traversal', () => {
     expect(() => buildObjectKey({ ownerId: '../x', kind: 'image' })).toThrow();
+  });
+});
+
+describe('signed URLs', () => {
+  const cfg = { region: 'us-east-1', bucket: 'b', accessKeyId: 'AK', secretAccessKey: 'SK' };
+  it('signs for the public endpoint and keeps the secret out of the URL', async () => {
+    const s = new ObjectStorage({
+      ...cfg,
+      endpoint: 'http://minio:9000',
+      publicEndpoint: 'http://localhost:9000',
+    });
+    const put = await s.presignUpload('owners/o/x.png', 'image/png', 900);
+    expect(put.startsWith('http://localhost:9000/b/owners/o/x.png?')).toBe(true);
+    expect(put).toContain('X-Amz-Expires=900');
+    expect(put).not.toContain('SK');
+    const get = await s.presignDownload('owners/o/x.png', 600, 'my "file".png');
+    expect(get).toContain('X-Amz-Expires=600');
+    expect(decodeURIComponent(get)).toContain('attachment; filename="my _file_.png"');
+  });
+  it('uses the service endpoint when no public one is set', async () => {
+    const s = new ObjectStorage({ ...cfg, endpoint: 'http://localhost:9000' });
+    expect((await s.presignDownload('k')).startsWith('http://localhost:9000/b/k?')).toBe(true);
   });
 });

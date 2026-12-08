@@ -48,6 +48,7 @@ export { LOGGER, PRISMA, REDIS, STORAGE };
       useFactory: (c: ApiConfig) =>
         new ObjectStorage({
           endpoint: c.S3_ENDPOINT,
+          publicEndpoint: c.S3_PUBLIC_ENDPOINT,
           region: c.S3_REGION,
           bucket: c.S3_BUCKET,
           accessKeyId: c.S3_ACCESS_KEY,
