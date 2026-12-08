@@ -12,6 +12,7 @@ import {
   type z,
 } from '@uvs/validation';
 import { conflict } from '../common/errors.js';
+import { briefFromRequest } from '../content-items/brief-from-request.js';
 import { assertFound, ownedById } from '../common/owner-scope.js';
 import { pageArgs, paginated } from '../common/pagination.js';
 import { QueueService } from '../infra/queue.service.js';
@@ -268,6 +269,7 @@ export class ConversationsService {
           category: intent.category,
           riskLevel: intent.riskLevel,
           languages,
+          ...briefFromRequest(m.replyTo?.content ?? intent.summary, intent),
         },
       });
       if (!c.contentItemId) {

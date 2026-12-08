@@ -10,5 +10,6 @@ import { ScriptsService } from './scripts.service.js';
   imports: [ProjectsModule, ContentItemsModule, ContextModule, VerificationModule],
   controllers: [ScriptsController],
   providers: [ScriptsService],
+  exports: [ScriptsService],
 })
 export class ScriptsModule {}

@@ -99,6 +99,8 @@ export function useClaims(reportId: string) {
         job: Job | null;
         latestSnapshot: VerificationSnapshot | null;
       }>(`/research-reports/${reportId}/claims`),
+    // No report yet (fictional items, or before research): nothing to load.
+    enabled: !!reportId,
     refetchInterval: (q) => (isActive(q.state.data?.job) ? 5000 : false),
   });
 }

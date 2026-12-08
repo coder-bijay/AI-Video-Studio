@@ -137,6 +137,15 @@ enum ContentCategory {
   OTHER
 }
 
+enum VideoMode {
+  IDEA
+  BRIEF
+  FOOTAGE
+  KIDS_RHYME
+  EXACT_BRIEF
+  PRODUCT
+}
+
 enum ContentType {
   FACTUAL
   FICTIONAL
@@ -220,6 +229,11 @@ model ContentItem {
   riskLevel   RiskLevel?
   languages   String[]          @default(["en"])
   status      ContentItemStatus @default(DRAFT)
+  /// How the video is made (Phase 15). IDEA when the user gave only an idea.
+  mode        VideoMode         @default(IDEA)
+  /// The user's brief, validated by videoBriefSchema: duration, own script or steps, assets, product,
+  /// reference (style only), music and autopilot.
+  brief       Json              @default("{}")
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 

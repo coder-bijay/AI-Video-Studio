@@ -65,6 +65,8 @@ export const apiEnvSchema = baseEnvSchema
     TIKTOK_CLIENT_SECRET: blank(z.string().min(1).optional()),
     /** Minutes between retention sweeps (expired logins, OAuth states, abandoned uploads). 0 = off. */
     RETENTION_INTERVAL_MIN: z.coerce.number().int().min(0).max(1440).default(60),
+    /** Seconds between autopilot sweeps (script → media → render for items that ask for it). 0 = off. */
+    AUTOPILOT_INTERVAL_SEC: z.coerce.number().int().min(0).max(3600).default(15),
   })
   .superRefine((c, ctx) => {
     if (c.ENCRYPTION_KEY)

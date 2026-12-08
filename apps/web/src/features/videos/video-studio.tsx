@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states';
 import { useLiveJob } from '@/lib/jobs';
+import { API_BASE_URL } from '@/lib/api';
 import { formatDate, LANGUAGE_LABELS } from '@/lib/labels';
 import { type MediaPlan, useMediaPlan } from '@/features/media/api';
 import { useScripts, useVersions } from '@/features/scripts/api';
@@ -191,6 +192,16 @@ function Timeline({
                 {i + 1}. {s.kind.toLowerCase()}
               </p>
               <p className="text-zinc-500">{len.toFixed(1)} s</p>
+              {s.sfx || (s.shade && s.shade !== 'NONE') ? (
+                <p className="truncate text-zinc-500">
+                  {[
+                    s.sfx?.toLowerCase(),
+                    s.shade && s.shade !== 'NONE' ? s.shade.toLowerCase() : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              ) : null}
               {ready ? null : <p className="text-amber-800 dark:text-amber-200">Media missing</p>}
               {modes ? (
                 <select
@@ -230,6 +241,9 @@ function RenderForm({
   const [fps, setFps] = useState(30);
   const [burnSubtitles, setBurn] = useState(true);
   const [showTitle, setTitle] = useState(true);
+  const [music, setMusic] = useState(true);
+  const [musicVolume, setMusicVolume] = useState(35);
+  const [soundEffects, setSfx] = useState(true);
   if (options.isPending) return <LoadingState />;
   if (options.isError) return <ErrorState message="Could not load render options." />;
   const o = options.data;
@@ -250,6 +264,9 @@ function RenderForm({
           fps,
           burnSubtitles,
           showTitle,
+          music,
+          musicVolume: musicVolume / 100,
+          soundEffects,
         });
       }}
     >
@@ -348,6 +365,43 @@ function RenderForm({
             }}
           />
           Title card
+        </label>
+        <label className="inline-flex items-center gap-1.5 text-sm">
+          <input
+            type="checkbox"
+            checked={music}
+            onChange={(e) => {
+              setMusic(e.target.checked);
+            }}
+          />
+          Background music{plan.music ? ` (${plan.music.toLowerCase()})` : ' (none in script)'}
+        </label>
+        {music ? (
+          <label className="flex flex-col text-xs text-zinc-500">
+            Music level {musicVolume}%
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={musicVolume}
+              onChange={(e) => {
+                setMusicVolume(Number(e.target.value));
+              }}
+              className="mt-1 w-32"
+              aria-label="Music level"
+            />
+          </label>
+        ) : null}
+        <label className="inline-flex items-center gap-1.5 text-sm">
+          <input
+            type="checkbox"
+            checked={soundEffects}
+            onChange={(e) => {
+              setSfx(e.target.checked);
+            }}
+          />
+          Sound effects
         </label>
       </div>
 
@@ -491,6 +545,15 @@ function RevisionDetail({ id }: { id: string }) {
               className="text-indigo-700 hover:underline dark:text-indigo-300"
             >
               Subtitles (WebVTT)
+            </a>
+          ) : null}
+          {d.subtitlesUrl ? (
+            <a
+              href={`${API_BASE_URL}/videos/${d.id}/subtitles.srt`}
+              download
+              className="text-indigo-700 hover:underline dark:text-indigo-300"
+            >
+              Subtitles (SRT)
             </a>
           ) : null}
         </div>

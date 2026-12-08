@@ -8,6 +8,10 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { TextareaField } from '@/components/ui/select';
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
+import { ApiError } from '@uvs/api-client';
+import { EMPTY_BRIEF } from '@uvs/validation';
+import { type BriefDraft, BriefEditor, briefErrors } from '@/features/briefs/brief-editor';
+import { MODE_INFO } from '@/features/briefs/modes';
 import { useContentItems, useCreateContentItem, useProject } from '@/features/projects/api';
 import { CATEGORY_LABELS, formatDate, LANGUAGE_LABELS, STATUS_LABELS } from '@/lib/labels';
 
@@ -16,6 +20,8 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
   const [title, setTitle] = useState('');
   const [prompt, setPrompt] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<BriefDraft>({ mode: 'IDEA', brief: EMPTY_BRIEF });
+  const fieldErrors = create.error instanceof ApiError ? briefErrors(create.error.details) : {};
   return (
     <form
       className="mb-6 flex flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
@@ -26,15 +32,18 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
           return;
         }
         create.mutate(
-          { title: title.trim(), prompt: prompt.trim() },
+          { title: title.trim(), prompt: prompt.trim(), mode: draft.mode, brief: draft.brief },
           {
             onSuccess: () => {
               setTitle('');
               setPrompt('');
+              setDraft({ mode: 'IDEA', brief: EMPTY_BRIEF });
               onDone();
             },
             onError: (err) => {
-              setError(err.message);
+              // Field errors are shown next to their fields; only others go under the title.
+              const fields = err instanceof ApiError ? briefErrors(err.details) : {};
+              if (!Object.keys(fields).length) setError(err.message);
             },
           },
         );
@@ -52,11 +61,24 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
       />
       <TextareaField
         label="Prompt"
-        hint="Describe the video you want. Research and verification come next."
+        hint={
+          draft.mode === 'IDEA'
+            ? 'One line is enough, e.g. “a bedtime story about a lost kite”. Factual topics are researched and verified first.'
+            : 'Describe the video. The details below shape it.'
+        }
         value={prompt}
         onChange={(e) => {
           setPrompt(e.target.value);
         }}
+      />
+      <BriefEditor
+        draft={draft}
+        onChange={(d) => {
+          setDraft(d);
+          if (create.error) create.reset();
+        }}
+        errors={fieldErrors}
+        projectId={projectId}
       />
       <div className="flex gap-2">
         <Button type="submit" disabled={create.isPending}>
@@ -171,6 +193,10 @@ export default function ProjectDetailPage() {
                   {c.prompt ? <p className="truncate text-sm text-zinc-500">{c.prompt}</p> : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-3 text-xs text-zinc-500">
+                  {c.mode !== 'IDEA' ? (
+                    <Badge tone="indigo">{MODE_INFO[c.mode].label}</Badge>
+                  ) : null}
+                  {c.brief.autopilot ? <Badge tone="green">Autopilot</Badge> : null}
                   <Badge>{STATUS_LABELS[c.status] ?? c.status}</Badge>
                   <span className="hidden sm:inline">{formatDate(c.updatedAt)}</span>
                 </div>

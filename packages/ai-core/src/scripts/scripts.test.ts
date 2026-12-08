@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MockLlmAdapter } from '../adapters/mock.js';
 import { strictJsonSchema } from '../adapters/json-schema.js';
 import { createMockLlm } from '../factory.js';
-import { assembleScriptContext, type ScriptContext } from './context.js';
+import { assembleScriptContext, EMPTY_SCRIPT_BRIEF, type ScriptContext } from './context.js';
 import {
   checkClaimReferences,
   checkTranslationConsistency,
@@ -16,6 +16,9 @@ import { scriptContentSchema, totalDuration } from './schema.js';
 
 const ctx = (over: Partial<ScriptContext> = {}): ScriptContext => ({
   language: 'en',
+  mode: 'IDEA',
+  brief: EMPTY_SCRIPT_BRIEF,
+  assets: [],
   item: {
     title: 'Why cats purr',
     topic: 'cat purring',
@@ -73,7 +76,14 @@ describe('heuristicScript (P07-BE-03/04/05)', () => {
       'CTA',
       'ENDING',
     ]);
-    expect(Math.abs(totalDuration(s) - 60)).toBeLessThanOrEqual(6);
+    // Two short facts do not fill 60 s: the video is shorter rather than padded with silence,
+    // and the person is told why.
+    expect(totalDuration(s)).toBeLessThanOrEqual(60);
+    for (const x of s.scenes)
+      expect(x.durationSec).toBeLessThanOrEqual(
+        Math.ceil((x.narration.split(/\s+/).length / 2.5) * 1.6) + 3,
+      );
+    expect(s.suggestions.join(' ')).toMatch(/shorter rather than padded/);
     const factual = s.scenes.filter((x) => x.factual);
     expect(factual.map((x) => x.claimIds)).toEqual([['c1'], ['c2']]);
     expect(factual[0]?.narration).toBe(ctx().claims[0]?.text);

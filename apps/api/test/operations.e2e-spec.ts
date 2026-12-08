@@ -340,7 +340,8 @@ describe('Dashboard, notifications, usage and operations (e2e)', () => {
       original,
       failedReason: 'ffmpeg crashed',
       originalJobId: `video.render__${failed.id}`,
-      at: new Date(),
+      // Newest first: letter 1 failed most recently. Fixed times keep the order stable.
+      at: new Date(Date.UTC(2026, 0, 1, 12, 0, 10 - Number(id))),
     });
     t.queue.letters = [
       letter('video', '1', env(ownerId, failed.id)),

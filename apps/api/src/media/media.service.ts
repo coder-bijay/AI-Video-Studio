@@ -1,16 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { scriptContentSchema } from '@uvs/ai-core';
+import { parseScriptContent } from '@uvs/ai-core';
 import type { PrismaClient } from '@uvs/database';
 import { type GenerateMedia, type MediaJobPayload, VIDEO_JOBS } from '@uvs/validation';
 import {
+  buildCues,
   createMediaAdapters,
   MediaProviderError,
+  toSrt,
   type Voice,
   type VoiceAdapter,
 } from '@uvs/video-core';
 import { type AssetView, AssetsService } from '../assets/assets.service.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
+import { fileStem } from '../common/download.js';
 import { AppError, conflict } from '../common/errors.js';
 import { assertFound } from '../common/owner-scope.js';
 import { QueueService } from '../infra/queue.service.js';
@@ -71,10 +74,15 @@ export class MediaService {
       }),
       'Script version',
     );
-    const content = scriptContentSchema.safeParse(v.content);
+    const content = parseScriptContent(v.content);
     if (!content.success)
       throw unprocessable('INVALID_SCRIPT', 'This script version cannot be read');
-    return { ...v, scenes: content.data.scenes, item: v.script.contentItem };
+    return {
+      ...v,
+      scenes: content.data.scenes,
+      music: content.data.music,
+      item: v.script.contentItem,
+    };
   }
 
   /**
@@ -169,6 +177,8 @@ export class MediaService {
       scriptVersionId: v.id,
       language: v.language,
       traceable: v.traceable,
+      /** The script's music mood, or null when it has none. */
+      music: v.music.mood === 'NONE' ? null : v.music.mood,
       scenes: await Promise.all(
         v.scenes.map(async (s, i) => ({
           index: i,
@@ -177,12 +187,38 @@ export class MediaService {
           visualPrompt: s.visualPrompt,
           motionPrompt: s.motionPrompt,
           durationSec: s.durationSec,
+          sfx: s.sfx,
+          shade: s.shade,
           voice: await view(i, 'VOICE'),
           visual: await view(i, 'VISUAL'),
         })),
       ),
       subtitles: await view(-1, 'SUBTITLES'),
       job: job ? toJobView(job) : null,
+    };
+  }
+
+  /**
+   * SubRip subtitles for a script version before it is rendered. Timing is planned: each scene
+   * lasts its narration (when voiced) or its planned length. A rendered video has exact timing.
+   */
+  async plannedSrt(ownerId: string, versionId: string) {
+    const v = await this.version(ownerId, versionId);
+    const voices = await this.prisma.mediaSelection.findMany({
+      where: { ownerId, scriptVersionId: v.id, role: 'VOICE' },
+      include: { asset: { select: { durationSec: true, status: true } } },
+    });
+    let at = 0;
+    const segments = v.scenes.map((s, i) => {
+      const voiced = voices.find((x) => x.sceneIndex === i && x.asset.status === 'READY');
+      const spoken = voiced?.asset.durationSec ?? null;
+      const seg = { start: at, duration: spoken ?? s.durationSec, text: s.narration };
+      at += Math.max(s.durationSec, spoken ?? 0);
+      return seg;
+    });
+    return {
+      body: toSrt(buildCues(segments.filter((s) => s.text.trim()))),
+      filename: `${fileStem(v.item.title)}-v${String(v.version)}.srt`,
     };
   }
 

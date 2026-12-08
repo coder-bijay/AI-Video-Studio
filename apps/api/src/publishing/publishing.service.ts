@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { scriptContentSchema } from '@uvs/ai-core';
+import { parseScriptContent } from '@uvs/ai-core';
 import type { Prisma, PrismaClient, PublishJob, PublishLog, SocialAccount } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { checkDestination, type Issue, PLATFORM_INFO, PlatformError } from '@uvs/publishing-core';
@@ -109,7 +109,7 @@ export class PublishingService {
       }),
       'Video',
     );
-    const content = scriptContentSchema.safeParse(v.scriptVersion.content);
+    const content = parseScriptContent(v.scriptVersion.content);
     const m = content.success ? content.data.metadata : null;
     const title = (m?.title ?? v.contentItem.title).slice(0, 100);
     const caption =

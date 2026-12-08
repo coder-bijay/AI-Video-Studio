@@ -201,6 +201,8 @@ export const ContentItemScalarFieldEnum = {
   riskLevel: 'riskLevel',
   languages: 'languages',
   status: 'status',
+  mode: 'mode',
+  brief: 'brief',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

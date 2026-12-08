@@ -238,6 +238,41 @@ function ScriptVersions({
   );
 }
 
+// Same lists as the script schema (kept here so the browser does not load the AI package).
+const SFX: NonNullable<Scene['sfx']>[] = ['WHOOSH', 'POP', 'CHIME', 'DING', 'SPARKLE', 'DRUM'];
+const SHADES: NonNullable<Scene['shade']>[] = [
+  'NONE',
+  'WARM',
+  'COOL',
+  'VINTAGE',
+  'VIGNETTE',
+  'BRIGHT',
+  'DUSK',
+];
+const MOODS: ScriptContent['music']['mood'][] = [
+  'NONE',
+  'CALM',
+  'UPBEAT',
+  'PLAYFUL',
+  'EPIC',
+  'CORPORATE',
+];
+const small = 'rounded border border-zinc-300 px-1 py-0.5 dark:border-zinc-700 dark:bg-zinc-900';
+
+function Suggestions({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="space-y-1 rounded-md bg-indigo-50 p-3 text-sm text-indigo-950 dark:bg-indigo-950 dark:text-indigo-100">
+      <p className="font-medium">Suggestions</p>
+      <ul className="list-disc pl-5">
+        {items.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Issues({ issues, notes }: { issues: ScriptIssue[]; notes: string[] }) {
   if (!issues.length && !notes.length) return null;
   return (
@@ -302,6 +337,7 @@ function Editor({
         </span>
       </div>
       <Issues issues={version.issues} notes={version.notes} />
+      <Suggestions items={draft.suggestions} />
 
       <label className="block text-xs text-zinc-500">
         Title
@@ -314,6 +350,83 @@ function Editor({
           className={`mt-1 ${input}`}
         />
       </label>
+      <div className="grid gap-2 md:grid-cols-2">
+        <label className="block text-xs text-zinc-500">
+          Hook
+          <input
+            value={draft.hook}
+            maxLength={300}
+            onChange={(e) => {
+              setDraft({ ...draft, hook: e.target.value });
+            }}
+            className={`mt-1 ${input}`}
+          />
+        </label>
+        <label className="block text-xs text-zinc-500">
+          Call to action
+          <input
+            value={draft.cta}
+            maxLength={300}
+            onChange={(e) => {
+              setDraft({ ...draft, cta: e.target.value });
+            }}
+            className={`mt-1 ${input}`}
+          />
+        </label>
+      </div>
+
+      <fieldset className="flex flex-wrap items-end gap-4 rounded-lg border border-zinc-200 p-3 text-xs text-zinc-500 dark:border-zinc-800">
+        <legend className="px-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          Sound and characters
+        </legend>
+        <label className="flex flex-col gap-1">
+          Music
+          <select
+            value={draft.music.mood}
+            onChange={(e) => {
+              setDraft({
+                ...draft,
+                music: { ...draft.music, mood: e.target.value as ScriptContent['music']['mood'] },
+              });
+            }}
+            className={small}
+          >
+            {MOODS.map((m) => (
+              <option key={m} value={m}>
+                {m === 'NONE' ? 'No music' : m.toLowerCase()}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          Tempo (bpm)
+          <input
+            type="number"
+            min={60}
+            max={180}
+            value={draft.music.bpm}
+            disabled={draft.music.mood === 'NONE'}
+            onChange={(e) => {
+              const bpm = Math.min(180, Math.max(60, Number(e.target.value) || 100));
+              setDraft({ ...draft, music: { ...draft.music, bpm } });
+            }}
+            className={`w-20 ${small}`}
+          />
+        </label>
+        <p className="text-xs">
+          Music and effects are original, made for this video at render time.
+        </p>
+        {draft.characters.length ? (
+          <ul className="w-full space-y-0.5" aria-label="Characters">
+            {draft.characters.map((c) => (
+              <li key={c.name}>
+                <span className="font-medium text-zinc-900 dark:text-zinc-100">{c.name}</span>
+                {c.description ? ` — ${c.description}` : ''}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </fieldset>
 
       <ol className="space-y-3" aria-label="Scenes">
         {draft.scenes.map((s, i) => (
@@ -322,6 +435,63 @@ function Editor({
               <span className="font-semibold">Scene {i + 1}</span>
               <Badge tone={s.kind === 'POINT' ? 'indigo' : 'neutral'}>{s.kind.toLowerCase()}</Badge>
               {s.factual ? <Badge tone="green">Factual</Badge> : null}
+              {s.assetId ? <Badge tone="indigo">Your media</Badge> : null}
+              {draft.characters.length || s.speaker ? (
+                <label className="flex items-center gap-1">
+                  Speaker
+                  <select
+                    value={s.speaker ?? ''}
+                    onChange={(e) => {
+                      setScene(i, { speaker: e.target.value || null });
+                    }}
+                    className={small}
+                  >
+                    <option value="">Narrator</option>
+                    {draft.characters.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                    {s.speaker && !draft.characters.some((c) => c.name === s.speaker) ? (
+                      <option value={s.speaker}>{s.speaker}</option>
+                    ) : null}
+                  </select>
+                </label>
+              ) : null}
+              <label className="flex items-center gap-1">
+                Sound
+                <select
+                  value={s.sfx ?? ''}
+                  onChange={(e) => {
+                    setScene(i, { sfx: (e.target.value || null) as Scene['sfx'] });
+                  }}
+                  className={small}
+                >
+                  <option value="">none</option>
+                  {SFX.map((x) => (
+                    <option key={x} value={x}>
+                      {x.toLowerCase()}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-1">
+                Shade
+                <select
+                  value={s.shade ?? 'NONE'}
+                  onChange={(e) => {
+                    const v = e.target.value as NonNullable<Scene['shade']>;
+                    setScene(i, { shade: v === 'NONE' ? null : v });
+                  }}
+                  className={small}
+                >
+                  {SHADES.map((x) => (
+                    <option key={x} value={x}>
+                      {x.toLowerCase()}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label className="ml-auto flex items-center gap-1">
                 Seconds
                 <input

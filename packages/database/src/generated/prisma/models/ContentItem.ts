@@ -35,6 +35,7 @@ export type ContentItemMinAggregateOutputType = {
   category: $Enums.ContentCategory | null
   riskLevel: $Enums.RiskLevel | null
   status: $Enums.ContentItemStatus | null
+  mode: $Enums.VideoMode | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -50,6 +51,7 @@ export type ContentItemMaxAggregateOutputType = {
   category: $Enums.ContentCategory | null
   riskLevel: $Enums.RiskLevel | null
   status: $Enums.ContentItemStatus | null
+  mode: $Enums.VideoMode | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -66,6 +68,8 @@ export type ContentItemCountAggregateOutputType = {
   riskLevel: number
   languages: number
   status: number
+  mode: number
+  brief: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -83,6 +87,7 @@ export type ContentItemMinAggregateInputType = {
   category?: true
   riskLevel?: true
   status?: true
+  mode?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -98,6 +103,7 @@ export type ContentItemMaxAggregateInputType = {
   category?: true
   riskLevel?: true
   status?: true
+  mode?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -114,6 +120,8 @@ export type ContentItemCountAggregateInputType = {
   riskLevel?: true
   languages?: true
   status?: true
+  mode?: true
+  brief?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -203,6 +211,8 @@ export type ContentItemGroupByOutputType = {
   riskLevel: $Enums.RiskLevel | null
   languages: string[]
   status: $Enums.ContentItemStatus
+  mode: $Enums.VideoMode
+  brief: runtime.JsonValue
   createdAt: Date
   updatedAt: Date
   _count: ContentItemCountAggregateOutputType | null
@@ -240,6 +250,8 @@ export type ContentItemWhereInput = {
   riskLevel?: Prisma.EnumRiskLevelNullableFilter<"ContentItem"> | $Enums.RiskLevel | null
   languages?: Prisma.StringNullableListFilter<"ContentItem">
   status?: Prisma.EnumContentItemStatusFilter<"ContentItem"> | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFilter<"ContentItem"> | $Enums.VideoMode
+  brief?: Prisma.JsonFilter<"ContentItem">
   createdAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -266,6 +278,8 @@ export type ContentItemOrderByWithRelationInput = {
   riskLevel?: Prisma.SortOrderInput | Prisma.SortOrder
   languages?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  mode?: Prisma.SortOrder
+  brief?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   owner?: Prisma.UserOrderByWithRelationInput
@@ -295,6 +309,8 @@ export type ContentItemWhereUniqueInput = Prisma.AtLeast<{
   riskLevel?: Prisma.EnumRiskLevelNullableFilter<"ContentItem"> | $Enums.RiskLevel | null
   languages?: Prisma.StringNullableListFilter<"ContentItem">
   status?: Prisma.EnumContentItemStatusFilter<"ContentItem"> | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFilter<"ContentItem"> | $Enums.VideoMode
+  brief?: Prisma.JsonFilter<"ContentItem">
   createdAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -321,6 +337,8 @@ export type ContentItemOrderByWithAggregationInput = {
   riskLevel?: Prisma.SortOrderInput | Prisma.SortOrder
   languages?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  mode?: Prisma.SortOrder
+  brief?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ContentItemCountOrderByAggregateInput
@@ -343,6 +361,8 @@ export type ContentItemScalarWhereWithAggregatesInput = {
   riskLevel?: Prisma.EnumRiskLevelNullableWithAggregatesFilter<"ContentItem"> | $Enums.RiskLevel | null
   languages?: Prisma.StringNullableListFilter<"ContentItem">
   status?: Prisma.EnumContentItemStatusWithAggregatesFilter<"ContentItem"> | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeWithAggregatesFilter<"ContentItem"> | $Enums.VideoMode
+  brief?: Prisma.JsonWithAggregatesFilter<"ContentItem">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ContentItem"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ContentItem"> | Date | string
 }
@@ -357,6 +377,8 @@ export type ContentItemCreateInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -383,6 +405,8 @@ export type ContentItemUncheckedCreateInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -405,6 +429,8 @@ export type ContentItemUpdateInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -431,6 +457,8 @@ export type ContentItemUncheckedUpdateInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -455,6 +483,8 @@ export type ContentItemCreateManyInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -469,6 +499,8 @@ export type ContentItemUpdateManyMutationInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -485,6 +517,8 @@ export type ContentItemUncheckedUpdateManyInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -511,6 +545,8 @@ export type ContentItemCountOrderByAggregateInput = {
   riskLevel?: Prisma.SortOrder
   languages?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  mode?: Prisma.SortOrder
+  brief?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -526,6 +562,7 @@ export type ContentItemMaxOrderByAggregateInput = {
   category?: Prisma.SortOrder
   riskLevel?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  mode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -541,6 +578,7 @@ export type ContentItemMinOrderByAggregateInput = {
   category?: Prisma.SortOrder
   riskLevel?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  mode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -658,6 +696,10 @@ export type ContentItemUpdatelanguagesInput = {
 
 export type EnumContentItemStatusFieldUpdateOperationsInput = {
   set?: $Enums.ContentItemStatus
+}
+
+export type EnumVideoModeFieldUpdateOperationsInput = {
+  set?: $Enums.VideoMode
 }
 
 export type ContentItemCreateNestedOneWithoutMotorcyclesInput = {
@@ -788,6 +830,8 @@ export type ContentItemCreateWithoutOwnerInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutContentItemsInput
@@ -812,6 +856,8 @@ export type ContentItemUncheckedCreateWithoutOwnerInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -865,6 +911,8 @@ export type ContentItemScalarWhereInput = {
   riskLevel?: Prisma.EnumRiskLevelNullableFilter<"ContentItem"> | $Enums.RiskLevel | null
   languages?: Prisma.StringNullableListFilter<"ContentItem">
   status?: Prisma.EnumContentItemStatusFilter<"ContentItem"> | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFilter<"ContentItem"> | $Enums.VideoMode
+  brief?: Prisma.JsonFilter<"ContentItem">
   createdAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
 }
@@ -879,6 +927,8 @@ export type ContentItemCreateWithoutProjectInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -903,6 +953,8 @@ export type ContentItemUncheckedCreateWithoutProjectInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -951,6 +1003,8 @@ export type ContentItemCreateWithoutMotorcyclesInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -976,6 +1030,8 @@ export type ContentItemUncheckedCreateWithoutMotorcyclesInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutContentItemInput
@@ -1013,6 +1069,8 @@ export type ContentItemUpdateWithoutMotorcyclesInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1038,6 +1096,8 @@ export type ContentItemUncheckedUpdateWithoutMotorcyclesInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1059,6 +1119,8 @@ export type ContentItemCreateWithoutContextSnapshotsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1084,6 +1146,8 @@ export type ContentItemUncheckedCreateWithoutContextSnapshotsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1121,6 +1185,8 @@ export type ContentItemUpdateWithoutContextSnapshotsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1146,6 +1212,8 @@ export type ContentItemUncheckedUpdateWithoutContextSnapshotsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1167,6 +1235,8 @@ export type ContentItemCreateWithoutConversationsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1192,6 +1262,8 @@ export type ContentItemUncheckedCreateWithoutConversationsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1229,6 +1301,8 @@ export type ContentItemUpdateWithoutConversationsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1254,6 +1328,8 @@ export type ContentItemUncheckedUpdateWithoutConversationsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1275,6 +1351,8 @@ export type ContentItemCreateWithoutResearchReportsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1300,6 +1378,8 @@ export type ContentItemUncheckedCreateWithoutResearchReportsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1337,6 +1417,8 @@ export type ContentItemUpdateWithoutResearchReportsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1362,6 +1444,8 @@ export type ContentItemUncheckedUpdateWithoutResearchReportsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1383,6 +1467,8 @@ export type ContentItemCreateWithoutScriptsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1408,6 +1494,8 @@ export type ContentItemUncheckedCreateWithoutScriptsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1445,6 +1533,8 @@ export type ContentItemUpdateWithoutScriptsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1470,6 +1560,8 @@ export type ContentItemUncheckedUpdateWithoutScriptsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1491,6 +1583,8 @@ export type ContentItemCreateWithoutAssetsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1516,6 +1610,8 @@ export type ContentItemUncheckedCreateWithoutAssetsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1553,6 +1649,8 @@ export type ContentItemUpdateWithoutAssetsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1578,6 +1676,8 @@ export type ContentItemUncheckedUpdateWithoutAssetsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1599,6 +1699,8 @@ export type ContentItemCreateWithoutVideosInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1624,6 +1726,8 @@ export type ContentItemUncheckedCreateWithoutVideosInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1661,6 +1765,8 @@ export type ContentItemUpdateWithoutVideosInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1686,6 +1792,8 @@ export type ContentItemUncheckedUpdateWithoutVideosInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1707,6 +1815,8 @@ export type ContentItemCreateWithoutApprovalsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1732,6 +1842,8 @@ export type ContentItemUncheckedCreateWithoutApprovalsInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1769,6 +1881,8 @@ export type ContentItemUpdateWithoutApprovalsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1794,6 +1908,8 @@ export type ContentItemUncheckedUpdateWithoutApprovalsInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1816,6 +1932,8 @@ export type ContentItemCreateManyOwnerInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1830,6 +1948,8 @@ export type ContentItemUpdateWithoutOwnerInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1854,6 +1974,8 @@ export type ContentItemUncheckedUpdateWithoutOwnerInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1877,6 +1999,8 @@ export type ContentItemUncheckedUpdateManyWithoutOwnerInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1892,6 +2016,8 @@ export type ContentItemCreateManyProjectInput = {
   riskLevel?: $Enums.RiskLevel | null
   languages?: Prisma.ContentItemCreatelanguagesInput | string[]
   status?: $Enums.ContentItemStatus
+  mode?: $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1906,6 +2032,8 @@ export type ContentItemUpdateWithoutProjectInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1930,6 +2058,8 @@ export type ContentItemUncheckedUpdateWithoutProjectInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1953,6 +2083,8 @@ export type ContentItemUncheckedUpdateManyWithoutProjectInput = {
   riskLevel?: Prisma.NullableEnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel | null
   languages?: Prisma.ContentItemUpdatelanguagesInput | string[]
   status?: Prisma.EnumContentItemStatusFieldUpdateOperationsInput | $Enums.ContentItemStatus
+  mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
+  brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -2063,6 +2195,8 @@ export type ContentItemSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   riskLevel?: boolean
   languages?: boolean
   status?: boolean
+  mode?: boolean
+  brief?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2090,6 +2224,8 @@ export type ContentItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   riskLevel?: boolean
   languages?: boolean
   status?: boolean
+  mode?: boolean
+  brief?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2108,6 +2244,8 @@ export type ContentItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   riskLevel?: boolean
   languages?: boolean
   status?: boolean
+  mode?: boolean
+  brief?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2126,11 +2264,13 @@ export type ContentItemSelectScalar = {
   riskLevel?: boolean
   languages?: boolean
   status?: boolean
+  mode?: boolean
+  brief?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ContentItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "projectId" | "title" | "prompt" | "topic" | "contentType" | "category" | "riskLevel" | "languages" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["contentItem"]>
+export type ContentItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "projectId" | "title" | "prompt" | "topic" | "contentType" | "category" | "riskLevel" | "languages" | "status" | "mode" | "brief" | "createdAt" | "updatedAt", ExtArgs["result"]["contentItem"]>
 export type ContentItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
@@ -2188,6 +2328,15 @@ export type $ContentItemPayload<ExtArgs extends runtime.Types.Extensions.Interna
     riskLevel: $Enums.RiskLevel | null
     languages: string[]
     status: $Enums.ContentItemStatus
+    /**
+     * How the video is made (Phase 15). IDEA when the user gave only an idea.
+     */
+    mode: $Enums.VideoMode
+    /**
+     * The user's brief, validated by videoBriefSchema: duration, own script or steps, assets, product,
+     * reference (style only), music and autopilot.
+     */
+    brief: runtime.JsonValue
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["contentItem"]>
@@ -2634,6 +2783,8 @@ export interface ContentItemFieldRefs {
   readonly riskLevel: Prisma.FieldRef<"ContentItem", 'RiskLevel'>
   readonly languages: Prisma.FieldRef<"ContentItem", 'String[]'>
   readonly status: Prisma.FieldRef<"ContentItem", 'ContentItemStatus'>
+  readonly mode: Prisma.FieldRef<"ContentItem", 'VideoMode'>
+  readonly brief: Prisma.FieldRef<"ContentItem", 'Json'>
   readonly createdAt: Prisma.FieldRef<"ContentItem", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"ContentItem", 'DateTime'>
 }

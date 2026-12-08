@@ -10,6 +10,8 @@ import {
 } from '@uvs/validation';
 import { activeApproval, approvalState, toApprovalView } from '../approvals/approval-state.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
+import { vttToSrt } from '@uvs/video-core';
+import { fileStem } from '../common/download.js';
 import { AppError, conflict } from '../common/errors.js';
 import { assertFound } from '../common/owner-scope.js';
 import { QueueService } from '../infra/queue.service.js';
@@ -44,7 +46,15 @@ export class VideosService {
       aiAnimationProvider: this.config.MOTION_PROVIDER ?? null,
       outputs: OUTPUT_PRESETS,
       fps: [24, 25, 30],
-      defaults: { output: 'portrait-1080', fps: 30, burnSubtitles: true, showTitle: true },
+      defaults: {
+        output: 'portrait-1080',
+        fps: 30,
+        burnSubtitles: true,
+        showTitle: true,
+        music: true,
+        musicVolume: 0.35,
+        soundEffects: true,
+      },
     };
   }
 
@@ -143,6 +153,9 @@ export class VideosService {
       fps: dto.fps,
       burnSubtitles: dto.burnSubtitles,
       showTitle: dto.showTitle,
+      music: dto.music,
+      musicVolume: dto.musicVolume,
+      soundEffects: dto.soundEffects,
     };
     const correlationId = requestId ?? randomUUID();
     const create = () =>
@@ -272,6 +285,24 @@ export class VideosService {
         };
       }),
     );
+  }
+
+  /** SubRip subtitles of a rendered video, timed to the final file (converted from its WebVTT). */
+  async srt(ownerId: string, id: string) {
+    const v = assertFound(
+      await this.prisma.video.findFirst({
+        where: { id, ownerId },
+        include: { subtitleAsset: true, contentItem: { select: { title: true } } },
+      }),
+      'Video',
+    );
+    if (v.status !== 'READY' || v.subtitleAsset?.status !== 'READY')
+      throw conflict('SUBTITLES_NOT_READY', 'Subtitles are available once the video is ready');
+    const vtt = new TextDecoder().decode(await this.storage.getBytes(v.subtitleAsset.storageKey));
+    return {
+      body: vttToSrt(vtt),
+      filename: `${fileStem(v.contentItem.title)}-r${String(v.revision)}.srt`,
+    };
   }
 
   async get(ownerId: string, id: string) {

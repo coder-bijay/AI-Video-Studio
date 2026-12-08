@@ -12,7 +12,15 @@ export interface RenderOptions {
   aiAnimationProvider: string | null;
   outputs: Record<string, { width: number; height: number }>;
   fps: number[];
-  defaults: { output: string; fps: number; burnSubtitles: boolean; showTitle: boolean };
+  defaults: {
+    output: string;
+    fps: number;
+    burnSubtitles: boolean;
+    showTitle: boolean;
+    music?: boolean;
+    musicVolume?: number;
+    soundEffects?: boolean;
+  };
 }
 
 export interface Check {
@@ -36,6 +44,9 @@ export interface VideoView {
     fps: number;
     burnSubtitles: boolean;
     showTitle: boolean;
+    music?: boolean;
+    musicVolume?: number;
+    soundEffects?: boolean;
   };
   checksum: string | null;
   durationSec: number | null;
@@ -93,6 +104,9 @@ export interface RenderInput {
   fps: number;
   burnSubtitles: boolean;
   showTitle: boolean;
+  music: boolean;
+  musicVolume: number;
+  soundEffects: boolean;
 }
 
 export const videoKeys = {

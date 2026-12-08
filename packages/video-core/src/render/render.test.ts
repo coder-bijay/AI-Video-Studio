@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -16,6 +16,7 @@ import {
   renderSceneClip,
   validateOutput,
 } from './render.js';
+import { musicExpression, shadeFilter, synthMusic, synthSfx } from './sound.js';
 import { planTimeline } from './timeline.js';
 
 describe('timeline', () => {
@@ -163,6 +164,87 @@ describe('render (real FFmpeg, small output)', () => {
     await extractPoster(file, 0.5, join(dir, 'poster.jpg'));
     expect((await probe(join(dir, 'poster.jpg'))).streams[0]?.codec_name).toBe('mjpeg');
   }, 60_000);
+
+  it('grades scenes, lays original music under the voice and places sound effects', async () => {
+    const t = planTimeline(
+      [
+        { durationSec: 1.5, voiceDurationSec: 1.2, transition: 'CUT' },
+        { durationSec: 1.5, voiceDurationSec: null, transition: 'FADE' },
+      ],
+      o.fps,
+    );
+    await renderSceneClip(
+      { kind: 'image', path: join(dir, 'a.png') },
+      t.scenes[0]?.duration ?? 0,
+      'still',
+      join(dir, 'g0.mp4'),
+      o,
+      {},
+      'WARM',
+    );
+    await renderSceneClip(
+      { kind: 'image', path: join(dir, 'a.png') },
+      t.scenes[1]?.duration ?? 0,
+      'still',
+      join(dir, 'g1.mp4'),
+      o,
+      {},
+      'COOL',
+    );
+    // The grade really changes the picture: warm is redder than cool from the same still.
+    const mean = async (f: string) => {
+      await extractPoster(join(dir, f), 0.2, join(dir, `${f}.png`));
+      const { ffmpeg } = await import('./ffmpeg.js');
+      await ffmpeg([
+        '-i',
+        join(dir, `${f}.png`),
+        '-vf',
+        'scale=1:1,format=rgb24',
+        '-f',
+        'rawvideo',
+        join(dir, `${f}.rgb`),
+      ]);
+      return [...(await readFile(join(dir, `${f}.rgb`)))];
+    };
+    const [warm, cool] = [await mean('g0.mp4'), await mean('g1.mp4')];
+    // Red minus blue is higher for the warm grade.
+    expect((warm[0] ?? 0) - (warm[2] ?? 0)).toBeGreaterThan((cool[0] ?? 0) - (cool[2] ?? 0));
+
+    await synthMusic('UPBEAT', 120, t.total, join(dir, 'music.wav'));
+    await synthSfx('WHOOSH', join(dir, 'whoosh.wav'));
+    await composeVideo({
+      clips: ['g0.mp4', 'g1.mp4'],
+      timeline: t,
+      narration: [{ file: 'n0.wav', start: t.scenes[0]?.narrationStart ?? 0 }],
+      ass: null,
+      music: { file: 'music.wav', volume: 0.5 },
+      sfx: [{ file: 'whoosh.wav', start: t.scenes[1]?.start ?? 0 }],
+      out: 'mixed.mp4',
+      output: o,
+      cwd: dir,
+    });
+    const file = join(dir, 'mixed.mp4');
+    const r = validateOutput(
+      await probe(file),
+      { ...o, durationSec: t.total, cues: [], margins: null },
+      await decodeCheck(file),
+    );
+    expect(r.checks.filter((c) => !c.passed)).toEqual([]);
+  }, 60_000);
+
+  it('builds music and grades from plain settings', () => {
+    for (const mood of ['CALM', 'UPBEAT', 'PLAYFUL', 'EPIC', 'CORPORATE'] as const) {
+      const e = musicExpression(mood, 112);
+      expect(e).toContain('sin(2*PI*');
+      // Nothing that would end the filter option or graph early.
+      expect(e).not.toMatch(/[:;'[\]]/);
+    }
+    // Tempo is clamped to a sensible range.
+    expect(musicExpression('UPBEAT', 999)).toBe(musicExpression('UPBEAT', 180));
+    expect(shadeFilter('NONE')).toBeNull();
+    expect(shadeFilter(null)).toBeNull();
+    expect(shadeFilter('VIGNETTE')).toContain('vignette');
+  });
 
   it('flags wrong size, frame rate, length and missing audio', async () => {
     const p = {

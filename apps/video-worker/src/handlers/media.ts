@@ -1,4 +1,4 @@
-import { scriptContentSchema } from '@uvs/ai-core';
+import { parseScriptContent } from '@uvs/ai-core';
 import { type Asset, type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
@@ -67,7 +67,7 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
     // Same rule as the API: media is only made for versions without blocking issues.
     if (!version.traceable)
       return fail('This script version has blocking issues; fix them before producing media');
-    const content = scriptContentSchema.safeParse(version.content);
+    const content = parseScriptContent(version.content);
     if (!content.success) return fail('The script version could not be read');
     const scenes = content.data.scenes;
     const item = version.script.contentItem;
@@ -247,6 +247,24 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
           // A visual the user picked by hand is kept unless they ask to regenerate.
           const current = selection(i, 'VISUAL');
           if (current && !data.regenerate && current.asset.origin === 'UPLOADED') {
+            await tick();
+            continue;
+          }
+          // The user's own image or clip for this scene (Phase 15), if it is still theirs and ready.
+          // It replaces a picture generated earlier; a visual picked by hand was kept above.
+          const own = scene.assetId
+            ? await prisma.asset.findFirst({
+                where: {
+                  id: scene.assetId,
+                  ownerId,
+                  status: 'READY',
+                  deletedAt: null,
+                  kind: { in: ['IMAGE', 'VIDEO'] },
+                },
+              })
+            : null;
+          if (own) {
+            if (current?.assetId !== own.id) await select(i, 'VISUAL', own.id);
             await tick();
             continue;
           }

@@ -1,6 +1,7 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req, Res } from '@nestjs/common';
 import { idSchema, type RenderVideo, renderVideoSchema } from '@uvs/validation';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { sendText } from '../common/download.js';
 import { type AuthContext, CurrentUser } from '../common/auth-context.js';
 import { ZodPipe } from '../common/zod-validation.pipe.js';
 import { VideosService } from './videos.service.js';
@@ -31,6 +32,17 @@ export class VideosController {
   @Get('content-items/:id/videos')
   list(@CurrentUser() auth: AuthContext, @Param('id', idPipe) id: string) {
     return this.svc.list(auth.userId, id);
+  }
+
+  /** Subtitles of a rendered video as an .srt download. */
+  @Get('videos/:id/subtitles.srt')
+  async srt(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', idPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { body, filename } = await this.svc.srt(auth.userId, id);
+    return sendText(res, body, filename, 'application/x-subrip');
   }
 
   @Get('videos/:id')

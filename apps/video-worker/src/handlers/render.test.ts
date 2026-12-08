@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createPrismaClient, type PrismaClient } from '@uvs/database';
@@ -8,6 +8,7 @@ import type { Job } from '@uvs/queue';
 import { sha256 } from '@uvs/storage';
 import {
   FfmpegMockMotionAdapter,
+  ffmpeg,
   type MediaAdapters,
   MockImageAdapter,
   MockVoiceAdapter,
@@ -15,7 +16,7 @@ import {
 } from '@uvs/video-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryStorage, resetDb } from '../test-utils.js';
-import { createRenderHandler } from './render.js';
+import { createRenderHandler, echoesNarration } from './render.js';
 
 const logger = createLogger({ service: 'test', level: 'silent' });
 let prisma: PrismaClient;
@@ -38,7 +39,12 @@ const scene = (
   claimIds: [],
 });
 
-async function seed(storage: MemoryStorage, modes: ('TEMPLATE' | 'AI_ANIMATION')[]) {
+async function seed(
+  storage: MemoryStorage,
+  modes: ('TEMPLATE' | 'AI_ANIMATION')[],
+  /** Phase 15 fields; left out, the script is stored as before Phase 15. */
+  extra: { music?: { mood: string; bpm: number }; sfx?: string[]; shades?: string[] } | null = null,
+) {
   const user = await prisma.user.create({
     data: { email: `u${String(Date.now())}@x.test`, passwordHash: 'x', displayName: 'U' },
   });
@@ -57,7 +63,19 @@ async function seed(storage: MemoryStorage, modes: ('TEMPLATE' | 'AI_ANIMATION')
   const scenes = [
     scene('HOOK', 'Cats purr.', 'CUT'),
     scene('POINT', 'They purr when happy.', 'FADE', 'pan to the left'),
-  ].slice(0, modes.length);
+  ]
+    .slice(0, modes.length)
+    .map((s, i) =>
+      extra
+        ? {
+            ...s,
+            speaker: null,
+            assetId: null,
+            sfx: extra.sfx?.[i] ?? null,
+            shade: extra.shades?.[i] ?? null,
+          }
+        : s,
+    );
   const script = await prisma.script.create({
     data: { ownerId: user.id, contentItemId: item.id, language: 'en', latestVersion: 1 },
   });
@@ -78,6 +96,14 @@ async function seed(storage: MemoryStorage, modes: ('TEMPLATE' | 'AI_ANIMATION')
         cta: 'c',
         ending: 'e',
         metadata: { title: 't', description: 'd', caption: 'c', hashtags: [], thumbnailText: 't' },
+        ...(extra
+          ? {
+              mode: 'IDEA',
+              music: extra.music ?? { mood: 'NONE', bpm: 100 },
+              characters: [],
+              suggestions: [],
+            }
+          : {}),
       },
       contentHash: 'h',
       claimIds: [],
@@ -191,6 +217,21 @@ const adapters = (motion = false): MediaAdapters => ({
   motion: motion ? new FfmpegMockMotionAdapter() : null,
 });
 
+describe('on-screen text', () => {
+  it('drops lines that only repeat the subtitled narration', () => {
+    expect(
+      echoesNarration(
+        'Pip wakes up with the morning sun,…',
+        'Pip wakes up with the morning sun, it is fun!',
+      ),
+    ).toBe(true);
+    expect(echoesNarration('Step 1: Neck rolls', 'Step 1: Neck rolls')).toBe(true);
+    expect(echoesNarration('from $8,999 (Dec 2026)', 'Price: from $8,999 (Dec 2026).')).toBe(false);
+    expect(echoesNarration('25–150 Hz', 'Cats purr at 25 to 150 hertz.')).toBe(false);
+    expect(echoesNarration('', 'Anything')).toBe(false);
+  });
+});
+
 describe('video.render handler (P09-WK-01..07)', () => {
   beforeAll(async () => {
     prisma = createPrismaClient(process.env.DATABASE_URL ?? '');
@@ -247,6 +288,44 @@ describe('video.render handler (P09-WK-01..07)', () => {
       'IN_REVIEW',
     );
     expect(existsSync(join(tempDir, 'videos', s.video.id))).toBe(false); // temp files cleaned (P09-WK-07)
+  }, 60_000);
+
+  it('lays original music, sound effects and colour shades from the script (Phase 15)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['TEMPLATE', 'TEMPLATE'], {
+      music: { mood: 'UPBEAT', bpm: 120 },
+      sfx: ['WHOOSH', 'CHIME'],
+      shades: ['WARM', 'VIGNETTE'],
+    });
+    await createRenderHandler({ prisma, storage, adapters: adapters(), logger, tempDir })(
+      fakeJob(s.payload(s.gj.id)),
+      undefined,
+    );
+    const v = await prisma.video.findUniqueOrThrow({
+      where: { id: s.video.id },
+      include: { outputAsset: true },
+    });
+    expect(v.error).toBeNull();
+    expect(v.status).toBe('READY');
+    expect((v.validation as { passed: boolean }).passed).toBe(true);
+    // Music fills the gaps: the soundtrack is never silent, unlike narration alone.
+    const file = join(tempDir, 'music.mp4');
+    await writeFile(
+      file,
+      storage.objects.get(v.outputAsset?.storageKey ?? '')?.body ?? new Uint8Array(),
+    );
+    const log = join(tempDir, 'silence.txt');
+    await ffmpeg([
+      '-i',
+      file,
+      '-af',
+      `silencedetect=n=-50dB:d=0.3,ametadata=mode=print:file=${log}`,
+      '-f',
+      'null',
+      '-',
+    ]);
+    const stats = await readFile(log, 'utf8');
+    expect(stats).not.toContain('silence_start');
   }, 60_000);
 
   it('animates AI scenes in hybrid mode and reuses the clip next time (AC-09.2)', async () => {

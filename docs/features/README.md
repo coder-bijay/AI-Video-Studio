@@ -23,6 +23,7 @@ Priority: **P0** = MVP blocker · **P1** = needed for a usable first release · 
 | 12    | [Publishing and scheduling](phase-12-publishing.md)                                 | P1       | `feature/phase-12-publishing`                    | 10, 11     |
 | 13    | [Dashboard, notifications, monitoring and costs](phase-13-dashboard-operations.md)  | P1       | `feature/phase-13-dashboard-operations`          | 1          |
 | 14    | [Production hardening and rollout](phase-14-production-hardening.md)                | P0       | `feature/phase-14-production-hardening`          | 0          |
+| 15    | [Video types, original sound and autopilot](phase-15-video-modes.md)                | P0       | `feature/phase-15-video-modes`                   | 7, 9       |
 
 ## Branching workflow
 

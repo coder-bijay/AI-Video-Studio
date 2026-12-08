@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Language } from '@uvs/shared-types';
+import type { Language, VideoMode } from '@uvs/shared-types';
 
 export interface ScriptClaim {
   id: string;
@@ -7,9 +7,59 @@ export interface ScriptClaim {
   type: 'FACTUAL' | 'CREATIVE';
 }
 
+/** The parts of the user's brief a script is written from (Phase 15). */
+export interface ScriptBrief {
+  /** The length the user asked for; null means the workspace default applies. */
+  durationSec: number | null;
+  script: string;
+  steps: string[];
+  hook: string;
+  cta: string;
+  product: {
+    name: string;
+    brand: string;
+    highlights: string[];
+    price: string;
+    ctaUrl: string | null;
+  } | null;
+  character: { name: string; description: string } | null;
+  /** AUTO, NONE or a mood. */
+  music: string;
+  soundEffects: boolean;
+  /** Style notes only; a reference is never copied. */
+  referenceNotes: string;
+  hasReference: boolean;
+}
+
+/** One of the user's own images or clips, in the order the brief lists them. */
+export interface ScriptAsset {
+  id: string;
+  kind: 'IMAGE' | 'VIDEO';
+  title: string;
+  tags: string[];
+  durationSec: number | null;
+}
+
+export const EMPTY_SCRIPT_BRIEF: ScriptBrief = {
+  durationSec: null,
+  script: '',
+  steps: [],
+  hook: '',
+  cta: '',
+  product: null,
+  character: null,
+  music: 'AUTO',
+  soundEffects: true,
+  referenceNotes: '',
+  hasReference: false,
+};
+
 /** Everything a script is generated from (P07-BE-02). Assembled in a fixed order and hashed. */
 export interface ScriptContext {
   language: Language;
+  mode: VideoMode;
+  brief: ScriptBrief;
+  assets: ScriptAsset[];
   item: {
     title: string;
     topic: string;

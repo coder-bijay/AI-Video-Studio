@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { scriptContentSchema } from '@uvs/ai-core';
+import { parseScriptContent } from '@uvs/ai-core';
 import { type Asset, type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
@@ -21,6 +21,9 @@ import {
   planTimeline,
   probe,
   renderSceneClip,
+  sfxDuration,
+  synthMusic,
+  synthSfx,
   toVtt,
   type Transition,
   validateOutput,
@@ -41,6 +44,22 @@ interface RenderSettings {
   fps: number;
   burnSubtitles: boolean;
   showTitle: boolean;
+  /** Missing on videos rendered before Phase 15: those had no music or effects. */
+  music?: boolean;
+  musicVolume?: number;
+  soundEffects?: boolean;
+}
+
+const plain = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[…]|\.\.\./g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+/** On-screen text that is just the start of (or all of) what is being said. */
+export function echoesNarration(onScreen: string, narration: string): boolean {
+  const a = plain(onScreen);
+  return !!a && plain(narration).startsWith(a);
 }
 
 const EXT: Record<string, string> = {
@@ -119,7 +138,7 @@ export function createRenderHandler({
     };
     if (!video) return fail('The video no longer exists');
     if (video.status === 'READY') return { skipped: 'READY' };
-    const content = scriptContentSchema.safeParse(video.scriptVersion.content);
+    const content = parseScriptContent(video.scriptVersion.content);
     if (!content.success) return fail('The script version could not be read');
     const settings = video.settings as unknown as RenderSettings;
     const output = { width: settings.width, height: settings.height, fps: settings.fps };
@@ -288,9 +307,15 @@ export function createRenderHandler({
           };
           await writeFile(input.path, await storage.getBytes(visual.storageKey));
         }
-        await renderSceneClip(input, t.duration, motionFor(scene.motionPrompt), clipFile, output, {
-          signal,
-        });
+        await renderSceneClip(
+          input,
+          t.duration,
+          motionFor(scene.motionPrompt),
+          clipFile,
+          output,
+          { signal },
+          content.data.scenes[scene.index]?.shade ?? null,
+        );
         await writeFile(`${clipFile}.done`, '');
         await progress(5 + ((i + 1) / n) * 65);
       }
@@ -327,7 +352,11 @@ export function createRenderHandler({
           const t = timeline.scenes[i];
           const next = timeline.scenes[i + 1];
           return {
-            text: s.onScreenText,
+            // With subtitles burned in, a line that only repeats the narration is left out.
+            text:
+              settings.burnSubtitles && echoesNarration(s.onScreenText, s.narration)
+                ? ''
+                : s.onScreenText,
             start: t ? t.narrationStart : 0,
             end: t ? t.start + t.duration - (next?.transitionIn.duration ?? 0) : 0,
           };
@@ -335,6 +364,30 @@ export function createRenderHandler({
         captions: settings.burnSubtitles ? cues : [],
       });
       await writeFile(join(dir, 'text.ass'), ass);
+
+      // Original music and sound effects, made here from the script's choices.
+      const mood = content.data.music.mood;
+      let music: { file: string; volume: number } | null = null;
+      if (settings.music !== false && mood !== 'NONE') {
+        await synthMusic(mood, content.data.music.bpm, timeline.total, join(dir, 'music.wav'), {
+          signal,
+        });
+        music = { file: 'music.wav', volume: settings.musicVolume ?? 0.35 };
+      }
+      const sfx: { file: string; start: number }[] = [];
+      if (settings.soundEffects !== false) {
+        for (const [i, t] of timeline.scenes.entries()) {
+          const kind = content.data.scenes[video.scenes[i]?.index ?? i]?.sfx;
+          if (!kind) continue;
+          const file = `sfx_${kind}.wav`;
+          if (!(await exists(join(dir, file)))) await synthSfx(kind, join(dir, file), { signal });
+          // Land the effect where the scene (or its transition) begins, inside the video.
+          sfx.push({
+            file,
+            start: Math.max(0, Math.min(t.start, timeline.total - sfxDuration(kind))),
+          });
+        }
+      }
       await progress(75);
 
       // 3. Compose, encode and check.
@@ -344,6 +397,8 @@ export function createRenderHandler({
           timeline,
           narration,
           ass: 'text.ass',
+          music,
+          sfx,
           out: 'final.mp4',
           output,
           cwd: dir,

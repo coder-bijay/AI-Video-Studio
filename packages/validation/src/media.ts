@@ -131,6 +131,12 @@ export const renderVideoSchema = z.strictObject({
   fps: z.union([z.literal(24), z.literal(25), z.literal(30)]).default(30),
   burnSubtitles: z.boolean().default(true),
   showTitle: z.boolean().default(true),
+  /** Play the script's original background music, if it has any. */
+  music: z.boolean().default(true),
+  /** Music level under the voice, 0–1. */
+  musicVolume: z.number().min(0).max(1).default(0.35),
+  /** Play the script's sound effects at scene starts. */
+  soundEffects: z.boolean().default(true),
 });
 export type RenderVideo = z.output<typeof renderVideoSchema>;
 

@@ -128,3 +128,30 @@ export const toSrt = (cues: Cue[]) =>
   cues
     .map((c) => `${String(c.index)}\n${stamp(c.start, ',')} --> ${stamp(c.end, ',')}\n${c.text}\n`)
     .join('\n');
+
+const VTT_TIME = /^(\d{2,}):(\d{2}):(\d{2})\.(\d{3}) --> (\d{2,}):(\d{2}):(\d{2})\.(\d{3})/;
+
+/**
+ * SubRip from a WebVTT track we wrote (header, then numbered cues). Cue settings after the
+ * timestamps and NOTE/STYLE blocks are dropped; cues are renumbered from 1.
+ */
+export function vttToSrt(vtt: string): string {
+  const blocks = vtt.replace(/\r\n?/g, '\n').split(/\n{2,}/);
+  const out: string[] = [];
+  for (const block of blocks) {
+    const lines = block.split('\n');
+    const at = lines.findIndex((l) => VTT_TIME.test(l));
+    if (at < 0) continue;
+    const m = VTT_TIME.exec(lines[at] ?? '');
+    if (!m) continue;
+    const text = lines
+      .slice(at + 1)
+      .join('\n')
+      .trim();
+    if (!text) continue;
+    out.push(
+      `${String(out.length + 1)}\n${m[1] ?? ''}:${m[2] ?? ''}:${m[3] ?? ''},${m[4] ?? ''} --> ${m[5] ?? ''}:${m[6] ?? ''}:${m[7] ?? ''},${m[8] ?? ''}\n${text}\n`,
+    );
+  }
+  return out.join('\n');
+}

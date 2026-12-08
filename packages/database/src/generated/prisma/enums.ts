@@ -34,6 +34,18 @@ export const ContentCategory = {
 export type ContentCategory = (typeof ContentCategory)[keyof typeof ContentCategory]
 
 
+export const VideoMode = {
+  IDEA: 'IDEA',
+  BRIEF: 'BRIEF',
+  FOOTAGE: 'FOOTAGE',
+  KIDS_RHYME: 'KIDS_RHYME',
+  EXACT_BRIEF: 'EXACT_BRIEF',
+  PRODUCT: 'PRODUCT'
+} as const
+
+export type VideoMode = (typeof VideoMode)[keyof typeof VideoMode]
+
+
 export const ContentType = {
   FACTUAL: 'FACTUAL',
   FICTIONAL: 'FICTIONAL',
