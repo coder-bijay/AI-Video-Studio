@@ -29,6 +29,24 @@ export const ContentCategory = {
 export type ContentCategory = (typeof ContentCategory)[keyof typeof ContentCategory];
 export const CONTENT_CATEGORIES = values(ContentCategory);
 
+/** How a video is made from the user's input (Phase 15). */
+export const VideoMode = {
+  /** Only an idea: the system writes everything. */
+  IDEA: 'IDEA',
+  /** A brief with content, script or steps; missing parts are suggested. */
+  BRIEF: 'BRIEF',
+  /** The user's images or footage, cut into a video with narration and transitions. */
+  FOOTAGE: 'FOOTAGE',
+  /** Original educational rhyme for young children with a mascot. */
+  KIDS_RHYME: 'KIDS_RHYME',
+  /** Follow the user's script exactly: nothing added, nothing reworded. */
+  EXACT_BRIEF: 'EXACT_BRIEF',
+  /** Product showcase: features, specs, offer and call to action. */
+  PRODUCT: 'PRODUCT',
+} as const;
+export type VideoMode = (typeof VideoMode)[keyof typeof VideoMode];
+export const VIDEO_MODES = values(VideoMode);
+
 export const ClaimStatus = {
   VERIFIED: 'VERIFIED',
   PARTIALLY_VERIFIED: 'PARTIALLY_VERIFIED',

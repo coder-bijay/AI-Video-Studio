@@ -1,5 +1,11 @@
 import { CONTENT_CATEGORIES } from '@uvs/shared-types';
 import { z } from 'zod';
+import {
+  modeAndBriefShape,
+  refineModeAndBrief,
+  videoBriefSchema,
+  videoModeSchema,
+} from './brief.js';
 import { languageSchema } from './common.js';
 
 export const PROJECT_STATUSES = ['ACTIVE', 'ARCHIVED'] as const;
@@ -84,15 +90,18 @@ export const listProjectsQuerySchema = z.object({
 });
 export type ListProjectsQuery = z.output<typeof listProjectsQuerySchema>;
 
-export const createContentItemSchema = z.object({
-  title: z.string().trim().min(1, 'Title is required').max(200),
-  prompt: z.string().trim().max(8000).default(''),
-  topic: z.string().trim().max(200).optional(),
-  /** Defaults to the project's languages when omitted. */
-  languages: languagesSchema.optional(),
-  /** Defaults to the project's category when omitted. */
-  category: categorySchema.optional(),
-});
+export const createContentItemSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Title is required').max(200),
+    prompt: z.string().trim().max(8000).default(''),
+    topic: z.string().trim().max(200).optional(),
+    /** Defaults to the project's languages when omitted. */
+    languages: languagesSchema.optional(),
+    /** Defaults to the project's category when omitted. */
+    category: categorySchema.optional(),
+    ...modeAndBriefShape,
+  })
+  .superRefine(refineModeAndBrief);
 export type CreateContentItemInput = z.input<typeof createContentItemSchema>;
 
 export const updateContentItemSchema = z
@@ -102,6 +111,9 @@ export const updateContentItemSchema = z
     topic: z.string().trim().max(200).nullable(),
     languages: languagesSchema,
     category: categorySchema,
+    mode: videoModeSchema,
+    /** Replaces the whole brief; the mode's requirements are checked against the result. */
+    brief: videoBriefSchema,
   })
   .partial()
   .refine((p) => Object.keys(p).length > 0, { error: 'Nothing to update' });

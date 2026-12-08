@@ -1,12 +1,16 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { ContentItem, Prisma, PrismaClient } from '@uvs/database';
 import type { Paginated } from '@uvs/shared-types';
-import type {
-  createContentItemSchema,
-  listContentItemsQuerySchema,
-  updateContentItemSchema,
-  z,
+import {
+  briefIssues,
+  type createContentItemSchema,
+  type listContentItemsQuerySchema,
+  type updateContentItemSchema,
+  type VideoBrief,
+  videoBriefSchema,
+  type z,
 } from '@uvs/validation';
+import { AppError } from '../common/errors.js';
 import { assertFound, ownedById } from '../common/owner-scope.js';
 import { pageArgs, paginated } from '../common/pagination.js';
 import { PRISMA } from '../infra/tokens.js';
@@ -23,9 +27,17 @@ export interface ContentItemView {
   riskLevel: ContentItem['riskLevel'];
   languages: string[];
   status: ContentItem['status'];
+  mode: ContentItem['mode'];
+  brief: VideoBrief;
   createdAt: string;
   updatedAt: string;
 }
+
+/** Stored briefs are re-read through the schema, so old rows get today's defaults. */
+export const readBrief = (raw: unknown): VideoBrief => {
+  const parsed = videoBriefSchema.safeParse(raw ?? {});
+  return parsed.success ? parsed.data : videoBriefSchema.parse({});
+};
 
 export const toContentItemView = (c: ContentItem): ContentItemView => ({
   id: c.id,
@@ -38,6 +50,8 @@ export const toContentItemView = (c: ContentItem): ContentItemView => ({
   riskLevel: c.riskLevel,
   languages: c.languages,
   status: c.status,
+  mode: c.mode,
+  brief: readBrief(c.brief),
   createdAt: c.createdAt.toISOString(),
   updatedAt: c.updatedAt.toISOString(),
 });
@@ -83,6 +97,8 @@ export class ContentItemsService {
         topic: input.topic ?? null,
         languages: input.languages ?? project.languages,
         category: input.category ?? project.category,
+        mode: input.mode,
+        brief: await this.checkedBrief(ownerId, input.brief),
       },
     });
     await this.prisma.project.update({
@@ -106,6 +122,45 @@ export class ContentItemsService {
   ): Promise<ContentItem> {
     const item = await this.get(ownerId, id);
     await this.projects.getActive(ownerId, item.projectId);
-    return this.prisma.contentItem.update({ where: { id: item.id }, data: input });
+    const { brief: newBrief, ...rest } = input;
+    const mode = input.mode ?? item.mode;
+    const brief = newBrief ?? readBrief(item.brief);
+    if (input.mode !== undefined || newBrief !== undefined) {
+      const issues = briefIssues(mode, brief);
+      if (issues.length)
+        throw new AppError(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_FAILED',
+          'Request validation failed',
+          issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+        );
+    }
+    return this.prisma.contentItem.update({
+      where: { id: item.id },
+      data: {
+        ...rest,
+        ...(newBrief !== undefined ? { brief: await this.checkedBrief(ownerId, newBrief) } : {}),
+      },
+    });
+  }
+
+  /** The brief's assets must be the owner's own, uploaded or generated, images or clips. */
+  private async checkedBrief(ownerId: string, brief: VideoBrief): Promise<VideoBrief> {
+    if (!brief.assetIds.length) return brief;
+    const found = await this.prisma.asset.findMany({
+      where: {
+        id: { in: brief.assetIds },
+        ownerId,
+        deletedAt: null,
+        status: 'READY',
+        kind: { in: ['IMAGE', 'VIDEO'] },
+      },
+      select: { id: true },
+    });
+    if (found.length !== brief.assetIds.length)
+      throw new AppError(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED', 'Request validation failed', [
+        { path: 'brief.assetIds', message: 'Choose ready images or clips from your library' },
+      ]);
+    return brief;
   }
 }

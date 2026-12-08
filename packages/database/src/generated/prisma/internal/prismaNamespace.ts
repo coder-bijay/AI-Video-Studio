@@ -3473,6 +3473,8 @@ export const ContentItemScalarFieldEnum = {
   riskLevel: 'riskLevel',
   languages: 'languages',
   status: 'status',
+  mode: 'mode',
+  brief: 'brief',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -4284,6 +4286,20 @@ export type EnumContentItemStatusFieldRefInput<$PrismaModel> = FieldRefInputType
  * Reference to a field of type 'ContentItemStatus[]'
  */
 export type ListEnumContentItemStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ContentItemStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VideoMode'
+ */
+export type EnumVideoModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VideoMode'>
+    
+
+
+/**
+ * Reference to a field of type 'VideoMode[]'
+ */
+export type ListEnumVideoModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VideoMode[]'>
     
 
 
