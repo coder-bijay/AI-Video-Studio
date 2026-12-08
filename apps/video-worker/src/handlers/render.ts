@@ -87,11 +87,17 @@ export function createRenderHandler({
     });
     const dir = join(tempDir, 'videos', data.videoId);
     const cleanup = () => rm(dir, { recursive: true, force: true });
-    const releaseItem = () =>
-      prisma.contentItem.updateMany({
-        where: { id: video?.contentItemId ?? '', ownerId, status: 'PRODUCING' },
-        data: { status: 'DRAFT' },
+    /** After a render: in review when there is a playable revision to review, else back to draft. */
+    const releaseItem = async () => {
+      const itemId = video?.contentItemId ?? '';
+      const reviewable = await prisma.video.count({
+        where: { ownerId, contentItemId: itemId, status: 'READY' },
       });
+      await prisma.contentItem.updateMany({
+        where: { id: itemId, ownerId, status: 'PRODUCING' },
+        data: { status: reviewable ? 'IN_REVIEW' : 'DRAFT' },
+      });
+    };
     const fail = async (error: string, validation?: Prisma.InputJsonValue): Promise<never> => {
       await prisma.$transaction([
         prisma.generationJob.update({
@@ -132,7 +138,11 @@ export function createRenderHandler({
       }),
       prisma.video.update({ where: { id: video.id }, data: { status: 'RENDERING', error: null } }),
       prisma.contentItem.updateMany({
-        where: { id: video.contentItemId, ownerId, status: { in: ['DRAFT', 'PRODUCING'] } },
+        where: {
+          id: video.contentItemId,
+          ownerId,
+          status: { in: ['DRAFT', 'PRODUCING', 'IN_REVIEW', 'APPROVED'] },
+        },
         data: { status: 'PRODUCING' },
       }),
     ]);

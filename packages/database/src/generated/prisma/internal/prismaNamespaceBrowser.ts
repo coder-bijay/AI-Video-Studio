@@ -82,7 +82,8 @@ export const ModelName = {
   Asset: 'Asset',
   MediaSelection: 'MediaSelection',
   Video: 'Video',
-  VideoScene: 'VideoScene'
+  VideoScene: 'VideoScene',
+  Approval: 'Approval'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -665,6 +666,25 @@ export const VideoSceneScalarFieldEnum = {
 } as const
 
 export type VideoSceneScalarFieldEnum = (typeof VideoSceneScalarFieldEnum)[keyof typeof VideoSceneScalarFieldEnum]
+
+
+export const ApprovalScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  contentItemId: 'contentItemId',
+  videoId: 'videoId',
+  revision: 'revision',
+  checksum: 'checksum',
+  decision: 'decision',
+  comment: 'comment',
+  reviewerId: 'reviewerId',
+  createdAt: 'createdAt',
+  revokedAt: 'revokedAt',
+  revokedReason: 'revokedReason',
+  supersededByRevision: 'supersededByRevision'
+} as const
+
+export type ApprovalScalarFieldEnum = (typeof ApprovalScalarFieldEnum)[keyof typeof ApprovalScalarFieldEnum]
 
 
 export const SortOrder = {

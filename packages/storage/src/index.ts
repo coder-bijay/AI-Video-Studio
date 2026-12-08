@@ -125,6 +125,15 @@ export class ObjectStorage {
     return r.Body.transformToByteArray();
   }
 
+  /** SHA-256 (hex) of a stored object, streamed so large videos are not held in memory. */
+  async sha256(key: string): Promise<string> {
+    const r = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if (!r.Body) throw new Error(`Empty object body: ${key}`);
+    const hash = createHash('sha256');
+    for await (const chunk of r.Body as AsyncIterable<Uint8Array>) hash.update(chunk);
+    return hash.digest('hex');
+  }
+
   /** First bytes of an object (for signature checks) without downloading all of it. */
   async getRange(key: string, length: number): Promise<Uint8Array> {
     const r = await this.client.send(

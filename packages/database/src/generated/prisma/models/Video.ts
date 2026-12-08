@@ -351,6 +351,7 @@ export type VideoWhereInput = {
   posterAsset?: Prisma.XOR<Prisma.AssetNullableScalarRelationFilter, Prisma.AssetWhereInput> | null
   subtitleAsset?: Prisma.XOR<Prisma.AssetNullableScalarRelationFilter, Prisma.AssetWhereInput> | null
   scenes?: Prisma.VideoSceneListRelationFilter
+  approvals?: Prisma.ApprovalListRelationFilter
 }
 
 export type VideoOrderByWithRelationInput = {
@@ -382,6 +383,7 @@ export type VideoOrderByWithRelationInput = {
   posterAsset?: Prisma.AssetOrderByWithRelationInput
   subtitleAsset?: Prisma.AssetOrderByWithRelationInput
   scenes?: Prisma.VideoSceneOrderByRelationAggregateInput
+  approvals?: Prisma.ApprovalOrderByRelationAggregateInput
 }
 
 export type VideoWhereUniqueInput = Prisma.AtLeast<{
@@ -417,6 +419,7 @@ export type VideoWhereUniqueInput = Prisma.AtLeast<{
   posterAsset?: Prisma.XOR<Prisma.AssetNullableScalarRelationFilter, Prisma.AssetWhereInput> | null
   subtitleAsset?: Prisma.XOR<Prisma.AssetNullableScalarRelationFilter, Prisma.AssetWhereInput> | null
   scenes?: Prisma.VideoSceneListRelationFilter
+  approvals?: Prisma.ApprovalListRelationFilter
 }, "id" | "contentItemId_revision">
 
 export type VideoOrderByWithAggregationInput = {
@@ -498,6 +501,7 @@ export type VideoCreateInput = {
   posterAsset?: Prisma.AssetCreateNestedOneWithoutVideoPostersInput
   subtitleAsset?: Prisma.AssetCreateNestedOneWithoutVideoSubtitlesInput
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateInput = {
@@ -523,6 +527,7 @@ export type VideoUncheckedCreateInput = {
   createdAt?: Date | string
   completedAt?: Date | string | null
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUpdateInput = {
@@ -548,6 +553,7 @@ export type VideoUpdateInput = {
   posterAsset?: Prisma.AssetUpdateOneWithoutVideoPostersNestedInput
   subtitleAsset?: Prisma.AssetUpdateOneWithoutVideoSubtitlesNestedInput
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateInput = {
@@ -573,6 +579,7 @@ export type VideoUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateManyInput = {
@@ -1015,6 +1022,20 @@ export type VideoUpdateOneRequiredWithoutScenesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.VideoUpdateToOneWithWhereWithoutScenesInput, Prisma.VideoUpdateWithoutScenesInput>, Prisma.VideoUncheckedUpdateWithoutScenesInput>
 }
 
+export type VideoCreateNestedOneWithoutApprovalsInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutApprovalsInput, Prisma.VideoUncheckedCreateWithoutApprovalsInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutApprovalsInput
+  connect?: Prisma.VideoWhereUniqueInput
+}
+
+export type VideoUpdateOneRequiredWithoutApprovalsNestedInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutApprovalsInput, Prisma.VideoUncheckedCreateWithoutApprovalsInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutApprovalsInput
+  upsert?: Prisma.VideoUpsertWithoutApprovalsInput
+  connect?: Prisma.VideoWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VideoUpdateToOneWithWhereWithoutApprovalsInput, Prisma.VideoUpdateWithoutApprovalsInput>, Prisma.VideoUncheckedUpdateWithoutApprovalsInput>
+}
+
 export type VideoCreateWithoutOwnerInput = {
   id?: string
   revision: number
@@ -1037,6 +1058,7 @@ export type VideoCreateWithoutOwnerInput = {
   posterAsset?: Prisma.AssetCreateNestedOneWithoutVideoPostersInput
   subtitleAsset?: Prisma.AssetCreateNestedOneWithoutVideoSubtitlesInput
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutOwnerInput = {
@@ -1061,6 +1083,7 @@ export type VideoUncheckedCreateWithoutOwnerInput = {
   createdAt?: Date | string
   completedAt?: Date | string | null
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutOwnerInput = {
@@ -1138,6 +1161,7 @@ export type VideoCreateWithoutContentItemInput = {
   posterAsset?: Prisma.AssetCreateNestedOneWithoutVideoPostersInput
   subtitleAsset?: Prisma.AssetCreateNestedOneWithoutVideoSubtitlesInput
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutContentItemInput = {
@@ -1162,6 +1186,7 @@ export type VideoUncheckedCreateWithoutContentItemInput = {
   createdAt?: Date | string
   completedAt?: Date | string | null
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutContentItemInput = {
@@ -1212,6 +1237,7 @@ export type VideoCreateWithoutScriptVersionInput = {
   posterAsset?: Prisma.AssetCreateNestedOneWithoutVideoPostersInput
   subtitleAsset?: Prisma.AssetCreateNestedOneWithoutVideoSubtitlesInput
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutScriptVersionInput = {
@@ -1236,6 +1262,7 @@ export type VideoUncheckedCreateWithoutScriptVersionInput = {
   createdAt?: Date | string
   completedAt?: Date | string | null
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutScriptVersionInput = {
@@ -1286,6 +1313,7 @@ export type VideoCreateWithoutOutputAssetInput = {
   posterAsset?: Prisma.AssetCreateNestedOneWithoutVideoPostersInput
   subtitleAsset?: Prisma.AssetCreateNestedOneWithoutVideoSubtitlesInput
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutOutputAssetInput = {
@@ -1310,6 +1338,7 @@ export type VideoUncheckedCreateWithoutOutputAssetInput = {
   createdAt?: Date | string
   completedAt?: Date | string | null
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutOutputAssetInput = {
@@ -1344,6 +1373,7 @@ export type VideoCreateWithoutPosterAssetInput = {
   outputAsset?: Prisma.AssetCreateNestedOneWithoutVideoOutputsInput
   subtitleAsset?: Prisma.AssetCreateNestedOneWithoutVideoSubtitlesInput
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutPosterAssetInput = {
@@ -1368,6 +1398,7 @@ export type VideoUncheckedCreateWithoutPosterAssetInput = {
   createdAt?: Date | string
   completedAt?: Date | string | null
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutPosterAssetInput = {
@@ -1402,6 +1433,7 @@ export type VideoCreateWithoutSubtitleAssetInput = {
   outputAsset?: Prisma.AssetCreateNestedOneWithoutVideoOutputsInput
   posterAsset?: Prisma.AssetCreateNestedOneWithoutVideoPostersInput
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutSubtitleAssetInput = {
@@ -1426,6 +1458,7 @@ export type VideoUncheckedCreateWithoutSubtitleAssetInput = {
   createdAt?: Date | string
   completedAt?: Date | string | null
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutSubtitleAssetInput = {
@@ -1508,6 +1541,7 @@ export type VideoCreateWithoutScenesInput = {
   outputAsset?: Prisma.AssetCreateNestedOneWithoutVideoOutputsInput
   posterAsset?: Prisma.AssetCreateNestedOneWithoutVideoPostersInput
   subtitleAsset?: Prisma.AssetCreateNestedOneWithoutVideoSubtitlesInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutScenesInput = {
@@ -1532,6 +1566,7 @@ export type VideoUncheckedCreateWithoutScenesInput = {
   createdById?: string | null
   createdAt?: Date | string
   completedAt?: Date | string | null
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutScenesInput = {
@@ -1572,6 +1607,7 @@ export type VideoUpdateWithoutScenesInput = {
   outputAsset?: Prisma.AssetUpdateOneWithoutVideoOutputsNestedInput
   posterAsset?: Prisma.AssetUpdateOneWithoutVideoPostersNestedInput
   subtitleAsset?: Prisma.AssetUpdateOneWithoutVideoSubtitlesNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutScenesInput = {
@@ -1596,6 +1632,123 @@ export type VideoUncheckedUpdateWithoutScenesInput = {
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
+}
+
+export type VideoCreateWithoutApprovalsInput = {
+  id?: string
+  revision: number
+  language: string
+  mode: $Enums.RenderMode
+  status?: $Enums.VideoStatus
+  settings: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  checksum?: string | null
+  durationSec?: number | null
+  sizeBytes?: number | null
+  validation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
+  generationJobId?: string | null
+  createdById?: string | null
+  createdAt?: Date | string
+  completedAt?: Date | string | null
+  owner: Prisma.UserCreateNestedOneWithoutVideosInput
+  contentItem: Prisma.ContentItemCreateNestedOneWithoutVideosInput
+  scriptVersion: Prisma.ScriptVersionCreateNestedOneWithoutVideosInput
+  outputAsset?: Prisma.AssetCreateNestedOneWithoutVideoOutputsInput
+  posterAsset?: Prisma.AssetCreateNestedOneWithoutVideoPostersInput
+  subtitleAsset?: Prisma.AssetCreateNestedOneWithoutVideoSubtitlesInput
+  scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
+}
+
+export type VideoUncheckedCreateWithoutApprovalsInput = {
+  id?: string
+  ownerId: string
+  contentItemId: string
+  scriptVersionId: string
+  revision: number
+  language: string
+  mode: $Enums.RenderMode
+  status?: $Enums.VideoStatus
+  settings: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  outputAssetId?: string | null
+  posterAssetId?: string | null
+  subtitleAssetId?: string | null
+  checksum?: string | null
+  durationSec?: number | null
+  sizeBytes?: number | null
+  validation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
+  generationJobId?: string | null
+  createdById?: string | null
+  createdAt?: Date | string
+  completedAt?: Date | string | null
+  scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
+}
+
+export type VideoCreateOrConnectWithoutApprovalsInput = {
+  where: Prisma.VideoWhereUniqueInput
+  create: Prisma.XOR<Prisma.VideoCreateWithoutApprovalsInput, Prisma.VideoUncheckedCreateWithoutApprovalsInput>
+}
+
+export type VideoUpsertWithoutApprovalsInput = {
+  update: Prisma.XOR<Prisma.VideoUpdateWithoutApprovalsInput, Prisma.VideoUncheckedUpdateWithoutApprovalsInput>
+  create: Prisma.XOR<Prisma.VideoCreateWithoutApprovalsInput, Prisma.VideoUncheckedCreateWithoutApprovalsInput>
+  where?: Prisma.VideoWhereInput
+}
+
+export type VideoUpdateToOneWithWhereWithoutApprovalsInput = {
+  where?: Prisma.VideoWhereInput
+  data: Prisma.XOR<Prisma.VideoUpdateWithoutApprovalsInput, Prisma.VideoUncheckedUpdateWithoutApprovalsInput>
+}
+
+export type VideoUpdateWithoutApprovalsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  revision?: Prisma.IntFieldUpdateOperationsInput | number
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumRenderModeFieldUpdateOperationsInput | $Enums.RenderMode
+  status?: Prisma.EnumVideoStatusFieldUpdateOperationsInput | $Enums.VideoStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  sizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  validation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  owner?: Prisma.UserUpdateOneRequiredWithoutVideosNestedInput
+  contentItem?: Prisma.ContentItemUpdateOneRequiredWithoutVideosNestedInput
+  scriptVersion?: Prisma.ScriptVersionUpdateOneRequiredWithoutVideosNestedInput
+  outputAsset?: Prisma.AssetUpdateOneWithoutVideoOutputsNestedInput
+  posterAsset?: Prisma.AssetUpdateOneWithoutVideoPostersNestedInput
+  subtitleAsset?: Prisma.AssetUpdateOneWithoutVideoSubtitlesNestedInput
+  scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
+}
+
+export type VideoUncheckedUpdateWithoutApprovalsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
+  scriptVersionId?: Prisma.StringFieldUpdateOperationsInput | string
+  revision?: Prisma.IntFieldUpdateOperationsInput | number
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumRenderModeFieldUpdateOperationsInput | $Enums.RenderMode
+  status?: Prisma.EnumVideoStatusFieldUpdateOperationsInput | $Enums.VideoStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  outputAssetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  posterAssetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subtitleAssetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  sizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  validation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateManyOwnerInput = {
@@ -1643,6 +1796,7 @@ export type VideoUpdateWithoutOwnerInput = {
   posterAsset?: Prisma.AssetUpdateOneWithoutVideoPostersNestedInput
   subtitleAsset?: Prisma.AssetUpdateOneWithoutVideoSubtitlesNestedInput
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutOwnerInput = {
@@ -1667,6 +1821,7 @@ export type VideoUncheckedUpdateWithoutOwnerInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutOwnerInput = {
@@ -1737,6 +1892,7 @@ export type VideoUpdateWithoutContentItemInput = {
   posterAsset?: Prisma.AssetUpdateOneWithoutVideoPostersNestedInput
   subtitleAsset?: Prisma.AssetUpdateOneWithoutVideoSubtitlesNestedInput
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutContentItemInput = {
@@ -1761,6 +1917,7 @@ export type VideoUncheckedUpdateWithoutContentItemInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutContentItemInput = {
@@ -1831,6 +1988,7 @@ export type VideoUpdateWithoutScriptVersionInput = {
   posterAsset?: Prisma.AssetUpdateOneWithoutVideoPostersNestedInput
   subtitleAsset?: Prisma.AssetUpdateOneWithoutVideoSubtitlesNestedInput
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutScriptVersionInput = {
@@ -1855,6 +2013,7 @@ export type VideoUncheckedUpdateWithoutScriptVersionInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutScriptVersionInput = {
@@ -1971,6 +2130,7 @@ export type VideoUpdateWithoutOutputAssetInput = {
   posterAsset?: Prisma.AssetUpdateOneWithoutVideoPostersNestedInput
   subtitleAsset?: Prisma.AssetUpdateOneWithoutVideoSubtitlesNestedInput
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutOutputAssetInput = {
@@ -1995,6 +2155,7 @@ export type VideoUncheckedUpdateWithoutOutputAssetInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutOutputAssetInput = {
@@ -2042,6 +2203,7 @@ export type VideoUpdateWithoutPosterAssetInput = {
   outputAsset?: Prisma.AssetUpdateOneWithoutVideoOutputsNestedInput
   subtitleAsset?: Prisma.AssetUpdateOneWithoutVideoSubtitlesNestedInput
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutPosterAssetInput = {
@@ -2066,6 +2228,7 @@ export type VideoUncheckedUpdateWithoutPosterAssetInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutPosterAssetInput = {
@@ -2113,6 +2276,7 @@ export type VideoUpdateWithoutSubtitleAssetInput = {
   outputAsset?: Prisma.AssetUpdateOneWithoutVideoOutputsNestedInput
   posterAsset?: Prisma.AssetUpdateOneWithoutVideoPostersNestedInput
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutSubtitleAssetInput = {
@@ -2137,6 +2301,7 @@ export type VideoUncheckedUpdateWithoutSubtitleAssetInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutSubtitleAssetInput = {
@@ -2169,10 +2334,12 @@ export type VideoUncheckedUpdateManyWithoutSubtitleAssetInput = {
 
 export type VideoCountOutputType = {
   scenes: number
+  approvals: number
 }
 
 export type VideoCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   scenes?: boolean | VideoCountOutputTypeCountScenesArgs
+  approvals?: boolean | VideoCountOutputTypeCountApprovalsArgs
 }
 
 /**
@@ -2190,6 +2357,13 @@ export type VideoCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extens
  */
 export type VideoCountOutputTypeCountScenesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.VideoSceneWhereInput
+}
+
+/**
+ * VideoCountOutputType without action
+ */
+export type VideoCountOutputTypeCountApprovalsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ApprovalWhereInput
 }
 
 
@@ -2222,6 +2396,7 @@ export type VideoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   posterAsset?: boolean | Prisma.Video$posterAssetArgs<ExtArgs>
   subtitleAsset?: boolean | Prisma.Video$subtitleAssetArgs<ExtArgs>
   scenes?: boolean | Prisma.Video$scenesArgs<ExtArgs>
+  approvals?: boolean | Prisma.Video$approvalsArgs<ExtArgs>
   _count?: boolean | Prisma.VideoCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["video"]>
 
@@ -2318,6 +2493,7 @@ export type VideoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   posterAsset?: boolean | Prisma.Video$posterAssetArgs<ExtArgs>
   subtitleAsset?: boolean | Prisma.Video$subtitleAssetArgs<ExtArgs>
   scenes?: boolean | Prisma.Video$scenesArgs<ExtArgs>
+  approvals?: boolean | Prisma.Video$approvalsArgs<ExtArgs>
   _count?: boolean | Prisma.VideoCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type VideoIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2347,6 +2523,7 @@ export type $VideoPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     posterAsset: Prisma.$AssetPayload<ExtArgs> | null
     subtitleAsset: Prisma.$AssetPayload<ExtArgs> | null
     scenes: Prisma.$VideoScenePayload<ExtArgs>[]
+    approvals: Prisma.$ApprovalPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2780,6 +2957,7 @@ export interface Prisma__VideoClient<T, Null = never, ExtArgs extends runtime.Ty
   posterAsset<T extends Prisma.Video$posterAssetArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$posterAssetArgs<ExtArgs>>): Prisma.Prisma__AssetClient<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   subtitleAsset<T extends Prisma.Video$subtitleAssetArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$subtitleAssetArgs<ExtArgs>>): Prisma.Prisma__AssetClient<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   scenes<T extends Prisma.Video$scenesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$scenesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoScenePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  approvals<T extends Prisma.Video$approvalsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$approvalsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApprovalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3309,6 +3487,30 @@ export type Video$scenesArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
   take?: number
   skip?: number
   distinct?: Prisma.VideoSceneScalarFieldEnum | Prisma.VideoSceneScalarFieldEnum[]
+}
+
+/**
+ * Video.approvals
+ */
+export type Video$approvalsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Approval
+   */
+  select?: Prisma.ApprovalSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Approval
+   */
+  omit?: Prisma.ApprovalOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ApprovalInclude<ExtArgs> | null
+  where?: Prisma.ApprovalWhereInput
+  orderBy?: Prisma.ApprovalOrderByWithRelationInput | Prisma.ApprovalOrderByWithRelationInput[]
+  cursor?: Prisma.ApprovalWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ApprovalScalarFieldEnum | Prisma.ApprovalScalarFieldEnum[]
 }
 
 /**

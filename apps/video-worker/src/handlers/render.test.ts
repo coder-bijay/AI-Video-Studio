@@ -242,8 +242,9 @@ describe('video.render handler (P09-WK-01..07)', () => {
     expect((await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } })).status).toBe(
       'SUCCEEDED',
     );
+    // Ready to review (Phase 10).
     expect((await prisma.contentItem.findUniqueOrThrow({ where: { id: s.item.id } })).status).toBe(
-      'DRAFT',
+      'IN_REVIEW',
     );
     expect(existsSync(join(tempDir, 'videos', s.video.id))).toBe(false); // temp files cleaned (P09-WK-07)
   }, 60_000);
