@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { buttonClass } from '@/components/ui/button';
 import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
+import { BriefPanel } from '@/features/briefs/brief-panel';
 import { useContentItem } from '@/features/projects/api';
 import { ResearchStudio } from '@/features/research/research-studio';
 import { VerificationStudio } from '@/features/verification/verification-studio';
@@ -61,6 +62,7 @@ export default function ContentItemPage() {
           <p className="text-sm whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">{c.prompt}</p>
         </section>
       ) : null}
+      <BriefPanel item={c} />
       <div className="space-y-10">
         <ResearchStudio itemId={c.id} />
         <VerificationStudio itemId={c.id} />

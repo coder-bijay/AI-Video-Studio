@@ -1,0 +1,402 @@
+'use client';
+
+import { VIDEO_MODES, type VideoMode } from '@uvs/shared-types';
+import { MUSIC_MOODS, type MusicMood, type VideoBrief } from '@uvs/validation';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { SelectField, TextareaField } from '@/components/ui/select';
+import { useAsset } from '@/features/media/api';
+import { AssetPicker } from '@/features/media/library';
+import { MODE_INFO, MUSIC_LABELS } from './modes';
+
+export interface BriefDraft {
+  mode: VideoMode;
+  brief: VideoBrief;
+}
+
+/** Field errors from the API (`brief.script` → message). */
+export type BriefErrors = Partial<Record<string, string>>;
+
+const lines = (s: string) =>
+  s
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+/** Mode cards: what kind of video this is. */
+export function ModePicker({
+  value,
+  onChange,
+}: {
+  value: VideoMode;
+  onChange: (m: VideoMode) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium">What are you making?</legend>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {VIDEO_MODES.map((m) => {
+          const info = MODE_INFO[m];
+          const on = value === m;
+          return (
+            <label
+              key={m}
+              className={`flex cursor-pointer gap-2 rounded-md border p-3 text-sm transition-colors ${on ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950' : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'}`}
+            >
+              <input
+                type="radio"
+                name="video-mode"
+                value={m}
+                checked={on}
+                onChange={() => {
+                  onChange(m);
+                }}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-medium">{info.label}</span>
+                <span className="block text-xs text-zinc-500">{info.hint}</span>
+                {info.needs ? (
+                  <span className="mt-1 block text-xs text-indigo-700 dark:text-indigo-300">
+                    Needs: {info.needs}
+                  </span>
+                ) : null}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function AssetChip({ id, onRemove }: { id: string; onRemove: () => void }) {
+  const a = useAsset(id);
+  return (
+    <li className="flex items-center gap-2 rounded-md border border-zinc-200 px-2 py-1 text-xs dark:border-zinc-800">
+      <span className="max-w-48 truncate">
+        {a.data ? `${a.data.kind === 'VIDEO' ? 'Clip' : 'Image'} · ${a.data.title}` : 'Loading…'}
+      </span>
+      <button
+        type="button"
+        onClick={onRemove}
+        className="text-zinc-500 hover:text-red-600"
+        aria-label="Remove asset"
+      >
+        ×
+      </button>
+    </li>
+  );
+}
+
+/** Every brief field the chosen mode uses. Controlled: the parent keeps the draft and saves it. */
+export function BriefEditor({
+  draft,
+  onChange,
+  errors = {},
+  projectId,
+}: {
+  draft: BriefDraft;
+  onChange: (d: BriefDraft) => void;
+  errors?: BriefErrors;
+  projectId?: string;
+}) {
+  const { mode, brief } = draft;
+  const [picking, setPicking] = useState(false);
+  const set = (patch: Partial<VideoBrief>) => {
+    onChange({ mode, brief: { ...brief, ...patch } });
+  };
+  const usesScript = mode === 'BRIEF' || mode === 'EXACT_BRIEF';
+  const usesSteps = mode === 'BRIEF' || mode === 'FOOTAGE' || mode === 'PRODUCT';
+  const usesAssets = mode !== 'EXACT_BRIEF' || brief.assetIds.length > 0;
+  const product = brief.product ?? {
+    name: '',
+    brand: '',
+    highlights: [],
+    price: '',
+    ctaUrl: null,
+  };
+
+  return (
+    <div className="space-y-4">
+      <ModePicker
+        value={mode}
+        onChange={(m) => {
+          onChange({ mode: m, brief });
+        }}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field
+          label="Length (seconds)"
+          type="number"
+          min={10}
+          max={600}
+          placeholder="Project default"
+          value={brief.durationSec ?? ''}
+          error={errors['brief.durationSec']}
+          onChange={(e) => {
+            set({ durationSec: e.target.value ? Number(e.target.value) : null });
+          }}
+        />
+        <SelectField
+          label="Background music"
+          value={brief.music}
+          onChange={(e) => {
+            set({ music: e.target.value as MusicMood });
+          }}
+          hint="Original music made for this video."
+        >
+          {MUSIC_MOODS.map((m) => (
+            <option key={m} value={m}>
+              {MUSIC_LABELS[m]}
+            </option>
+          ))}
+        </SelectField>
+        <div className="flex flex-col justify-center gap-2 text-sm">
+          <label className="inline-flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={brief.soundEffects}
+              onChange={(e) => {
+                set({ soundEffects: e.target.checked });
+              }}
+            />
+            Sound effects
+          </label>
+          <label className="inline-flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={brief.autopilot}
+              onChange={(e) => {
+                set({ autopilot: e.target.checked });
+              }}
+            />
+            Autopilot (script → media → render)
+          </label>
+        </div>
+      </div>
+
+      {usesScript ? (
+        <TextareaField
+          label={
+            mode === 'EXACT_BRIEF' ? 'Your script (kept word for word)' : 'Your script or notes'
+          }
+          rows={6}
+          value={brief.script}
+          error={errors['brief.script']}
+          hint={
+            mode === 'EXACT_BRIEF'
+              ? 'Narration follows this exactly. Blank lines start a new scene.'
+              : 'Used as the backbone; the studio fills in what is missing.'
+          }
+          onChange={(e) => {
+            set({ script: e.target.value });
+          }}
+        />
+      ) : null}
+
+      {usesSteps ? (
+        <TextareaField
+          label="Steps or scenes (one per line)"
+          rows={4}
+          value={brief.steps.join('\n')}
+          error={errors['brief.steps']}
+          onChange={(e) => {
+            set({ steps: lines(e.target.value) });
+          }}
+        />
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Hook (optional)"
+          placeholder="The first line that grabs attention"
+          value={brief.hook}
+          error={errors['brief.hook']}
+          onChange={(e) => {
+            set({ hook: e.target.value });
+          }}
+        />
+        <Field
+          label="Call to action (optional)"
+          placeholder="e.g. Book a test ride this weekend"
+          value={brief.cta}
+          error={errors['brief.cta']}
+          onChange={(e) => {
+            set({ cta: e.target.value });
+          }}
+        />
+      </div>
+
+      {mode === 'PRODUCT' ? (
+        <fieldset className="space-y-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+          <legend className="px-1 text-sm font-medium">Product</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label="Name"
+              value={product.name}
+              error={errors['brief.product'] ?? errors['brief.product.name']}
+              onChange={(e) => {
+                set({ product: { ...product, name: e.target.value } });
+              }}
+            />
+            <Field
+              label="Brand"
+              value={product.brand}
+              onChange={(e) => {
+                set({ product: { ...product, brand: e.target.value } });
+              }}
+            />
+            <Field
+              label="Price, as you want it shown"
+              placeholder="e.g. from $4,999 (Dec 2026)"
+              value={product.price}
+              onChange={(e) => {
+                set({ product: { ...product, price: e.target.value } });
+              }}
+            />
+            <Field
+              label="Link for the description"
+              type="url"
+              placeholder="https://"
+              value={product.ctaUrl ?? ''}
+              error={errors['brief.product.ctaUrl']}
+              onChange={(e) => {
+                set({ product: { ...product, ctaUrl: e.target.value || null } });
+              }}
+            />
+          </div>
+          <TextareaField
+            label="Highlights (one per line)"
+            hint="Only what you give is said about the product. Factual claims are checked like any other."
+            value={product.highlights.join('\n')}
+            onChange={(e) => {
+              set({ product: { ...product, highlights: lines(e.target.value).slice(0, 8) } });
+            }}
+          />
+        </fieldset>
+      ) : null}
+
+      {mode === 'KIDS_RHYME' ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field
+            label="Mascot name (optional)"
+            placeholder="Left empty, an original one is made up"
+            value={brief.character?.name ?? ''}
+            onChange={(e) => {
+              const name = e.target.value;
+              set({
+                character: name.trim()
+                  ? { name, description: brief.character?.description ?? '' }
+                  : null,
+              });
+            }}
+          />
+          <Field
+            label="Mascot look"
+            placeholder="e.g. a round orange owl with big glasses"
+            value={brief.character?.description ?? ''}
+            disabled={!brief.character}
+            onChange={(e) => {
+              if (brief.character)
+                set({ character: { ...brief.character, description: e.target.value } });
+            }}
+          />
+        </div>
+      ) : null}
+
+      {usesAssets ? (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-medium">
+              Your images and clips {mode === 'FOOTAGE' ? '(required)' : '(optional)'}
+            </h3>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setPicking(true);
+              }}
+            >
+              Add media
+            </Button>
+          </div>
+          {brief.assetIds.length ? (
+            <ol className="flex flex-wrap gap-2">
+              {brief.assetIds.map((id) => (
+                <AssetChip
+                  key={id}
+                  id={id}
+                  onRemove={() => {
+                    set({ assetIds: brief.assetIds.filter((x) => x !== id) });
+                  }}
+                />
+              ))}
+            </ol>
+          ) : (
+            <p className="text-xs text-zinc-500">
+              Used in order, one per scene. Scenes without one get a generated visual.
+            </p>
+          )}
+          {errors['brief.assetIds'] ? (
+            <p className="text-sm text-red-600 dark:text-red-400">{errors['brief.assetIds']}</p>
+          ) : null}
+          {picking ? (
+            <AssetPicker
+              kinds={['IMAGE', 'VIDEO']}
+              {...(projectId ? { projectId } : {})}
+              onCancel={() => {
+                setPicking(false);
+              }}
+              onPick={(a) => {
+                if (!brief.assetIds.includes(a.id)) set({ assetIds: [...brief.assetIds, a.id] });
+                setPicking(false);
+              }}
+            />
+          ) : null}
+        </section>
+      ) : null}
+
+      <details className="rounded-md border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+        <summary className="cursor-pointer font-medium">Style reference (optional)</summary>
+        <div className="mt-3 grid gap-3">
+          <Field
+            label="Reference link"
+            type="url"
+            placeholder="https://…"
+            value={brief.reference.url ?? ''}
+            error={errors['brief.reference.url']}
+            onChange={(e) => {
+              set({ reference: { ...brief.reference, url: e.target.value || null } });
+            }}
+          />
+          <TextareaField
+            label="What you like about it"
+            hint="A style note only: the link is never fetched or copied, and the video stays original."
+            value={brief.reference.notes}
+            onChange={(e) => {
+              set({ reference: { ...brief.reference, notes: e.target.value } });
+            }}
+          />
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/** API validation details → field errors keyed by path. */
+export function briefErrors(details: unknown): BriefErrors {
+  const out: BriefErrors = {};
+  if (!Array.isArray(details)) return out;
+  for (const d of details as { path?: unknown; message?: unknown }[]) {
+    const path = Array.isArray(d.path)
+      ? d.path.join('.')
+      : typeof d.path === 'string'
+        ? d.path
+        : '';
+    if (path && typeof d.message === 'string') out[path] ??= d.message;
+  }
+  return out;
+}

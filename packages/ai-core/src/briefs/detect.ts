@@ -11,10 +11,14 @@ export interface DetectedBrief {
   cta: string;
   referenceUrl: string | null;
   productName: string | null;
+  /** The user asked for the whole video without stopping (still gated by verification and approval). */
+  autopilot: boolean;
   /** Why this mode was chosen, shown to the user so they can change it. */
   reason: string;
 }
 
+const AUTOPILOT =
+  /\b(auto[- ]?pilot|automatically|end[- ]to[- ]end|all the way|without (asking|stopping)|(make|create|produce|render) (the |a )?(full|final|whole|complete) video)\b/i;
 const RHYME =
   /\b(nursery\s+rhymes?|rhymes?|lullaby|sing[- ]?along|kids?'?\s+songs?|children'?s\s+songs?|toddler\s+songs?)\b/i;
 const EXACT =
@@ -69,6 +73,7 @@ export function detectBrief(
     cta: clean(CTA_MARK.exec(text)?.[1]),
     referenceUrl,
     productName: null as string | null,
+    autopilot: AUTOPILOT.test(text),
   };
 
   if (EXACT.test(text) && script)

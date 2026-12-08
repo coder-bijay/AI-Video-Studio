@@ -20,10 +20,11 @@ export function briefFromRequest(
     reference: { url: d.referenceUrl, notes: '' },
     product: d.mode === 'PRODUCT' ? { name: d.productName ?? intent.title.slice(0, 120) } : null,
     music: 'AUTO',
+    autopilot: d.autopilot,
   });
   const brief = parsed.success
     ? parsed.data
-    : videoBriefSchema.parse({ durationSec: d.durationSec });
+    : videoBriefSchema.parse({ durationSec: d.durationSec, autopilot: d.autopilot });
   // EXACT_BRIEF without a script it can follow falls back to BRIEF; FOOTAGE waits for assets.
   const mode = d.mode === 'EXACT_BRIEF' && !brief.script ? 'BRIEF' : d.mode;
   return { mode, brief };

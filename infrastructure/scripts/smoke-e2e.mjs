@@ -10,6 +10,8 @@
  * SOCIAL_PROVIDER_MODE=mock (local, staging). In production run it with SMOKE_SKIP_PUBLISH=1: it then
  * stops after approval and checks that publishing is allowed. It creates one project named
  * "Smoke test <timestamp>"; archive it afterwards if you like. Exits non-zero on the first failure.
+ * A last stage checks autopilot (script → media → render with no clicks, stopping at review); skip
+ * it with SMOKE_SKIP_AUTOPILOT=1 when the API runs with AUTOPILOT_INTERVAL_SEC=0.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -289,6 +291,37 @@ try {
       });
       if (j.status !== 'PUBLISHED') throw new Error(`publish ${j.status}: ${j.error ?? ''}`);
       ctx.postUrl = j.remoteUrl;
+    });
+  }
+
+  if (process.env.SMOKE_SKIP_AUTOPILOT !== '1') {
+    // Phase 15: asked for the whole video, autopilot takes script → media → render on its own
+    // (API sweep every AUTOPILOT_INTERVAL_SEC) and stops at review without approving anything.
+    const auto = await step('autopilot prompt → understanding', () =>
+      itemFromPrompt(
+        'A 20 second bedtime story about a sleepy owl who counts the stars. Make the final video automatically.',
+      ),
+    );
+    await step('autopilot reaches review on its own', async () => {
+      const item = await get(`/content-items/${auto.id}`);
+      if (!item.brief.autopilot) throw new Error('autopilot was not turned on from the prompt');
+      if (auto.contentType !== 'FICTIONAL') {
+        console.log(
+          `\n  (understood as ${String(auto.contentType)}; autopilot waits for verification)`,
+        );
+        const s = await get(`/content-items/${auto.id}/autopilot`);
+        if (s.stage !== 'WAITING') throw new Error(`expected WAITING, got ${s.stage}`);
+        return;
+      }
+      const s = await until('autopilot review', async () => {
+        const s = await get(`/content-items/${auto.id}/autopilot`);
+        if (s.stage === 'FAILED') throw new Error(s.message);
+        return s.stage === 'REVIEW' ? s : null;
+      });
+      show('autopilot', s);
+      const items = await get(`/content-items/${auto.id}/videos`);
+      if (!items?.[0] || items[0].status !== 'READY') throw new Error('no ready video');
+      if (items[0].review.state !== 'PENDING') throw new Error('autopilot must not approve');
     });
   }
 

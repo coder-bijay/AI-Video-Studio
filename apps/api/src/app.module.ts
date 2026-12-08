@@ -18,6 +18,7 @@ import { ResearchModule } from './research/research.module.js';
 import { AssetsModule } from './assets/assets.module.js';
 import { MediaModule } from './media/media.module.js';
 import { VideosModule } from './videos/videos.module.js';
+import { AutopilotModule } from './autopilot/autopilot.module.js';
 import { ApprovalsModule } from './approvals/approvals.module.js';
 import { SocialModule } from './social/social.module.js';
 import { OperationsModule } from './operations/operations.module.js';
@@ -46,6 +47,7 @@ import { VerificationModule } from './verification/verification.module.js';
     AssetsModule,
     MediaModule,
     VideosModule,
+    AutopilotModule,
     ApprovalsModule,
     SocialModule,
     PublishingModule,

@@ -1,7 +1,8 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ContentCategory, Language, Paginated } from '@uvs/shared-types';
+import type { ContentCategory, Language, Paginated, VideoMode } from '@uvs/shared-types';
+import type { VideoBrief } from '@uvs/validation';
 import { api } from '@/lib/api';
 
 export interface Project {
@@ -32,6 +33,8 @@ export interface ContentItem {
   riskLevel: string | null;
   languages: Language[];
   status: string;
+  mode: VideoMode;
+  brief: VideoBrief;
   createdAt: string;
   updatedAt: string;
 }
@@ -123,7 +126,7 @@ export function useContentItems(projectId: string) {
 export function useCreateContentItem(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { title: string; prompt: string }) =>
+    mutationFn: (input: { title: string; prompt: string; mode?: VideoMode; brief?: VideoBrief }) =>
       api.post<ContentItem>(`/projects/${projectId}/content-items`, input),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: projectKeys.items(projectId) });

@@ -59,4 +59,13 @@ describe('extractSteps', () => {
     expect(extractSteps('- only one')).toEqual([]);
     expect(extractSteps('Step 1: Open\nStep 2: Pour\n• Serve')).toEqual(['Open', 'Pour', 'Serve']);
   });
+
+  it('turns on autopilot only when asked for the whole video', () => {
+    expect(detectBrief('a bedtime story about a lost kite').autopilot).toBe(false);
+    expect(
+      detectBrief('a bedtime story about a lost kite, make the final video automatically')
+        .autopilot,
+    ).toBe(true);
+    expect(detectBrief('Create a complete video about volcanoes end-to-end').autopilot).toBe(true);
+  });
 });
