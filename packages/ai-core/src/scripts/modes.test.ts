@@ -286,7 +286,12 @@ describe('PRODUCT', () => {
     expect(text).toMatch(/120 km/);
     expect(text).not.toMatch(/3 hours/);
     expect(s.suggestions.join(' ')).toMatch(/not yet verified.*Charges in 3 hours/);
-    expect(s.scenes.at(-1)?.onScreenText).toBe('Price as you gave it: from $4,999 (Dec 2026)');
+    // Viewers see the price plainly; "as you gave it" is only a note to the person.
+    const price = s.scenes.find((x) => x.narration.startsWith('Price:'));
+    expect(price?.narration).toBe('Price: from $4,999 (Dec 2026).');
+    expect(price?.onScreenText).toBe('from $4,999 (Dec 2026)');
+    expect(s.scenes.at(-1)?.narration).toBe('Details and the link are in the description.');
+    expect(text).not.toMatch(/as you gave it/);
     expect(s.cta).toBe('Book a test ride today.');
     expect(s.metadata.description).toMatch(/https:\/\/example\.com\/volt/);
     expect(s.music.mood).toBe('EPIC');
@@ -300,6 +305,67 @@ describe('PRODUCT', () => {
       mood: 'UPBEAT',
       bpm: 118,
     });
+  });
+});
+
+describe('writing quality', () => {
+  const asset = (id: string, title: string) => ({
+    id,
+    kind: 'IMAGE' as const,
+    title,
+    tags: [],
+    durationSec: null,
+  });
+  it('tells a story about the prompt, with the title in sentence case', () => {
+    const s = valid(
+      ctx({
+        item: {
+          ...ctx().item,
+          title: 'The lighthouse cat',
+          topic: '',
+          prompt: 'A cozy story about a cat who keeps a lighthouse lamp burning',
+          category: 'FICTION_STORYTELLING',
+        },
+      }),
+    );
+    const text = s.scenes.map((x) => x.narration).join(' ');
+    expect(text).toContain(
+      'Once upon a time, there was a cat who keeps a lighthouse lamp burning.',
+    );
+    expect(text).not.toMatch(/about The /);
+  });
+  it('never narrates file names or system titles', () => {
+    const s = valid(
+      ctx({
+        mode: 'FOOTAGE',
+        assets: [
+          asset('a', 'IMG_2041.jpg'),
+          asset('b', 'Poster · Some video · revision 3'),
+          asset('c', 'Sunset over the lake'),
+        ],
+      }),
+    );
+    const text = s.scenes.map((x) => x.narration).join(' ');
+    expect(text).not.toMatch(/IMG_2041|Poster|revision/);
+    expect(text).toContain('It started like this.');
+    expect(text).toContain('Sunset over the lake.');
+    expect(s.suggestions.join(' ')).toMatch(/no descriptive title/);
+  });
+  it('sings about the topic from the prompt, not the title', () => {
+    const s = valid(
+      ctx({
+        mode: 'KIDS_RHYME',
+        item: {
+          ...ctx().item,
+          title: 'Brush your teeth song',
+          topic: '',
+          prompt: 'A sing-along rhyme for toddlers about brushing teeth',
+        },
+      }),
+    );
+    const text = s.scenes.map((x) => x.narration).join(' ');
+    expect(text).toContain('all about brushing teeth');
+    expect(text).not.toMatch(/teeth song/);
   });
 });
 

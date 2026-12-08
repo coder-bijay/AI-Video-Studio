@@ -18,7 +18,9 @@ const PHRASES = {
     story: 'And so the story goes on.',
     storyHook: (t: string) => `Tonight's story: ${t}.`,
     storyBeats: (t: string) => [
-      `Once upon a time, there was a tale about ${t}.`,
+      /^(a|an|the|one|two|three)\s/i.test(t)
+        ? `Once upon a time, there was ${t}.`
+        : `Once upon a time, there was a tale about ${t}.`,
       'Every day brought something new, and a little problem began to grow.',
       'Then came a moment of courage, kindness and a brand new idea.',
       'In the end, everyone learned something worth keeping.',
@@ -27,13 +29,22 @@ const PHRASES = {
     step: (n: number, s: string) => `Step ${String(n)}: ${s}`,
     footageHook: (t: string, n: number) => `${capital(t)} in ${String(n)} moments.`,
     footageLine: (title: string) => `${capital(title)}.`,
+    /** A gentle arc for photos without captions: first, middle and last moments. */
+    footageArc: [
+      'It started like this.',
+      'Then the fun began.',
+      'Every moment counted.',
+      'And this is how we will remember it.',
+    ],
     footageCta: 'Follow for more.',
     productHook: (name: string) => `Meet the ${name}.`,
     productIntro: (name: string, n: number) =>
-      n ? `${String(n)} things to know about the ${name}.` : `Here is the ${name}.`,
+      n ? `${String(n)} things to know about the ${name}.` : `Take a closer look at the ${name}.`,
+    closer: 'Take a closer look.',
+    linkInDescription: 'Details and the link are in the description.',
     productCta: 'Find out more at the link.',
     vehicleCta: 'Book a test ride today.',
-    price: (p: string) => `Price as you gave it: ${p}`,
+    price: (p: string) => `Price: ${p}.`,
   },
   ne: {
     hook: (t: string) => `के तपाईंले कहिल्यै ${t} बारे सोच्नुभएको छ?`,
@@ -53,13 +64,21 @@ const PHRASES = {
     step: (n: number, s: string) => `चरण ${String(n)}: ${s}`,
     footageHook: (t: string, n: number) => `${t}, ${String(n)} क्षणमा।`,
     footageLine: (title: string) => `${title}।`,
+    footageArc: [
+      'यसरी सुरु भयो।',
+      'त्यसपछि रमाइलो सुरु भयो।',
+      'हरेक क्षण अनमोल थियो।',
+      'र यसरी हामी यसलाई सम्झनेछौँ।',
+    ],
     footageCta: 'थपका लागि फलो गर्नुहोस्।',
     productHook: (name: string) => `${name} सँग चिनजान गर्नुहोस्।`,
     productIntro: (name: string, n: number) =>
-      n ? `${name} बारे ${String(n)} कुरा।` : `यो हो ${name}।`,
+      n ? `${name} बारे ${String(n)} कुरा।` : `${name} लाई नजिकबाट हेरौँ।`,
+    closer: 'नजिकबाट हेरौँ।',
+    linkInDescription: 'विवरण र लिङ्क डिस्क्रिप्सनमा छ।',
     productCta: 'थप जानकारी लिङ्कमा।',
     vehicleCta: 'आजै टेस्ट राइड बुक गर्नुहोस्।',
-    price: (p: string) => `तपाईंले दिएको मूल्य: ${p}`,
+    price: (p: string) => `मूल्य: ${p}।`,
   },
 } as const;
 
@@ -71,6 +90,29 @@ const firstWords = (s: string, n: number) => {
 };
 /** Topic without trailing punctuation, so templates can add their own. */
 const bareTopic = (t: string) => t.trim().replace(/[\s?!.।]+$/u, '');
+/** A title placed mid-sentence: "The lighthouse cat" → "the lighthouse cat". Names stay as they are. */
+const inSentence = (t: string) =>
+  /^(The|A|An|My|Our|Your|His|Her|Their|This|That|These|Those|How|Why|What|When|Where|Who|Which)\b/.test(
+    t,
+  )
+    ? (t[0] ?? '').toLowerCase() + t.slice(1)
+    : t;
+/** Words that describe the format, not the subject ("Brush your teeth song" → "Brush your teeth"). */
+const FORMAT_WORDS =
+  /\s+(song|rhyme|nursery rhyme|video|short|reel|story|explainer|walkaround|routine)$/i;
+/**
+ * What the video is about, for use inside sentences: the understood topic, else the "about …" part
+ * of a short prompt, else the title without format words. Never longer than 12 words.
+ */
+function subjectOf(item: ScriptContext['item']): string {
+  if (item.topic) return inSentence(bareTopic(item.topic));
+  const about = /\babout\s+(.+?)(?:[.!?;]|,\s|$)/i.exec(item.prompt)?.[1]?.trim();
+  if (about && words(about) <= 12) return bareTopic(about);
+  return inSentence(bareTopic(item.title).replace(FORMAT_WORDS, '') || bareTopic(item.title));
+}
+/** File names and system titles say nothing to a viewer ("IMG_2041.jpg", "Poster · … · revision 3"). */
+const MACHINE_TITLE =
+  /·|\brevision\s+\d|^(img|dsc|dscn|pxl|vid|mov|mvi|gopr|screenshot|photo|image|untitled)[\s_-]*\d*|\.(jpe?g|png|heic|webp|gif|mp4|mov|m4v|webm)$|^[\d\s_-]+$/i;
 /** Readable hashtag: letters and digits only, lower case, at most 40 characters. */
 const hashtag = (s: string) =>
   `#${s
@@ -99,6 +141,18 @@ export function distributeDurations(scenes: Scene[], target: number): Scene[] {
     ...s,
     durationSec: Math.max(2, Math.round((target * Math.max(words(s.narration), 3)) / total)),
   }));
+}
+
+/**
+ * Share the target length by words, but never stretch a scene past a relaxed pace for its words
+ * (no long silent stretches); a short script makes a shorter video.
+ */
+function fitWithoutPadding(scenes: Scene[], target: number): Scene[] {
+  return distributeDurations(scenes, target).map((s) => {
+    const spoken = words(s.narration) / WORDS_PER_SECOND;
+    const roomy = Math.ceil(Math.max(spoken * 1.6, spoken + 2.5, 3));
+    return { ...s, durationSec: Math.min(s.durationSec, roomy) };
+  });
 }
 
 /**
@@ -270,6 +324,8 @@ interface Draft {
 interface Helpers {
   p: (typeof PHRASES)['en'] | (typeof PHRASES)['ne'];
   topic: string;
+  /** What the video is about, ready to sit inside a sentence. */
+  subject: string;
   scene: (kind: Scene['kind'], narration: string, extra?: Partial<Scene>) => Scene;
   claimScenes: (fx?: Partial<Scene>) => Scene[];
   fx: (s: SoundEffect) => SoundEffect | null;
@@ -278,15 +334,16 @@ interface Helpers {
 const writeIdea: Writer = (ctx, h) => {
   const fictional =
     ctx.item.contentType === 'FICTIONAL' && !ctx.claims.some((c) => c.type === 'FACTUAL');
-  const hook = ctx.brief.hook || (fictional ? h.p.storyHook(capital(h.topic)) : h.p.hook(h.topic));
+  const hook =
+    ctx.brief.hook || (fictional ? h.p.storyHook(capital(h.topic)) : h.p.hook(inSentence(h.topic)));
   const cta = ctx.brief.cta || ctx.rules.style.callToAction || (fictional ? h.p.storyCta : h.p.cta);
   const creative = ctx.claims.filter((c) => c.type === 'CREATIVE' && c.text);
   const body = fictional
-    ? (creative.length ? creative.map((c) => c.text) : h.p.storyBeats(h.topic)).map((t, i) =>
+    ? (creative.length ? creative.map((c) => c.text) : h.p.storyBeats(h.subject)).map((t, i) =>
         h.scene('POINT', t, { transition: i % 2 ? 'SLIDE' : 'FADE' }),
       )
     : h.claimScenes();
-  const intro = fictional ? '' : h.p.intro(h.topic);
+  const intro = fictional ? '' : h.p.intro(inSentence(h.topic));
   return {
     scenes: [
       h.scene('HOOK', hook, { sfx: h.fx('WHOOSH') }),
@@ -430,8 +487,14 @@ const writeFootage: Writer = (ctx, h) => {
   const hook = ctx.brief.hook || h.p.footageHook(h.topic, n);
   const cta = ctx.brief.cta || ctx.rules.style.callToAction || h.p.footageCta;
   const suggestions: string[] = [];
+  const arc = h.p.footageArc;
+  const arcLine = (i: number) =>
+    i === 0 ? arc[0] : i === n - 1 ? arc[3] : (arc[1 + ((i - 1) % 2)] ?? arc[1]);
+  let machine = 0;
   const body = ctx.assets.map((a, i) => {
-    const text = lines[i] ?? h.p.footageLine(a.title || `${h.topic} ${String(i + 1)}`);
+    const titled = a.title.trim() && !MACHINE_TITLE.test(a.title.trim());
+    if (!lines[i] && !titled) machine++;
+    const text = lines[i] ?? (titled ? h.p.footageLine(a.title.trim()) : arcLine(i));
     const claim = matchClaim(text, ctx.claims);
     if (a.kind === 'VIDEO' && a.durationSec !== null && a.durationSec < 2)
       suggestions.push(
@@ -454,7 +517,9 @@ const writeFootage: Writer = (ctx, h) => {
   });
   if (!lines.length)
     suggestions.push(
-      'Narration uses your file titles. Give each image or clip a line (steps) for a better story.',
+      machine
+        ? 'Some files have no descriptive title, so their narration is a simple story arc. Give each image or clip a line (steps) to tell your own story.'
+        : 'Narration uses your file titles. Give each image or clip a line (steps) for a better story.',
     );
   if (lines.length > n)
     suggestions.push(
@@ -486,7 +551,7 @@ const writeFootage: Writer = (ctx, h) => {
 const writeKids: Writer = (ctx, h) => {
   const mascot = ctx.brief.character ?? pick(MASCOTS, h.topic);
   const m = mascot.name.split(' ')[0] ?? mascot.name;
-  const t = h.topic;
+  const t = h.subject;
   const visual = (what: string) =>
     `original cartoon character ${mascot.description}, ${what}; bright colours, simple shapes, child-friendly, no text`;
   const line = (pair: readonly string[], speaker: string, extra: Partial<Scene> = {}) => {
@@ -613,11 +678,26 @@ const writeProduct: Writer = (ctx, h) => {
       }),
       h.scene('INTRO', intro, { shade: 'COOL', assetId: ctx.assets[1]?.id ?? null }),
       ...features.map((f, i) => ({ ...f, assetId: ctx.assets[i + 2]?.id ?? null })),
-      h.scene('CTA', cta, {
-        onScreenText: prod.price ? h.p.price(prod.price).slice(0, 200) : firstWords(cta, 7),
-        shade: 'COOL',
-        sfx: h.fx('DING'),
-      }),
+      // The person's extra photos or clips, shown without claims.
+      ...ctx.assets.slice(features.length + 2).map((a, i) =>
+        h.scene('POINT', h.p.closer, {
+          assetId: a.id,
+          shade: 'COOL',
+          transition: (['SLIDE', 'ZOOM', 'FADE'] as const)[i % 3],
+          onScreenText: name.slice(0, 200),
+        }),
+      ),
+      ...(prod.price
+        ? [
+            h.scene('POINT', h.p.price(prod.price), {
+              onScreenText: prod.price.slice(0, 200),
+              shade: 'COOL',
+              sfx: h.fx('POP'),
+            }),
+          ]
+        : []),
+      h.scene('CTA', cta, { shade: 'COOL', sfx: h.fx('DING') }),
+      ...(prod.ctaUrl ? [h.scene('ENDING', h.p.linkInDescription, { shade: 'COOL' })] : []),
     ],
     hook,
     intro,
@@ -648,6 +728,7 @@ export function heuristicScript(ctx: ScriptContext): ScriptContent {
   const h: Helpers = {
     p,
     topic,
+    subject: subjectOf(ctx.item),
     fx: (s) => (sfxOn ? s : null),
     scene: (kind, narration, extra = {}) => ({
       kind,
@@ -676,11 +757,15 @@ export function heuristicScript(ctx: ScriptContext): ScriptContent {
   };
   const mode = ctx.mode in WRITERS ? ctx.mode : 'IDEA';
   const d = WRITERS[mode](ctx, h);
+  const target = ctx.brief.durationSec ?? ctx.defaults.durationSec;
   const scenes = (
-    d.fit
-      ? distributeDurations(d.scenes, ctx.defaults.durationSec)
-      : natural(d.scenes, d.keepLonger)
+    d.fit ? fitWithoutPadding(d.scenes, target) : natural(d.scenes, d.keepLonger)
   ).slice(0, 30);
+  const planned = scenes.reduce((n, s) => n + s.durationSec, 0);
+  if (d.fit && planned < target * 0.8)
+    d.suggestions.push(
+      `The target is ${String(target)} s but there is only about ${String(planned)} s to say, so the video is shorter rather than padded with silence. Add steps, lines or verified facts for a longer video.`,
+    );
   const keyPoints = (
     d.keyPoints.length
       ? d.keyPoints

@@ -159,7 +159,9 @@ describe('content.script handler (P07-BE-02..06)', () => {
     expect(en?.traceable).toBe(true);
     expect(en?.contextHash).toMatch(/^[0-9a-f]{64}$/);
     expect(en?.verificationSnapshotId).toBe(s.vs.id);
-    expect(Math.abs((en?.durationSec ?? 0) - 45)).toBeLessThanOrEqual(5);
+    // Never longer than the 45 s target; shorter when there is not enough to say (no padding).
+    expect(en?.durationSec).toBeGreaterThan(0);
+    expect(en?.durationSec).toBeLessThanOrEqual(45);
     expect(ne?.parentVersionId).toBe(en?.id);
     expect(ne?.needsReview).toBe(true);
     expect(ne?.notes[0]).toMatch(/translation/);

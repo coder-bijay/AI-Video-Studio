@@ -185,7 +185,7 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
       assets,
       item: {
         title: item.title,
-        topic: item.topic ?? item.title,
+        topic: item.topic ?? '',
         prompt: item.prompt,
         contentType: item.contentType,
         category: item.category,

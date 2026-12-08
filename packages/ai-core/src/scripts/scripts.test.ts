@@ -76,7 +76,14 @@ describe('heuristicScript (P07-BE-03/04/05)', () => {
       'CTA',
       'ENDING',
     ]);
-    expect(Math.abs(totalDuration(s) - 60)).toBeLessThanOrEqual(6);
+    // Two short facts do not fill 60 s: the video is shorter rather than padded with silence,
+    // and the person is told why.
+    expect(totalDuration(s)).toBeLessThanOrEqual(60);
+    for (const x of s.scenes)
+      expect(x.durationSec).toBeLessThanOrEqual(
+        Math.ceil((x.narration.split(/\s+/).length / 2.5) * 1.6) + 3,
+      );
+    expect(s.suggestions.join(' ')).toMatch(/shorter rather than padded/);
     const factual = s.scenes.filter((x) => x.factual);
     expect(factual.map((x) => x.claimIds)).toEqual([['c1'], ['c2']]);
     expect(factual[0]?.narration).toBe(ctx().claims[0]?.text);
