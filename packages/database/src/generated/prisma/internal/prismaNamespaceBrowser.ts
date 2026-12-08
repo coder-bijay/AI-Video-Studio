@@ -85,7 +85,10 @@ export const ModelName = {
   VideoScene: 'VideoScene',
   Approval: 'Approval',
   SocialAccount: 'SocialAccount',
-  OAuthState: 'OAuthState'
+  OAuthState: 'OAuthState',
+  PublishRequest: 'PublishRequest',
+  PublishJob: 'PublishJob',
+  PublishLog: 'PublishLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -728,6 +731,70 @@ export const OAuthStateScalarFieldEnum = {
 } as const
 
 export type OAuthStateScalarFieldEnum = (typeof OAuthStateScalarFieldEnum)[keyof typeof OAuthStateScalarFieldEnum]
+
+
+export const PublishRequestScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  videoId: 'videoId',
+  revision: 'revision',
+  checksum: 'checksum',
+  approvalId: 'approvalId',
+  idempotencyKey: 'idempotencyKey',
+  payloadHash: 'payloadHash',
+  scheduledAt: 'scheduledAt',
+  timezone: 'timezone',
+  confirmedAt: 'confirmedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PublishRequestScalarFieldEnum = (typeof PublishRequestScalarFieldEnum)[keyof typeof PublishRequestScalarFieldEnum]
+
+
+export const PublishJobScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  requestId: 'requestId',
+  contentItemId: 'contentItemId',
+  videoId: 'videoId',
+  revision: 'revision',
+  checksum: 'checksum',
+  approvalId: 'approvalId',
+  socialAccountId: 'socialAccountId',
+  platform: 'platform',
+  metadata: 'metadata',
+  scheduledAt: 'scheduledAt',
+  timezone: 'timezone',
+  status: 'status',
+  marker: 'marker',
+  remoteId: 'remoteId',
+  remotePostId: 'remotePostId',
+  remoteUrl: 'remoteUrl',
+  attempts: 'attempts',
+  polls: 'polls',
+  error: 'error',
+  errorKind: 'errorKind',
+  startedAt: 'startedAt',
+  publishedAt: 'publishedAt',
+  cancelledAt: 'cancelledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PublishJobScalarFieldEnum = (typeof PublishJobScalarFieldEnum)[keyof typeof PublishJobScalarFieldEnum]
+
+
+export const PublishLogScalarFieldEnum = {
+  id: 'id',
+  publishJobId: 'publishJobId',
+  at: 'at',
+  level: 'level',
+  event: 'event',
+  message: 'message',
+  data: 'data'
+} as const
+
+export type PublishLogScalarFieldEnum = (typeof PublishLogScalarFieldEnum)[keyof typeof PublishLogScalarFieldEnum]
 
 
 export const SortOrder = {

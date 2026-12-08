@@ -16,6 +16,7 @@ import { QueueService } from '../infra/queue.service.js';
 import { PRISMA, STORAGE } from '../infra/tokens.js';
 import { toJobView } from '../jobs/jobs.service.js';
 import { MediaService } from '../media/media.service.js';
+import { cancelPendingPublishes } from '../publishing/pending.js';
 
 export const VIDEO_ENTITY = 'video';
 const unprocessable = (code: string, message: string, details?: unknown) =>
@@ -190,6 +191,11 @@ export class VideosService {
           where: { id: v.item.id, ownerId, status: { in: ['IN_REVIEW', 'APPROVED'] } },
           data: { status: 'PRODUCING' },
         });
+        await cancelPendingPublishes(
+          tx,
+          { ownerId, contentItemId: v.item.id },
+          `Revision ${String(video.revision)} was rendered, so the approval of the earlier revision no longer applies`,
+        );
         const job = await tx.generationJob.create({
           data: {
             ownerId,

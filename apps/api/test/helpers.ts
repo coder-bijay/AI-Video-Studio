@@ -12,9 +12,15 @@ import { PRISMA, REDIS, STORAGE } from '../src/infra/tokens.js';
 
 /** Records enqueued jobs instead of talking to Redis. Set `failing` to simulate an outage. */
 export class FakeQueueService {
-  jobs: { queue: string; name: string; payload: unknown }[] = [];
+  jobs: { queue: string; name: string; payload: unknown; jobId?: string; delayMs?: number }[] = [];
+  removed: string[] = [];
   failing = false;
-  enqueue(queue: string, name: string, payload: { generationJobId?: string; entityId: string }) {
+  enqueue(
+    queue: string,
+    name: string,
+    payload: { generationJobId?: string; entityId: string },
+    opts: { jobId?: string; delayMs?: number } = {},
+  ) {
     if (this.failing)
       return Promise.reject(
         new HttpException(
@@ -25,8 +31,12 @@ export class FakeQueueService {
           503,
         ),
       );
-    this.jobs.push({ queue, name, payload });
-    return Promise.resolve(`${name}:${payload.generationJobId ?? payload.entityId}`);
+    this.jobs.push({ queue, name, payload, ...opts });
+    return Promise.resolve(opts.jobId ?? `${name}:${payload.generationJobId ?? payload.entityId}`);
+  }
+  remove(_queue: string, jobId: string) {
+    this.removed.push(jobId);
+    return Promise.resolve(true);
   }
   onApplicationShutdown() {
     return Promise.resolve();

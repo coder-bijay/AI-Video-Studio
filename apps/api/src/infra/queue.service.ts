@@ -31,12 +31,20 @@ export class QueueService implements OnApplicationShutdown {
   }
 
   /** Idempotent enqueue (job id derived from the generation job). Fails fast if Redis is down. */
-  async enqueue(name: QueueName, jobName: string, payload: QueueEnvelopeV1): Promise<string> {
-    const jobId = jobIdFor(jobName, payload);
+  async enqueue(
+    name: QueueName,
+    jobName: string,
+    payload: QueueEnvelopeV1,
+    opts: { jobId?: string; delayMs?: number } = {},
+  ): Promise<string> {
+    const jobId = opts.jobId ?? jobIdFor(jobName, payload);
     let timer: NodeJS.Timeout | undefined;
     try {
       await Promise.race([
-        this.queue(name).add(jobName, payload, { jobId }),
+        this.queue(name).add(jobName, payload, {
+          jobId,
+          ...(opts.delayMs && opts.delayMs > 0 ? { delay: Math.round(opts.delayMs) } : {}),
+        }),
         new Promise((_, reject) => {
           timer = setTimeout(() => {
             reject(new Error('enqueue timed out'));
@@ -54,6 +62,20 @@ export class QueueService implements OnApplicationShutdown {
       clearTimeout(timer);
     }
     return jobId;
+  }
+
+  /** Removes a waiting or delayed job (cancel). Returns false when it is already running or gone. */
+  async remove(name: QueueName, jobId: string): Promise<boolean> {
+    try {
+      const job = await this.queue(name).getJob(jobId);
+      if (!job) return false;
+      if (await job.isActive()) return false;
+      await job.remove();
+      return true;
+    } catch (err) {
+      this.logger.warn({ reason: (err as Error).message, queue: name, jobId }, 'remove failed');
+      return false;
+    }
   }
 
   async onApplicationShutdown() {

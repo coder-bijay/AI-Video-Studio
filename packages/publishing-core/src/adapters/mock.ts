@@ -75,7 +75,8 @@ export class MockSocialAdapter implements SocialAdapter {
       this.platform
     ];
     return Promise.resolve({
-      remoteId: `mock-${this.platform.toLowerCase()}-account`,
+      // A limited grant is a different (second) account, so both can be connected side by side.
+      remoteId: `mock-${this.platform.toLowerCase()}-account${accessToken.includes('limited') ? '-limited' : ''}`,
       displayName: name,
       handle: name.replace(/\s/g, '').toLowerCase(),
       accountType: this.platform === 'INSTAGRAM' ? 'BUSINESS' : 'creator',

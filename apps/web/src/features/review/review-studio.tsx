@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { formatDate } from '@/lib/labels';
 import { type VideoDetail, useVideo, useVideos, type VideoView } from '@/features/videos/api';
 import { REVIEW_LABEL, REVIEW_TONE, VideoPlayer } from '@/features/videos/video-studio';
+import { PublishPanel } from '@/features/publishing/publish-panel';
 import { useApprovalHistory, useDecide, usePublishability, useVideoApproval } from './api';
 
 const link = 'text-indigo-700 hover:underline dark:text-indigo-300';
@@ -143,6 +144,11 @@ function RevisionReview({
           <Comparison a={d.data} b={other.data} />
           <Decision itemId={itemId} video={d.data} />
         </>
+      ) : null}
+      {d.data.review.state === 'APPROVED' ? (
+        <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+          <PublishPanel video={d.data} />
+        </div>
       ) : null}
       <Scenes itemId={itemId} video={d.data} />
     </>

@@ -47,7 +47,7 @@ export const PLATFORM_INFO: Record<Platform, PlatformInfo> = {
     capabilities: {
       nativeScheduling: true,
       minDurationSec: 1,
-      maxDurationSec: 180,
+      maxDurationSec: 900,
       maxSizeBytes: 256 * 1024 ** 3,
       titleMax: 100,
       captionMax: 5000,
@@ -60,7 +60,7 @@ export const PLATFORM_INFO: Record<Platform, PlatformInfo> = {
       'A Google Cloud project with the YouTube Data API enabled and an OAuth consent screen.',
       'Uploads from unverified API projects are locked to private until the project passes a YouTube API audit.',
       'Each upload costs API quota (the default daily quota allows only a few uploads).',
-      'Vertical videos up to 3 minutes are treated as Shorts. Custom thumbnails need a verified channel.',
+      'Vertical videos up to 3 minutes are treated as Shorts. Unverified channels can upload up to 15 minutes. Custom thumbnails need a verified channel.',
     ],
     docsUrl: 'https://developers.google.com/youtube/v3/guides/uploading_a_video',
   },
