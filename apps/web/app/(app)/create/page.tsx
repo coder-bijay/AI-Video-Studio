@@ -62,9 +62,9 @@ function CreateVideo() {
   const [safe, setSafe] = useState(false);
   // Optional: back every fact with a web source before the script (slower). Off: the AI writes the facts.
   const [factCheck, setFactCheck] = useState(false);
-  // null = not chosen yet: follow what the text looks like (a long or labelled text is a finished script).
+  // null = not chosen yet: follow what the text looks like (a long or labelled text is a script or plan to follow).
   const [ownScriptChoice, setOwnScript] = useState<boolean | null>(null);
-  const looksLikeScript = prompt.length > 600 || /^\s*(?:\*\*|#+\s*)?(?:scene\s*\d|hook|narration|voice[\s-]?over|vo)\b/im.test(prompt);
+  const looksLikeScript = prompt.length > 600 || /^\s*(?:\*\*|#+\s*)?(?:scene\s*\d|step\s*\d|hook|narration|voice[\s-]?over|vo|visuals?|storyboard|steps|shot\s*\d)\b/im.test(prompt);
   const ownScript = ownScriptChoice ?? looksLikeScript;
 
   const list = projects.data?.items ?? [];
@@ -143,8 +143,10 @@ function CreateVideo() {
               <label className="mt-1 flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-0.5" checked={ownScript} onChange={(e) => setOwnScript(e.target.checked)} />
                 <span>
-                  <b>This is my finished script — use my words</b>. It is split into scenes (labels like Hook, Scene 1, Narration, Visual, CTA and
-                  Hashtags are understood) and read exactly as written. Off: the AI writes a new script from your idea.
+                  <b>Follow my script or plan exactly</b>. Your words, steps, scene order and picture descriptions are kept as written (labels like
+                  Hook, Scene 1, Step 1, Narration, Visual, Style, Duration, CTA and Hashtags are understood); anything you leave out — a scene&apos;s
+                  words, a picture, hashtags — is filled in by the AI. Off: the AI builds the video from your idea, adding related points, facts,
+                  picture ideas and hashtags.
                 </span>
               </label>
               <div className="mt-2 flex flex-wrap gap-1.5">

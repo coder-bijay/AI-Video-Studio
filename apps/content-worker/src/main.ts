@@ -6,7 +6,16 @@
  */
 import './tracing';
 import { randomUUID } from 'node:crypto';
-import { assembleContext, createSearchProvider, fitSceneDurations, parsePastedScript, createTextProvider, type ExtractedClaim, type SearchProvider } from '@avs/ai-core';
+import {
+  assembleContext,
+  briefRules,
+  IDEA_RULES,
+  mergeBrief,
+  PLAN_RULES,
+  readBrief,
+  storyboardRules,
+  createSearchProvider,
+  fitSceneDurations, createTextProvider, type ExtractedClaim, type SearchProvider } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -23,6 +32,7 @@ import {
   safeFetch,
 } from '@avs/research-core';
 import {
+  languageName,
   narrationShortfall,
   speechSeconds,
   type AutopilotPayload,
@@ -34,7 +44,7 @@ import {
 } from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
 import { runAutopilot, stopOrRetry, type AutopilotDeps } from './autopilot';
-import { ownScriptVersion } from './own-script';
+import { finishOwnScript } from './own-script';
 import { deeperQueries } from './research-plan';
 import { CAREFUL_FACT_RULES, copiedFromSources, CopiedWordingError, ORIGINALITY_RULES, rewriteRule, storedPassages } from './originality';
 import { prismaResearchReportStore, trackResearch } from './research-status';
@@ -117,6 +127,7 @@ async function classify(p: ClassifyPayload, ctx: JobContext) {
 async function research(p: ResearchPayload, ctx: JobContext) {
   const report = await db.researchReport.findUniqueOrThrow({ where: { id: p.reportId }, include: { contentItem: true } });
   const item = report.contentItem;
+  const requestBrief = readBrief(item.prompt);
 
   const classification = {
     contentType: (item.contentType ?? 'FACTUAL') as ContentType,
@@ -125,8 +136,8 @@ async function research(p: ResearchPayload, ctx: JobContext) {
     language: (item.languages[0] ?? 'en') as 'en' | 'ne',
     timeSensitive: item.timeSensitive,
     riskLevel: item.riskLevel ?? 'LOW',
-    // A pasted script's first words are not its subject: its title is.
-    topic: item.topic ?? (item.ownScript ? parsePastedScript(item.prompt).title : item.prompt.slice(0, 80)),
+    // A pasted script or plan's first words are not its subject: its topic or title is.
+    topic: item.topic ?? requestBrief.script.settings.topic ?? (requestBrief.kind === 'idea' ? item.prompt.slice(0, 80) : requestBrief.script.title),
     needsClarification: false,
   };
   const subject = classification.topic;
@@ -138,7 +149,8 @@ async function research(p: ResearchPayload, ctx: JobContext) {
   const claims: ExtractedClaim[] = stored.length
     ? stored.filter((c) => !c.removed)
     : await timed(ctx, { provider: ai.name, model: ai.model, operation: 'extract_claims', projectId: item.projectId }, () =>
-        ai.extractClaims(item.prompt, classification, { ownScript: item.ownScript }),
+        // A finished script: check what it says. A plan with gaps: also the facts its open steps need.
+        ai.extractClaims(item.prompt, classification, { ownScript: item.ownScript && requestBrief.kind === 'script' }),
       );
   const existing = new Map(stored.map((c) => [c.normalizedText, c]));
   const seen = new Set<string>();
@@ -314,34 +326,46 @@ async function script(p: ScriptPayload, ctx: JobContext) {
     provider: { name: ai.name, model: ai.model },
   });
 
-  const targetDurationSec = Number(ctxAssembled.settings.targetDurationSec) || 60;
-  if (item.ownScript) {
-    // The owner's own script: their words are the narration. With fact checking on, the sentences
-    // stating facts no source backed (left out in the Fact-check step) are removed and listed.
-    await ctx.progress(30, 'Splitting your script into scenes');
-    const unbacked = item.factCheck
-      ? (report?.claims ?? []).filter((c) => c.type !== 'CREATIVE' && (c.removed || c.status !== 'VERIFIED')).map((c) => ({ text: c.text }))
-      : [];
-    const out = ownScriptVersion(item.prompt, unbacked);
-    if (!out.scenes.length) throw new Error('Your script has no words to narrate after the unbacked facts were taken out. Edit the script or the facts and try again.');
-    await saveScriptVersion(item.id, p.language, out, report?.id, ctxAssembled.snapshot);
-    return;
-  }
-  await ctx.progress(30, `Writing ${p.language === 'ne' ? 'Nepali' : 'English'} script`);
+  // What the owner gave: a short idea (the AI plans it all), a plan (kept, gaps filled) or a full script (word for word).
+  const brief = readBrief(item.prompt);
+  const targetDurationSec = Number(item.targetDurationSec ?? brief.script.settings.durationSec ?? ctxAssembled.settings.targetDurationSec) || 60;
   const write = (extraRules: string[]) =>
     timed(ctx, { provider: ai.name, model: ai.model, operation: 'generate_script', projectId: item.projectId }, () =>
       ai.generateScript({
         prompt: item.prompt,
-        topic: item.topic ?? item.prompt,
+        topic: item.topic ?? brief.script.settings.topic ?? item.prompt,
         language: p.language,
         audience: aud?.name ?? item.audience ?? 'general',
         tone: String(ctxAssembled.settings.tone),
         targetDurationSec,
         verifiedClaims: verified,
-        rules: [...ctxAssembled.rules, ...ORIGINALITY_RULES, ...(item.factCheck ? [] : CAREFUL_FACT_RULES), ...extraRules],
+        rules: [...ctxAssembled.rules, ...ORIGINALITY_RULES, ...(item.factCheck ? [] : CAREFUL_FACT_RULES), ...briefRules(brief), ...extraRules],
       }),
     );
-  let out = await write([]);
+
+  if (item.ownScript && brief.kind !== 'idea') {
+    // The owner's own script or plan: their words, order and picture descriptions are kept. The AI
+    // only writes what a plan leaves open. With fact checking on, sentences stating facts no
+    // source backed (left out in the Fact-check step) are removed and listed.
+    let own: Parameters<typeof finishOwnScript>[0] = brief.script;
+    if (brief.kind === 'brief') {
+      await ctx.progress(30, 'Filling in the parts your plan leaves open');
+      own = mergeBrief(brief.script, await write(storyboardRules(brief)));
+    } else await ctx.progress(30, 'Splitting your script into scenes');
+    const unbacked = item.factCheck
+      ? (report?.claims ?? []).filter((c) => c.type !== 'CREATIVE' && (c.removed || c.status !== 'VERIFIED')).map((c) => ({ text: c.text }))
+      : [];
+    const out = finishOwnScript(own, unbacked);
+    if (!out.scenes.length) throw new Error('Your script has no words to narrate after the unbacked facts were taken out. Edit the script or the facts and try again.');
+    const allowedIds = new Set(verified.map((c) => c.id));
+    for (const sc of out.scenes) sc.claimIds = sc.claimIds.filter((id) => allowedIds.has(id));
+    await saveScriptVersion(item.id, p.language, out, report?.id, ctxAssembled.snapshot);
+    return;
+  }
+  await ctx.progress(30, `Writing ${languageName(p.language)} script`);
+  // A short idea gets a full plan around it; a detailed plan is followed step by step.
+  const kindRules = brief.kind === 'idea' ? IDEA_RULES : PLAN_RULES;
+  let out = await write(kindRules);
 
   // Facts are free to use; their wording is not. Rewrite once if a source is repeated word for word.
   const sources = report
@@ -351,7 +375,7 @@ async function script(p: ScriptPayload, ctx: JobContext) {
   let copied = copiedFromSources(out, hashes);
   if (copied.length) {
     await ctx.progress(60, 'Rewriting lines that matched a source word for word');
-    out = await write([rewriteRule(copied)]);
+    out = await write([...kindRules, rewriteRule(copied)]);
     copied = copiedFromSources(out, hashes);
     if (copied.length) throw new CopiedWordingError(copied);
   }
@@ -361,6 +385,7 @@ async function script(p: ScriptPayload, ctx: JobContext) {
   if (short) {
     await ctx.progress(70, 'Adding narration so the words fill the video');
     const longer = await write([
+      ...kindRules,
       `Your last draft's narration only fills about ${short.spokenSec} s of this ${targetDurationSec} s video. Write about ${short.wantWords} words of narration in total (about 2.5 spoken words per second), spread over the scenes so each scene's words fill its durationSec. Explain more, add examples and the greeting/ending; do not add facts that are not in the verified list.`,
     ]);
     // Keep the new draft only if it says more and copies no source wording.
