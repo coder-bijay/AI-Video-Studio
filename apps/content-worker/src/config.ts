@@ -1,10 +1,47 @@
-import { baseEnvSchema, loadConfig, redisEnvSchema, workerEnvSchema, z } from '@uvs/config';
+import {
+  baseEnvSchema,
+  databaseEnvSchema,
+  loadConfig,
+  redisEnvSchema,
+  workerEnvSchema,
+  z,
+} from '@uvs/config';
+
+/** Blank lines copied from .env.example mean "not set". */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
 
 export const workerConfigSchema = baseEnvSchema
   .extend(redisEnvSchema.shape)
+  .extend(databaseEnvSchema.shape)
   .extend(workerEnvSchema.shape)
-  .extend({ CONTENT_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(2) });
+  .extend({
+    CONTENT_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(2),
+    /** `mock` runs a keyless heuristic analyser for local development and tests. */
+    AI_PROVIDER: optional(z.enum(['openai', 'mock'])),
+    OPENAI_API_KEY: optional(z.string().min(1)),
+    OPENAI_MODEL: optional(z.string().min(1)).transform((v) => v ?? 'gpt-5-mini'),
+    OPENAI_BASE_URL: optional(z.url()),
+  })
+  .transform((c, ctx) => {
+    const AI_PROVIDER = c.AI_PROVIDER ?? (c.OPENAI_API_KEY ? 'openai' : 'mock');
+    if (AI_PROVIDER === 'mock' && c.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AI_PROVIDER'],
+        message: 'the mock provider is not allowed in production',
+      });
+    }
+    if (AI_PROVIDER === 'openai' && !c.OPENAI_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['OPENAI_API_KEY'],
+        message: 'required when AI_PROVIDER=openai',
+      });
+    }
+    return { ...c, AI_PROVIDER };
+  });
 
-export type WorkerConfig = z.infer<typeof workerConfigSchema>;
+export type WorkerConfig = z.output<typeof workerConfigSchema>;
 
 export const loadWorkerConfig = () => loadConfig(workerConfigSchema);

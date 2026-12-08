@@ -66,7 +66,9 @@ export const ModelName = {
   AudienceProfile: 'AudienceProfile',
   AudienceProfileVersion: 'AudienceProfileVersion',
   ProjectRuleOverride: 'ProjectRuleOverride',
-  ContextSnapshot: 'ContextSnapshot'
+  ContextSnapshot: 'ContextSnapshot',
+  Conversation: 'Conversation',
+  Message: 'Message'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -322,6 +324,36 @@ export const ContextSnapshotScalarFieldEnum = {
 export type ContextSnapshotScalarFieldEnum = (typeof ContextSnapshotScalarFieldEnum)[keyof typeof ContextSnapshotScalarFieldEnum]
 
 
+export const ConversationScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  contentItemId: 'contentItemId',
+  title: 'title',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ConversationScalarFieldEnum = (typeof ConversationScalarFieldEnum)[keyof typeof ConversationScalarFieldEnum]
+
+
+export const MessageScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  conversationId: 'conversationId',
+  role: 'role',
+  content: 'content',
+  attachments: 'attachments',
+  preferences: 'preferences',
+  intent: 'intent',
+  usage: 'usage',
+  replyToId: 'replyToId',
+  createdAt: 'createdAt'
+} as const
+
+export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -335,6 +367,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {

@@ -113,7 +113,15 @@ services:
         dockerfile: infrastructure/docker/node-service.Dockerfile,
         args: { APP: content-worker },
       }
-    environment: { <<: *app-env, CONTENT_WORKER_CONCURRENCY: '2', HEALTH_PORT: '4101' }
+    # Needs OPENAI_API_KEY in your shell. For a keyless run: CONTENT_WORKER_NODE_ENV=development AI_PROVIDER=mock
+    environment:
+      <<: *app-env
+      NODE_ENV: ${CONTENT_WORKER_NODE_ENV:-production}
+      CONTENT_WORKER_CONCURRENCY: '2'
+      HEALTH_PORT: '4101'
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
     depends_on: *app-depends
 
   verification-worker:

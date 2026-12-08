@@ -78,3 +78,11 @@ export const ContentItemStatus = {
 } as const
 
 export type ContentItemStatus = (typeof ContentItemStatus)[keyof typeof ContentItemStatus]
+
+
+export const MessageRole = {
+  USER: 'USER',
+  ASSISTANT: 'ASSISTANT'
+} as const
+
+export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole]

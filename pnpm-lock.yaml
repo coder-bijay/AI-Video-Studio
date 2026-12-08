@@ -32,6 +32,9 @@ importers:
       '@nestjs/throttler':
         specifier: ^6.8.0
         version: 6.8.0(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)
+      '@uvs/ai-core':
+        specifier: workspace:*
+        version: link:../../packages/ai-core
       '@uvs/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -120,15 +123,24 @@ importers:
 
   apps/content-worker:
     dependencies:
+      '@uvs/ai-core':
+        specifier: workspace:*
+        version: link:../../packages/ai-core
       '@uvs/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@uvs/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@uvs/logger':
         specifier: workspace:*
         version: link:../../packages/logger
       '@uvs/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@uvs/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@uvs/validation':
         specifier: workspace:*
         version: link:../../packages/validation
@@ -262,6 +274,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
+      '@uvs/ai-core':
+        specifier: workspace:*
+        version: link:../../packages/ai-core
       '@uvs/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client

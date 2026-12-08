@@ -31,3 +31,28 @@ export const STATUS_LABELS: Record<string, string> = {
 export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(iso));
 }
+
+export const CONTENT_TYPE_LABELS: Record<string, string> = {
+  FACTUAL: 'Factual',
+  FICTIONAL: 'Fiction',
+  MIXED: 'Story with facts',
+  OPINION: 'Opinion / review',
+  INSTRUCTIONAL: 'How-to',
+};
+
+export const RISK_LABELS: Record<string, string> = {
+  LOW: 'Low risk',
+  MEDIUM: 'Medium risk',
+  HIGH: 'High risk',
+  CRITICAL: 'Critical risk',
+};
+
+export const RISK_TONES: Record<string, 'neutral' | 'green' | 'amber' | 'red'> = {
+  LOW: 'green',
+  MEDIUM: 'amber',
+  HIGH: 'red',
+  CRITICAL: 'red',
+};
+
+/** "HEALTH_MEDICAL" → "Health medical". */
+export const humanize = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ');

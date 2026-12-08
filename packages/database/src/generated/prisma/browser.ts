@@ -97,3 +97,13 @@ export type ProjectRuleOverride = Prisma.ProjectRuleOverrideModel
  * Immutable record of the exact resolved context a generation ran with (PRD §14).
  */
 export type ContextSnapshot = Prisma.ContextSnapshotModel
+/**
+ * Model Conversation
+ * A project-scoped chat thread. May be linked to the content item it is shaping.
+ */
+export type Conversation = Prisma.ConversationModel
+/**
+ * Model Message
+ * Messages are append-only. Assistant messages carry the validated structured intent.
+ */
+export type Message = Prisma.MessageModel

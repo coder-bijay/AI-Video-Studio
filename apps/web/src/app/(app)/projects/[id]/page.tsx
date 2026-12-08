@@ -102,6 +102,9 @@ export default function ProjectDetailPage() {
         description={p.description || undefined}
         actions={
           <>
+            <Link href={`/projects/${p.id}/chat`} className={buttonClass('secondary')}>
+              Chat
+            </Link>
             <Link href={`/projects/${p.id}/rules`} className={buttonClass('secondary')}>
               Rules &amp; context
             </Link>
