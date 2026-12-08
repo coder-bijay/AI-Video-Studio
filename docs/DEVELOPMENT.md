@@ -106,6 +106,7 @@ If your registry access differs, set `MINIO_IMAGE` to another S3-compatible MinI
 - Worker tests use their own database, `universal_video_worker_test` (or `WORKER_TEST_DATABASE_URL`), because Turbo runs
   suites in parallel and both truncate tables. Create it once and run `DATABASE_URL=<worker test url> pnpm db:deploy`.
 - The verification worker uses `universal_video_verification_test` (or `VERIFICATION_TEST_DATABASE_URL`) for the same reason.
+- The video worker uses `universal_video_video_test` (or `VIDEO_TEST_DATABASE_URL`). Its tests use in-memory storage.
 - `packages/queue` round-trip tests need a real Redis. They use DB 15 (`QUEUE_TEST_REDIS_URL`) so development queues are untouched.
 
 ## Research (Phase 5)
@@ -144,3 +145,12 @@ If your registry access differs, set `MINIO_IMAGE` to another S3-compatible MinI
 - Generation runs on the content worker (`content.script`). With no LLM key configured, the mock provider writes a
   deterministic script and a partial Nepali translation, flagged for review.
 - To try Nepali locally, add `ne` to the project's languages.
+
+## Media (Phase 8)
+
+- Browsers upload straight to object storage with a signed PUT URL, so the bucket must allow CORS `PUT` from the
+  web origin. MinIO allows all origins by default. On S3, add a CORS rule for `WEB_URL`.
+- Without `ELEVENLABS_API_KEY` or `IMAGE_PROVIDER_API_KEY`, the video worker makes placeholder audio and images
+  (licence text says so). The worker refuses to start in production without them.
+- Any S3-compatible server works for local runs. If Docker is unavailable, an S3 emulator such as `s3rver` will
+  do: configure the bucket with a CORS rule, and use the emulator's own access keys in `.env`.

@@ -78,7 +78,9 @@ export const ModelName = {
   VerificationReview: 'VerificationReview',
   VerificationSnapshot: 'VerificationSnapshot',
   Script: 'Script',
-  ScriptVersion: 'ScriptVersion'
+  ScriptVersion: 'ScriptVersion',
+  Asset: 'Asset',
+  MediaSelection: 'MediaSelection'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -563,6 +565,56 @@ export const ScriptVersionScalarFieldEnum = {
 } as const
 
 export type ScriptVersionScalarFieldEnum = (typeof ScriptVersionScalarFieldEnum)[keyof typeof ScriptVersionScalarFieldEnum]
+
+
+export const AssetScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  contentItemId: 'contentItemId',
+  kind: 'kind',
+  origin: 'origin',
+  status: 'status',
+  storageKey: 'storageKey',
+  mimeType: 'mimeType',
+  sizeBytes: 'sizeBytes',
+  checksum: 'checksum',
+  title: 'title',
+  filename: 'filename',
+  tags: 'tags',
+  durationSec: 'durationSec',
+  width: 'width',
+  height: 'height',
+  language: 'language',
+  provider: 'provider',
+  model: 'model',
+  prompt: 'prompt',
+  voiceId: 'voiceId',
+  license: 'license',
+  sourceUrl: 'sourceUrl',
+  attribution: 'attribution',
+  generationJobId: 'generationJobId',
+  generationKey: 'generationKey',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type AssetScalarFieldEnum = (typeof AssetScalarFieldEnum)[keyof typeof AssetScalarFieldEnum]
+
+
+export const MediaSelectionScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  scriptVersionId: 'scriptVersionId',
+  sceneIndex: 'sceneIndex',
+  role: 'role',
+  assetId: 'assetId',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MediaSelectionScalarFieldEnum = (typeof MediaSelectionScalarFieldEnum)[keyof typeof MediaSelectionScalarFieldEnum]
 
 
 export const SortOrder = {

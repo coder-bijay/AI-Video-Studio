@@ -184,3 +184,40 @@ export const ScriptOrigin = {
 } as const
 
 export type ScriptOrigin = (typeof ScriptOrigin)[keyof typeof ScriptOrigin]
+
+
+export const AssetKind = {
+  AUDIO: 'AUDIO',
+  IMAGE: 'IMAGE',
+  VIDEO: 'VIDEO',
+  SUBTITLE: 'SUBTITLE'
+} as const
+
+export type AssetKind = (typeof AssetKind)[keyof typeof AssetKind]
+
+
+export const AssetOrigin = {
+  GENERATED: 'GENERATED',
+  UPLOADED: 'UPLOADED'
+} as const
+
+export type AssetOrigin = (typeof AssetOrigin)[keyof typeof AssetOrigin]
+
+
+export const AssetStatus = {
+  PENDING_UPLOAD: 'PENDING_UPLOAD',
+  READY: 'READY',
+  FAILED: 'FAILED',
+  DELETED: 'DELETED'
+} as const
+
+export type AssetStatus = (typeof AssetStatus)[keyof typeof AssetStatus]
+
+
+export const MediaRole = {
+  VOICE: 'VOICE',
+  VISUAL: 'VISUAL',
+  SUBTITLES: 'SUBTITLES'
+} as const
+
+export type MediaRole = (typeof MediaRole)[keyof typeof MediaRole]

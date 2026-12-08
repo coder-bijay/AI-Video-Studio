@@ -181,3 +181,13 @@ export type Script = Prisma.ScriptModel
  * Immutable script version. Edits, regenerations and translations always add a new version.
  */
 export type ScriptVersion = Prisma.ScriptVersionModel
+/**
+ * Model Asset
+ * A stored media file. Objects live in a private bucket; the browser only ever gets short-lived signed URLs.
+ */
+export type Asset = Prisma.AssetModel
+/**
+ * Model MediaSelection
+ * Which asset a scene of a script version uses. Scene -1 is the whole script (subtitles).
+ */
+export type MediaSelection = Prisma.MediaSelectionModel

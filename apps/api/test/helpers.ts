@@ -32,22 +32,63 @@ export class FakeQueueService {
   }
 }
 
+/** In-memory stand-in for the private bucket; signed URLs are opaque fakes. */
+export class FakeStorage {
+  objects = new Map<string, { body: Uint8Array; contentType: string }>();
+  deleted: string[] = [];
+  ensureBucket = () => Promise.resolve();
+  isHealthy = () => Promise.resolve(true);
+  presignUpload(key: string, contentType: string, ttl = 900) {
+    return Promise.resolve(
+      `https://storage.test/upload/${key}?ct=${contentType}&ttl=${String(ttl)}&sig=x`,
+    );
+  }
+  presignDownload(key: string, ttl = 600) {
+    return Promise.resolve(`https://storage.test/download/${key}?ttl=${String(ttl)}&sig=x`);
+  }
+  /** What a browser PUT to the signed URL would do. */
+  upload(key: string, body: Uint8Array, contentType: string) {
+    this.objects.set(key, { body, contentType });
+  }
+  put(key: string, body: Uint8Array, contentType: string) {
+    this.objects.set(key, { body, contentType });
+    return Promise.resolve({ checksum: 'x' });
+  }
+  head(key: string) {
+    const o = this.objects.get(key);
+    return Promise.resolve(o ? { size: o.body.byteLength, contentType: o.contentType } : null);
+  }
+  getRange(key: string, length: number) {
+    return Promise.resolve((this.objects.get(key)?.body ?? new Uint8Array()).slice(0, length));
+  }
+  getBytes(key: string) {
+    return Promise.resolve(this.objects.get(key)?.body ?? new Uint8Array());
+  }
+  delete(key: string) {
+    this.deleted.push(key);
+    this.objects.delete(key);
+    return Promise.resolve();
+  }
+}
+
 export interface TestApp {
   app: INestApplication;
   prisma: PrismaClient;
   config: ApiConfig;
   queue: FakeQueueService;
+  storage: FakeStorage;
   close: () => Promise<void>;
 }
 
 /** Boots the real AppModule on the test database; Redis and object storage are stubbed. */
 export async function createTestApp(): Promise<TestApp> {
   const queue = new FakeQueueService();
+  const storage = new FakeStorage();
   const mod = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(REDIS)
     .useValue({ quit: async () => 'OK', status: 'ready', ping: async () => 'PONG' })
     .overrideProvider(STORAGE)
-    .useValue({ ensureBucket: async () => undefined, isHealthy: async () => true })
+    .useValue(storage)
     .overrideProvider(QueueService)
     .useValue(queue)
     .compile();
@@ -55,7 +96,7 @@ export async function createTestApp(): Promise<TestApp> {
   const app = configureApp(mod.createNestApplication(), config);
   await app.init();
   const prisma = mod.get<PrismaClient>(PRISMA);
-  return { app, prisma, config, queue, close: () => app.close() };
+  return { app, prisma, config, queue, storage, close: () => app.close() };
 }
 
 /** Wipe all tables between test files (test database only). */

@@ -12,6 +12,8 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export interface StorageConfig {
   endpoint?: string | undefined;
+  /** Host browsers reach; signed URLs are issued for it. Defaults to `endpoint`. */
+  publicEndpoint?: string | undefined;
   region: string;
   bucket: string;
   accessKeyId: string;
@@ -25,16 +27,21 @@ export const DEFAULT_DOWNLOAD_TTL_SEC = 10 * 60;
 
 export class ObjectStorage {
   readonly client: S3Client;
+  /** Signs URLs for the public endpoint; signing is local, it never connects. */
+  private readonly signer: S3Client;
   readonly bucket: string;
 
   constructor(cfg: StorageConfig) {
     this.bucket = cfg.bucket;
-    this.client = new S3Client({
-      region: cfg.region,
-      endpoint: cfg.endpoint,
-      forcePathStyle: cfg.forcePathStyle ?? true,
-      credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
-    });
+    const make = (endpoint: string | undefined) =>
+      new S3Client({
+        region: cfg.region,
+        endpoint,
+        forcePathStyle: cfg.forcePathStyle ?? true,
+        credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
+      });
+    this.client = make(cfg.endpoint);
+    this.signer = cfg.publicEndpoint ? make(cfg.publicEndpoint) : this.client;
   }
 
   async ensureBucket(): Promise<void> {
@@ -60,16 +67,29 @@ export class ObjectStorage {
     maxTtlSec = DEFAULT_UPLOAD_TTL_SEC,
   ): Promise<string> {
     return getSignedUrl(
-      this.client,
+      this.signer,
       new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: contentType }),
       { expiresIn: maxTtlSec },
     );
   }
 
-  presignDownload(key: string, ttlSec = DEFAULT_DOWNLOAD_TTL_SEC): Promise<string> {
-    return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
-      expiresIn: ttlSec,
-    });
+  /** `filename` makes the browser download rather than display (used for originals). */
+  presignDownload(
+    key: string,
+    ttlSec = DEFAULT_DOWNLOAD_TTL_SEC,
+    filename?: string,
+  ): Promise<string> {
+    return getSignedUrl(
+      this.signer,
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ResponseContentDisposition: filename
+          ? `attachment; filename="${filename.replace(/[^\w.\- ]/g, '_')}"`
+          : undefined,
+      }),
+      { expiresIn: ttlSec },
+    );
   }
 
   async put(
@@ -101,6 +121,19 @@ export class ObjectStorage {
 
   async getBytes(key: string): Promise<Uint8Array> {
     const r = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if (!r.Body) throw new Error(`Empty object body: ${key}`);
+    return r.Body.transformToByteArray();
+  }
+
+  /** First bytes of an object (for signature checks) without downloading all of it. */
+  async getRange(key: string, length: number): Promise<Uint8Array> {
+    const r = await this.client.send(
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Range: `bytes=0-${String(length - 1)}`,
+      }),
+    );
     if (!r.Body) throw new Error(`Empty object body: ${key}`);
     return r.Body.transformToByteArray();
   }

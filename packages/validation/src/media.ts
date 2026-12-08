@@ -1,0 +1,110 @@
+import { z } from 'zod';
+import { idSchema, paginationQuerySchema, queuePayloadV1 } from './common.js';
+
+export const VIDEO_JOBS = {
+  media: 'video.media',
+} as const;
+
+/** Upload allowlist. The API also checks size caps per type and the file's real signature. */
+export const UPLOAD_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'audio/mpeg',
+  'audio/wav',
+  'video/mp4',
+] as const;
+export const ASSET_KINDS = ['AUDIO', 'IMAGE', 'VIDEO', 'SUBTITLE'] as const;
+export const MEDIA_ROLES = ['VOICE', 'VISUAL', 'SUBTITLES'] as const;
+
+const tagsSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(1)
+      .max(40)
+      .regex(/^[\p{L}\p{N} _-]+$/u, { error: 'Tags use letters, numbers, spaces, - and _' }),
+  )
+  .max(20)
+  .transform((t) => [...new Set(t)]);
+const httpUrl = z.url({ protocol: /^https?$/ }).max(2000);
+
+export const createUploadSchema = z.strictObject({
+  filename: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .refine((f) => !/[\\/\0]/.test(f), { error: 'File names cannot contain slashes' }),
+  mimeType: z.enum(UPLOAD_MIME_TYPES, { error: 'This file type is not supported' }),
+  sizeBytes: z.number().int().positive(),
+  projectId: idSchema.optional(),
+  contentItemId: idSchema.optional(),
+  title: z.string().trim().min(1).max(150).optional(),
+  tags: tagsSchema.default([]),
+  /** Who may use it and how. Uploaders confirm they have the rights. */
+  license: z.string().trim().min(2).max(300),
+  sourceUrl: httpUrl.optional(),
+  attribution: z.string().trim().max(300).optional(),
+});
+export type CreateUpload = z.output<typeof createUploadSchema>;
+
+export const confirmUploadSchema = z.strictObject({ assetId: idSchema });
+
+export const listAssetsQuerySchema = paginationQuerySchema.extend({
+  kind: z.enum(ASSET_KINDS).optional(),
+  origin: z.enum(['GENERATED', 'UPLOADED']).optional(),
+  projectId: idSchema.optional(),
+  contentItemId: idSchema.optional(),
+  tag: z.string().trim().toLowerCase().max(40).optional(),
+  q: z.string().trim().max(100).optional(),
+});
+export type ListAssetsQuery = z.output<typeof listAssetsQuerySchema>;
+
+export const updateAssetSchema = z
+  .strictObject({
+    title: z.string().trim().min(1).max(150),
+    tags: tagsSchema,
+    license: z.string().trim().min(2).max(300),
+    attribution: z.string().trim().max(300).nullable(),
+    sourceUrl: httpUrl.nullable(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, { error: 'Nothing to update' });
+export type UpdateAsset = z.output<typeof updateAssetSchema>;
+
+export const pronunciationSchema = z.strictObject({
+  term: z.string().trim().min(1).max(80),
+  say: z.string().trim().min(1).max(120),
+});
+
+const mediaOptions = {
+  voiceId: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]{3,64}$/, { error: 'Choose a valid voice' }),
+  speed: z.number().min(0.7).max(1.2).default(1),
+  pronunciations: z.array(pronunciationSchema).max(50).default([]),
+  include: z
+    .strictObject({
+      voice: z.boolean().default(true),
+      images: z.boolean().default(true),
+      subtitles: z.boolean().default(true),
+    })
+    .refine((i) => i.voice || i.images || i.subtitles, { error: 'Choose something to generate' })
+    .default({ voice: true, images: true, subtitles: true }),
+  /** Ignore matching assets from earlier runs and call the providers again. */
+  regenerate: z.boolean().default(false),
+};
+
+export const generateMediaSchema = z.strictObject(mediaOptions);
+export type GenerateMedia = z.output<typeof generateMediaSchema>;
+
+export const selectMediaSchema = z.strictObject({ assetId: idSchema });
+
+export const mediaJobPayloadSchema = queuePayloadV1(
+  z.object({ scriptVersionId: idSchema, ...mediaOptions }),
+);
+export type MediaJobPayload = z.infer<typeof mediaJobPayloadSchema>;

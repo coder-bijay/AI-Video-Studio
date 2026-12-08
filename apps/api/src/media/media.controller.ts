@@ -1,0 +1,53 @@
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Req } from '@nestjs/common';
+import {
+  type GenerateMedia,
+  generateMediaSchema,
+  idSchema,
+  MEDIA_ROLES,
+  selectMediaSchema,
+  z,
+} from '@uvs/validation';
+import type { Request } from 'express';
+import { type AuthContext, CurrentUser } from '../common/auth-context.js';
+import { ZodPipe } from '../common/zod-validation.pipe.js';
+import { MediaService } from './media.service.js';
+
+const idPipe = new ZodPipe(idSchema);
+
+@Controller()
+export class MediaController {
+  constructor(private readonly svc: MediaService) {}
+
+  @Get('voices')
+  voices() {
+    return this.svc.voices();
+  }
+
+  /** 202. Requires a traceable script version and, for factual content, current verification. */
+  @Post('script-versions/:id/media/generate')
+  @HttpCode(202)
+  generate(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodPipe(generateMediaSchema)) dto: GenerateMedia,
+    @Req() req: Request,
+  ) {
+    return this.svc.generate(auth.userId, id, dto, req.requestId);
+  }
+
+  @Get('script-versions/:id/media')
+  get(@CurrentUser() auth: AuthContext, @Param('id', idPipe) id: string) {
+    return this.svc.get(auth.userId, id);
+  }
+
+  @Put('script-versions/:id/media/:scene/:role')
+  select(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', idPipe) id: string,
+    @Param('scene', new ZodPipe(z.coerce.number().int().min(-1).max(29))) scene: number,
+    @Param('role', new ZodPipe(z.enum(MEDIA_ROLES))) role: (typeof MEDIA_ROLES)[number],
+    @Body(new ZodPipe(selectMediaSchema)) dto: { assetId: string },
+  ) {
+    return this.svc.select(auth.userId, id, scene, role, dto.assetId);
+  }
+}

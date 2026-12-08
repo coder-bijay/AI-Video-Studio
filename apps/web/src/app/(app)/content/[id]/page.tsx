@@ -27,9 +27,14 @@ export default function ContentItemPage() {
       <PageHeader
         title={c.title}
         actions={
-          <Link href={`/content/${c.id}/script`} className={buttonClass('secondary')}>
-            Script Studio
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/content/${c.id}/script`} className={buttonClass('secondary')}>
+              Script Studio
+            </Link>
+            <Link href={`/content/${c.id}/media`} className={buttonClass('secondary')}>
+              Media Studio
+            </Link>
+          </div>
         }
       />
       <div className="mb-6 flex flex-wrap gap-2">

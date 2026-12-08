@@ -14,6 +14,8 @@ export const redisEnvSchema = z.object({ REDIS_URL: z.url() });
 
 export const s3EnvSchema = z.object({
   S3_ENDPOINT: z.url().optional(),
+  /** Endpoint browsers use for signed URLs, when it differs from the internal one (e.g. Docker). */
+  S3_PUBLIC_ENDPOINT: z.preprocess((v) => (v === '' ? undefined : v), z.url().optional()),
   S3_REGION: z.string().default('us-east-1'),
   S3_BUCKET: z.string().min(1),
   S3_ACCESS_KEY: z.string().min(1),
