@@ -275,7 +275,7 @@ describe('Video rendering (e2e)', () => {
     );
     const vtt = await asset('VIDEO');
     const key = `owners/${ownerId}/subs.vtt`;
-    t.storage.put(
+    await t.storage.put(
       key,
       new TextEncoder().encode('WEBVTT\n\n1\n00:00:00.500 --> 00:00:02.000\nCats purr.\n'),
       'text/vtt',
