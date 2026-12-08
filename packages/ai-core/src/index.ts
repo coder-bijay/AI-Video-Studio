@@ -157,6 +157,8 @@ export const StructuredScriptSchema = z.object({
   ),
   cta: z.string().default(''),
   ending: z.string().default(''),
+  /** Owner's own script only: sentences taken out because no source backed them (shown at the final review). */
+  changes: z.array(z.object({ scene: z.number().int(), removed: z.string(), reason: z.string() })).default([]),
   metadata: z.object({
     description: z.string(),
     caption: z.string(),
@@ -655,3 +657,4 @@ export * from './model-output';
 export * from './json-reply';
 export * from './image-gen';
 export * from './video-gen';
+export * from './pasted-script';

@@ -18,6 +18,7 @@ import { ResearchPanel } from '@/components/workspace/research';
 import { ScriptPanel } from '@/components/workspace/script';
 import type { ContentItem, Gate, Video } from '@/components/workspace/types';
 import { VerificationPanel } from '@/components/workspace/verification';
+import { ScriptChanges } from '@/components/workspace/script-changes';
 import { VideoPanel } from '@/components/workspace/video';
 import { api } from '@/lib/api';
 import { DURATIONS, stage } from '@/lib/flow';
@@ -405,6 +406,7 @@ function Workspace() {
                 : 'Watch the preview. Change scenes in the editor (that renders a new revision), then approve the one you want to use.'}
             </NextBar>
             {video && <AutoThumbnail video={video} />}
+            <ScriptChanges changes={latestScript?.content.changes} />
             <VideoPanel
               scriptVersionId={latestScript?.id ?? null}
               projectId={it!.projectId}

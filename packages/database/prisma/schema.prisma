@@ -324,6 +324,8 @@ model ContentItem {
   /// Check facts against fetched sources before the script (research + verification gate). Off: the AI
   /// writes the facts from its own knowledge (careful-facts rules); safety and originality rules still apply.
   factCheck         Boolean           @default(false)
+  /// The prompt is the owner's finished script: its words are narrated as written (split into scenes, not rewritten).
+  ownScript         Boolean           @default(false)
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

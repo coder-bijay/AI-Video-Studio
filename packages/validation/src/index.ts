@@ -91,6 +91,8 @@ export const CreateContentItemSchema = z
     safetyConfirmed: z.boolean().default(false),
     /** Check facts against sources before the script (slower). Off: the AI writes the facts itself. */
     factCheck: z.boolean().default(false),
+    /** The prompt is a finished script: keep its words, split it into scenes (no AI rewrite). */
+    ownScript: z.boolean().default(false),
   })
   .refine((b) => b.mode !== 'AUTO' || b.safetyConfirmed, {
     message: 'Auto mode needs you to confirm the video is safe, suits the audience, is original and you have the rights',

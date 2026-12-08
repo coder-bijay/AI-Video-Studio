@@ -315,6 +315,8 @@ export interface StructuredScript {
   scenes: ScriptScene[];
   cta: string;
   ending: string;
+  /** Owner's own script only: sentences taken out because no source backed them. */
+  changes?: { scene: number; removed: string; reason: string }[];
   metadata: {
     description: string;
     caption: string;

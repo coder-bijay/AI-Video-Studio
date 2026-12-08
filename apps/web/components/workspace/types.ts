@@ -30,6 +30,8 @@ export interface ContentItem {
   safetyChecked: boolean;
   /** Check facts against sources before the script (optional; off by default). */
   factCheck: boolean;
+  /** The prompt is the owner's finished script: narrated as written. */
+  ownScript: boolean;
   status: string;
   /** MANUAL: the owner runs each step. AUTO: steps run by themselves up to review. */
   mode: 'MANUAL' | 'AUTO';

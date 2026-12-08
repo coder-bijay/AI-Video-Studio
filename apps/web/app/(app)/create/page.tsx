@@ -62,6 +62,10 @@ function CreateVideo() {
   const [safe, setSafe] = useState(false);
   // Optional: back every fact with a web source before the script (slower). Off: the AI writes the facts.
   const [factCheck, setFactCheck] = useState(false);
+  // null = not chosen yet: follow what the text looks like (a long or labelled text is a finished script).
+  const [ownScriptChoice, setOwnScript] = useState<boolean | null>(null);
+  const looksLikeScript = prompt.length > 600 || /^\s*(?:\*\*|#+\s*)?(?:scene\s*\d|hook|narration|voice[\s-]?over|vo)\b/im.test(prompt);
+  const ownScript = ownScriptChoice ?? looksLikeScript;
 
   const list = projects.data?.items ?? [];
   useEffect(() => {
@@ -91,6 +95,7 @@ function CreateVideo() {
         attachmentAssetIds: media,
         mode,
         factCheck,
+        ownScript,
         ...(mode === 'AUTO' ? { autoPost, safetyConfirmed: safe } : {}),
       }),
     onSuccess: (r) => router.push(`/content/${r.item.id}?job=${r.jobId}`),
@@ -135,6 +140,13 @@ function CreateVideo() {
                 {prompt.length.toLocaleString('en')} / {PROMPT_MAX.toLocaleString('en')} characters
                 {prompt.length >= PROMPT_MAX && ' — that is the limit; shorten the text to add more'}
               </p>
+              <label className="mt-1 flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-0.5" checked={ownScript} onChange={(e) => setOwnScript(e.target.checked)} />
+                <span>
+                  <b>This is my finished script — use my words</b>. It is split into scenes (labels like Hook, Scene 1, Narration, Visual, CTA and
+                  Hashtags are understood) and read exactly as written. Off: the AI writes a new script from your idea.
+                </span>
+              </label>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {EXAMPLES.map((x) => (
                   <button key={x} type="button" onClick={() => setPrompt(x)} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs hover:bg-slate-200">
@@ -224,14 +236,18 @@ function CreateVideo() {
               <label className="mt-3 flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-0.5" checked={factCheck} onChange={(e) => setFactCheck(e.target.checked)} />
                 <span>
-                  <b>Check facts against real sources</b> (optional, slower). Off: the AI writes the facts itself from what it knows (well-known facts only),
-                  and you review the finished video.
+                  <b>Check facts against real sources</b> (optional, slower).{' '}
+                  {ownScript
+                    ? 'Sentences in your script stating a fact no source backs are taken out, and the final review lists every change. Off: your script is used as written.'
+                    : 'Off: the AI writes the facts itself from what it knows (well-known facts only), and you review the finished video.'}
                 </span>
               </label>
               {mode === 'AUTO' && (
                 <div className="mt-3 space-y-2 rounded-lg border border-line p-3 text-sm">
                   <p className="text-xs text-muted">
-                    {factCheck
+                    {ownScript
+                      ? 'Your script is narrated in your own words. '
+                      : factCheck
                       ? 'Only facts that real sources back are used, written in the app’s own words; any other fact is left out, never guessed. '
                       : 'The AI writes the script, facts and steps itself, in its own words. '}
                     Scenes without your own photos get a picture made by AI for that scene (when your OpenAI or Gemini key can make images, and only if a second

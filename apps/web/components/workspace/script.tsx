@@ -7,6 +7,7 @@ import { api, fmtDate, useJob } from '@/lib/api';
 import { ApiError } from '@avs/api-client';
 import { humanize } from '@/lib/labels';
 import { errorText, useUI } from '@/lib/store';
+import { ScriptChanges } from './script-changes';
 import type { ContentItem, Gate, Report, ScriptVersion } from './types';
 
 
@@ -83,7 +84,7 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
             onClick={() => generate.mutate()}
             title={versions.length ? 'Keeps this version; the new one appears in the list' : undefined}
           >
-            {versions.length ? '↻ Write a new version' : '✍️ Write the script'}
+            {item.ownScript ? (versions.length ? '↻ Split my script again' : '✂️ Split my script into scenes') : versions.length ? '↻ Write a new version' : '✍️ Write the script'}
           </Button>
           {!gate.data?.allowed && <span className="text-sm text-amber-700">Finish the fact-check step first.</span>}
           {versions.length > 0 && (
@@ -114,7 +115,11 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
       </Card>
 
       {!draft ? (
-        <Empty title="No script yet">Click “Write the script”. The AI writes an opening line, timed scenes with narration and on-screen text, and hashtags.</Empty>
+        <Empty title="No script yet">
+          {item.ownScript
+            ? 'Click “Split my script into scenes”. Your words are kept exactly; each scene is timed to how long its words take to say.'
+            : 'Click “Write the script”. The AI writes an opening line, timed scenes with narration and on-screen text, and hashtags.'}
+        </Empty>
       ) : (
         <>
           <Card
@@ -140,6 +145,7 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
               </label>
             </div>
           </Card>
+          <ScriptChanges changes={draft.changes} />
 
           <ol className="space-y-3">
             {draft.scenes.map((s, i) => {

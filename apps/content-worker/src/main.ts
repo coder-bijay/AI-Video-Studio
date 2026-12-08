@@ -34,6 +34,7 @@ import {
 } from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
 import { runAutopilot, stopOrRetry, type AutopilotDeps } from './autopilot';
+import { ownScriptVersion } from './own-script';
 import { deeperQueries } from './research-plan';
 import { CAREFUL_FACT_RULES, copiedFromSources, CopiedWordingError, ORIGINALITY_RULES, rewriteRule, storedPassages } from './originality';
 import { prismaResearchReportStore, trackResearch } from './research-status';
@@ -312,6 +313,18 @@ async function script(p: ScriptPayload, ctx: JobContext) {
   });
 
   const targetDurationSec = Number(ctxAssembled.settings.targetDurationSec) || 60;
+  if (item.ownScript) {
+    // The owner's own script: their words are the narration. With fact checking on, the sentences
+    // stating facts no source backed (left out in the Fact-check step) are removed and listed.
+    await ctx.progress(30, 'Splitting your script into scenes');
+    const unbacked = item.factCheck
+      ? (report?.claims ?? []).filter((c) => c.type !== 'CREATIVE' && (c.removed || c.status !== 'VERIFIED')).map((c) => ({ text: c.text }))
+      : [];
+    const out = ownScriptVersion(item.prompt, unbacked);
+    if (!out.scenes.length) throw new Error('Your script has no words to narrate after the unbacked facts were taken out. Edit the script or the facts and try again.');
+    await saveScriptVersion(item.id, p.language, out, report?.id, ctxAssembled.snapshot);
+    return;
+  }
   await ctx.progress(30, `Writing ${p.language === 'ne' ? 'Nepali' : 'English'} script`);
   const write = (extraRules: string[]) =>
     timed(ctx, { provider: ai.name, model: ai.model, operation: 'generate_script', projectId: item.projectId }, () =>
@@ -360,19 +373,23 @@ async function script(p: ScriptPayload, ctx: JobContext) {
   const allowed = new Set(verified.map((c) => c.id));
   for (const s of out.scenes) s.claimIds = s.claimIds.filter((id) => allowed.has(id));
 
-  const scriptRow = (await db.script.findFirst({ where: { contentItemId: item.id } })) ?? (await db.script.create({ data: { contentItemId: item.id } }));
-  const last = await db.scriptVersion.findFirst({ where: { scriptId: scriptRow.id, language: p.language }, orderBy: { version: 'desc' } });
+  await saveScriptVersion(item.id, p.language, out, report?.id, ctxAssembled.snapshot);
+}
+
+async function saveScriptVersion(itemId: string, language: string, out: unknown, reportId: string | undefined, snapshot: unknown) {
+  const scriptRow = (await db.script.findFirst({ where: { contentItemId: itemId } })) ?? (await db.script.create({ data: { contentItemId: itemId } }));
+  const last = await db.scriptVersion.findFirst({ where: { scriptId: scriptRow.id, language }, orderBy: { version: 'desc' } });
   await db.scriptVersion.create({
     data: {
       scriptId: scriptRow.id,
       version: (last?.version ?? 0) + 1,
-      language: p.language,
+      language,
       content: JSON.parse(JSON.stringify(out)),
-      researchReportId: report?.id,
-      generationContext: JSON.parse(JSON.stringify({ ...ctxAssembled.snapshot, generationId: randomUUID() })),
+      researchReportId: reportId,
+      generationContext: JSON.parse(JSON.stringify({ ...(snapshot as object), generationId: randomUUID() })),
     },
   });
-  await db.contentItem.update({ where: { id: item.id }, data: { status: 'SCRIPTED' } });
+  await db.contentItem.update({ where: { id: itemId }, data: { status: 'SCRIPTED' } });
 }
 
 /* ------------------------------ auto mode ------------------------------- */
