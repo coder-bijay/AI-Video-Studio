@@ -51,6 +51,9 @@ Dockerfile or the lockfile. Each run calls `_deploy-service.yml`, which:
    `{service, image, environment}` and a bearer token (`DEPLOY_WEBHOOK_TOKEN`);
 6. polls the health URL (`API_HEALTHCHECK_URL` / `WEB_HEALTHCHECK_URL`) for up to 5 minutes.
 
+On Render, `render.yaml` creates every service and `docs/DEPLOY-RENDER.md` lists the hooks and
+secrets to set.
+
 The hook is deliberately generic: Render, Fly.io, Railway, a Kubernetes operator or a small script
 on a VM all accept "deploy this image". Without a hook configured the image is still built, scanned
 and pushed, and the run says so. Deploys of one service never overlap (`concurrency` per service
