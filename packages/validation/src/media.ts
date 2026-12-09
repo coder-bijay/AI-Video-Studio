@@ -102,6 +102,26 @@ const mediaOptions = {
 };
 
 export const generateMediaSchema = z.strictObject(mediaOptions);
+
+/** Kids' voices from the provider's library, for the video's language. */
+export const kidsVoicesQuerySchema = z.object({
+  language: z
+    .string()
+    .regex(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/)
+    .default('en'),
+});
+export type KidsVoicesQuery = z.output<typeof kidsVoicesQuerySchema>;
+
+/** Adds one voice from that list to the provider account. */
+export const addKidsVoiceSchema = z.strictObject({
+  language: z
+    .string()
+    .regex(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/)
+    .default('en'),
+  voiceId: z.string().regex(/^[A-Za-z0-9]{8,64}$/),
+  ownerPublicId: z.string().regex(/^[A-Za-z0-9]{8,128}$/),
+});
+export type AddKidsVoice = z.output<typeof addKidsVoiceSchema>;
 export type GenerateMedia = z.output<typeof generateMediaSchema>;
 
 export const selectMediaSchema = z.strictObject({ assetId: idSchema });

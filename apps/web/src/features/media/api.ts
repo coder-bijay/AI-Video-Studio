@@ -50,6 +50,19 @@ export interface Voice {
   name: string;
   languages: string[];
   description: string;
+  /** Meant for children's videos; listed first. */
+  kids?: boolean;
+  previewUrl?: string | null;
+}
+
+/** A kids' voice from the provider's library, usable once added. */
+export interface LibraryVoice {
+  id: string;
+  name: string;
+  description: string;
+  previewUrl: string | null;
+  ownerPublicId: string;
+  language: string | null;
 }
 
 export interface MediaScene {
@@ -191,8 +204,34 @@ export function useDeleteAsset() {
 export function useVoices() {
   return useQuery({
     queryKey: ['voices'],
-    queryFn: () => api.get<{ provider: string; voices: Voice[] }>('/voices'),
+    queryFn: () =>
+      api.get<{ provider: string; voices: Voice[]; stale?: boolean; kidsLibrary?: boolean }>(
+        '/voices',
+      ),
     staleTime: 10 * 60 * 1000,
+  });
+}
+
+export function useKidsVoices(language: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['voices', 'kids', language],
+    queryFn: () =>
+      api.get<{ available: boolean; language: string; voices: LibraryVoice[] }>(
+        `/voices/kids?language=${encodeURIComponent(language)}`,
+      ),
+    enabled,
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+export function useAddKidsVoice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { language: string; voiceId: string; ownerPublicId: string }) =>
+      api.post<{ voiceId: string; name: string }>('/voices/kids/add', body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['voices'] });
+    },
   });
 }
 

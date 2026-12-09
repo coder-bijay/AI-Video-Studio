@@ -1,5 +1,5 @@
-import type { SynthesisInput, Voice, VoiceAdapter } from './types.js';
-import { MediaProviderError } from './types.js';
+import type { LibraryVoice, SynthesisInput, Voice, VoiceAdapter } from './types.js';
+import { isKidsVoice, MediaProviderError } from './types.js';
 
 type FetchFn = typeof fetch;
 
@@ -68,15 +68,76 @@ export class ElevenLabsVoiceAdapter implements VoiceAdapter {
         name: string;
         labels?: Record<string, string>;
         description?: string;
+        preview_url?: string | null;
       }[];
     };
-    return (body.voices ?? []).map((v) => ({
-      id: v.voice_id,
-      name: v.name,
-      // Multilingual models speak every supported language with any voice.
-      languages: ['en', 'ne'],
-      description: v.description ?? Object.values(v.labels ?? {}).join(', '),
-    }));
+    return (body.voices ?? []).map((v) => {
+      const description = v.description ?? Object.values(v.labels ?? {}).join(', ');
+      return {
+        id: v.voice_id,
+        name: v.name,
+        // Multilingual models speak every supported language with any voice.
+        languages: ['en', 'ne'],
+        description,
+        kids: isKidsVoice({
+          name: v.name,
+          description: `${description} ${Object.values(v.labels ?? {}).join(' ')}`,
+        }),
+        previewUrl: httpsUrl(v.preview_url),
+      };
+    });
+  }
+
+  /**
+   * Kids' voices from the ElevenLabs voice library: free-to-use ones in the language, recognised
+   * from their name and description (kid characters, kids' storytellers, bedtime stories).
+   */
+  async findKidsVoices(language: string, signal?: AbortSignal): Promise<LibraryVoice[]> {
+    const found = new Map<string, LibraryVoice>();
+    for (const search of ['kid', 'children', 'bedtime story', 'cartoon']) {
+      const q = new URLSearchParams({ page_size: '30', search, language });
+      const res = await this.call(`/v1/shared-voices?${q.toString()}`, { method: 'GET' }, signal);
+      const body = (await res.json()) as { voices?: SharedVoice[] };
+      for (const v of body.voices ?? []) {
+        if (!v.voice_id || !v.public_owner_id || found.has(v.voice_id)) continue;
+        if (v.free_users_allowed === false || (v.language && v.language !== language)) continue;
+        const description = v.description ?? '';
+        if (!isKidsVoice({ name: v.name, description: `${description} ${v.use_case ?? ''}` }))
+          continue;
+        found.set(v.voice_id, {
+          id: v.voice_id,
+          name: v.name,
+          description: [description, v.gender, v.age, v.accent].filter(Boolean).join(' · '),
+          previewUrl: httpsUrl(v.preview_url),
+          ownerPublicId: v.public_owner_id,
+          language: v.language ?? null,
+        });
+      }
+    }
+    return [...found.values()].slice(0, 24);
+  }
+
+  async addLibraryVoice(voice: LibraryVoice, signal?: AbortSignal): Promise<string> {
+    let res: Response;
+    try {
+      res = await this.call(
+        `/v1/voices/add/${encodeURIComponent(voice.ownerPublicId)}/${encodeURIComponent(voice.id)}`,
+        { method: 'POST', body: JSON.stringify({ new_name: voice.name.slice(0, 100) }) },
+        signal,
+      );
+    } catch (err) {
+      // 400/403 here mostly mean the plan has no free voice slots left.
+      if (err instanceof MediaProviderError && /error \((400|403)\)|rejected/.test(err.message))
+        throw new MediaProviderError(
+          'ElevenLabs would not add this voice (your plan may have no free voice slots left). Remove an unused voice in ElevenLabs, or pick another.',
+          false,
+        );
+      throw err;
+    }
+    const body = (await res.json()) as { voice_id?: string };
+    if (!body.voice_id)
+      throw new MediaProviderError('The voice provider did not return the added voice', true);
+    return body.voice_id;
   }
 
   async synthesize(input: SynthesisInput, signal?: AbortSignal) {
@@ -115,3 +176,21 @@ export class ElevenLabsVoiceAdapter implements VoiceAdapter {
     };
   }
 }
+
+interface SharedVoice {
+  voice_id: string;
+  public_owner_id: string;
+  name: string;
+  description?: string | null;
+  gender?: string | null;
+  age?: string | null;
+  accent?: string | null;
+  use_case?: string | null;
+  language?: string | null;
+  preview_url?: string | null;
+  free_users_allowed?: boolean | null;
+}
+
+/** Sample links are shown in the browser: only plain https URLs. */
+const httpsUrl = (u: string | null | undefined): string | null =>
+  u && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : null;

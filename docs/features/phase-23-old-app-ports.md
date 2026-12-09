@@ -25,8 +25,14 @@ with ducking, autopilot) are not ported again.
       `claude-opus-5-5` through the official SDK, structured output, server-side refusal fallback).
       A rate-limited provider sits out 1 minute, a rejected key 1 hour, an outage 30 seconds;
       `AI_PROVIDER` moves one to the front. When all fail, the job is told plainly and retried.
-- [ ] **P23-04 Kids voices and voice outages.** Kids voices in the picker; a provider outage is not
-      reported as a missing key.
+- [x] **P23-04 Kids voices and voice outages.** Account voices meant for children are marked and
+      listed first ("Kids voices" group). "More kids voices…" searches the ElevenLabs voice library
+      for the video's language (free-to-use voices only, recognised by name and description;
+      English ones when the language has none), with samples and "Use this voice", which adds it
+      to the account and selects it. Only listed voices can be added (`GET /voices/kids`,
+      `POST /voices/kids/add`). Autopilot narrates kids rhymes with a kids voice and other videos
+      with a regular one. During a provider outage the last voice list is served (`stale`), and
+      without one the error says the provider is unreachable, never that a key is missing.
 - [ ] **P23-05 Claim-safe media.** Public-domain photos only (CC0 / public domain mark); camera
       motion on photo scenes.
 - [ ] **P23-06 Optional fact check** (owner decision, 7 Dec), off by default; when on, the gate is
@@ -42,5 +48,8 @@ with ducking, autopilot) are not ported again.
 - P23-02: `video-core` render tests (ASS mark style and corner, logo pixels in the right corner);
   `video-worker` render handler (text, own logo, another owner's logo refused); API videos e2e
   (project default, own choice, none, foreign logo refused on save and render, text length).
+- P23-04: API `voices.e2e-spec.ts` (kids first, stale list, outage message, library list and
+  English fallback, only listed voices added, voice choice for autopilot); `video-core` media
+  tests (library filters: free, language, kids words; https-only samples; full library message).
 - P23-03: `ai-core` `failover.test.ts` (hand-over, cooldowns, all busy, cancel, factory order,
   Claude request shape and errors); content-worker config.

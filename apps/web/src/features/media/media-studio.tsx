@@ -20,6 +20,8 @@ import {
   useGenerateMedia,
   useMediaPlan,
   useSelectMedia,
+  useAddKidsVoice,
+  useKidsVoices,
   useVoices,
 } from './api';
 import { AssetPicker, AssetPreview, Provenance } from './library';
@@ -118,8 +120,96 @@ function VersionMedia({ scriptId, projectId }: { scriptId: string; projectId: st
   );
 }
 
-function GenerateForm({ versionId, disabled }: { versionId: string; disabled: boolean }) {
+/** Kids' voices from the provider's library: listen to a sample, then add one and use it. */
+function KidsVoiceLibrary({
+  language,
+  onPick,
+}: {
+  language: string;
+  onPick: (voiceId: string) => void;
+}) {
+  const kids = useKidsVoices(language, true);
+  const add = useAddKidsVoice();
+  if (kids.isPending) return <LoadingState label="Looking for kids voices" />;
+  if (kids.isError)
+    return (
+      <ErrorState
+        message={
+          kids.error instanceof ApiError ? kids.error.message : 'Could not load kids voices.'
+        }
+        onRetry={() => void kids.refetch()}
+      />
+    );
+  const { voices, language: found } = kids.data;
+  return (
+    <div className="space-y-2 rounded-md border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+      <p className="text-xs text-zinc-500">
+        Free voices made for children&apos;s videos
+        {found !== language
+          ? ` (English ones: none were found in this language, and they can speak it)`
+          : ''}
+        . Using one adds it to your voice provider account.
+      </p>
+      {voices.length === 0 ? (
+        <p className="text-xs text-zinc-500">No more kids voices were found.</p>
+      ) : (
+        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          {voices.map((v) => (
+            <li key={v.id} className="flex flex-wrap items-center gap-2 py-2">
+              <span className="min-w-40 flex-1">
+                <span className="font-medium">{v.name}</span>
+                {v.description ? (
+                  <span className="block text-xs text-zinc-500">{v.description}</span>
+                ) : null}
+              </span>
+              {v.previewUrl ? (
+                <audio controls preload="none" src={v.previewUrl} className="h-8 max-w-56">
+                  <track kind="captions" />
+                </audio>
+              ) : null}
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={add.isPending}
+                onClick={() => {
+                  add.mutate(
+                    { language: found, voiceId: v.id, ownerPublicId: v.ownerPublicId },
+                    {
+                      onSuccess: (r) => {
+                        onPick(r.voiceId);
+                      },
+                    },
+                  );
+                }}
+              >
+                Use this voice
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {add.isError ? (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {add.error instanceof ApiError ? add.error.message : 'The voice could not be added.'}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function GenerateForm({
+  versionId,
+  language,
+  disabled,
+}: {
+  versionId: string;
+  language: string;
+  disabled: boolean;
+}) {
   const voices = useVoices();
+  const [showKids, setShowKids] = useState(false);
+  const kidsVoices = (voices.data?.voices ?? []).filter((v) => v.kids);
+  const otherVoices = (voices.data?.voices ?? []).filter((v) => !v.kids);
   const generate = useGenerateMedia(versionId);
   const [voiceId, setVoiceId] = useState('');
   const [speed, setSpeed] = useState(1);
@@ -148,6 +238,15 @@ function GenerateForm({ versionId, disabled }: { versionId: string; disabled: bo
         });
       }}
     >
+      {showKids ? (
+        <KidsVoiceLibrary
+          language={language}
+          onPick={(id) => {
+            setVoiceId(id);
+            setShowKids(false);
+          }}
+        />
+      ) : null}
       <div className="grid gap-3 md:grid-cols-3">
         <label className="text-xs text-zinc-500">
           Voice
@@ -159,17 +258,55 @@ function GenerateForm({ versionId, disabled }: { versionId: string; disabled: bo
             className={`mt-1 ${input}`}
             disabled={!voices.data}
           >
-            {voices.data?.voices.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-                {v.description ? ` — ${v.description}` : ''}
-              </option>
-            ))}
+            {kidsVoices.length ? (
+              <optgroup label="Kids voices">
+                {kidsVoices.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                    {v.description ? ` — ${v.description}` : ''}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            <optgroup label={kidsVoices.length ? 'Other voices' : 'Voices'}>
+              {otherVoices.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                  {v.description ? ` — ${v.description}` : ''}
+                </option>
+              ))}
+            </optgroup>
           </select>
           {voices.data?.provider === 'mock' ? (
             <span className="mt-1 block">
               No voice provider is configured: placeholder audio is used.
             </span>
+          ) : null}
+          {voices.data?.stale ? (
+            <span className="mt-1 block">
+              The voice provider is not answering right now; these are the voices from a moment ago.
+            </span>
+          ) : null}
+          {voices.isError ? (
+            <span role="alert" className="mt-1 block text-red-700 dark:text-red-300">
+              {voices.error instanceof ApiError
+                ? voices.error.message
+                : 'Could not load the voices.'}{' '}
+              <button type="button" className="underline" onClick={() => void voices.refetch()}>
+                Try again
+              </button>
+            </span>
+          ) : null}
+          {voices.data?.kidsLibrary ? (
+            <button
+              type="button"
+              className="mt-1 block underline"
+              onClick={() => {
+                setShowKids(!showKids);
+              }}
+            >
+              {showKids ? 'Hide kids voices' : 'More kids voices…'}
+            </button>
           ) : null}
         </label>
         <label className="text-xs text-zinc-500">
@@ -305,7 +442,11 @@ function Plan({
   const running = job?.status === 'QUEUED' || job?.status === 'RUNNING';
   return (
     <div className="space-y-5">
-      <GenerateForm versionId={versionId} disabled={!traceable || running} />
+      <GenerateForm
+        versionId={versionId}
+        language={plan.data.language}
+        disabled={!traceable || running}
+      />
       {running ? (
         <div aria-live="polite">
           <Spinner label={`Generating media (${String(job.progress)}%)`} />

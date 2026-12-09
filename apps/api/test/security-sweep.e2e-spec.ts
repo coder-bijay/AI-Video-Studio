@@ -38,6 +38,7 @@ describe('Security sweep (e2e)', () => {
     'POST /assets/confirm',
     'GET /assets',
     'GET /voices',
+    'GET /voices/kids',
     'GET /video-render-options',
     'GET /social-platforms',
     'GET /social-accounts',

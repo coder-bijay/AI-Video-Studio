@@ -1,7 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
 import {
+  type AddKidsVoice,
+  addKidsVoiceSchema,
   type GenerateMedia,
   generateMediaSchema,
+  type KidsVoicesQuery,
+  kidsVoicesQuerySchema,
   idSchema,
   MEDIA_ROLES,
   selectMediaSchema,
@@ -22,6 +26,19 @@ export class MediaController {
   @Get('voices')
   voices() {
     return this.svc.voices();
+  }
+
+  /** Kids' voices from the provider's library for a language (free to use, with samples). */
+  @Get('voices/kids')
+  kidsVoices(@Query(new ZodPipe(kidsVoicesQuerySchema)) q: KidsVoicesQuery) {
+    return this.svc.kidsVoices(q.language);
+  }
+
+  /** Adds a voice from that list to the provider account, so it can narrate. */
+  @Post('voices/kids/add')
+  @HttpCode(201)
+  addKidsVoice(@Body(new ZodPipe(addKidsVoiceSchema)) dto: AddKidsVoice) {
+    return this.svc.addKidsVoice(dto);
   }
 
   /** 202. Requires a traceable script version and, for factual content, current verification. */

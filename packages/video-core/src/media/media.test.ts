@@ -172,6 +172,96 @@ describe('adapters', () => {
     expect((init?.headers as Record<string, string>)['xi-api-key']).toBe('secret-key');
     expect(body).not.toContain('secret-key');
   });
+  it('ElevenLabs finds free kids voices in the library and marks kids voices in the account', async () => {
+    const shared = (voices: unknown[]) => new Response(JSON.stringify({ voices }));
+    const lib = (id: string, name: string, extra: object = {}) => ({
+      voice_id: id,
+      public_owner_id: `pub${id}`,
+      name,
+      description: 'Warm narrator',
+      language: 'en',
+      preview_url: 'https://cdn.example.com/a.mp3',
+      ...extra,
+    });
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockImplementation((url) =>
+        Promise.resolve(
+          (url as string).includes('search=kid')
+            ? shared([
+                lib('kidvoice001', 'Kids Storyteller Mia', { age: 'young', gender: 'female' }),
+                lib('paidvoice01', 'Kid Paid', { free_users_allowed: false }),
+                lib('frenchkid01', 'Kid French', { language: 'fr' }),
+                lib('adultvoice1', 'Deep Movie Trailer'),
+              ])
+            : shared([lib('kidvoice001', 'Kids Storyteller Mia')]),
+        ),
+      );
+    const tts = new ElevenLabsVoiceAdapter({ apiKey: 'k', fetchFn });
+    const kids = await tts.findKidsVoices('en');
+    expect(kids).toEqual([
+      {
+        id: 'kidvoice001',
+        name: 'Kids Storyteller Mia',
+        description: 'Warm narrator · female · young',
+        previewUrl: 'https://cdn.example.com/a.mp3',
+        ownerPublicId: 'pubkidvoice001',
+        language: 'en',
+      },
+    ]);
+    expect(fetchFn.mock.calls[0]?.[0] as string).toContain('/v1/shared-voices?');
+
+    const account = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          voices: [
+            { voice_id: 'a1', name: 'Adam', labels: { age: 'middle aged' } },
+            {
+              voice_id: 'b2',
+              name: 'Lily',
+              labels: { use_case: "children's stories" },
+              preview_url: 'javascript:alert(1)',
+            },
+          ],
+        }),
+      ),
+    );
+    const listed = await new ElevenLabsVoiceAdapter({ apiKey: 'k', fetchFn: account }).listVoices();
+    expect(listed.map((v) => [v.id, v.kids, v.previewUrl])).toEqual([
+      ['a1', false, null],
+      ['b2', true, null],
+    ]);
+  });
+  it('ElevenLabs explains a full voice library when adding a voice', async () => {
+    const full = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}', { status: 400 }));
+    const err = await new ElevenLabsVoiceAdapter({ apiKey: 'k', fetchFn: full })
+      .addLibraryVoice({
+        id: 'kidvoice001',
+        name: 'Mia',
+        description: '',
+        previewUrl: null,
+        ownerPublicId: 'pubkidvoice001',
+        language: 'en',
+      })
+      .then(
+        () => new Error('expected a failure'),
+        (e: unknown) => e as Error,
+      );
+    expect(err.message).toMatch(/no free voice slots/);
+    const ok = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ voice_id: 'newid12345' })));
+    const id = await new ElevenLabsVoiceAdapter({ apiKey: 'k', fetchFn: ok }).addLibraryVoice({
+      id: 'kidvoice001',
+      name: 'Mia',
+      description: '',
+      previewUrl: null,
+      ownerPublicId: 'pubkidvoice001',
+      language: 'en',
+    });
+    expect(id).toBe('newid12345');
+    expect(ok.mock.calls[0]?.[0] as string).toContain('/v1/voices/add/pubkidvoice001/kidvoice001');
+  });
   it('provider errors are safe and classified', async () => {
     const fetchFn = vi
       .fn<typeof fetch>()

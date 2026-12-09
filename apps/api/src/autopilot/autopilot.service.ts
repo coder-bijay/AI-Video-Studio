@@ -17,7 +17,7 @@ import { AppError } from '../common/errors.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
 import { ContentItemsService, readBrief } from '../content-items/content-items.service.js';
 import { LOGGER, PRISMA } from '../infra/tokens.js';
-import { MEDIA_ENTITY, MediaService } from '../media/media.service.js';
+import { MEDIA_ENTITY, MediaService, pickVoice } from '../media/media.service.js';
 import { SCRIPT_ENTITY, ScriptsService } from '../scripts/scripts.service.js';
 import { VerificationGateService } from '../verification/verification-gate.service.js';
 import { VideosService } from '../videos/videos.service.js';
@@ -233,7 +233,7 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
         auto,
         act: async () => {
           const { voices } = await this.media.voices();
-          const voice = voices.find((v) => v.languages.includes(version.language)) ?? voices[0];
+          const voice = pickVoice(voices, version.language, item.mode === 'KIDS_RHYME');
           if (!voice)
             throw new AppError(
               HttpStatus.UNPROCESSABLE_ENTITY,
