@@ -1,9 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { Prisma, PrismaClient, Project } from '@uvs/database';
 import type { Paginated } from '@uvs/shared-types';
 import type { CreateProject, ListProjectsQuery, UpdateProject } from '@uvs/validation';
 import { AudiencesService } from '../audiences/audiences.service.js';
-import { conflict } from '../common/errors.js';
+import { AppError, conflict } from '../common/errors.js';
 import { assertFound, ownedById } from '../common/owner-scope.js';
 import { pageArgs, paginated } from '../common/pagination.js';
 import { PRISMA } from '../infra/tokens.js';
@@ -79,9 +79,27 @@ export class ProjectsService {
     );
   }
 
+  /** A default logo watermark must be one of the owner's own ready images. */
+  private async assertWatermark(ownerId: string, settings: CreateProject['settings'] | undefined) {
+    const mark = settings?.watermark;
+    if (mark?.kind !== 'LOGO') return;
+    const logo = await this.prisma.asset.findFirst({
+      where: { id: mark.assetId, ownerId, deletedAt: null, status: 'READY', kind: 'IMAGE' },
+      select: { id: true },
+    });
+    if (!logo)
+      throw new AppError(
+        HttpStatus.BAD_REQUEST,
+        'VALIDATION_FAILED',
+        'Watermark: Choose one of your own ready images as the logo',
+        [{ path: 'settings.watermark.assetId', message: 'Choose one of your own ready images' }],
+      );
+  }
+
   async create(ownerId: string, input: CreateProject): Promise<ProjectWithCount> {
     if (input.audienceProfileId)
       await this.audiences.assertSelectable(ownerId, input.audienceProfileId);
+    await this.assertWatermark(ownerId, input.settings);
     return this.prisma.project.create({
       data: { ...input, settings: input.settings, ownerId },
       include: withCount,
@@ -102,6 +120,7 @@ export class ProjectsService {
       );
     }
     const { settings, ...rest } = input;
+    await this.assertWatermark(ownerId, settings);
     return this.prisma.project.update({
       where: { id: current.id },
       data: { ...rest, ...(settings ? { settings: settings } : {}) },

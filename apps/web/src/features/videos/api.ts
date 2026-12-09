@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Watermark } from '@uvs/validation';
 import { api } from '@/lib/api';
 import { isActive, type Job } from '@/lib/jobs';
 
@@ -124,6 +125,8 @@ export interface RenderInput {
   music: boolean;
   musicVolume: number;
   soundEffects: boolean;
+  /** Left out: the project's default; null: none. */
+  watermark?: Watermark | null;
 }
 
 export const videoKeys = {

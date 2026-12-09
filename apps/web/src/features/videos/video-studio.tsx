@@ -12,6 +12,8 @@ import { useLiveJob } from '@/lib/jobs';
 import { API_BASE_URL } from '@/lib/api';
 import { formatDate, LANGUAGE_LABELS } from '@/lib/labels';
 import { type MediaPlan, useMediaPlan } from '@/features/media/api';
+import { useContentItem, useProject, useSaveProjectWatermark } from '@/features/projects/api';
+import { initialWatermark, WatermarkField, watermarkFor } from './watermark-field';
 import { useScripts, useVersions } from '@/features/scripts/api';
 import {
   type RenderMode,
@@ -245,6 +247,11 @@ function RenderForm({
   const [music, setMusic] = useState(true);
   const [musicVolume, setMusicVolume] = useState(35);
   const [soundEffects, setSfx] = useState(true);
+  const [mark, setMark] = useState(initialWatermark);
+  const [markError, setMarkError] = useState<string | null>(null);
+  const item = useContentItem(itemId);
+  const project = useProject(item.data?.projectId ?? '');
+  const saveDefault = useSaveProjectWatermark();
   if (options.isPending) return <LoadingState />;
   if (options.isError) return <ErrorState message="Could not load render options." />;
   const o = options.data;
@@ -258,7 +265,17 @@ function RenderForm({
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
+        const watermark = watermarkFor(mark);
+        if (watermark && 'error' in watermark) {
+          setMarkError(watermark.error);
+          return;
+        }
+        setMarkError(null);
+        const projectId = item.data?.projectId;
+        if (mark.saveAsDefault && watermark !== undefined && projectId)
+          saveDefault.mutate({ projectId, watermark });
         render.mutate({
+          ...(watermark !== undefined ? { watermark } : {}),
           mode,
           ...(mode === 'HYBRID' ? { sceneModes } : {}),
           output,
@@ -430,6 +447,24 @@ function RenderForm({
           Sound effects
         </label>
       </div>
+
+      <WatermarkField
+        value={mark}
+        onChange={setMark}
+        projectDefault={project.data?.settings.watermark}
+      />
+      {markError ? (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {markError}
+        </p>
+      ) : null}
+      {saveDefault.isError ? (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {saveDefault.error instanceof ApiError
+            ? saveDefault.error.message
+            : 'Could not save the project default.'}
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={render.isPending || !plan.traceable}>

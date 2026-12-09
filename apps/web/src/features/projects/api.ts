@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ContentCategory, Language, Paginated, VideoMode } from '@uvs/shared-types';
-import type { VideoBrief } from '@uvs/validation';
+import type { VideoBrief, Watermark } from '@uvs/validation';
 import { api } from '@/lib/api';
 
 export interface Project {
@@ -15,7 +15,13 @@ export interface Project {
   languages: Language[];
   visualStyle: string;
   status: 'ACTIVE' | 'ARCHIVED';
-  settings: { targetDurationSec?: number; tone?: string; customInstructions?: string };
+  settings: {
+    targetDurationSec?: number;
+    tone?: string;
+    customInstructions?: string;
+    /** Used by renders that do not choose their own watermark (autopilot too). */
+    watermark?: Watermark | null;
+  };
   contentItemCount: number;
   archivedAt: string | null;
   createdAt: string;
@@ -86,6 +92,7 @@ export function useProject(id: string) {
   return useQuery({
     queryKey: projectKeys.detail(id),
     queryFn: () => api.get<Project>(`/projects/${id}`),
+    enabled: !!id,
   });
 }
 
@@ -97,6 +104,28 @@ export function useSaveProject(id?: string) {
     onSuccess: (p) => {
       qc.setQueryData(projectKeys.detail(p.id), p);
       void qc.invalidateQueries({ queryKey: projectKeys.all });
+    },
+  });
+}
+
+/** Saves only the project's default watermark; its other settings stay as they are. */
+export function useSaveProjectWatermark() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      projectId,
+      watermark,
+    }: {
+      projectId: string;
+      watermark: Watermark | null;
+    }) => {
+      const p = await api.get<Project>(`/projects/${projectId}`);
+      return api.patch<Project>(`/projects/${projectId}`, {
+        settings: { ...p.settings, watermark },
+      });
+    },
+    onSuccess: (p) => {
+      qc.setQueryData(projectKeys.detail(p.id), p);
     },
   });
 }

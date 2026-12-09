@@ -5,8 +5,10 @@ import type { ObjectStorage } from '@uvs/storage';
 import {
   OUTPUT_PRESETS,
   type RenderJobPayload,
+  projectSettingsSchema,
   type RenderVideo,
   VIDEO_JOBS,
+  type Watermark,
 } from '@uvs/validation';
 import { activeApproval, approvalState, toApprovalView } from '../approvals/approval-state.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
@@ -125,6 +127,44 @@ export class VideosService {
    * 202. Freezes the version's current media choices into a new revision and queues the render.
    * Earlier revisions are never changed (AC-09.4).
    */
+  /**
+   * The render's own watermark, or the project's default when the render leaves it out (so
+   * autopilot videos carry it too). A logo must be the owner's own ready image.
+   */
+  private async watermarkFor(
+    ownerId: string,
+    projectId: string,
+    chosen: Watermark | null | undefined,
+  ): Promise<Watermark | null> {
+    let watermark = chosen;
+    if (watermark === undefined) {
+      const project = await this.prisma.project.findFirst({
+        where: { id: projectId, ownerId },
+        select: { settings: true },
+      });
+      const settings = projectSettingsSchema.safeParse(project?.settings ?? {});
+      watermark = settings.success ? (settings.data.watermark ?? null) : null;
+    }
+    if (watermark?.kind === 'LOGO') {
+      const logo = await this.prisma.asset.findFirst({
+        where: {
+          id: watermark.assetId,
+          ownerId,
+          deletedAt: null,
+          status: 'READY',
+          kind: 'IMAGE',
+        },
+        select: { id: true },
+      });
+      if (!logo)
+        throw unprocessable(
+          'WATERMARK_LOGO_INVALID',
+          'Choose one of your own ready images as the watermark logo',
+        );
+    }
+    return watermark;
+  }
+
   async render(ownerId: string, versionId: string, dto: RenderVideo, requestId?: string) {
     const v = await this.media.producibleVersion(ownerId, versionId);
     const selections = await this.prisma.mediaSelection.findMany({
@@ -165,6 +205,8 @@ export class VideosService {
         'No image-to-video provider is configured. Use template motion, or pick video clips for AI scenes.',
       );
 
+    const watermark = await this.watermarkFor(ownerId, v.item.projectId, dto.watermark);
+
     const busy = await this.prisma.video.count({
       where: { ownerId, contentItemId: v.item.id, status: { in: ['QUEUED', 'RENDERING'] } },
     });
@@ -181,6 +223,7 @@ export class VideosService {
       music: dto.music,
       musicVolume: dto.musicVolume,
       soundEffects: dto.soundEffects,
+      watermark,
       extraOutputs: dto.extraOutputs.map((preset) => ({ preset, ...OUTPUT_PRESETS[preset] })),
     };
     const correlationId = requestId ?? randomUUID();

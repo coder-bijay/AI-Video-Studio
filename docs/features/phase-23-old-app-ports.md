@@ -15,7 +15,11 @@ with ducking, autopilot) are not ported again.
       to 20,000 characters (`PROMPT_MAX`), and the whole text reaches the model. A rejected form says
       what is wrong ("Script: Too long (at most 20,000 characters)") instead of "Request validation
       failed"; the message box counts characters near the limit.
-- [ ] **P23-02 Watermark.** Optional text or logo in a bottom corner, with a project default.
+- [x] **P23-02 Watermark.** Optional text (up to 40 characters, drawn by libass) or one of the
+      owner's images as a logo (14 % of the width, overlaid), bottom left or right, 70 % opaque,
+      below the captions, for the whole video. A render can choose its own, none, or leave it out to
+      use the project default (`settings.watermark`), which autopilot renders also get. A logo must
+      be the owner's ready image: the API checks it when saving and rendering, the worker again.
 - [ ] **P23-03 AI failover.** OpenAI → the free Gemini models → Claude, benching a used-up provider.
 - [ ] **P23-04 Kids voices and voice outages.** Kids voices in the picker; a provider outage is not
       reported as a missing key.
@@ -31,3 +35,6 @@ with ducking, autopilot) are not ported again.
 ## Tests
 
 - P23-01: `packages/validation/src/limits.test.ts` (limits and plain error messages).
+- P23-02: `video-core` render tests (ASS mark style and corner, logo pixels in the right corner);
+  `video-worker` render handler (text, own logo, another owner's logo refused); API videos e2e
+  (project default, own choice, none, foreign logo refused on save and render, text length).

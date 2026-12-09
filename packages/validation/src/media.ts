@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema, paginationQuerySchema, queuePayloadV1 } from './common.js';
+import { watermarkSchema } from './watermark.js';
 
 export const VIDEO_JOBS = {
   media: 'video.media',
@@ -143,6 +144,8 @@ export const renderVideoSchema = z
     musicVolume: z.number().min(0).max(1).default(0.35),
     /** Play the script's sound effects at scene starts. */
     soundEffects: z.boolean().default(true),
+    /** Left out: the project's default watermark, if any. `null`: no watermark. */
+    watermark: watermarkSchema.nullable().optional(),
   })
   .refine((r) => !r.extraOutputs.includes(r.output), {
     error: 'The main format is already rendered; choose different extra formats',
