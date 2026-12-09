@@ -15,6 +15,6 @@ export class UsersController {
     @CurrentUser() auth: AuthContext,
     @Body(new ZodPipe(updateProfileSchema)) dto: z.infer<typeof updateProfileSchema>,
   ) {
-    return { user: this.users.toProfile(await this.users.updateProfile(auth.userId, dto)) };
+    return { user: await this.users.toProfile(await this.users.updateProfile(auth.userId, dto)) };
   }
 }

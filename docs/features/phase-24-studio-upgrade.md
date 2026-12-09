@@ -15,9 +15,12 @@ Instagram. Existing features stay as they are; each item adds to them.
       Shorts, TikTok, Reels, Stories, Instagram feed or Facebook, and the main frame and extra frames
       are set so one render, approved once, covers every platform (`PLATFORM_TARGETS`,
       `formatsForPlatforms`).
-- [ ] **P24-02 Social app keys in the admin UI.** Platform app credentials entered once on the
-      Integrations page (stored encrypted, environment variables still win), with the redirect
-      addresses to copy, so linking an account is one click.
+- [x] **P24-02 Social app keys in the admin UI.** An admin (`ADMIN_EMAILS`, or the first account)
+      pastes each platform's client ID and secret under **App keys** on the Integrations page, with
+      the redirect address to copy and a link to the developer console. The secret is encrypted with
+      `ENCRYPTION_KEY` (bound to its platform) and never sent back; the API and publishing worker
+      pick the keys up within 30 s without a restart (`SocialAdapterRegistry`). Keys in the
+      environment still take priority.
 - [x] **P24-03 Reference-based editing.** Upload a reference video: its length, frame, cuts and scene
       lengths are measured with FFmpeg, and a new video is cut from your own photos and clips to the
       same rhythm. The reference footage is never reused.
@@ -35,6 +38,10 @@ Instagram. Existing features stay as they are; each item adds to them.
 
 - P24-01: `packages/validation/src/platforms.test.ts` (fewest frames for the chosen platforms, every
   platform at once is a valid render, every preset labelled and with even sides).
+- P24-02: `packages/publishing-core/src/app-credentials.test.ts` (environment wins, a secret opens
+  only for its platform, refresh and invalidate, database outage) and
+  `apps/api/test/app-credentials.e2e-spec.ts` (admin only, secret never returned or stored in
+  plain text, bad input refused).
 - P24-03: `packages/video-core/src/render/analyse.test.ts` (cuts found in a real three-shot video,
   shot and pace maths), `apps/video-worker/src/handlers/analyse.test.ts` (rhythm, length and size
   stored; unreadable file marked failed; other owners skipped),

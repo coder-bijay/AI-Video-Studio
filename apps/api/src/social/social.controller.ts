@@ -8,19 +8,52 @@ import {
   linkProjectAccountSchema,
   type OAuthCallback,
   oauthCallbackSchema,
+  type SaveAppCredential,
+  saveAppCredentialSchema,
   socialPlatformSchema,
 } from '@uvs/validation';
 import { type AuthContext, CurrentUser } from '../common/auth-context.js';
 import { ZodPipe } from '../common/zod-validation.pipe.js';
+import { UsersService } from '../users/users.service.js';
 import { SocialService } from './social.service.js';
 
 @Controller()
 export class SocialController {
-  constructor(private readonly svc: SocialService) {}
+  constructor(
+    private readonly svc: SocialService,
+    private readonly users: UsersService,
+  ) {}
 
   @Get('social-platforms')
   platforms() {
     return this.svc.platforms();
+  }
+
+  /** Admins: each platform's app keys as the app sees them (secrets are never returned). */
+  @Get('social-app-credentials')
+  async appCredentials(@CurrentUser() auth: AuthContext) {
+    await this.users.assertAdmin(auth.userId);
+    return this.svc.appCredentials();
+  }
+
+  @Put('social-app-credentials/:platform')
+  async saveAppCredential(
+    @CurrentUser() auth: AuthContext,
+    @Param('platform', new ZodPipe(socialPlatformSchema)) platform: Platform,
+    @Body(new ZodPipe(saveAppCredentialSchema)) body: SaveAppCredential,
+  ) {
+    await this.users.assertAdmin(auth.userId);
+    return this.svc.saveAppCredential(auth.userId, platform, body);
+  }
+
+  @Delete('social-app-credentials/:platform')
+  @HttpCode(204)
+  async deleteAppCredential(
+    @CurrentUser() auth: AuthContext,
+    @Param('platform', new ZodPipe(socialPlatformSchema)) platform: Platform,
+  ) {
+    await this.users.assertAdmin(auth.userId);
+    await this.svc.deleteAppCredential(auth.userId, platform);
   }
 
   @Get('social-accounts')

@@ -31,6 +31,20 @@ export interface PlatformInfo {
   mode: 'live' | 'mock' | null;
   /** The callback to register in the platform's developer console. */
   redirectUri: string;
+  /** Where the app keys come from: the server's environment, the app's settings, or nowhere yet. */
+  keySource?: 'env' | 'saved' | 'none';
+}
+
+/** A platform's app keys as an admin sees them (the secret is never sent back). */
+export interface AppCredential {
+  platform: SocialPlatform;
+  label: string;
+  source: 'env' | 'saved' | 'none';
+  clientId: string | null;
+  hasSecret: boolean;
+  updatedAt: string | null;
+  redirectUri: string;
+  envNames: string[];
 }
 
 export interface SocialAccount {
@@ -61,6 +75,7 @@ export interface ProjectAccount extends SocialAccount {
 
 export const socialKeys = {
   platforms: ['social-platforms'] as const,
+  appCredentials: ['social-app-credentials'] as const,
   accounts: ['social-accounts'] as const,
   project: (projectId: string) => ['social-accounts', 'project', projectId] as const,
 };
@@ -175,6 +190,42 @@ export function useDisconnect() {
     mutationFn: (id: string) => api.delete<undefined>(`/social-accounts/${id}`),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: socialKeys.accounts });
+    },
+  });
+}
+
+/** Admins only: each platform's app keys. */
+export function useAppCredentials(enabled: boolean) {
+  return useQuery({
+    queryKey: socialKeys.appCredentials,
+    queryFn: () => api.get<AppCredential[]>('/social-app-credentials'),
+    enabled,
+  });
+}
+
+export function useSaveAppCredential() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { platform: SocialPlatform; clientId: string; clientSecret: string }) =>
+      api.put<AppCredential>(`/social-app-credentials/${v.platform.toLowerCase()}`, {
+        clientId: v.clientId,
+        clientSecret: v.clientSecret,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: socialKeys.appCredentials });
+      void qc.invalidateQueries({ queryKey: socialKeys.platforms });
+    },
+  });
+}
+
+export function useDeleteAppCredential() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (platform: SocialPlatform) =>
+      api.delete<undefined>(`/social-app-credentials/${platform.toLowerCase()}`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: socialKeys.appCredentials });
+      void qc.invalidateQueries({ queryKey: socialKeys.platforms });
     },
   });
 }

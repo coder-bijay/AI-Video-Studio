@@ -85,6 +85,7 @@ export const ModelName = {
   VideoScene: 'VideoScene',
   VideoFormat: 'VideoFormat',
   Approval: 'Approval',
+  PlatformAppCredential: 'PlatformAppCredential',
   SocialAccount: 'SocialAccount',
   ProjectSocialAccount: 'ProjectSocialAccount',
   OAuthState: 'OAuthState',
@@ -717,6 +718,18 @@ export const ApprovalScalarFieldEnum = {
 } as const
 
 export type ApprovalScalarFieldEnum = (typeof ApprovalScalarFieldEnum)[keyof typeof ApprovalScalarFieldEnum]
+
+
+export const PlatformAppCredentialScalarFieldEnum = {
+  platform: 'platform',
+  clientId: 'clientId',
+  clientSecretEnc: 'clientSecretEnc',
+  updatedById: 'updatedById',
+  updatedAt: 'updatedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PlatformAppCredentialScalarFieldEnum = (typeof PlatformAppCredentialScalarFieldEnum)[keyof typeof PlatformAppCredentialScalarFieldEnum]
 
 
 export const SocialAccountScalarFieldEnum = {

@@ -68,7 +68,7 @@ export class AuthController {
     if (!user || !ok) throw unauthorized('Invalid email or password');
     const issued = await this.sessions.create(user.id, req.header('user-agent'));
     setAuthCookies(res, this.names, this.secure, issued);
-    return { user: this.users.toProfile(user) };
+    return { user: await this.users.toProfile(user) };
   }
 
   @Public()
@@ -103,6 +103,6 @@ export class AuthController {
 
   @Get('me')
   async me(@CurrentUser() auth: AuthContext) {
-    return { user: this.users.toProfile(await this.users.getById(auth.userId)) };
+    return { user: await this.users.toProfile(await this.users.getById(auth.userId)) };
   }
 }

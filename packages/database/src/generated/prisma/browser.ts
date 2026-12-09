@@ -191,6 +191,13 @@ export type VideoFormat = Prisma.VideoFormatModel
  */
 export type Approval = Prisma.ApprovalModel
 /**
+ * Model PlatformAppCredential
+ * A platform's OAuth app keys, entered by an admin in the app (Phase 24). Server-wide: every user
+ * links accounts through the same app. The secret is encrypted with ENCRYPTION_KEY; environment
+ * variables, when set, take priority over these.
+ */
+export type PlatformAppCredential = Prisma.PlatformAppCredentialModel
+/**
  * Model SocialAccount
  * A connected social account (PRD §13). Tokens are AES-256-GCM encrypted (enc:v1:<keyId>:...).
  */
