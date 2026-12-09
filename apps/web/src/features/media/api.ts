@@ -37,7 +37,30 @@ export interface Asset {
   };
   /** Short-lived signed URL; refetch rather than store it. */
   previewUrl: string | null;
+  /** A video's measured editing rhythm (P24-03); null for other kinds. */
+  analysis: AssetAnalysis | null;
   createdAt: string;
+}
+
+/** Length, frame and cuts measured from an uploaded video. */
+export interface VideoRhythm {
+  durationSec: number;
+  width: number;
+  height: number;
+  fps: number;
+  aspect: string;
+  cuts: number[];
+  shotLengths: number[];
+  avgShotSec: number;
+  medianShotSec: number;
+  pace: 'FAST' | 'MEDIUM' | 'SLOW';
+  analysedSec: number;
+}
+
+export interface AssetAnalysis {
+  status: 'PENDING' | 'READY' | 'FAILED' | null;
+  rhythm: VideoRhythm | null;
+  error: string | null;
 }
 
 export interface AssetDetail extends Asset {
@@ -132,6 +155,25 @@ export function useAsset(id: string | null) {
     queryFn: () => api.get<AssetDetail>(`/assets/${id ?? ''}`),
     enabled: !!id,
     staleTime: 4 * 60 * 1000,
+  });
+}
+
+/** Follows a video while the worker measures it. */
+export function useAnalysedAsset(id: string | null) {
+  return useQuery({
+    queryKey: assetKeys.detail(id ?? ''),
+    queryFn: () => api.get<AssetDetail>(`/assets/${id ?? ''}`),
+    enabled: !!id,
+    refetchInterval: (q) => (q.state.data?.analysis?.status === 'PENDING' ? 2000 : false),
+  });
+}
+
+/** Measure a video again (after a failure, or an upload made before analysis existed). */
+export function useAnalyseAsset() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post<Asset>(`/assets/${id}/analyse`),
+    onSuccess: (a) => qc.invalidateQueries({ queryKey: assetKeys.detail(a.id) }),
   });
 }
 

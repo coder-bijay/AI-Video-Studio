@@ -1,13 +1,23 @@
+import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { Asset, Prisma, PrismaClient } from '@uvs/database';
+import type { Logger } from '@uvs/logger';
 import { buildObjectKey, DEFAULT_UPLOAD_TTL_SEC, type ObjectStorage, sha256 } from '@uvs/storage';
-import type { CreateUpload, ListAssetsQuery, UpdateAsset } from '@uvs/validation';
+import {
+  type AnalyseJobPayload,
+  type CreateUpload,
+  type ListAssetsQuery,
+  rhythmOf,
+  type UpdateAsset,
+  VIDEO_JOBS,
+} from '@uvs/validation';
 import { pngSize, SNIFF_BYTES, sniffMime, UPLOAD_TYPES, wavDuration } from '@uvs/video-core';
 import { pageArgs, paginated } from '../common/pagination.js';
 import { AppError, conflict } from '../common/errors.js';
 import { assertFound } from '../common/owner-scope.js';
 import { ContentItemsService } from '../content-items/content-items.service.js';
-import { PRISMA, STORAGE } from '../infra/tokens.js';
+import { QueueService } from '../infra/queue.service.js';
+import { LOGGER, PRISMA, STORAGE } from '../infra/tokens.js';
 import { ProjectsService } from '../projects/projects.service.js';
 
 const unprocessable = (code: string, message: string, details?: unknown) =>
@@ -44,6 +54,8 @@ export const toAssetView = (a: Asset) => ({
     attribution: a.attribution,
     generationJobId: a.generationJobId,
   },
+  /** Editing rhythm measured from an uploaded video (P24-03); null for other kinds. */
+  analysis: a.kind === 'VIDEO' ? rhythmOf(a.metadata) : null,
   createdAt: a.createdAt.toISOString(),
 });
 
@@ -54,7 +66,47 @@ export class AssetsService {
     @Inject(STORAGE) private readonly storage: ObjectStorage,
     private readonly projects: ProjectsService,
     private readonly items: ContentItemsService,
+    private readonly queues: QueueService,
+    @Inject(LOGGER) private readonly logger: Logger,
   ) {}
+
+  /**
+   * Queues the video worker to measure an uploaded video: its true length and size, and its cut
+   * rhythm for reference-based editing (P24-03). A queue outage never fails the upload; the
+   * analysis can be asked for again.
+   */
+  async analyse(ownerId: string, id: string, requestId?: string): Promise<AssetView> {
+    const asset = await this.getOwned(ownerId, id);
+    if (asset.kind !== 'VIDEO' || asset.status !== 'READY')
+      throw conflict('NOT_A_VIDEO', 'Only an uploaded, ready video can be analysed');
+    return this.withPreview(await this.queueAnalysis(asset, requestId, true));
+  }
+
+  private async queueAnalysis(asset: Asset, requestId?: string, strict = false): Promise<Asset> {
+    const meta = (asset.metadata ?? {}) as Record<string, unknown>;
+    const setStatus = (rhythmStatus: 'PENDING' | 'FAILED', rhythmError?: string) =>
+      this.prisma.asset.update({
+        where: { id: asset.id },
+        data: { metadata: { ...meta, rhythmStatus, rhythmError } },
+      });
+    try {
+      const payload: AnalyseJobPayload = {
+        schemaVersion: 1,
+        correlationId: requestId ?? randomUUID(),
+        ownerId: asset.ownerId,
+        entityId: asset.id,
+        data: { assetId: asset.id },
+      };
+      await this.queues.enqueue('video', VIDEO_JOBS.analyse, payload, {
+        jobId: `${VIDEO_JOBS.analyse}__${asset.id}__${String(Date.now())}`.replace(/:/g, '_'),
+      });
+    } catch (err) {
+      this.logger.warn({ assetId: asset.id }, 'could not queue video analysis');
+      if (strict) throw err;
+      return setStatus('FAILED', 'Analysis could not be started. Try again.');
+    }
+    return setStatus('PENDING');
+  }
 
   /** Private bucket: the browser only gets short-lived signed URLs, never keys or credentials. */
   async withPreview(a: Asset): Promise<AssetView> {
@@ -164,7 +216,7 @@ export class AssetsService {
         durationSec: duration,
       },
     });
-    return this.withPreview(ready);
+    return this.withPreview(ready.kind === 'VIDEO' ? await this.queueAnalysis(ready) : ready);
   }
 
   async list(ownerId: string, q: ListAssetsQuery) {

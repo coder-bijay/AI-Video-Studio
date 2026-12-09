@@ -137,6 +137,26 @@ describe('Video modes and briefs (e2e)', () => {
     expect(await t.prisma.contentItem.count()).toBe(0);
   });
 
+  it("accepts only the owner's own ready video as a reference edit (P24-03)", async () => {
+    const other = await createUser(t.prisma, 'other@example.com');
+    const img = await asset(ownerId);
+    const video = await asset(ownerId, { kind: 'VIDEO', mimeType: 'video/mp4' });
+    for (const id of [img, await asset(other.id, { kind: 'VIDEO', mimeType: 'video/mp4' })]) {
+      const r = await post(`/projects/${projectId}/content-items`, {
+        title: 'X',
+        mode: 'FOOTAGE',
+        brief: { assetIds: [img], reference: { assetId: id } },
+      }).expect(400);
+      expect(r.body.details[0].path).toBe('brief.reference.assetId');
+    }
+    const ok = await post(`/projects/${projectId}/content-items`, {
+      title: 'Beach montage',
+      mode: 'FOOTAGE',
+      brief: { assetIds: [img], reference: { assetId: video } },
+    }).expect(201);
+    expect(ok.body.brief.reference).toEqual({ url: null, notes: '', assetId: video });
+  });
+
   it('updates mode and brief together and checks the result', async () => {
     const item = await post(`/projects/${projectId}/content-items`, { title: 'X' }).expect(201);
     const url = `/content-items/${item.body.id}`;

@@ -17,3 +17,4 @@ export * from './scripts/prompt.js';
 export * from './scripts/heuristic.js';
 export * from './scripts/generate.js';
 export * from './briefs/detect.js';
+export * from './scripts/rhythm.js';
