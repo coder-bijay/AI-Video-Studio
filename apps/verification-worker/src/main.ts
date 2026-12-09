@@ -16,25 +16,62 @@ const cfg = loadConfig();
 const log = createLogger('verification-worker');
 const db = getPrisma();
 const queue = new QueueClient(createRedis(cfg.REDIS_URL));
+/** Claims loaded at a time (memory stays flat however long the script is). */
+const CLAIM_BATCH = 25;
+
+/** One page of a report's claims, with just what the decision reads. */
+function claimBatch(reportId: string, cursor?: string) {
+  return db.factClaim.findMany({
+    where: { reportId, removed: false },
+    orderBy: { id: 'asc' },
+    take: CLAIM_BATCH,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    select: {
+      id: true,
+      type: true,
+      status: true,
+      riskLevel: true,
+      timeSensitive: true,
+      updatedAt: true,
+      evidence: {
+        where: { excluded: false },
+        select: {
+          relation: true,
+          sourceId: true,
+          source: { select: { type: true, publisher: true, url: true, publishedAt: true, accessible: true } },
+        },
+      },
+      reviews: { orderBy: { createdAt: 'desc' }, take: 1, select: { reviewerType: true, createdAt: true } },
+    },
+  });
+}
+type ClaimRow = Awaited<ReturnType<typeof claimBatch>>[number];
 
 async function verify(p: VerifyPayload, progress: (n: number, m?: string) => Promise<void>) {
   const report = await db.researchReport.findUniqueOrThrow({ where: { id: p.reportId }, include: { contentItem: true } });
   if (report.status === 'FINALIZED') throw new Error('Report is finalized; start a new research run');
   const category = (report.contentItem.category ?? 'OTHER') as ContentCategory;
 
-  const claims = await db.factClaim.findMany({
-    where: { reportId: report.id, removed: false },
-    include: {
-      evidence: { where: { excluded: false }, include: { source: true } },
-      reviews: { orderBy: { createdAt: 'desc' }, take: 1 },
-    },
-  });
-
+  // A few claims at a time, with only the fields the decision needs: a long script can have
+  // dozens of claims, each with many sources, and the free plan gives this worker little memory.
+  const total = await db.factClaim.count({ where: { reportId: report.id, removed: false } });
   let i = 0;
-  for (const c of claims) {
-    await progress((100 * i++) / Math.max(1, claims.length), `Verifying claim ${i} of ${claims.length}`);
+  let cursor: string | undefined;
+  for (;;) {
+    const claims = await claimBatch(report.id, cursor);
+    if (!claims.length) break;
+    cursor = claims[claims.length - 1]!.id;
+    for (const c of claims) {
+      i++;
+      await progress((100 * (i - 1)) / Math.max(1, total), `Verifying claim ${i} of ${total}`);
+      await decide(c);
+    }
+    if (claims.length < CLAIM_BATCH) break;
+  }
+
+  async function decide(c: ClaimRow) {
     const last = c.reviews[0];
-    if (last?.reviewerType === 'HUMAN' && last.createdAt >= c.updatedAt) continue;
+    if (last?.reviewerType === 'HUMAN' && last.createdAt >= c.updatedAt) return;
 
     const threshold = thresholdFor(c.riskLevel, category, c.timeSensitive);
     const status = decideClaimStatus(
@@ -48,7 +85,7 @@ async function verify(p: VerifyPayload, progress: (n: number, m?: string) => Pro
       })),
       threshold,
     );
-    if (status === c.status && last?.reviewerType === 'SYSTEM') continue;
+    if (status === c.status && last?.reviewerType === 'SYSTEM') return;
 
     await db.$transaction([
       db.factClaim.update({ where: { id: c.id }, data: { status, checkedAt: new Date() } }),
@@ -82,7 +119,7 @@ async function kickAutopilot(p: VerifyPayload) {
   );
 }
 
-createWorker(
+const worker = createWorker(
   QUEUES.VERIFICATION,
   async (job: Job) => {
     const p = job.data as VerifyPayload;
@@ -94,4 +131,21 @@ createWorker(
   createRedis(cfg.REDIS_URL),
   cfg.VERIFICATION_WORKER_CONCURRENCY,
 );
+
+/**
+ * The fact check failed for good: its retries are used up, or the worker died mid-way (out of
+ * memory, a restart) and the queue gave up on it. Record it, then wake auto mode, which says why it
+ * stopped (or retries a passing failure by itself) instead of showing "checking" forever.
+ */
+worker.on('failed', (job, err) => {
+  if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
+  const p = job.data as VerifyPayload;
+  void (async () => {
+    await db.generationJob.updateMany({
+      where: { id: p.jobId, status: { in: ['QUEUED', 'RUNNING'] } },
+      data: { status: 'FAILED', error: (err?.message ?? 'unknown error').slice(0, 500) },
+    });
+    await kickAutopilot(p);
+  })().catch((e: Error) => log.warn('could not report a failed fact check', { jobId: p.jobId, err: e.message }));
+});
 log.info('verification worker ready', { concurrency: cfg.VERIFICATION_WORKER_CONCURRENCY });

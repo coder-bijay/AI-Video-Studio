@@ -517,18 +517,40 @@ function Workspace() {
 function FactCheckSwitch({ item, onChange }: { item: ContentItem; onChange: () => void }) {
   const toast = useUI((s) => s.toast);
   const set = useMutation({
-    mutationFn: (v: boolean) => api.patch(`/content-items/${item.id}`, { factCheck: v }),
+    mutationFn: (v: { factCheck?: boolean; factScope?: 'ALL' | 'KEY' }) => api.patch(`/content-items/${item.id}`, v),
     onSuccess: onChange,
     onError: (e) => toast('error', errorText(e)),
   });
   return (
-    <label className="flex items-start gap-2 rounded-xl border border-line bg-white p-4 text-sm">
-      <input type="checkbox" className="mt-1" checked={item.factCheck} disabled={set.isPending} onChange={(e) => set.mutate(e.target.checked)} />
-      <span>
-        <b>Check facts against real sources</b> (optional, slower). Each fact is backed by a web page before the script is written. Off: the AI writes the facts
-        itself — you review the finished video before anything is posted.
-      </span>
-    </label>
+    <div className="space-y-2 rounded-xl border border-line bg-white p-4 text-sm">
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={item.factCheck}
+          disabled={set.isPending}
+          onChange={(e) => set.mutate({ factCheck: e.target.checked })}
+        />
+        <span>
+          <b>Check facts against real sources</b> (optional, slower). Each fact is backed by a web page before the script is written. Off: the AI writes the
+          facts itself — you review the finished video before anything is posted.
+        </span>
+      </label>
+      {item.factCheck && (
+        <label className="ml-6 flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={item.factScope === 'KEY'}
+            disabled={set.isPending}
+            onChange={(e) => set.mutate({ factScope: e.target.checked ? 'KEY' : 'ALL' })}
+          />
+          <span>
+            <b>Check only the key figures</b> (specifications, prices, dates; at most 8). Much faster for a long script. Applies to the next research run.
+          </span>
+        </label>
+      )}
+    </div>
   );
 }
 

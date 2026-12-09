@@ -326,6 +326,9 @@ model ContentItem {
   factCheck         Boolean           @default(false)
   /// The prompt is the owner's finished script: its words are narrated as written (split into scenes, not rewritten).
   ownScript         Boolean           @default(false)
+  /// With fact check on: "ALL" checks every fact the request states; "KEY" only its key figures
+  /// (specifications, prices, dates, records: at most 8), which is much faster for a long script.
+  factScope         String            @default("ALL")
   /// Background music choice: null = auto (from the brief), {"off":true}, or {"mood":…} / {"assetId":…} (own track).
   music             Json?
   createdAt         DateTime          @default(now())

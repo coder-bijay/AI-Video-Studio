@@ -8,6 +8,7 @@ import {
   StartAutopilotSchema,
 } from '@avs/validation';
 import { audit } from '../common/audit';
+import { autoActivity } from './auto-activity';
 import { page } from '../common/pagination';
 import { CurrentUser, Db, JobsService, ZodPipe, type AuthUser } from '../common/common';
 import { ownedContentItem, ownedProject } from '../common/ownership';
@@ -57,6 +58,7 @@ export class ContentController {
         safetyChecked: body.mode === 'AUTO' && body.safetyConfirmed,
         factCheck: body.factCheck,
         ownScript: body.ownScript,
+        factScope: body.factScope,
         ...(body.music ? { music: body.music } : {}),
         // Photos and clips become scene visuals when the video is generated (other files stay chat context).
         mediaAssetIds: await this.visualMedia(u.id, attach),
@@ -110,7 +112,7 @@ export class ContentController {
   @Get('content-items/:id')
   async get(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     await ownedContentItem(this.db.client, u.id, id);
-    return this.db.client.contentItem.findUnique({
+    const item = await this.db.client.contentItem.findUnique({
       where: { id },
       include: {
         project: { include: { audienceProfile: true } },
@@ -120,6 +122,8 @@ export class ContentController {
         scripts: { include: { versions: { orderBy: { version: 'desc' } } } },
       },
     });
+    // Auto mode's banner: the step running now and how long nothing has changed.
+    return item && item.mode === 'AUTO' ? { ...item, autoActivity: await autoActivity(this.db.client, item) } : item;
   }
 
   @Patch('content-items/:id')

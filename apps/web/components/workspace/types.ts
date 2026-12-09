@@ -32,6 +32,13 @@ export interface ContentItem {
   factCheck: boolean;
   /** The prompt is the owner's finished script: narrated as written. */
   ownScript: boolean;
+  /** With fact check on: KEY checks only the key figures (specs, prices, dates); ALL checks every fact. */
+  factScope: 'ALL' | 'KEY';
+  /** Auto mode only: the step running now and how long nothing has changed. */
+  autoActivity?: {
+    job: { type: string; status: 'QUEUED' | 'RUNNING'; progress: number; message: string | null; sinceSec: number } | null;
+    idleSec: number;
+  };
   /** Background music chosen on New video; null = automatic. */
   music: { off?: true; mood?: MusicMood; assetId?: string } | null;
   status: string;

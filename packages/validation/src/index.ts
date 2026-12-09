@@ -101,6 +101,8 @@ export const CreateContentItemSchema = z
     factCheck: z.boolean().default(false),
     /** The prompt is a finished script: keep its words, split it into scenes (no AI rewrite). */
     ownScript: z.boolean().default(false),
+    /** With fact check on: check every fact (ALL) or only the key figures: specs, prices, dates (KEY, faster). */
+    factScope: z.enum(['ALL', 'KEY']).default('ALL'),
     /** Background music: omitted = auto (the brief's Music line or the video's mood), or off / a mood / the owner's own track. */
     music: MusicChoiceSchema.optional(),
   })
@@ -133,6 +135,8 @@ export const PatchContentItemSchema = z.object({
   safetyChecked: z.boolean().optional(),
   /** Turn checking facts against sources on or off for the next script. */
   factCheck: z.boolean().optional(),
+  /** Which facts the next fact check covers: every fact (ALL) or only the key figures (KEY). */
+  factScope: z.enum(['ALL', 'KEY']).optional(),
   /** Length for the next script; null goes back to the project's setting. Existing scripts are unchanged. */
   targetDurationSec: z.number().int().min(10).max(600).nullable().optional(),
   /** The owner's own photos/clips for this video, in scene order (replaces the list). */

@@ -105,6 +105,8 @@ const EnvSchema = z.object({
   CLAMAV_HOST: z.string().default('localhost'),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   CONTENT_WORKER_CONCURRENCY: z.coerce.number().default(4),
+  /** Auto mode: how often stalled items are looked at again and dead steps released (seconds). */
+  AUTOPILOT_SWEEP_INTERVAL_SEC: z.coerce.number().int().min(15).max(3600).default(60),
   VERIFICATION_WORKER_CONCURRENCY: z.coerce.number().default(2),
   VIDEO_WORKER_CONCURRENCY: z.coerce.number().default(1),
   PUBLISH_WORKER_CONCURRENCY: z.coerce.number().default(2),
