@@ -25,6 +25,7 @@ import {
   useVersion,
   useVersions,
 } from './api';
+import { TellTheEditor } from './copilot-box';
 import { applyQuickEdit, QUICK_EDITS, type QuickEdit } from './quick-edits';
 import {
   addSceneAfter,
@@ -532,6 +533,13 @@ function Editor({
         ))}
         <span className="ml-1 text-zinc-500">Words never change; undo brings it back.</span>
       </div>
+
+      <TellTheEditor
+        content={draft}
+        onApply={(next) => {
+          change(() => next);
+        }}
+      />
 
       <ol className="space-y-3" aria-label="Scenes">
         {draft.scenes.map((s, i) => (
