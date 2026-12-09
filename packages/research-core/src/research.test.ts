@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evidenceExcerpts, extractMetadata, htmlToText } from './extract.js';
+import { evidenceExcerpts, extractMetadata, htmlToText, specExcerpts } from './extract.js';
 import { FetchFailedError, type FetchedPage } from './net/safe-fetch.js';
 import { normalizeUrl } from './net/url.js';
 import { buildResearchPlan } from './plan.js';
@@ -106,6 +106,75 @@ describe('extraction', () => {
     expect(
       evidenceExcerpts('Totally unrelated content about the stock market and bonds.', 'cats purr'),
     ).toEqual([]);
+  });
+});
+
+describe('specExcerpts (spec-sheet evidence)', () => {
+  // A dealer page: two models, upper-case labels run straight into their values.
+  const dealer = htmlToText(
+    '<html><body>' +
+      '<nav><a>KTM 250 Adventure</a></nav>' +
+      '<h3><span>KTM</span> 250 Adventure</h3><h2>#DARE2ADV</h2><ul>' +
+      '<li><span>ENGINE CAPACITY </span>249.07 cc</li>' +
+      '<li><span>POWER </span>31 PS @ 9250</li>' +
+      '<li><span>RIDER AIDS </span>Offroad ABS, Ride-by-wire</li>' +
+      '<li><span>KERB WEIGHT </span>177 Kg</li></ul>' +
+      '<p>Booking Form</p>' +
+      '<h3><span>KTM</span> 390 Adventure</h3><h2>GO ADVENTURE</h2><ul>' +
+      '<li><span>ENGINE CAPACITY </span>398.63 cc</li>' +
+      '<li><span>POWER </span>46 PS @ 8500 rpm</li>' +
+      '<li><span>KERB WEIGHT </span>182 Kg</li></ul>' +
+      '</body></html>',
+  );
+
+  it('keeps each row of the subject table, in the page own words', () => {
+    const ex = specExcerpts(dealer, 'KTM 250 Adventure review', 'Adventure – KTM Nepal');
+    expect(ex).toEqual([
+      'KTM 250 Adventure #DARE2ADV – ENGINE CAPACITY: 249.07 cc',
+      'KTM 250 Adventure #DARE2ADV – POWER: 31 PS @ 9250',
+      'KTM 250 Adventure #DARE2ADV – RIDER AIDS: Offroad ABS, Ride-by-wire',
+      'KTM 250 Adventure #DARE2ADV – KERB WEIGHT: 177 Kg',
+    ]);
+    // Every value is verbatim page text.
+    for (const e of ex) expect(dealer).toContain(e.split(': ').slice(1).join(': '));
+  });
+
+  it("never lets another model's table support the subject", () => {
+    const ex = specExcerpts(dealer, 'KTM 250 Adventure review', null).join('\n');
+    expect(ex).not.toContain('398.63');
+    expect(ex).not.toContain('182 Kg');
+    expect(specExcerpts(dealer, 'KTM 390 Adventure review', null).join('\n')).toContain(
+      '398.63 cc',
+    );
+  });
+
+  it('reads label / value lines and names the subject from the page title', () => {
+    const text = htmlToText(
+      '<html><body><p>Technical Details</p>' +
+        '<div>Displacement</div><div>249.07 cm³</div>' +
+        '<div>Power</div><div>31 PS</div>' +
+        '<div>Transmission</div><div>6-speed</div></body></html>',
+    );
+    expect(
+      specExcerpts(
+        text,
+        'KTM 250 Adventure overview',
+        '2025 KTM 250 ADVENTURE - ALL ROADS. ALL ACTION | KTM',
+      ),
+    ).toEqual([
+      '2025 KTM 250 ADVENTURE – Displacement: 249.07 cm³',
+      '2025 KTM 250 ADVENTURE – Power: 31 PS',
+      '2025 KTM 250 ADVENTURE – Transmission: 6-speed',
+    ]);
+    // Without anything naming the subject, a table is not evidence.
+    expect(specExcerpts(text, 'KTM 250 Adventure overview', 'Specs | Some Shop')).toEqual([]);
+  });
+
+  it('ignores prose, navigation and short lists', () => {
+    const prose = htmlToText(
+      '<p>The KTM 250 Adventure is a light adventure bike.</p><p>Price</p><p>2 colours</p>',
+    );
+    expect(specExcerpts(prose, 'KTM 250 Adventure', 'KTM 250 Adventure')).toEqual([]);
   });
 });
 
