@@ -895,13 +895,6 @@ export type EnumSocialPlatformFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumSocialPlatformFilter<$PrismaModel> | $Enums.SocialPlatform
 }
 
-export type EnumSocialAccountStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.SocialAccountStatus | Prisma.EnumSocialAccountStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.SocialAccountStatus[] | Prisma.ListEnumSocialAccountStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.SocialAccountStatus[] | Prisma.ListEnumSocialAccountStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumSocialAccountStatusFilter<$PrismaModel> | $Enums.SocialAccountStatus
-}
-
 export type EnumSocialPlatformWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.SocialPlatform | Prisma.EnumSocialPlatformFieldRefInput<$PrismaModel>
   in?: $Enums.SocialPlatform[] | Prisma.ListEnumSocialPlatformFieldRefInput<$PrismaModel>
@@ -910,6 +903,13 @@ export type EnumSocialPlatformWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumSocialPlatformFilter<$PrismaModel>
   _max?: Prisma.NestedEnumSocialPlatformFilter<$PrismaModel>
+}
+
+export type EnumSocialAccountStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.SocialAccountStatus | Prisma.EnumSocialAccountStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.SocialAccountStatus[] | Prisma.ListEnumSocialAccountStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SocialAccountStatus[] | Prisma.ListEnumSocialAccountStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSocialAccountStatusFilter<$PrismaModel> | $Enums.SocialAccountStatus
 }
 
 export type EnumSocialAccountStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -1797,13 +1797,6 @@ export type NestedEnumSocialPlatformFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumSocialPlatformFilter<$PrismaModel> | $Enums.SocialPlatform
 }
 
-export type NestedEnumSocialAccountStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.SocialAccountStatus | Prisma.EnumSocialAccountStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.SocialAccountStatus[] | Prisma.ListEnumSocialAccountStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.SocialAccountStatus[] | Prisma.ListEnumSocialAccountStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumSocialAccountStatusFilter<$PrismaModel> | $Enums.SocialAccountStatus
-}
-
 export type NestedEnumSocialPlatformWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.SocialPlatform | Prisma.EnumSocialPlatformFieldRefInput<$PrismaModel>
   in?: $Enums.SocialPlatform[] | Prisma.ListEnumSocialPlatformFieldRefInput<$PrismaModel>
@@ -1812,6 +1805,13 @@ export type NestedEnumSocialPlatformWithAggregatesFilter<$PrismaModel = never> =
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumSocialPlatformFilter<$PrismaModel>
   _max?: Prisma.NestedEnumSocialPlatformFilter<$PrismaModel>
+}
+
+export type NestedEnumSocialAccountStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.SocialAccountStatus | Prisma.EnumSocialAccountStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.SocialAccountStatus[] | Prisma.ListEnumSocialAccountStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SocialAccountStatus[] | Prisma.ListEnumSocialAccountStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSocialAccountStatusFilter<$PrismaModel> | $Enums.SocialAccountStatus
 }
 
 export type NestedEnumSocialAccountStatusWithAggregatesFilter<$PrismaModel = never> = {

@@ -7,13 +7,18 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { formatDate } from '@/lib/labels';
+import { useSession } from '@/features/auth/session';
 import {
   type AccountStatus,
+  type AppCredential,
   type PlatformInfo,
   type SocialAccountWithProjects,
+  useAppCredentials,
   useCheckAccount,
   useConnect,
+  useDeleteAppCredential,
   useDisconnect,
+  useSaveAppCredential,
   usePlatforms,
   useSocialAccounts,
 } from './api';
@@ -135,6 +140,8 @@ function PlatformCard({
         </p>
       ) : null}
 
+      <AppKeys info={info} />
+
       <details className="mt-3 text-sm" open={!info.configured}>
         <summary className="cursor-pointer font-medium">Developer app setup</summary>
         <div className="mt-2 space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
@@ -153,8 +160,9 @@ function PlatformCard({
               </span>
             ))}{' '}
             on the API and publishing worker, plus{' '}
-            <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">ENCRYPTION_KEY</code>.
-            Step-by-step guide: <code>docs/SOCIAL-SETUP.md</code>.
+            <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">ENCRYPTION_KEY</code>, or
+            have an admin paste the keys under App keys above. Step-by-step guide:{' '}
+            <code>docs/SOCIAL-SETUP.md</code>.
           </p>
           <p>
             {info.configured
@@ -368,5 +376,143 @@ function AccountRow({ account: a }: { account: SocialAccountWithProjects }) {
         </p>
       ) : null}
     </li>
+  );
+}
+
+/** Where to create each platform's developer app. */
+const CONSOLE_URL: Record<PlatformInfo['platform'], string> = {
+  YOUTUBE: 'https://console.cloud.google.com/apis/credentials',
+  INSTAGRAM: 'https://developers.facebook.com/apps',
+  TIKTOK: 'https://developers.tiktok.com/apps',
+};
+
+/**
+ * Admins enter a platform's app keys here once (Phase 24): saved encrypted on the server and used by
+ * every service within half a minute. After that anyone can connect accounts with one click.
+ */
+function AppKeys({ info }: { info: PlatformInfo }) {
+  const session = useSession();
+  const isAdmin = !!session.data?.isAdmin;
+  const creds = useAppCredentials(isAdmin);
+  const save = useSaveAppCredential();
+  const remove = useDeleteAppCredential();
+  const [clientId, setClientId] = useState('');
+  const [clientSecret, setClientSecret] = useState('');
+  if (!isAdmin || info.mode === 'mock') return null;
+  const c: AppCredential | undefined = creds.data?.find((x) => x.platform === info.platform);
+  if (!c) return null;
+  const input =
+    'mt-1 w-full rounded border border-zinc-300 px-2 py-1 text-sm dark:border-zinc-700 dark:bg-zinc-900';
+  return (
+    <div className="mt-3 rounded border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+      <p className="font-medium">App keys (admin)</p>
+      {c.source === 'env' ? (
+        <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+          Set in the server&apos;s environment (<code>{c.envNames.join(', ')}</code>), which takes
+          priority. Client ID: <code>{c.clientId}</code>
+        </p>
+      ) : (
+        <form
+          className="mt-2 space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate(
+              { platform: info.platform, clientId, clientSecret },
+              {
+                onSuccess: () => {
+                  setClientSecret('');
+                },
+              },
+            );
+          }}
+        >
+          <ol className="list-decimal space-y-1 pl-5 text-xs text-zinc-600 dark:text-zinc-400">
+            <li>
+              Create an app at{' '}
+              <a
+                className="underline"
+                href={CONSOLE_URL[info.platform]}
+                target="_blank"
+                rel="noreferrer"
+              >
+                the {info.label} developer console
+              </a>
+              .
+            </li>
+            <li>
+              Add this redirect address:{' '}
+              <code className="rounded bg-zinc-100 px-1 break-all dark:bg-zinc-800">
+                {c.redirectUri}
+              </code>{' '}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => void navigator.clipboard.writeText(c.redirectUri)}
+              >
+                Copy
+              </button>
+            </li>
+            <li>Paste its client ID and secret below. They are stored encrypted.</li>
+          </ol>
+          {c.source === 'saved' ? (
+            <p className="text-xs text-emerald-700 dark:text-emerald-300">
+              Saved{c.updatedAt ? ` ${formatDate(c.updatedAt)}` : ''}. Client ID:{' '}
+              <code>{c.clientId}</code>. Enter both fields again to replace them.
+            </p>
+          ) : null}
+          <label className="block text-xs text-zinc-500">
+            {info.platform === 'TIKTOK' ? 'Client key' : 'Client ID'}
+            <input
+              className={input}
+              value={clientId}
+              autoComplete="off"
+              onChange={(e) => {
+                setClientId(e.target.value);
+              }}
+            />
+          </label>
+          <label className="block text-xs text-zinc-500">
+            Client secret
+            <input
+              className={input}
+              type="password"
+              value={clientSecret}
+              autoComplete="new-password"
+              onChange={(e) => {
+                setClientSecret(e.target.value);
+              }}
+            />
+          </label>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={save.isPending || !clientId || !clientSecret}>
+              {save.isPending ? 'Saving…' : 'Save keys'}
+            </Button>
+            {c.source === 'saved' ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={remove.isPending}
+                onClick={() => {
+                  if (window.confirm(`Remove the ${info.label} app keys?`))
+                    remove.mutate(info.platform);
+                }}
+              >
+                Remove
+              </Button>
+            ) : null}
+          </div>
+          {save.isError ? (
+            <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+              {save.error instanceof ApiError ? save.error.message : 'Could not save the keys.'}
+            </p>
+          ) : null}
+          {save.isSuccess ? (
+            <p role="status" className="text-xs text-emerald-700 dark:text-emerald-300">
+              Saved. Connecting works within half a minute.
+            </p>
+          ) : null}
+        </form>
+      )}
+    </div>
   );
 }

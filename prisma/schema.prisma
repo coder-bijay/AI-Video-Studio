@@ -1052,6 +1052,18 @@ enum SocialPlatform {
   TIKTOK
 }
 
+/// A platform's OAuth app keys, entered by an admin in the app (Phase 24). Server-wide: every user
+/// links accounts through the same app. The secret is encrypted with ENCRYPTION_KEY; environment
+/// variables, when set, take priority over these.
+model PlatformAppCredential {
+  platform        SocialPlatform @id
+  clientId        String
+  clientSecretEnc String
+  updatedById     String?        @db.Uuid
+  updatedAt       DateTime       @updatedAt
+  createdAt       DateTime       @default(now())
+}
+
 enum SocialAccountStatus {
   CONNECTED
   /// Connected, but a required permission was not granted.

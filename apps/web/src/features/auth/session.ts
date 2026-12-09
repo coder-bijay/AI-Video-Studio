@@ -8,6 +8,8 @@ export interface UserProfile {
   email: string;
   displayName: string;
   createdAt: string;
+  /** May change server-wide settings (the platforms' app keys). */
+  isAdmin?: boolean;
 }
 
 export const sessionQueryKey = ['session', 'me'] as const;

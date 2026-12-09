@@ -19,7 +19,14 @@ which only the owner of the business can do.
 | Public video links       | Instagram downloads the video from a link: storage must be reachable from the internet (see section 4). |
 | An app icon and a demo   | App review asks for a logo and a screen recording of connecting and posting.                            |
 
-Set the platform keys below on **both the API and the publishing worker**, then restart them. The
+**The easy way (Phase 24):** sign in as the admin, open **Integrations**, and under each platform
+paste the app's client ID and secret into **App keys**. They are stored encrypted with
+`ENCRYPTION_KEY`, and the API and publishing worker use them within half a minute, with no restart.
+The admin is every email in `ADMIN_EMAILS` (comma-separated), or, when that is empty, the first
+account created.
+
+**Or with environment variables:** set the platform keys below on **both the API and the publishing
+worker**, then restart them. Keys in the environment take priority over keys saved in the app. The
 Integrations page shows each platform as "set up" once its keys and `ENCRYPTION_KEY` are present, and
 lists the exact redirect address to register.
 

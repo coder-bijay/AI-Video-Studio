@@ -4,7 +4,10 @@ import type { Prisma, PrismaClient, SocialAccount } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import {
   accessTokenFor,
-  createSocialAdapters,
+  APP_KEY_ENV,
+  appKeySource,
+  appSecretContext,
+  SocialAdapterRegistry,
   missingScopes,
   pkce,
   PLATFORM_INFO,
@@ -15,7 +18,7 @@ import {
   TokenCipher,
 } from '@uvs/publishing-core';
 import type { Platform } from '@uvs/shared-types';
-import type { LinkProjectAccount, OAuthCallback } from '@uvs/validation';
+import type { LinkProjectAccount, OAuthCallback, SaveAppCredential } from '@uvs/validation';
 import { AppError, conflict } from '../common/errors.js';
 import { assertFound } from '../common/owner-scope.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
@@ -74,7 +77,7 @@ export const toAccountWithProjects = (a: AccountWithProjects) => ({
  */
 @Injectable()
 export class SocialService {
-  readonly adapters: Record<Platform, SocialAdapter | null>;
+  private readonly registry: SocialAdapterRegistry;
   private readonly cipher: TokenCipher | null;
 
   constructor(
@@ -82,7 +85,6 @@ export class SocialService {
     @Inject(API_CONFIG) private readonly config: ApiConfig,
     @Inject(LOGGER) private readonly logger: Logger,
   ) {
-    this.adapters = createSocialAdapters(config);
     this.cipher = config.ENCRYPTION_KEY
       ? new TokenCipher(
           config.ENCRYPTION_KEY,
@@ -92,6 +94,17 @@ export class SocialService {
             .filter(Boolean),
         )
       : null;
+    // Environment keys plus the ones an admin saved in the app (Phase 24), rebuilt every 30 s.
+    this.registry = new SocialAdapterRegistry(
+      config,
+      () => this.prisma.platformAppCredential.findMany(),
+      this.cipher,
+    );
+  }
+
+  /** The platform adapters to use now (keys saved in the app are picked up without a restart). */
+  adapters(): Promise<Record<Platform, SocialAdapter | null>> {
+    return this.registry.current();
   }
 
   private vault() {
@@ -104,8 +117,8 @@ export class SocialService {
     return this.cipher;
   }
 
-  private adapter(platform: Platform) {
-    const a = this.adapters[platform];
+  private async adapter(platform: Platform) {
+    const a = (await this.adapters())[platform];
     if (!a)
       throw unprocessable(
         'PLATFORM_NOT_CONFIGURED',
@@ -118,11 +131,15 @@ export class SocialService {
     `${this.config.WEB_URL}/integrations/callback/${platform.toLowerCase()}`;
 
   /** Platform rules, requirements and whether each can be connected here (P11-FE-02). */
-  platforms() {
+  async platforms() {
+    const adapters = await this.adapters();
+    const stored = await this.prisma.platformAppCredential.findMany({ select: { platform: true } });
     return PLATFORMS.map((p) => ({
       ...PLATFORM_INFO[p],
-      configured: !!this.adapters[p] && !!this.cipher,
-      mode: this.adapters[p]?.mode ?? null,
+      configured: !!adapters[p] && !!this.cipher,
+      mode: adapters[p]?.mode ?? null,
+      /** Where the app keys come from: the server's environment, the app's settings, or nowhere yet. */
+      keySource: appKeySource(this.config, p, stored),
       /** Register exactly this URL as the OAuth redirect in the platform's developer console. */
       redirectUri: this.redirectUri(p),
     }));
@@ -131,7 +148,7 @@ export class SocialService {
   /** Starts OAuth: a single-use, hashed, 10-minute state bound to this user, plus PKCE. */
   async connect(ownerId: string, platform: Platform, projectId?: string) {
     const cipher = this.vault();
-    const adapter = this.adapter(platform);
+    const adapter = await this.adapter(platform);
     const project = projectId ? await this.activeProject(ownerId, projectId) : null;
     const state = randomBytes(32).toString('base64url');
     const { verifier, challenge } = pkce();
@@ -160,7 +177,7 @@ export class SocialService {
 
   async callback(ownerId: string, platform: Platform, input: OAuthCallback) {
     const cipher = this.vault();
-    const adapter = this.adapter(platform);
+    const adapter = await this.adapter(platform);
     const now = new Date();
     const stateHash = sha256Hex(input.state);
     // Consume the state atomically: wrong user, platform, expired or reused all fail the same way.
@@ -351,7 +368,8 @@ export class SocialService {
 
   /** A usable token for an account (refreshing and re-encrypting as needed). Server-side only. */
   async token(account: SocialAccount) {
-    return accessTokenFor(account, this.vault(), this.adapter(account.platform), async (u) => {
+    const adapter = await this.adapter(account.platform);
+    return accessTokenFor(account, this.vault(), adapter, async (u) => {
       await this.prisma.socialAccount.update({ where: { id: account.id }, data: u });
     });
   }
@@ -362,8 +380,9 @@ export class SocialService {
     const now = new Date();
     try {
       const { accessToken, scopesMissing } = await this.token(a);
-      const remote = await this.adapter(a.platform).account(accessToken);
-      const limits = await this.adapter(a.platform)
+      const adapter = await this.adapter(a.platform);
+      const remote = await adapter.account(accessToken);
+      const limits = await adapter
         .limits({ accessToken, account: { remoteId: a.remoteId, handle: a.handle } })
         .catch(() => null);
       const updated = await this.prisma.socialAccount.update({
@@ -397,10 +416,10 @@ export class SocialService {
   /** Revokes at the platform when it supports that, then forgets the tokens (AC-11.1). */
   async disconnect(ownerId: string, id: string) {
     const a = await this.owned(ownerId, id);
-    if (a.accessTokenEnc && this.cipher && this.adapters[a.platform]) {
+    if (a.accessTokenEnc && this.cipher && (await this.adapters())[a.platform]) {
       try {
         const { accessToken } = await this.token(a);
-        await this.adapter(a.platform).revoke(accessToken);
+        await (await this.adapter(a.platform)).revoke(accessToken);
       } catch {
         // Revocation is best effort: the tokens are deleted here either way.
       }
@@ -417,5 +436,56 @@ export class SocialService {
       },
     });
     this.logger.info({ platform: a.platform, accountId: a.id }, 'social account disconnected');
+  }
+
+  /** Admins only: each platform's app keys as the app sees them (the secret is never returned). */
+  async appCredentials() {
+    const stored = await this.prisma.platformAppCredential.findMany();
+    return PLATFORMS.map((p) => {
+      const saved = stored.find((s) => s.platform === p);
+      const source = appKeySource(this.config, p, stored);
+      const envId = this.config[APP_KEY_ENV[p].id];
+      return {
+        platform: p,
+        label: PLATFORM_INFO[p].label,
+        source,
+        clientId:
+          source === 'env' ? (typeof envId === 'string' ? envId : null) : (saved?.clientId ?? null),
+        hasSecret: source !== 'none',
+        updatedAt: saved?.updatedAt.toISOString() ?? null,
+        redirectUri: this.redirectUri(p),
+        envNames: [APP_KEY_ENV[p].id, APP_KEY_ENV[p].secret],
+      };
+    });
+  }
+
+  /** Admins only: saves a platform's app keys (the secret encrypted); used by every service within 30 s. */
+  async saveAppCredential(userId: string, platform: Platform, input: SaveAppCredential) {
+    const cipher = this.vault();
+    if (appKeySource(this.config, platform, []) === 'env')
+      throw conflict(
+        'APP_KEYS_FROM_ENV',
+        `${PLATFORM_INFO[platform].label} keys are set in the server's environment, which takes priority. Change them there.`,
+      );
+    const data = {
+      clientId: input.clientId,
+      clientSecretEnc: cipher.encrypt(input.clientSecret, appSecretContext(platform)),
+      updatedById: userId,
+    };
+    await this.prisma.platformAppCredential.upsert({
+      where: { platform },
+      create: { platform, ...data },
+      update: data,
+    });
+    this.registry.invalidate();
+    this.logger.info({ platform, userId }, 'platform app keys saved');
+    return (await this.appCredentials()).find((c) => c.platform === platform);
+  }
+
+  /** Admins only: forgets saved app keys (connected accounts stay, but cannot refresh until keys return). */
+  async deleteAppCredential(userId: string, platform: Platform) {
+    await this.prisma.platformAppCredential.deleteMany({ where: { platform } });
+    this.registry.invalidate();
+    this.logger.info({ platform, userId }, 'platform app keys removed');
   }
 }

@@ -33,7 +33,10 @@ export interface PublishDeps {
   prisma: PrismaClient;
   storage: PublishStorage;
   cipher: TokenCipher | null;
-  adapters: Record<Platform, SocialAdapter | null>;
+  /** The adapters, or a function giving the current ones (keys saved in the app change them). */
+  adapters:
+    | Record<Platform, SocialAdapter | null>
+    | (() => Promise<Record<Platform, SocialAdapter | null>>);
   logger: Logger;
   tempDir: string;
   pollMs: number;
@@ -171,7 +174,9 @@ export function createPublishHandler(deps: PublishDeps): JobHandler {
 
       // 2. A usable token.
       const acct = job.socialAccount;
-      const adapter = deps.adapters[platform];
+      const adapter = (typeof deps.adapters === 'function' ? await deps.adapters() : deps.adapters)[
+        platform
+      ];
       if (!adapter || !deps.cipher)
         return await fail('CONFIG', `${label} publishing is not set up on this server`);
       if (acct.status !== 'CONNECTED')

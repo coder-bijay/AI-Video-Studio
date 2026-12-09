@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
-import { createSocialAdapters, TokenCipher } from '@uvs/publishing-core';
+import { createSocialAdapters, SocialAdapterRegistry, TokenCipher } from '@uvs/publishing-core';
 import { createQueue, QUEUE_NAMES, redisConnection, startWorkerRuntime } from '@uvs/queue';
 import { ObjectStorage, scheduleTempSweep } from '@uvs/storage';
 import { PUBLISH_JOBS } from '@uvs/validation';
@@ -34,6 +34,12 @@ const cipher = config.ENCRYPTION_KEY
         .filter(Boolean),
     )
   : null;
+// Environment keys plus the ones an admin saved in the app (Phase 24), rebuilt every 30 s.
+const registry = new SocialAdapterRegistry(
+  config,
+  () => prisma.platformAppCredential.findMany(),
+  cipher,
+);
 const adapters = createSocialAdapters(config);
 const followUps = createQueue(QUEUE_NAMES.publishing, redisConnection(config.REDIS_URL));
 logger.info(
@@ -62,7 +68,7 @@ startWorkerRuntime({
       prisma,
       storage,
       cipher,
-      adapters,
+      adapters: () => registry.current(),
       logger,
       tempDir: config.TEMP_STORAGE_PATH,
       pollMs: config.PUBLISH_POLL_MS,

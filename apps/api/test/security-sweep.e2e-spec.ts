@@ -18,6 +18,12 @@ describe('Security sweep (e2e)', () => {
     'GET /health',
     'GET /health/ready',
   ]);
+  /** Server-wide settings only an admin may touch (Phase 24): anyone else gets 403 (or 400 first). */
+  const ADMIN = new Set([
+    'GET /social-app-credentials',
+    'PUT /social-app-credentials/:platform',
+    'DELETE /social-app-credentials/:platform',
+  ]);
   /** Routes that are global (no owner data) or only touch the caller's own records. */
   const SELF = new Set([
     'GET /auth/me',
@@ -335,7 +341,8 @@ describe('Security sweep (e2e)', () => {
       const res = await agent[r.method.toLowerCase() as 'get'](`/api/v1${fill(r.path)}`)
         .set('x-csrf-token', csrf)
         .send({});
-      if (![400, 404].includes(res.status))
+      const expected = ADMIN.has(key) ? [400, 403] : [400, 404];
+      if (!expected.includes(res.status))
         problems.push(`${key} → ${String(res.status)} ${JSON.stringify(res.body).slice(0, 120)}`);
     }
     expect(problems).toEqual([]);

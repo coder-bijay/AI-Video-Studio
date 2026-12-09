@@ -59,6 +59,11 @@ export const apiEnvSchema = baseEnvSchema
     ENCRYPTION_KEY: blank(z.string().min(32).optional()),
     /** Old keys, comma-separated, kept only to decrypt during a key rotation. */
     ENCRYPTION_KEY_PREVIOUS: blank(z.string().optional()),
+    /**
+     * Who may change server-wide settings such as the platforms' app keys: comma-separated emails.
+     * Left empty, the first account created is the admin.
+     */
+    ADMIN_EMAILS: blank(z.string().optional()),
     /** `mock`: stand-in platforms for development and tests. Never in production. */
     SOCIAL_PROVIDER_MODE: blank(z.enum(['live', 'mock']).default('live')),
     GOOGLE_CLIENT_ID: blank(z.string().min(1).optional()),
