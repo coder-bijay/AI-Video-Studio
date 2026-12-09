@@ -24,8 +24,13 @@ Instagram. Existing features stay as they are; each item adds to them.
 - [ ] **P24-03 Reference-based editing.** Upload a reference video: its length, frame, cuts and scene
       lengths are measured with FFmpeg, and a new video is cut from your own photos and clips to the
       same rhythm. The reference footage is never reused.
-- [ ] **P24-04 Timeline editing.** Scenes on a timeline: move, duplicate, delete, add, change
+- [x] **P24-04 Timeline editing.** Scenes on a timeline: move, duplicate, delete, add, change
       lengths, transitions and visuals, undo and redo; saved as a new script version.
+      The script editor shows the scenes as a strip sized by length (click one to jump to it).
+      Each scene has move up and down, duplicate, add after, delete, and "Use my media" to show one
+      of your own images or clips (or go back to a generated picture). Undo and redo cover every
+      change (Ctrl+Z, Ctrl+Shift+Z); typing in one field is one step. Saving still adds a new
+      version, re-checked like any edit; the old one is never changed.
 - [ ] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
       found are fixed.
 
@@ -37,3 +42,7 @@ Instagram. Existing features stay as they are; each item adds to them.
   only for its platform, refresh and invalidate, database outage) and
   `apps/api/test/app-credentials.e2e-spec.ts` (admin only, secret never returned or stored in
   plain text, bad input refused).
+- P24-04: `apps/web/src/features/scripts/timeline.test.ts` (move, duplicate, add and delete within
+  the script's limits, lengths kept between 1 and 120 s, undo and redo, typing merged into one
+  step); checked in a browser (duplicate, delete, move, two undos and a redo give the expected
+  scenes, with no page errors).
