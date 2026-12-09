@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { SelectField, TextareaField } from '@/components/ui/select';
-import { useAsset } from '@/features/media/api';
+import { useAnalyseAsset, useAnalysedAsset, useAsset } from '@/features/media/api';
 import { AssetPicker } from '@/features/media/library';
 import { MODE_INFO, MUSIC_LABELS } from './modes';
 
@@ -87,6 +87,110 @@ function AssetChip({ id, onRemove }: { id: string; onRemove: () => void }) {
         ×
       </button>
     </li>
+  );
+}
+
+const PACE_LABEL = {
+  FAST: 'fast cutting',
+  MEDIUM: 'steady cutting',
+  SLOW: 'slow, lingering shots',
+};
+
+/**
+ * A reference video (P24-03): the new video follows its measured rhythm — shot lengths, cut style,
+ * tempo. Only the measurements are used; its footage never appears.
+ */
+function ReferenceVideo({
+  id,
+  projectId,
+  error,
+  onChange,
+}: {
+  id: string | null;
+  projectId?: string;
+  error?: string;
+  onChange: (id: string | null) => void;
+}) {
+  const [picking, setPicking] = useState(false);
+  const a = useAnalysedAsset(id);
+  const again = useAnalyseAsset();
+  const analysis = a.data?.analysis;
+  const r = analysis?.rhythm;
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">Match the editing of a video</span>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            setPicking(true);
+          }}
+        >
+          {id ? 'Change video' : 'Choose video'}
+        </Button>
+      </div>
+      <p className="text-xs text-zinc-500">
+        Upload a video whose pace you like. Its length, frame and cuts are measured, and your video
+        is cut to the same rhythm, in the same frame when autopilot renders it. Its footage is never
+        used.
+      </p>
+      {id ? (
+        <div className="rounded-md border border-zinc-200 p-2 text-xs dark:border-zinc-800">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate">{a.data ? a.data.title : 'Loading…'}</span>
+            <button
+              type="button"
+              className="text-zinc-500 hover:text-red-600"
+              aria-label="Remove reference video"
+              onClick={() => {
+                onChange(null);
+              }}
+            >
+              ×
+            </button>
+          </div>
+          {analysis?.status === 'PENDING' ? (
+            <p className="mt-1 text-zinc-500" role="status">
+              Measuring cuts…
+            </p>
+          ) : r ? (
+            <p className="mt-1" data-testid="reference-rhythm">
+              {r.durationSec.toFixed(1)} s · {r.aspect} · {r.shotLengths.length} shots of about{' '}
+              {r.avgShotSec.toFixed(1)} s · {PACE_LABEL[r.pace]}
+            </p>
+          ) : a.data ? (
+            <p className="mt-1 text-amber-700 dark:text-amber-400">
+              {analysis?.error ?? 'Not measured yet.'}{' '}
+              <button
+                type="button"
+                className="underline"
+                disabled={again.isPending}
+                onClick={() => {
+                  if (id) again.mutate(id);
+                }}
+              >
+                Measure it
+              </button>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
+      {picking ? (
+        <AssetPicker
+          kinds={['VIDEO']}
+          {...(projectId ? { projectId } : {})}
+          onCancel={() => {
+            setPicking(false);
+          }}
+          onPick={(v) => {
+            onChange(v.id);
+            setPicking(false);
+          }}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -362,6 +466,16 @@ export function BriefEditor({
       <details className="rounded-md border border-zinc-200 p-3 text-sm dark:border-zinc-800">
         <summary className="cursor-pointer font-medium">Style reference (optional)</summary>
         <div className="mt-3 grid gap-3">
+          <ReferenceVideo
+            id={brief.reference.assetId}
+            {...(projectId ? { projectId } : {})}
+            {...(errors['brief.reference.assetId']
+              ? { error: errors['brief.reference.assetId'] }
+              : {})}
+            onChange={(assetId) => {
+              set({ reference: { ...brief.reference, assetId } });
+            }}
+          />
           <Field
             label="Reference link"
             type="url"

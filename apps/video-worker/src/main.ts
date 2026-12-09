@@ -6,6 +6,7 @@ import { ObjectStorage, scheduleTempSweep } from '@uvs/storage';
 import { createMediaAdapters } from '@uvs/video-core';
 import { VIDEO_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
+import { createAnalyseHandler } from './handlers/analyse.js';
 import { createMediaHandler } from './handlers/media.js';
 import { createRenderHandler } from './handlers/render.js';
 import { ping } from './handlers/ping.js';
@@ -47,6 +48,12 @@ startWorkerRuntime({
   handlers: {
     ping,
     [VIDEO_JOBS.media]: createMediaHandler({ prisma, storage, adapters, logger }),
+    [VIDEO_JOBS.analyse]: createAnalyseHandler({
+      prisma,
+      storage,
+      logger,
+      tempDir: config.TEMP_STORAGE_PATH,
+    }),
     [VIDEO_JOBS.render]: createRenderHandler({
       prisma,
       storage,

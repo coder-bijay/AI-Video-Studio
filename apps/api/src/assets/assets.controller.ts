@@ -49,6 +49,13 @@ export class AssetsController {
     return this.svc.get(auth.userId, id);
   }
 
+  /** Measure the video's length, frame and cut rhythm again (P24-03). */
+  @Post(':id/analyse')
+  @HttpCode(202)
+  analyse(@CurrentUser() auth: AuthContext, @Param('id', idPipe) id: string) {
+    return this.svc.analyse(auth.userId, id);
+  }
+
   @Patch(':id')
   update(
     @CurrentUser() auth: AuthContext,

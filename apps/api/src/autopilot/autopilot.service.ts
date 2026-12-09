@@ -17,7 +17,9 @@ import {
   briefIssues,
   generateMediaSchema,
   generateScriptsSchema,
+  presetForAspect,
   renderVideoSchema,
+  rhythmOf,
 } from '@uvs/validation';
 import { AppError } from '../common/errors.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
@@ -365,7 +367,18 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
       where: { ownerId, scriptVersionId: version.id },
       orderBy: { revision: 'desc' },
     });
-    const render = () => this.videos.render(ownerId, version.id, renderVideoSchema.parse({}));
+    // A reference edit (P24-03) also sets the frame: a 9:16 reference gives a 9:16 video.
+    const refId = brief.reference.assetId;
+    const ref = refId
+      ? await this.prisma.asset.findFirst({
+          where: { id: refId, ownerId, deletedAt: null, kind: 'VIDEO' },
+          select: { metadata: true },
+        })
+      : null;
+    const refAspect = ref ? rhythmOf(ref.metadata).rhythm?.aspect : undefined;
+    const output = refAspect ? presetForAspect(refAspect) : null;
+    const render = () =>
+      this.videos.render(ownerId, version.id, renderVideoSchema.parse(output ? { output } : {}));
     if (!video)
       return {
         enabled,
