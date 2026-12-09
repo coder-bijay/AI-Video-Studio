@@ -22,7 +22,8 @@ envVarGroups:
       - key: ENCRYPTION_KEY
         generateValue: true
       # First login password for ADMIN_EMAIL; read it in the dashboard. Only used to create the
-      # login when it does not exist yet; changing it later does not reset your password.
+      # login when it does not exist yet; changing it later does not reset your password unless
+      # you also add ADMIN_RESET_PASSWORD=true (remove it again after signing in).
       - key: ADMIN_PASSWORD
         generateValue: true
       # Free providers when no paid key is set: Openverse photos and the espeak-ng voice.
