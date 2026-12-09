@@ -324,8 +324,13 @@ describe('video.render handler (P09-WK-01..07)', () => {
       'null',
       '-',
     ]);
-    const stats = await readFile(log, 'utf8');
-    expect(stats).not.toContain('silence_start');
+    // The music fades out over the last moments, so silence may begin right before the end;
+    // anywhere earlier means the soundtrack has a gap.
+    const durationSec = Number((await probe(file)).format.duration);
+    const starts = [...(await readFile(log, 'utf8')).matchAll(/silence_start=([\d.]+)/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(starts.filter((t) => t < durationSec - 0.6)).toEqual([]);
   }, 60_000);
 
   it('animates AI scenes in hybrid mode and reuses the clip next time (AC-09.2)', async () => {
