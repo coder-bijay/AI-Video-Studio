@@ -7,6 +7,7 @@ import {
   videoModeSchema,
 } from './brief.js';
 import { languageSchema, PROMPT_MAX, tooLong } from './common.js';
+import { brandKitSchema } from './brand.js';
 import { watermarkSchema } from './watermark.js';
 
 export const PROJECT_STATUSES = ['ACTIVE', 'ARCHIVED'] as const;
@@ -40,6 +41,8 @@ export const projectSettingsSchema = z
     customInstructions: z.string().max(4000).optional(),
     /** Used by every render of the project that does not choose its own (autopilot too). */
     watermark: watermarkSchema.nullable().optional(),
+    /** The project's look: accent colour, caption style and end card. */
+    brand: brandKitSchema.nullable().optional(),
   })
   .strict();
 

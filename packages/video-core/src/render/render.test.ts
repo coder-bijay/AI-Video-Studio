@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { encodePng } from '../media/png.js';
 import { buildCues } from '../media/subtitles.js';
 import { synthWav } from '../media/wav.js';
-import { assText, buildAss, SAFE_AREA } from './ass.js';
+import { assColour, assText, buildAss, SAFE_AREA } from './ass.js';
 import { probe } from './ffmpeg.js';
 import { FfmpegMockMotionAdapter } from './mock-motion.js';
 import { kenBurnsFilter, motionFor } from './motion.js';
@@ -80,6 +80,61 @@ describe('templates', () => {
     }).ass;
     expect(left).toContain(',MarkLeft,,0,0,0,,Kids Science');
     expect(buildAss(base).ass).not.toContain('Dialogue: 3,');
+  });
+
+  it('turns #RRGGBB into an ASS colour (blue, green, red order)', () => {
+    expect(assColour('#FF8000')).toBe('&H000080FF');
+    expect(assColour('12abEF', 0x50)).toBe('&H50EFAB12');
+    expect(() => assColour('red')).toThrow();
+  });
+
+  it('applies a brand kit: accent title, caption style and an end card', () => {
+    const base = {
+      width: 1080,
+      height: 1920,
+      title: { text: 'Hi', start: 0, end: 2 },
+      overlays: [],
+      captions: [{ index: 1, start: 0, end: 1, text: 'Hello' }],
+    };
+    const plain = buildAss(base).ass;
+    // Without a brand kit, nothing changes: white title and captions, no end card.
+    expect(plain).toMatch(/Style: Title,Noto Sans,\d+,&H00FFFFFF,/);
+    expect(plain).toMatch(/Style: Caption,Noto Sans,\d+,&H00FFFFFF,.*,1,3,0,2,/);
+    expect(plain).not.toContain(',EndCard,');
+
+    const brand = (captionStyle: 'OUTLINE' | 'BOX' | 'ACCENT') =>
+      buildAss({
+        ...base,
+        brand: {
+          accentColor: '#00C2FF',
+          captionStyle,
+          endCard: { text: '{\\b1}Follow for more', start: 8, end: 10 },
+        },
+      }).ass;
+    const accent = brand('ACCENT');
+    expect(accent).toMatch(/Style: Title,Noto Sans,\d+,&H00FFC200,/);
+    expect(accent).toMatch(/Style: Caption,Noto Sans,\d+,&H00FFC200,/);
+    expect(accent).toMatch(/Style: EndCard,Noto Sans,\d+,&H00FFC200,/);
+    // The end card is plain text, centred, over its own seconds.
+    expect(accent).toContain(
+      'Dialogue: 2,0:00:08.00,0:00:10.00,EndCard,,0,0,0,,{\\fad(300,200)}b1Follow for more',
+    );
+    // A dark box: border style 3, white text.
+    expect(brand('BOX')).toMatch(
+      /Style: Caption,Noto Sans,\d+,&H00FFFFFF,&H00FFFFFF,&H50000000,.*,3,\d+,0,2,/,
+    );
+    expect(brand('OUTLINE')).toMatch(/Style: Caption,Noto Sans,\d+,&H00FFFFFF,/);
+    // An empty end card is left out.
+    expect(
+      buildAss({
+        ...base,
+        brand: {
+          accentColor: '#00C2FF',
+          captionStyle: 'OUTLINE',
+          endCard: { text: ' ', start: 8, end: 10 },
+        },
+      }).ass,
+    ).not.toContain(',EndCard,,');
   });
 });
 

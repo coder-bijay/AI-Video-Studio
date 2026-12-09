@@ -48,6 +48,11 @@ Instagram. Existing features stay as they are; each item adds to them.
       in steps, top 5 list, quick explainer, bedtime story, kids sing-along, announcement, product
       launch, photo memories). One click fills the mode, title, prompt and brief with an example to
       edit; nothing is made until the item is added.
+- [x] **P24-08 Brand kit.** Project settings hold an accent colour (title, end card and thumbnail
+      headline), a caption style (white with an outline, white on a dark box, or the accent
+      colour) and an optional end card over the last seconds. Each new render freezes the kit into
+      its revision (autopilot too); videos already made keep their look. A kit that no longer
+      reads renders the plain look instead of failing.
 
 ## Tests
 
@@ -75,3 +80,11 @@ Instagram. Existing features stay as they are; each item adds to them.
 - P24-07: `apps/web/src/features/briefs/templates.test.ts` (every template is a valid brief, ready to
   add except photo memories, which asks for media; every mode covered); checked in a browser (a
   template fills the form and the item is saved with its brief).
+- P24-08: `packages/video-core/src/render/render.test.ts` (colour conversion, accent title and
+  captions, dark box, end card as plain text, no change without a kit),
+  `packages/video-core/src/render/thumbnail.test.ts` (accent headline),
+  `apps/video-worker/src/handlers/render.test.ts` (renders with a kit and with a malformed one),
+  `apps/api/test/videos.e2e-spec.ts` (bad colour refused, kit frozen per revision),
+  `apps/web/src/features/projects/brand-draft.test.ts`; checked live (autopilot video with a blue
+  title, boxed captions, "Follow for more" end card and a blue thumbnail headline) and in a
+  browser (bad colour explained, kit saved, no page errors).

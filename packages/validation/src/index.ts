@@ -14,3 +14,4 @@ export * from './publishing.js';
 export * from './operations.js';
 export * from './brief.js';
 export * from './watermark.js';
+export * from './brand.js';
