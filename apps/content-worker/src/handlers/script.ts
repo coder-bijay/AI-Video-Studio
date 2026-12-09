@@ -14,7 +14,12 @@ import {
 } from '@uvs/ai-core';
 import { type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
-import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
+import {
+  InvalidPayloadError,
+  type JobHandler,
+  markTemporary,
+  UnrecoverableError,
+} from '@uvs/queue';
 import type { Language } from '@uvs/shared-types';
 import { scriptJobPayloadSchema, videoBriefSchema } from '@uvs/validation';
 import {
@@ -347,7 +352,15 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
       if (final) {
         await prisma.generationJob.update({
           where: { id: gj.id },
-          data: { status: 'FAILED', error: safeMessage(err), finishedAt: new Date() },
+          data: {
+            status: 'FAILED',
+            // A busy or rate-limited AI that outlasted every try: autopilot tries again later.
+            error:
+              err instanceof LlmError && err.retryable
+                ? markTemporary(safeMessage(err))
+                : safeMessage(err),
+            finishedAt: new Date(),
+          },
         });
         await finishItem();
       } else {

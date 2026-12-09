@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { deadLetterQueueName, jobIdFor, redisConnection } from './index.js';
+import {
+  deadLetterQueueName,
+  isTemporary,
+  jobIdFor,
+  markTemporary,
+  redisConnection,
+} from './index.js';
 
 describe('queue helpers', () => {
   it('parses redis urls', () => {
@@ -21,5 +27,16 @@ describe('queue helpers', () => {
     );
     // BullMQ refuses custom ids that contain ":".
     expect(jobIdFor('a:b', { entityId: 'x:y' })).not.toContain(':');
+  });
+});
+
+describe('temporary failures', () => {
+  it('marks once and recognises the mark', () => {
+    const m = markTemporary('The AI service is busy');
+    expect(m).toBe('The AI service is busy (temporary)');
+    expect(markTemporary(m)).toBe(m);
+    expect(isTemporary(m)).toBe(true);
+    expect(isTemporary('The AI service is busy')).toBe(false);
+    expect(isTemporary(null)).toBe(false);
   });
 });

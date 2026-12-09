@@ -45,7 +45,13 @@ with ducking, autopilot) are not ported again.
       claims, while safety, rules and originality checks still run. On: the gate, the worker's
       snapshot check and media's re-check are exactly as before. Existing videos were switched on by
       the migration, so nothing already made changes path.
-- [ ] **P23-07 Autopilot retries passing failures** (busy or rate-limited providers) by itself.
+- [x] **P23-07 Autopilot retries passing failures** by itself. When a script, media or render
+      job runs out of its own tries on a busy, rate-limited or unreachable provider (the worker's
+      `retryable` errors), the stored error is marked `(temporary)` (`markTemporary` in
+      `@uvs/queue`). Autopilot then tries that step again after 2, 10 and 30 minutes, saying when
+      ("This usually passes: autopilot tries the script again by itself in about 8 minutes"), and
+      after three tries leaves it to the person. Other failures (bad input, validation, FFmpeg)
+      are never retried on their own.
 - [ ] **P23-08 Fact check follows the prompt** (number of facts asked for, the subject).
 - [ ] **P23-09 Fair job queue**: short steps never wait behind long renders.
 - [ ] **P23-10 Download names and spoken-word timing.**
@@ -64,6 +70,9 @@ with ducking, autopilot) are not ported again.
 - P23-04: API `voices.e2e-spec.ts` (kids first, stale list, outage message, library list and
   English fallback, only listed voices added, voice choice for autopilot); `video-core` media
   tests (library filters: free, language, kids words; https-only samples; full library message).
+- P23-07: API `autopilot.e2e-spec.ts` (waits, retries, longer waits, stops after three; the
+  sweep does nothing early) and `retry.spec.ts` (`retryDecision`); `@uvs/queue` marker test;
+  the media worker test now expects the mark.
 - P23-06: API `scripts.e2e-spec.ts` (off by default, UNCHECKED path, gate back when switched
   on); content worker (script written without a snapshot only when off); `ai-core` (careful rules
   in the prompt, claim ids still checked); `verification-core` (no tracing when off, safety kept).

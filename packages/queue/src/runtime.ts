@@ -119,3 +119,12 @@ export function startWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
   logger.info({ queue: opts.queue, concurrency: opts.concurrency }, 'worker started');
   return { stop, ...(healthServer ? { healthServer } : {}) };
 }
+
+/**
+ * Marks a stored job error as temporary: the job ran out of tries on a failure that usually
+ * passes (a busy, rate-limited or unreachable provider). Autopilot tries such steps again later.
+ */
+export const TEMPORARY_MARK = ' (temporary)';
+export const markTemporary = (message: string) =>
+  message.endsWith(TEMPORARY_MARK) ? message : `${message}${TEMPORARY_MARK}`;
+export const isTemporary = (error: string | null | undefined) => !!error?.endsWith(TEMPORARY_MARK);

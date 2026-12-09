@@ -1,7 +1,12 @@
 import { parseScriptContent } from '@uvs/ai-core';
 import { type Asset, type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
-import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
+import {
+  InvalidPayloadError,
+  type JobHandler,
+  markTemporary,
+  UnrecoverableError,
+} from '@uvs/queue';
 
 import { buildObjectKey } from '@uvs/storage';
 import {
@@ -365,7 +370,12 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
       await prisma.generationJob.update({
         where: { id: gj.id },
         data: last
-          ? { status: 'FAILED', error: message, finishedAt: new Date() }
+          ? {
+              status: 'FAILED',
+              // A provider that stayed busy through every try: autopilot tries again later.
+              error: err instanceof MediaProviderError ? markTemporary(message) : message,
+              finishedAt: new Date(),
+            }
           : { error: message },
       });
       logger.warn({ err, generationJobId: gj.id, last }, 'media generation step failed');

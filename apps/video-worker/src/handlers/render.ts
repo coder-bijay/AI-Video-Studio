@@ -3,7 +3,12 @@ import { join } from 'node:path';
 import { parseScriptContent } from '@uvs/ai-core';
 import { type Asset, type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
-import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
+import {
+  InvalidPayloadError,
+  type JobHandler,
+  markTemporary,
+  UnrecoverableError,
+} from '@uvs/queue';
 import { buildObjectKey, sha256 } from '@uvs/storage';
 import { renderJobPayloadSchema } from '@uvs/validation';
 import {
@@ -640,7 +645,8 @@ export function createRenderHandler({
         },
         'render attempt failed',
       );
-      if (last) return fail(message);
+      // A provider that stayed busy through every try: autopilot tries again later.
+      if (last) return fail(err instanceof MediaProviderError ? markTemporary(message) : message);
       // Keep the folder: the retry resumes from the scenes already rendered.
       await prisma.generationJob.update({ where: { id: gj.id }, data: { error: message } });
       throw new Error(message, { cause: err });

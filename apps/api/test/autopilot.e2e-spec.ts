@@ -277,6 +277,48 @@ describe('Autopilot (e2e)', () => {
     expect(await status(id)).toMatchObject({ stage: 'RENDER' });
   });
 
+  it('tries a temporary failure again by itself after a wait, a few times, then asks the person', async () => {
+    const story = await item('A story', 'FICTIONAL');
+    await advance(story);
+    const ago = (min: number) => new Date(Date.now() - min * 60_000);
+    const busy = 'The AI service is busy (temporary)';
+    await t.prisma.generationJob.updateMany({
+      data: { status: 'FAILED', error: busy, finishedAt: ago(1) },
+    });
+    // Too soon: it says when it will try, and the sweep leaves it.
+    const waiting = await status(story);
+    expect(waiting).toMatchObject({ stage: 'WAITING' });
+    expect(waiting.message).toMatch(/The AI service is busy\. This usually passes/);
+    expect(waiting.message).not.toContain('(temporary)');
+    expect(await t.app.get(AutopilotService).run()).toBe(0);
+    expect(t.queue.jobs).toHaveLength(1);
+
+    // After the wait, the sweep tries again.
+    await t.prisma.generationJob.updateMany({ data: { finishedAt: ago(3) } });
+    expect(await t.app.get(AutopilotService).run()).toBe(1);
+    expect(t.queue.jobs).toHaveLength(2);
+
+    // Each further try waits longer (10, then 30 minutes); after three, the person decides.
+    await t.prisma.generationJob.updateMany({
+      data: { status: 'FAILED', error: busy, finishedAt: ago(5) },
+    });
+    expect((await status(story)).stage).toBe('WAITING');
+    await t.prisma.generationJob.updateMany({ data: { finishedAt: ago(11) } });
+    expect(await t.app.get(AutopilotService).run()).toBe(1);
+    await t.prisma.generationJob.updateMany({
+      data: { status: 'FAILED', error: busy, finishedAt: ago(31) },
+    });
+    expect(await t.app.get(AutopilotService).run()).toBe(1);
+    await t.prisma.generationJob.updateMany({
+      data: { status: 'FAILED', error: busy, finishedAt: ago(120) },
+    });
+    const stopped = await status(story);
+    expect(stopped.stage).toBe('FAILED');
+    expect(stopped.message).toMatch(/already tried again/);
+    expect(await t.app.get(AutopilotService).run()).toBe(0);
+    expect(t.queue.jobs).toHaveLength(4);
+  });
+
   it('reaches new items however many others are waiting', async () => {
     // Items waiting for a person never change; the sweep must still get past them.
     for (const n of [1, 2, 3, 4, 5]) await item(`Fact ${n}`, 'FACTUAL');

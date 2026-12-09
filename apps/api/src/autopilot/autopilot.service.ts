@@ -12,6 +12,7 @@ import {
   type PrismaClient,
 } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
+import { isTemporary, TEMPORARY_MARK } from '@uvs/queue';
 import {
   briefIssues,
   generateMediaSchema,
@@ -53,6 +54,36 @@ const ACTIVE = new Set(['QUEUED', 'RUNNING']);
 const LOST_RETRIES = 1;
 const AGAIN = 'The last try stopped without finishing, so autopilot tries once more.';
 const CLOSED = new Set(['ARCHIVED', 'PUBLISHED', 'APPROVED']);
+
+/** Autopilot's own tries after a temporary failure wait 2, 10, then 30 minutes. */
+export const AUTO_RETRY_DELAYS_MIN = [2, 10, 30] as const;
+
+export type RetryDecision = { kind: 'now' } | { kind: 'later'; at: Date } | { kind: 'stop' };
+
+/**
+ * Whether autopilot tries a failed step again. `failures` are the step's failures in a row, newest
+ * first. Only a temporary failure (a busy or rate-limited provider that outlasted the worker's own
+ * tries) is tried again, and at most once per delay; anything else waits for the person.
+ */
+export function retryDecision(
+  failures: readonly { error: string | null; at: Date }[],
+  now: Date,
+): RetryDecision {
+  const last = failures[0];
+  if (!last || !isTemporary(last.error)) return { kind: 'stop' };
+  const delay = AUTO_RETRY_DELAYS_MIN[failures.length - 1];
+  if (delay === undefined) return { kind: 'stop' };
+  const at = new Date(last.at.getTime() + delay * 60_000);
+  return at <= now ? { kind: 'now' } : { kind: 'later', at };
+}
+
+/** The stored error without the temporary mark, for people to read. */
+const reason = (error: string | null) => (error ?? 'unknown error').replace(TEMPORARY_MARK, '');
+
+const inMinutes = (at: Date, now: Date) => {
+  const min = Math.max(1, Math.ceil((at.getTime() - now.getTime()) / 60_000));
+  return `in about ${String(min)} minute${min === 1 ? '' : 's'}`;
+};
 
 @Injectable()
 export class AutopilotService implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -162,6 +193,50 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     }
   }
 
+  /** A step's failed jobs in a row, newest first (stops at the first one that did not fail). */
+  private async jobFailures(ownerId: string, entityType: string, entityId: string) {
+    const jobs = await this.prisma.generationJob.findMany({
+      where: { ownerId, entityType, entityId },
+      orderBy: { createdAt: 'desc' },
+      take: AUTO_RETRY_DELAYS_MIN.length + 1,
+    });
+    const run = [];
+    for (const j of jobs) {
+      if (j.status !== 'FAILED') break;
+      run.push({ error: j.error, at: j.finishedAt ?? j.updatedAt });
+    }
+    return run;
+  }
+
+  /** The plan for a failed step: try it again now, say when it will be tried, or ask the person. */
+  private retryOrStop(
+    enabled: boolean,
+    failures: { error: string | null; at: Date }[],
+    what: string,
+    where: string,
+    act: () => Promise<unknown>,
+  ): Plan {
+    const now = new Date();
+    const d = retryDecision(failures, now);
+    const why = reason(failures[0]?.error ?? null);
+    if (d.kind === 'now')
+      return { enabled, stage: 'WORKING', message: `Trying ${what} again…`, act };
+    if (d.kind === 'later')
+      return {
+        enabled,
+        stage: 'WAITING',
+        message: `${why}. This usually passes: autopilot tries ${what} again by itself ${inMinutes(d.at, now)}.`,
+      };
+    const tried = isTemporary(failures[0]?.error)
+      ? ' Autopilot already tried again several times.'
+      : '';
+    return {
+      enabled,
+      stage: 'FAILED',
+      message: `${what.charAt(0).toUpperCase()}${what.slice(1)} could not be made: ${why}.${tried} Try again from the ${where}.`,
+    };
+  }
+
   private async plan(item: ContentItem): Promise<Plan> {
     const ownerId = item.ownerId;
     const brief = readBrief(item.brief);
@@ -196,11 +271,13 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
           act: () => this.scripts.generate(ownerId, item.id, generateScriptsSchema.parse({})),
         };
       if (scriptJob?.status === 'FAILED')
-        return {
+        return this.retryOrStop(
           enabled,
-          stage: 'FAILED',
-          message: `The script could not be written: ${scriptJob.error ?? 'unknown error'}. Try again from the script studio.`,
-        };
+          await this.jobFailures(ownerId, SCRIPT_ENTITY, item.id),
+          'the script',
+          'script studio',
+          () => this.scripts.generate(ownerId, item.id, generateScriptsSchema.parse({})),
+        );
       const missing = briefIssues(item.mode, brief)[0];
       if (missing) return { enabled, stage: 'WAITING', message: missing.message };
       try {
@@ -248,16 +325,29 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     });
     if (mediaJob && ACTIVE.has(mediaJob.status))
       return { enabled, stage: 'WORKING', message: 'Making narration, visuals and subtitles…' };
+    const makeMedia = async () => {
+      const { voices } = await this.media.voices();
+      const voice = pickVoice(voices, version.language, item.mode === 'KIDS_RHYME');
+      if (!voice)
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'NO_VOICE', 'No voice is available');
+      return this.media.generate(
+        ownerId,
+        version.id,
+        generateMediaSchema.parse({ voiceId: voice.id }),
+      );
+    };
     const mediaAgain =
       mediaJob?.status === 'FAILED' &&
       mediaJob.error === LOST_STEP_MESSAGE &&
       (await this.lostJobs(MEDIA_ENTITY, [version.id])) <= LOST_RETRIES;
     if (mediaJob?.status === 'FAILED' && !mediaAgain)
-      return {
+      return this.retryOrStop(
         enabled,
-        stage: 'FAILED',
-        message: `Media could not be made: ${mediaJob.error ?? 'unknown error'}. Try again from the media studio.`,
-      };
+        await this.jobFailures(ownerId, MEDIA_ENTITY, version.id),
+        'the media',
+        'media studio',
+        makeMedia,
+      );
     if (!mediaJob || mediaAgain)
       return {
         enabled,
@@ -268,34 +358,21 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
             ? 'Next: make narration, visuals and subtitles.'
             : `${changed}.`,
         auto,
-        act: async () => {
-          const { voices } = await this.media.voices();
-          const voice = pickVoice(voices, version.language, item.mode === 'KIDS_RHYME');
-          if (!voice)
-            throw new AppError(
-              HttpStatus.UNPROCESSABLE_ENTITY,
-              'NO_VOICE',
-              'No voice is available',
-            );
-          return this.media.generate(
-            ownerId,
-            version.id,
-            generateMediaSchema.parse({ voiceId: voice.id }),
-          );
-        },
+        act: makeMedia,
       };
 
     const video = await this.prisma.video.findFirst({
       where: { ownerId, scriptVersionId: version.id },
       orderBy: { revision: 'desc' },
     });
+    const render = () => this.videos.render(ownerId, version.id, renderVideoSchema.parse({}));
     if (!video)
       return {
         enabled,
         stage: 'RENDER',
         message: auto ? 'Next: render the video.' : `${changed}.`,
         auto,
-        act: () => this.videos.render(ownerId, version.id, renderVideoSchema.parse({})),
+        act: render,
       };
     if (
       video.status === 'FAILED' &&
@@ -308,14 +385,31 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
         enabled,
         stage: 'RENDER',
         message: `${AGAIN} Next: render the video.`,
-        act: () => this.videos.render(ownerId, version.id, renderVideoSchema.parse({})),
+        act: render,
       };
-    if (video.status === 'FAILED')
-      return {
-        enabled,
-        stage: 'FAILED',
-        message: `The render failed: ${video.error ?? 'unknown error'}. Try again from the video studio.`,
-      };
+    if (video.status === 'FAILED') {
+      const recent = await this.prisma.video.findMany({
+        where: { ownerId, scriptVersionId: version.id },
+        orderBy: { revision: 'desc' },
+        take: AUTO_RETRY_DELAYS_MIN.length + 1,
+      });
+      const failed = [];
+      for (const v of recent) {
+        if (v.status !== 'FAILED') break;
+        failed.push(v);
+      }
+      // When each render failed: its job's finish time (the video row has only its start).
+      const jobs = await this.prisma.generationJob.findMany({
+        where: { ownerId, id: { in: failed.flatMap((v) => v.generationJobId ?? []) } },
+        select: { id: true, finishedAt: true, updatedAt: true },
+      });
+      const endOf = new Map(jobs.map((j) => [j.id, j.finishedAt ?? j.updatedAt]));
+      const failures = failed.map((v) => ({
+        error: v.error,
+        at: (v.generationJobId && endOf.get(v.generationJobId)) || v.createdAt,
+      }));
+      return this.retryOrStop(enabled, failures, 'the video', 'video studio', render);
+    }
     if (video.status !== 'READY')
       return { enabled, stage: 'WORKING', message: 'Rendering the video…' };
     return {

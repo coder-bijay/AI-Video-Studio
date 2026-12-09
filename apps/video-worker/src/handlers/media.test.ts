@@ -349,7 +349,11 @@ describe('video.media handler (P08-BE-02..06)', () => {
     expect(await prisma.asset.count({ where: { kind: 'AUDIO' } })).toBe(1);
     await expect(handler(fakeJob(s.payload(s.gj.id), 1), undefined)).rejects.toThrow('(503)');
     gj = await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } });
-    expect([gj.status, gj.error]).toEqual(['FAILED', 'The image provider returned an error (503)']);
+    // Still busy after every try: marked temporary, so autopilot tries again later.
+    expect([gj.status, gj.error]).toEqual([
+      'FAILED',
+      'The image provider returned an error (503) (temporary)',
+    ]);
     expect(await prisma.asset.count({ where: { kind: 'AUDIO' } })).toBe(1);
 
     const gj2 = await s.newJob();
