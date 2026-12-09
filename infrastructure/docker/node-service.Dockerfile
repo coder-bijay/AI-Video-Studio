@@ -8,7 +8,9 @@ RUN npm install -g pnpm@10.28.0
 WORKDIR /repo
 
 FROM base AS build
+# Which app to build (api, content-worker, ...). Render passes service env vars as build args.
 ARG APP
+RUN test -n "$APP" || { echo "Set the APP build arg (api, content-worker, ...)"; exit 1; }
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 RUN pnpm turbo run build --filter=@uvs/${APP}...

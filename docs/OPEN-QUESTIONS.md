@@ -33,15 +33,14 @@ Work continues while these are open. Each question lists the default used until 
    show the sources; prices are always marked with a date._
 10. **Teams.** Is this single-user (one owner per workspace) for now, or do you need teams with roles
     (editor, reviewer, publisher)? _Default: single owner; the reviewer is the owner._
-11. **Hosting.** Where will production run (AWS, GCP, Fly.io, Render, a VPS)? This decides the deploy
-    workflows and managed services. _Default: generic container deploy with GitHub Actions and GHCR images,
-    plus docs for managed Postgres, Redis and S3._
-12. **Pushing to `main`.** All work is pushed under `rebuild/*` branches; `main` and your existing
-    branches are untouched. When should `rebuild/develop` be merged into `main`?
-13. **Deploy target secrets.** The deploy workflows are ready but need, per GitHub environment:
-    `DEPLOY_WEBHOOK_URL_<SERVICE>` (your platform's deploy hook), `DEPLOY_WEBHOOK_TOKEN`, `DATABASE_URL`
-    (for migrations) and `API_HEALTHCHECK_URL` / `WEB_HEALTHCHECK_URL`. Until they are set, images are built,
-    scanned and pushed, but not deployed. _Default: leave unset until you choose hosting (question 11)._
+11. **Hosting.** _Answered: Render._ `render.yaml` and [`DEPLOY-RENDER.md`](DEPLOY-RENDER.md) set up
+    the whole stack; storage is Cloudflare R2, AWS S3 or B2 (your choice).
+12. **Pushing to `main`.** _Answered: replace `main` through a pull request._ The PR
+    `rebuild/release/main-replace → main` makes `main` match the rebuild; the old `main` is kept as
+    `rebuild/main-backup-2026-12-09`.
+13. **Deploy target secrets.** Still needed from you: the Render deploy hooks, the external database
+    URL and the health URLs as GitHub secrets in the `production` environment (table in
+    `DEPLOY-RENDER.md`, step 5), plus the OpenAI, ElevenLabs and storage keys in Render.
 14. **Originality beyond sources.** Scripts are compared with their research sources (Phase 16). Checking
     against other creators' videos, songs or lyrics needs a licensed service (audio fingerprinting or a
     lyrics database). Do you want one, and which? _Default: sources only; the kids-rhyme writer always
