@@ -33,14 +33,13 @@ Work continues while these are open. Each question lists the default used until 
    show the sources; prices are always marked with a date._
 10. **Teams.** Is this single-user (one owner per workspace) for now, or do you need teams with roles
     (editor, reviewer, publisher)? _Default: single owner; the reviewer is the owner._
-11. **Hosting.** _Answered: Render._ `render.yaml` and [`DEPLOY-RENDER.md`](DEPLOY-RENDER.md) set up
-    the whole stack; storage is Cloudflare R2, AWS S3 or B2 (your choice).
-12. **Pushing to `main`.** _Answered: replace `main` through a pull request._ The PR
-    `rebuild/release/main-replace → main` makes `main` match the rebuild; the old `main` is kept as
-    `rebuild/main-backup-2026-12-09`.
-13. **Deploy target secrets.** Still needed from you: the Render deploy hooks, the external database
-    URL and the health URLs as GitHub secrets in the `production` environment (table in
-    `DEPLOY-RENDER.md`, step 5), plus the OpenAI, ElevenLabs and storage keys in Render.
+11. **Hosting.** _Answered: Vercel (web) and Render (backend), deploying from `main`._ See
+    [`deploy-vercel-render.md`](deploy-vercel-render.md).
+12. **Pushing to `main`.** _Answered: replace `main` through a pull request._ The old `main` is kept
+    as `rebuild/main-backup-2026-12-09`.
+13. **Keys on Render.** Check the `avs-shared` group has `WEB_URL`, `ADMIN_EMAIL`, an AI key
+    (`GEMINI_API_KEY` or `OPENAI_API_KEY`) and the `S3_*` settings. Optional upgrades: ElevenLabs
+    and OpenAI image keys. _Until then: free providers (Gemini, espeak-ng voice, Openverse photos)._
 14. **Originality beyond sources.** Scripts are compared with their research sources (Phase 16). Checking
     against other creators' videos, songs or lyrics needs a licensed service (audio fingerprinting or a
     lyrics database). Do you want one, and which? _Default: sources only; the kids-rhyme writer always

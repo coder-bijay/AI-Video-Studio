@@ -103,9 +103,17 @@ export function startWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
     });
     logger.info('worker stopped');
   };
+  // Several workers can share one process (the free-plan container): exit only once every
+  // one of them has finished its jobs. The count lives on globalThis because each worker
+  // bundles its own copy of this package.
+  const shared = globalThis as { __uvsRunningWorkers?: number };
+  shared.__uvsRunningWorkers = (shared.__uvsRunningWorkers ?? 0) + 1;
   for (const sig of ['SIGTERM', 'SIGINT'] as const) {
     process.once(sig, () => {
-      void stop().then(() => process.exit(0));
+      void stop().then(() => {
+        shared.__uvsRunningWorkers = (shared.__uvsRunningWorkers ?? 1) - 1;
+        if (shared.__uvsRunningWorkers <= 0) process.exit(0);
+      });
     });
   }
   logger.info({ queue: opts.queue, concurrency: opts.concurrency }, 'worker started');

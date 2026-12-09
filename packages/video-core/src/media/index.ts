@@ -8,4 +8,6 @@ export * from './keys.js';
 export * from './mock.js';
 export * from './elevenlabs.js';
 export * from './openai-image.js';
+export * from './openverse.js';
+export * from './espeak.js';
 export * from './factory.js';

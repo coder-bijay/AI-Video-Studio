@@ -2,6 +2,7 @@
  * Create (or reset the password of) the workspace user. There is no public sign-up.
  *   pnpm --filter @uvs/api user:create -- --email you@example.com --name "Your Name"
  * Password is read from UVS_PASSWORD or prompted on the terminal (never passed as an argument).
+ * `--if-missing` only creates the user and never resets an existing password (used at start-up).
  */
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
@@ -11,7 +12,11 @@ import { MIN_PASSWORD_LENGTH, PasswordService } from '../auth/password.service.j
 
 async function main() {
   const { values } = parseArgs({
-    options: { email: { type: 'string' }, name: { type: 'string' } },
+    options: {
+      email: { type: 'string' },
+      name: { type: 'string' },
+      'if-missing': { type: 'boolean', default: false },
+    },
     allowPositionals: true,
   });
   const email = z.email().parse(values.email).toLowerCase();
@@ -28,6 +33,14 @@ async function main() {
   if (!databaseUrl) throw new Error('DATABASE_URL is not set');
 
   const prisma = createPrismaClient(databaseUrl);
+  if (values['if-missing']) {
+    const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (existing) {
+      await prisma.$disconnect();
+      process.stdout.write(`User exists, left unchanged: ${email}\n`);
+      return;
+    }
+  }
   const passwordHash = await new PasswordService().hash(password);
   const user = await prisma.user.upsert({
     where: { email },

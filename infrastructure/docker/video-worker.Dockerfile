@@ -19,7 +19,7 @@ ENV NODE_ENV=production \
     REMOTION_CHROME_EXECUTABLE=/usr/bin/chromium \
     TEMP_STORAGE_PATH=/tmp/universal-video
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ffmpeg chromium ca-certificates \
+      ffmpeg espeak-ng chromium ca-certificates \
       fonts-noto-core fonts-noto-color-emoji fonts-noto-cjk \
       libnss3 libatk-bridge2.0-0 libgbm1 libxkbcommon0 libasound2 \
     && rm -rf /var/lib/apt/lists/* \

@@ -1,232 +1,67 @@
-# Render Blueprint: the whole stack on Render (see docs/DEPLOY-RENDER.md).
-# Render → New → Blueprint → pick this repository. Values marked `sync: false` are asked for once
-# when the Blueprint is created; generated secrets are created by Render and never leave it.
-# Written without access to Render's docs from the build environment: check field names against
-# https://render.com/docs/blueprint-spec if Render reports an error.
+# Render Blueprint, FREE plan: the backend needs no payment card.
+#   - avs-backend: one free web service running the API + all four workers
+#     (deploy/render/all-in-one.Dockerfile; migrations and the first login run at start-up)
+#   - avs-db: free Postgres (Render deletes free databases 30 days after creation)
+#   - avs-redis: free Key Value (in-memory)
+# Free web services sleep after 15 idle minutes (about 1 minute to wake), and so do the
+# workers inside them. For always-on separate workers use deploy/render/render.paid.yaml.
+# Frontend: Vercel (apps/web/vercel.json). Guide: docs/deploy-vercel-render.md
 #
-# Object storage is not on Render: use Cloudflare R2, AWS S3 or Backblaze B2 (S3_* values).
-# Deploys are started by GitHub Actions after the image scan and migrations (autoDeploy off), via
-# each service's deploy hook (DEPLOY_WEBHOOK_URL_<SERVICE> secrets).
+# The app keeps its tables in the `uvs` schema of avs-db (DB_SCHEMA), so tables left by an
+# earlier version of the app in `public` are not touched.
 
 envVarGroups:
-  - name: uvs-shared
+  - name: avs-shared
     envVars:
       - key: NODE_ENV
         value: production
-      # Encrypts social account tokens. Shared by the API and the publishing worker; back it up.
-      - key: ENCRYPTION_KEY
-        generateValue: true
-      - key: S3_ENDPOINT
-        sync: false
-      - key: S3_PUBLIC_ENDPOINT
-        sync: false
-      - key: S3_REGION
-        value: auto
-      - key: S3_BUCKET
-        sync: false
-      - key: S3_ACCESS_KEY
-        sync: false
-      - key: S3_SECRET_KEY
-        sync: false
-      - key: SOCIAL_PROVIDER_MODE
-        value: live
-      - key: TEMP_STORAGE_PATH
-        value: /tmp/universal-video
-
-  - name: uvs-ai
-    envVars:
-      - key: AI_PROVIDER
-        value: openai
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: OPENAI_MODEL
-        value: gpt-5-mini
-      - key: ELEVENLABS_API_KEY
-        sync: false
-      - key: IMAGE_PROVIDER
-        value: openai
-      - key: IMAGE_PROVIDER_API_KEY
-        sync: false
-      - key: IMAGE_MODEL
-        value: gpt-image-1
-
-  - name: uvs-social
-    envVars:
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: INSTAGRAM_CLIENT_ID
-        sync: false
-      - key: INSTAGRAM_CLIENT_SECRET
-        sync: false
-      - key: TIKTOK_CLIENT_KEY
-        sync: false
-      - key: TIKTOK_CLIENT_SECRET
-        sync: false
-
-services:
-  - type: web
-    name: uvs-web
-    runtime: docker
-    plan: starter
-    region: oregon
-    dockerfilePath: ./infrastructure/docker/web.Dockerfile
-    dockerContext: .
-    healthCheckPath: /api/health
-    autoDeploy: false
-    envVars:
-      # Build-time: where the web server forwards /api/v1 (Render's private network).
-      - key: API_INTERNAL_URL
-        fromService:
-          type: web
-          name: uvs-api
-          property: hostport
-
-  - type: web
-    name: uvs-api
-    runtime: docker
-    plan: starter
-    region: oregon
-    dockerfilePath: ./infrastructure/docker/node-service.Dockerfile
-    dockerContext: .
-    healthCheckPath: /api/v1/health
-    autoDeploy: false
-    envVars:
-      - fromGroup: uvs-shared
-      - fromGroup: uvs-ai
-      - fromGroup: uvs-social
-      - key: APP
-        value: api
-      - key: DATABASE_URL
-        fromDatabase:
-          name: uvs-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: uvs-redis
-          property: connectionString
-      # The public address of uvs-web (or your own domain), e.g. https://uvs-web.onrender.com
-      - key: WEB_URL
-        sync: false
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
-      # Requests reach the API through Render's proxy and the web server on the private network.
-      - key: TRUST_PROXY
-        value: loopback, linklocal, uniquelocal
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      # First login password for ADMIN_EMAIL; read it in the dashboard. Only used to create the
+      # login when it does not exist yet; changing it later does not reset your password.
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      # Free providers when no paid key is set: Openverse photos and the espeak-ng voice.
+      - key: STOCK_IMAGE_PROVIDER
+        value: openverse
+      # Vercel's proxy and Render's load balancer sit in front of the API.
+      - key: TRUST_PROXY_HOPS
+        value: '2'
+      # Add in the dashboard (Env Groups → avs-shared):
+      #   WEB_URL (your Vercel address), ADMIN_EMAIL, S3_ENDPOINT, S3_PUBLIC_ENDPOINT, S3_REGION,
+      #   S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY, and an AI key: GEMINI_API_KEY (free) or
+      #   OPENAI_API_KEY. Optional upgrades: ELEVENLABS_API_KEY (natural voices),
+      #   IMAGE_PROVIDER_API_KEY (OpenAI images instead of stock photos), social app keys.
 
-  - type: worker
-    name: uvs-content-worker
-    runtime: docker
-    plan: starter
+databases:
+  - name: avs-db
+    databaseName: universal_video
+    plan: free
     region: oregon
-    dockerfilePath: ./infrastructure/docker/node-service.Dockerfile
-    dockerContext: .
-    autoDeploy: false
-    envVars:
-      - fromGroup: uvs-shared
-      - fromGroup: uvs-ai
-      - key: APP
-        value: content-worker
-      - key: DATABASE_URL
-        fromDatabase:
-          name: uvs-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: uvs-redis
-          property: connectionString
 
-  - type: worker
-    name: uvs-verification-worker
-    runtime: docker
-    plan: starter
-    region: oregon
-    dockerfilePath: ./infrastructure/docker/node-service.Dockerfile
-    dockerContext: .
-    autoDeploy: false
-    envVars:
-      - fromGroup: uvs-shared
-      - fromGroup: uvs-ai
-      - key: APP
-        value: verification-worker
-      - key: DATABASE_URL
-        fromDatabase:
-          name: uvs-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: uvs-redis
-          property: connectionString
-
-  # Rendering needs memory and CPU: FFmpeg and a headless browser run here.
-  - type: worker
-    name: uvs-video-worker
-    runtime: docker
-    plan: standard
-    region: oregon
-    dockerfilePath: ./infrastructure/docker/video-worker.Dockerfile
-    dockerContext: .
-    autoDeploy: false
-    envVars:
-      - fromGroup: uvs-shared
-      - fromGroup: uvs-ai
-      - key: DATABASE_URL
-        fromDatabase:
-          name: uvs-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: uvs-redis
-          property: connectionString
-      - key: VIDEO_WORKER_CONCURRENCY
-        value: '1'
-
-  - type: worker
-    name: uvs-publishing-worker
-    runtime: docker
-    plan: starter
-    region: oregon
-    dockerfilePath: ./infrastructure/docker/node-service.Dockerfile
-    dockerContext: .
-    autoDeploy: false
-    envVars:
-      - fromGroup: uvs-shared
-      - fromGroup: uvs-social
-      - key: APP
-        value: publishing-worker
-      - key: DATABASE_URL
-        fromDatabase:
-          name: uvs-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: uvs-redis
-          property: connectionString
-
-  # BullMQ needs noeviction, or queued jobs can be dropped under memory pressure.
+services:
   - type: keyvalue
-    name: uvs-redis
-    plan: starter
+    name: avs-redis
+    plan: free
     region: oregon
     maxmemoryPolicy: noeviction
     ipAllowList: []
 
-databases:
-  - name: uvs-db
-    plan: basic-256mb
+  - type: web
+    name: avs-backend
+    runtime: docker
+    dockerfilePath: ./deploy/render/all-in-one.Dockerfile
+    dockerContext: .
+    plan: free
     region: oregon
-    databaseName: universal_video
-    postgresMajorVersion: '16'
-    # GitHub Actions applies migrations over the external URL (password and TLS required).
-    # Tighten this if you run migrations from somewhere with a fixed address.
-    ipAllowList:
-      - source: 0.0.0.0/0
-        description: migrations from GitHub Actions
+    healthCheckPath: /api/v1/health
+    envVars:
+      - fromGroup: avs-shared
+      - key: DATABASE_URL
+        fromDatabase: { name: avs-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: avs-redis, property: connectionString }
