@@ -10,7 +10,7 @@ import {
   UnrecoverableError,
 } from '@uvs/queue';
 import { buildObjectKey, sha256 } from '@uvs/storage';
-import { renderJobPayloadSchema } from '@uvs/validation';
+import { brandKitSchema, renderJobPayloadSchema } from '@uvs/validation';
 import {
   type Alignment,
   buildAss,
@@ -64,8 +64,13 @@ interface RenderSettings {
     | { kind: 'TEXT'; text: string; position: WatermarkCorner }
     | { kind: 'LOGO'; assetId: string; position: WatermarkCorner }
     | null;
+  /** Read through `renderBrandSchema`. */
+  brand?: unknown;
 }
 type WatermarkCorner = 'BOTTOM_LEFT' | 'BOTTOM_RIGHT';
+
+/** The project's brand kit when the revision was queued; missing on older videos. */
+const renderBrandSchema = brandKitSchema.nullable().optional();
 
 /** One output file of the revision: the main file, or an extra format in its own folder. */
 interface Target {
@@ -167,6 +172,9 @@ export function createRenderHandler({
     const content = parseScriptContent(video.scriptVersion.content);
     if (!content.success) return fail('The script version could not be read');
     const settings = video.settings as unknown as RenderSettings;
+    // Checked again here: a malformed brand kit renders the plain look rather than failing.
+    const brandParsed = renderBrandSchema.safeParse(settings.brand);
+    const brand = brandParsed.success ? (brandParsed.data ?? null) : null;
     const output = { width: settings.width, height: settings.height, fps: settings.fps };
     const targets: Target[] = [
       { preset: settings.preset ?? 'main', output, dir, up: '' },
@@ -405,6 +413,20 @@ export function createRenderHandler({
             settings.watermark?.kind === 'TEXT'
               ? { ...settings.watermark, end: timeline.total }
               : null,
+          brand: brand
+            ? {
+                accentColor: brand.accentColor,
+                captionStyle: brand.captionStyle,
+                // The last 2.5 s (never more than half of a short video).
+                endCard: brand.endCard
+                  ? {
+                      text: brand.endCard,
+                      start: Math.max(0, timeline.total - Math.min(2.5, timeline.total / 2)),
+                      end: timeline.total,
+                    }
+                  : null,
+              }
+            : null,
         }),
       );
       // A logo is checked again here: still the owner's own, ready image.
@@ -559,6 +581,7 @@ export function createRenderHandler({
           width: output.width,
           height: output.height,
           text: thumbText,
+          ...(brand ? { color: brand.accentColor } : {}),
         });
         const size = thumbnailSize(output.width, output.height);
         const thumb = await store(

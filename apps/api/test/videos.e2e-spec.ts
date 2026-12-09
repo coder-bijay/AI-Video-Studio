@@ -219,6 +219,31 @@ describe('Video rendering (e2e)', () => {
     expect(long.body.message).toBe('Text: Too long (at most 40 characters)');
   });
 
+  it("freezes the project's brand kit into each new revision (P24-08)", async () => {
+    await allMedia();
+    const patch = (body: object) =>
+      agent.patch(`/api/v1/projects/${projectId}`).set('x-csrf-token', csrf).send(body);
+    const bad = await patch({ settings: { brand: { accentColor: 'yellow' } } }).expect(400);
+    expect(bad.body.message).toBe('Accent color: Use a colour like #FFD400');
+    await patch({
+      settings: { brand: { accentColor: '#00c2ff', captionStyle: 'BOX', endCard: ' Follow us ' } },
+    }).expect(200);
+    const first = await post(`/script-versions/${versionId}/videos`).expect(202);
+    expect(first.body.video.settings.brand).toEqual({
+      accentColor: '#00C2FF',
+      captionStyle: 'BOX',
+      endCard: 'Follow us',
+    });
+    await t.prisma.video.updateMany({ data: { status: 'READY' } });
+
+    // A later change applies to new revisions only; the first one keeps its look.
+    await patch({ settings: { brand: null } }).expect(200);
+    const second = await post(`/script-versions/${versionId}/videos`).expect(202);
+    expect(second.body.video.settings.brand).toBeNull();
+    const kept = await t.prisma.video.findUniqueOrThrow({ where: { id: first.body.video.id } });
+    expect((kept.settings as { brand: unknown }).brand).toEqual(first.body.video.settings.brand);
+  });
+
   it('queues a new revision with frozen scenes, defaulting to 1080×1920 at 30 fps (AC-09.4, P09-WK-05)', async () => {
     await allMedia();
     const res = await post(`/script-versions/${versionId}/videos`).expect(202);
@@ -234,6 +259,7 @@ describe('Video rendering (e2e)', () => {
       musicVolume: 0.35,
       soundEffects: true,
       watermark: null,
+      brand: null,
       extraOutputs: [],
     });
     expect(res.body.video.formats).toEqual([]);

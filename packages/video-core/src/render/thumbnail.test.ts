@@ -20,6 +20,14 @@ describe('thumbnail layout', () => {
     expect(ass).toMatch(/,Head,,0,0,0,,WHY B0CATS PURR$/m);
     expect(ass).not.toContain('{\\b0}');
   });
+  it('draws the headline in warm yellow, or in the brand accent', () => {
+    expect(thumbnailAss({ width: 720, height: 1280, text: 'x' })).toContain(
+      'Style: Head,Noto Sans,61,&H0040F0FF,',
+    );
+    expect(thumbnailAss({ width: 720, height: 1280, text: 'x', color: '#E91E63' })).toContain(
+      'Style: Head,Noto Sans,61,&H00631EE9,',
+    );
+  });
 });
 
 describe('renderThumbnail (real FFmpeg)', () => {

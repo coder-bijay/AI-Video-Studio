@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ContentCategory, Language, Paginated, VideoMode } from '@uvs/shared-types';
-import type { VideoBrief, Watermark } from '@uvs/validation';
+import type { BrandKit, VideoBrief, Watermark } from '@uvs/validation';
 import { api } from '@/lib/api';
 
 export interface Project {
@@ -21,6 +21,8 @@ export interface Project {
     customInstructions?: string;
     /** Used by renders that do not choose their own watermark (autopilot too). */
     watermark?: Watermark | null;
+    /** Accent colour, caption style and end card for every render (autopilot too). */
+    brand?: BrandKit | null;
   };
   contentItemCount: number;
   archivedAt: string | null;
@@ -125,6 +127,20 @@ export function useSaveProjectWatermark() {
       return api.patch<Project>(`/projects/${projectId}`, {
         settings: { ...p.settings, watermark },
       });
+    },
+    onSuccess: (p) => {
+      qc.setQueryData(projectKeys.detail(p.id), p);
+    },
+  });
+}
+
+/** Saves only the project's brand kit (`null` removes it); other settings stay as they are. */
+export function useSaveProjectBrand(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (brand: BrandKit | null) => {
+      const p = await api.get<Project>(`/projects/${projectId}`);
+      return api.patch<Project>(`/projects/${projectId}`, { settings: { ...p.settings, brand } });
     },
     onSuccess: (p) => {
       qc.setQueryData(projectKeys.detail(p.id), p);

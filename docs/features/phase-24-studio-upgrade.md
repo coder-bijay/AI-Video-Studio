@@ -44,6 +44,11 @@ Instagram. Existing features stay as they are; each item adds to them.
       and the script's thumbnail text as a large outlined headline. It is the main revision's
       default YouTube thumbnail (an image picked when publishing still wins; extra formats keep
       their poster), and is shown on the video page. A failure here never fails the render.
+- [x] **P24-08 Brand kit.** Project settings hold an accent colour (title, end card and thumbnail
+      headline), a caption style (white with an outline, white on a dark box, or the accent
+      colour) and an optional end card over the last seconds. Each new render freezes the kit into
+      its revision (autopilot too); videos already made keep their look. A kit that no longer
+      reads renders the plain look instead of failing.
 
 ## Tests
 
@@ -68,3 +73,11 @@ Instagram. Existing features stay as they are; each item adds to them.
   text, real FFmpeg output), `apps/video-worker/src/handlers/render.test.ts` (a thumbnail is stored
   with each render), `apps/publishing-worker/src/handlers/publish.test.ts` (the designed thumbnail
   is preferred over the poster).
+- P24-08: `packages/video-core/src/render/render.test.ts` (colour conversion, accent title and
+  captions, dark box, end card as plain text, no change without a kit),
+  `packages/video-core/src/render/thumbnail.test.ts` (accent headline),
+  `apps/video-worker/src/handlers/render.test.ts` (renders with a kit and with a malformed one),
+  `apps/api/test/videos.e2e-spec.ts` (bad colour refused, kit frozen per revision),
+  `apps/web/src/features/projects/brand-draft.test.ts`; checked live (autopilot video with a blue
+  title, boxed captions, "Follow for more" end card and a blue thumbnail headline) and in a
+  browser (bad colour explained, kit saved, no page errors).

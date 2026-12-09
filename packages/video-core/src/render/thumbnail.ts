@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { assText } from './ass.js';
+import { assColour, assText } from './ass.js';
 import { ffmpeg, type RunOptions } from './ffmpeg.js';
 
 /** Longest side of a thumbnail: YouTube's recommended 1280 px, well under its 2 MB limit as JPEG. */
@@ -22,8 +22,11 @@ export function thumbnailAss(input: {
   height: number;
   text: string;
   font?: string;
+  /** `#RRGGBB` for the headline (a brand kit's accent); left out, a warm yellow. */
+  color?: string;
 }): string {
   const font = input.font ?? 'Noto Sans';
+  const colour = input.color ? assColour(input.color) : '&H0040F0FF';
   const short = Math.min(input.width, input.height);
   // Larger text for wide frames, where the thumbnail is shown smallest.
   const fontSize = Math.round(short * (input.width >= input.height ? 0.13 : 0.085));
@@ -40,8 +43,8 @@ export function thumbnailAss(input: {
     '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    // Warm yellow-white on a thick black outline with a soft shadow.
-    `Style: Head,${font},${String(fontSize)},&H0040F0FF,&H0040F0FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${String(outline)},${String(Math.round(outline / 2))},2,${String(side)},${String(side)},${String(marginV)},1`,
+    // Warm yellow (or the brand's accent) on a thick black outline with a soft shadow.
+    `Style: Head,${font},${String(fontSize)},${colour},${colour},&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${String(outline)},${String(Math.round(outline / 2))},2,${String(side)},${String(side)},${String(marginV)},1`,
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
@@ -66,6 +69,7 @@ export async function renderThumbnail(
     height: number;
     text: string;
     font?: string;
+    color?: string;
   },
   opts: RunOptions = {},
 ): Promise<void> {
@@ -79,6 +83,7 @@ export async function renderThumbnail(
         height,
         text,
         ...(input.font ? { font: input.font } : {}),
+        ...(input.color ? { color: input.color } : {}),
       }),
     );
   const filters = [

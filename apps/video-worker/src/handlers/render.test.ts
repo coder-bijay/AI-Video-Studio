@@ -458,6 +458,29 @@ describe('video.render handler (P09-WK-01..07)', () => {
     expect(v.status).toBe('READY');
   }, 90_000);
 
+  it('renders with the project brand kit, and with a malformed one as the plain look (P24-08)', async () => {
+    const storage = new MemoryStorage();
+    const base = { width: 180, height: 320, fps: 30, burnSubtitles: true, showTitle: true };
+    for (const brand of [
+      { accentColor: '#00C2FF', captionStyle: 'BOX', endCard: 'Follow for more' },
+      { accentColor: 'not a colour', captionStyle: 'WAVY', endCard: 7 },
+    ]) {
+      const s = await seed(storage, ['TEMPLATE']);
+      await prisma.video.update({
+        where: { id: s.video.id },
+        data: { settings: { ...base, brand } },
+      });
+      await createRenderHandler({ prisma, storage, adapters: adapters(), logger, tempDir })(
+        fakeJob(s.payload(s.gj.id)),
+        undefined,
+      );
+      const v = await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } });
+      expect(v.error).toBeNull();
+      expect(v.status).toBe('READY');
+      expect(v.thumbnailAssetId).not.toBeNull();
+    }
+  }, 90_000);
+
   it('animates AI scenes in hybrid mode and reuses the clip next time (AC-09.2)', async () => {
     const storage = new MemoryStorage();
     const s = await seed(storage, ['AI_ANIMATION', 'TEMPLATE']);
