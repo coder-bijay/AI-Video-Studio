@@ -14,6 +14,7 @@ import {
 import {
   hasBlockingIssue,
   resolvedRulesSchema,
+  referencesFromSources,
   scriptIssues,
   type TraceClaim,
 } from '@uvs/verification-core';
@@ -229,7 +230,19 @@ export class ScriptsService {
     const rules = resolvedRulesSchema.safeParse(
       (ctx?.context as { rules?: unknown } | null)?.rules,
     );
+    // Edits are checked for copied source text too (originality, PRD §19).
+    const sources = vs
+      ? await this.prisma.source.findMany({
+          where: { ownerId, reportId: vs.reportId },
+          select: { title: true, site: true, excerpts: true },
+        })
+      : [];
     const issues = scriptIssues(content, {
+      // The originality rule is on by default and can only be made stricter, never switched off by a project.
+      references:
+        rules.success && !rules.data.safety.requireOriginality
+          ? []
+          : referencesFromSources(sources),
       claims: (vs?.claims ?? []) as unknown as TraceClaim[],
       compareWording: content.language === CLAIMS_LANGUAGE,
       factualPath: !!parent.verificationSnapshotId,

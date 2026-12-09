@@ -15,16 +15,17 @@ Questions waiting for you: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 | 13    | Dashboard, notifications bell, usage and estimated cost per project and job, queue and job metrics, dead-letter retry                                                      | merged |
 | 14    | Per-service deploys with rollback, security scans, route security sweep, backups and a tested restore, retention, key rotation, smoke test, runbooks                       | merged |
 | 15    | Six video types, original music, effects and shades, SRT downloads, autopilot to review, video-type wizard and brief editing ([details](features/phase-15-video-modes.md)) | merged |
+| 16    | Originality check: scripts that copy source text are flagged, and long copies block production ([details](features/phase-16-originality.md))                               | merged |
 
 ## In progress
 
-- Originality check (your requirement 8: never copy anyone).
 - UI pass and complete testing of every flow, automatic and manual.
 
 ## Next
 
-- Requirements coverage: every PRD item and every one of your requests mapped to code and tests
-  ([REQUIREMENTS-COVERAGE.md](REQUIREMENTS-COVERAGE.md)).
+- Requirements coverage is written up in [REQUIREMENTS-COVERAGE.md](REQUIREMENTS-COVERAGE.md): every PRD
+  acceptance criterion and each of your 8 requirements, with the code and the tests behind it.
+- UI pass and full flow testing continue.
 
 ## Suggested new features
 
@@ -36,8 +37,9 @@ for your go-ahead.
 2. ✅ **SRT export** next to WebVTT (Phase 15). Word-highlight captions are not built yet.
 3. **Brand kit** per project: logo watermark, colours, fonts, intro and outro cards.
 4. ✅ **Presets per video type**: the six video types with their own writers, music and looks (Phase 15).
-5. 🔨 **Originality check**: compare scripts against sources and earlier scripts, and flag long
-   verbatim overlaps.
+5. ✅ **Originality check**: scripts are compared with their source text; long word-for-word copies
+   are flagged, and very long ones block production (Phase 16). Comparing with other people's
+   videos would need a licensed lookup service (see open questions).
 6. ✅ **Autopilot** (new): script → media → render on its own, stopping at review (Phase 15).
 7. **A/B hooks**: generate 2–3 hook variants per script and render short previews.
 8. **Multi-format export**: render 9:16, 1:1 and 16:9 from one timeline in one click.

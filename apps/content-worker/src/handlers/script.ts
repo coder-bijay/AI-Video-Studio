@@ -22,6 +22,8 @@ import {
   hasBlockingIssue,
   resolvedRulesSchema,
   scriptIssues,
+  referencesFromSources,
+  type OriginalityReference,
   type TraceClaim,
 } from '@uvs/verification-core';
 
@@ -88,6 +90,8 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
     // Gate, again: the API checked it, but nothing reaches the model without a valid snapshot.
     let claims: FrozenClaim[] = [];
     let researchSnapshotId: string | null = null;
+    // Source text the script must not copy (originality check).
+    let references: OriginalityReference[] = [];
     const factualPath = item.contentType !== 'FICTIONAL';
     if (factualPath) {
       if (!data.verificationSnapshotId)
@@ -102,6 +106,12 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
         return fail('Verification is missing, failed or out of date; finalise it again');
       claims = vs.claims as unknown as FrozenClaim[];
       researchSnapshotId = vs.researchSnapshotId;
+      references = referencesFromSources(
+        await prisma.source.findMany({
+          where: { ownerId, reportId: vs.reportId },
+          select: { title: true, site: true, excerpts: true },
+        }),
+      );
     }
     const assertable: ScriptClaim[] = claims
       .filter((c) => !c.removed && (c.status === 'VERIFIED' || c.status === 'NOT_APPLICABLE'))
@@ -244,6 +254,7 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
         compareWording: content.language === CLAIMS_LANGUAGE,
         factualPath,
         rules: checkRules,
+        references: rules.data.safety.requireOriginality ? references : [],
       });
       return prisma.$transaction(async (tx) => {
         const script = await tx.script.upsert({
