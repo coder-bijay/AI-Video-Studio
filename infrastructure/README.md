@@ -51,8 +51,8 @@ Dockerfile or the lockfile. Each run calls `_deploy-service.yml`, which:
    `{service, image, environment}` and a bearer token (`DEPLOY_WEBHOOK_TOKEN`);
 6. polls the health URL (`API_HEALTHCHECK_URL` / `WEB_HEALTHCHECK_URL`) for up to 5 minutes.
 
-On Render, `render.yaml` creates every service and `docs/DEPLOY-RENDER.md` lists the hooks and
-secrets to set.
+The live setup is Vercel (web) plus Render (`render.yaml`: one free all-in-one backend); see
+`docs/deploy-vercel-render.md`. `deploy/render/render.paid.yaml` runs separate workers on paid plans.
 
 The hook is deliberately generic: Render, Fly.io, Railway, a Kubernetes operator or a small script
 on a VM all accept "deploy this image". Without a hook configured the image is still built, scanned

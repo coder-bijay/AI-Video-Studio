@@ -19,10 +19,15 @@ export const workerConfigSchema = baseEnvSchema
   .extend(workerEnvSchema.shape)
   .extend({
     VIDEO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(1),
-    /** Without keys, deterministic mock voice and image providers are used (never in production). */
+    /**
+     * Without keys: free providers in production (espeak-ng voice, Openverse photos), deterministic
+     * mocks in development.
+     */
     ELEVENLABS_API_KEY: optional(z.string().min(1)),
     ELEVENLABS_MODEL: optional(z.string().min(1)),
-    IMAGE_PROVIDER: optional(z.enum(['openai'])),
+    IMAGE_PROVIDER: optional(z.enum(['openai', 'openverse'])),
+    STOCK_IMAGE_PROVIDER: optional(z.enum(['openverse'])),
+    VOICE_PROVIDER: optional(z.enum(['elevenlabs', 'espeak'])),
     IMAGE_PROVIDER_API_KEY: optional(z.string().min(1)),
     IMAGE_MODEL: optional(z.string().min(1)),
     /** `mock`: FFmpeg stand-in for image-to-video (development only). Unset: template motion only. */
@@ -37,18 +42,6 @@ export const workerConfigSchema = baseEnvSchema
         code: 'custom',
         path: ['MOTION_PROVIDER'],
         message: 'the mock is not allowed in production',
-      });
-    if (!c.ELEVENLABS_API_KEY)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['ELEVENLABS_API_KEY'],
-        message: 'required in production',
-      });
-    if (!c.IMAGE_PROVIDER_API_KEY)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['IMAGE_PROVIDER_API_KEY'],
-        message: 'required in production',
       });
   });
 

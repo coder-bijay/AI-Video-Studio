@@ -34,7 +34,11 @@ export const MEDIA_ENTITY = 'script_version_media';
 const licenseFor = (provider: string, model: string) =>
   provider === 'mock'
     ? 'Placeholder generated locally; replace before publishing'
-    : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
+    : provider === 'openverse'
+      ? 'Openly licensed (Openverse); credit the author as shown in the attribution'
+      : provider === 'espeak'
+        ? 'Synthesized locally with espeak-ng (free to use)'
+        : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
 
 /**
  * video.media: narration per scene, one image per scene and a timed subtitle track for a script
@@ -295,6 +299,8 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
               model: image.model,
               prompt,
               license: licenseFor(image.provider, image.model),
+              attribution: r.attribution ?? null,
+              sourceUrl: r.sourceUrl ?? null,
               generationKey: key,
               metadata: {
                 motionPrompt: scene.motionPrompt,

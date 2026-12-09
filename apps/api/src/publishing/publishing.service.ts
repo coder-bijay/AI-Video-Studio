@@ -117,9 +117,24 @@ export class PublishingService {
       [content.success ? content.data.hook : '', content.success ? content.data.cta : '']
         .filter(Boolean)
         .join('\n\n');
+    // Openly licensed images must credit their authors (CC BY and similar).
+    const credited = await this.prisma.mediaSelection.findMany({
+      where: { scriptVersionId: v.scriptVersionId, ownerId, asset: { attribution: { not: null } } },
+      orderBy: { sceneIndex: 'asc' },
+      select: { asset: { select: { attribution: true, provider: true } } },
+    });
+    const credits = [
+      ...new Set(
+        credited
+          .filter((c) => c.asset.provider === 'openverse')
+          .map((c) => c.asset.attribution ?? '')
+          .filter((a) => a && !a.startsWith('Plain background')),
+      ),
+    ];
+    const creditBlock = credits.length ? `\n\nImage credits:\n${credits.join('\n')}` : '';
     return {
       title,
-      description: m?.description ?? caption,
+      description: `${m?.description ?? caption}${creditBlock}`.slice(0, 5000),
       caption,
       hashtags: (m?.hashtags ?? []).map((h) => h.replace(/^#/, '')),
       durationSec: v.durationSec,
