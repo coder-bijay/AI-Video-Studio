@@ -65,7 +65,10 @@ export class PublishingController {
   private async create(u: AuthUser, videoId: string, b: z.infer<typeof PublishSchema>, scheduledAt?: Date) {
     const video = await ownedVideo(this.db.client, u.id, videoId);
     const latest = video.approvals.find((a) => a.revision === video.revision) ?? null;
-    const check = isPublishable(video, latest);
+    // An extra frame (square, landscape) must exist on this revision and be the file that was approved.
+    const format = b.format ? video.formats.find((f) => f.preset === b.format) : null;
+    if (b.format && !format) throw new BadRequestException(`This revision has no ${b.format} file`);
+    const check = isPublishable(video, latest, format);
     if (!check.ok) throw new ConflictException(check.reason);
 
     const caps = (await ownerAdapters(this.db.client, u.id))[b.platform].capabilities();
@@ -112,6 +115,7 @@ export class PublishingController {
       privacy: b.privacy,
       thumbnailAssetId: b.thumbnailAssetId ?? null,
       thumbnailSetAt: null,
+      format: b.format,
       scheduledAt,
       status: scheduledAt ? ('SCHEDULED' as const) : ('PENDING' as const),
       attempts: 0,
@@ -206,6 +210,7 @@ export class PublishingController {
           socialAccountId: a.id,
           ...meta,
           privacy: b.privacy,
+          format: null,
           ...(takesThumbnail ? { thumbnailAssetId: thumb.id } : {}),
           confirm: true,
         });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assertPublicUrl, canonicalUrl, dedupeSources, isPrivateAddress, rankSources, safeFetch } from './index';
+import { assertPublicUrl, canonicalUrl, dedupeSources, figuresIn, guardSupport, isPrivateAddress, missingFigures, rankSources, safeFetch } from './index';
 
 test('private addresses are detected', () => {
   // Includes forms the old hand-written check missed: multicast, reserved, hex IPv4-mapped, NAT64.
@@ -86,4 +86,28 @@ test('a claim gets the part of the page about it, not the menus at the top', asy
   assert.equal(relevantExcerpt(menu, 'Volcanoes erupt', 300), menu.slice(0, 300), 'nothing matches: the start');
   const ne = 'मेनु '.repeat(2000) + 'नदीहरूले नुन समुद्रमा पुर्‍याउँछन्। ' + 'अन्त '.repeat(500);
   assert.match(relevantExcerpt(ne, 'नदीहरूले नुन समुद्रमा पुर्‍याउँछन्', 1000), /नदीहरूले नुन/, 'works in Nepali too');
+});
+
+test('figuresIn normalises the way figures are written', () => {
+  assert.deepEqual(figuresIn('NPR 8,09,900 and 809,900; 249.07 cc; 14.5 L; 320mm; 6-speed; 31.0 PS'), ['809900', '249.07', '14.5', '320', '6', '31']);
+});
+
+test('every figure must be on the page: a shared model number is not enough', () => {
+  const page = 'KTM 250 Adventure specifications. Engine 249.07 cc. Max power 31 PS. Torque 25 Nm. Price NPR 8,09,900.';
+  const subject = 'KTM 250 Adventure';
+  assert.deepEqual(missingFigures('KTM 250 Adventure makes 31 PS', page, subject), []);
+  assert.deepEqual(missingFigures('KTM 250 Adventure makes 35 PS', page, subject), ['35'], '250 is shared, 35 is not');
+  assert.deepEqual(missingFigures('The KTM 250 Adventure costs NPR 809,900', page, subject), []);
+  assert.deepEqual(guardSupport('SUPPORTS', 'KTM 250 Adventure makes 35 PS', page, subject), { relation: 'CONTEXT', missing: ['35'] });
+  assert.deepEqual(guardSupport('SUPPORTS', 'KTM 250 Adventure makes 31 PS', page, subject), { relation: 'SUPPORTS', missing: [] });
+  assert.deepEqual(
+    guardSupport('CONTRADICTS', 'KTM 250 Adventure makes 35 PS', page, subject),
+    { relation: 'CONTRADICTS', missing: [] },
+    'only support is guarded',
+  );
+  assert.deepEqual(
+    guardSupport('SUPPORTS', 'Lions live in prides', 'Lions live in groups called prides.'),
+    { relation: 'SUPPORTS', missing: [] },
+    'no figures, nothing to check',
+  );
 });

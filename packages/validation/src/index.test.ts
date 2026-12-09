@@ -12,6 +12,19 @@ import {
   ReviewSchema,
 } from './index';
 
+test('extra formats: known frames only, duplicates dropped; posting picks one or the main file', () => {
+  const base = { prompt: 'Why cats purr' };
+  assert.deepEqual(CreateContentItemSchema.parse(base).extraFormats, []);
+  assert.deepEqual(CreateContentItemSchema.parse({ ...base, extraFormats: ['square-1080', 'square-1080'] }).extraFormats, ['square-1080']);
+  assert.equal(CreateContentItemSchema.safeParse({ ...base, extraFormats: ['4k'] }).success, false);
+  assert.equal(RenderOptionsSchema.parse({}).extraFormats, undefined, 'omitted: the idea decides');
+  assert.deepEqual(PatchContentItemSchema.parse({ extraFormats: ['landscape-1080'] }).extraFormats, ['landscape-1080']);
+  const pub = { platform: 'YOUTUBE', socialAccountId: 'a', title: 't', confirm: true };
+  assert.equal(PublishSchema.parse(pub).format, null);
+  assert.equal(PublishSchema.parse({ ...pub, format: 'square-1080' }).format, 'square-1080');
+  assert.equal(PublishSchema.safeParse({ ...pub, format: 'vertical' }).success, false);
+});
+
 test('publish requires explicit confirmation', () => {
   const base = { platform: 'YOUTUBE', socialAccountId: 'a', title: 't' };
   assert.equal(PublishSchema.safeParse(base).success, false);

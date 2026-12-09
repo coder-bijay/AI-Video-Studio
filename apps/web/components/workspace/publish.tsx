@@ -1,6 +1,6 @@
 'use client';
 import { PLATFORM_LIMITS } from '@avs/validation';
-import type { StructuredScript } from '@avs/shared-types';
+import { EXTRA_FORMATS, type ExtraFormatId, type StructuredScript } from '@avs/shared-types';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PLATFORM_NAMES, useChannels } from '@/components/channels';
@@ -84,6 +84,8 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
   const [target, setTarget] = useState('');
   const [skipped, setSkipped] = useState<string[]>([]);
   const [thumbnailId, setThumbnailId] = useState('');
+  // Which file to post: '' = the main video, or one of the extra frames rendered with this revision.
+  const [format, setFormat] = useState('');
   const [meta, setMeta] = useState({
     title: script?.title ?? '',
     description: script?.metadata.description ?? '',
@@ -154,6 +156,7 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
             description: meta.description,
             hashtags: meta.hashtags.split(/\s+/).filter(Boolean),
             privacy: meta.privacy,
+            format: format || null,
             ...(chosen && caps(d)?.thumbnail.supported ? { thumbnailAssetId: chosen.id } : {}),
             confirm: true,
             ...(meta.scheduledAt ? { scheduledAt: new Date(meta.scheduledAt).toISOString() } : {}),
@@ -289,6 +292,18 @@ export function PublishPanel({ video, script, projectId }: { video: Video | null
                 <input className="input" type="datetime-local" value={meta.scheduledAt} onChange={(e) => setMeta({ ...meta, scheduledAt: e.target.value })} />
               </Field>
             </div>
+            {!!video?.formats?.length && (
+              <Field label="Video file">
+                <select className="input" value={format} onChange={(e) => setFormat(e.target.value)}>
+                  <option value="">Main video</option>
+                  {video.formats.map((f) => (
+                    <option key={f.preset} value={f.preset}>
+                      {EXTRA_FORMATS[f.preset as ExtraFormatId]?.label ?? f.preset}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             {account && thumbSpec && (
               <Field label="Thumbnail">
                 {!thumbPlatforms.length ? (

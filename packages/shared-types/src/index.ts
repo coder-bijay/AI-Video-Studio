@@ -255,6 +255,17 @@ export const DEFAULT_OUTPUT = {
 export const TEMPLATE_IDS = ['clean', 'bold', 'kids'] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
+/**
+ * Extra formats of a revision, rendered with the main 9:16 file from the same scenes and approved
+ * together with it (one decision, each file checksummed): e.g. a 16:9 cut for YouTube next to the Short.
+ */
+export const EXTRA_FORMATS = {
+  'square-1080': { width: 1080, height: 1080, label: 'Square 1:1 (1080×1080)' },
+  'landscape-1080': { width: 1920, height: 1080, label: 'Landscape 16:9 (1920×1080)' },
+} as const;
+export const EXTRA_FORMAT_IDS = Object.keys(EXTRA_FORMATS) as (keyof typeof EXTRA_FORMATS)[];
+export type ExtraFormatId = keyof typeof EXTRA_FORMATS;
+
 export type OutputSettings = {
   width: number;
   height: number;
@@ -273,6 +284,8 @@ export type OutputSettings = {
   watermark?: WatermarkSetting | null;
   /** Background music under the narration (lowered while words are spoken); absent/null = none. */
   music?: MusicSetting | null;
+  /** Extra formats rendered with this revision (the main file stays width × height). */
+  extraFormats?: ExtraFormatId[];
 };
 
 /**

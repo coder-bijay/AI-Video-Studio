@@ -77,7 +77,16 @@ test('approval of revision 1 does not allow publishing revision 2', async () => 
   const db = { client: { video: { findFirst: async () => video } } } as unknown as Db;
   const ctrl = new PublishingController(db, jobs);
   await assert.rejects(
-    ctrl.publish(OWNER, 'v2', { platform: 'YOUTUBE', socialAccountId: 'a', title: 't', description: '', hashtags: [], privacy: 'private', confirm: true }),
+    ctrl.publish(OWNER, 'v2', {
+      platform: 'YOUTUBE',
+      socialAccountId: 'a',
+      title: 't',
+      description: '',
+      hashtags: [],
+      privacy: 'private',
+      format: null,
+      confirm: true,
+    }),
     (e: unknown) => e instanceof ConflictException && /not approved/.test(e.message),
   );
 });

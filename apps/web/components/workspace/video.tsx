@@ -1,4 +1,5 @@
 'use client';
+import { EXTRA_FORMATS, type ExtraFormatId } from '@avs/shared-types';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Badge, Button, Card, Empty, Loading, Progress } from '@/components/ui';
@@ -195,6 +196,28 @@ export function VideoPanel({
               >
                 Download MP4
               </a>
+            )}
+            {!!v.formats?.length && (
+              <ul className="mt-2 space-y-1 text-sm">
+                {v.formats.map((f) => (
+                  <li key={f.preset}>
+                    <button
+                      type="button"
+                      className="text-brand hover:underline"
+                      onClick={async () => {
+                        try {
+                          const d = await api.get<{ downloadUrl: string }>(`/videos/${v.id}/formats/${f.preset}/download`);
+                          window.location.assign(d.downloadUrl);
+                        } catch (e) {
+                          toast('error', errorText(e));
+                        }
+                      }}
+                    >
+                      Download {EXTRA_FORMATS[f.preset as ExtraFormatId]?.label ?? f.preset}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
 
             <div className="mt-5 border-t border-line pt-4">

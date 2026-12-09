@@ -45,6 +45,7 @@ export async function clearRenderOutput(db: PrismaClient, storage: RerenderStora
   });
   await db.$transaction([
     db.asset.deleteMany({ where: { id: { in: outputs.map((a) => a.id) } } }),
+    db.videoFormat.deleteMany({ where: { videoId } }),
     db.video.update({
       where: { id: videoId },
       data: { renderStatus: 'QUEUED', storageKey: null, checksum: null, durationSec: null, validation: [], error: null, mediaPurgedAt: null },

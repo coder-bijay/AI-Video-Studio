@@ -7,9 +7,24 @@ export { readableIssue, readableIssues } from './readable';
 
 /** Longest idea or pasted script accepted (a full 60–90 s script with notes is ~8,000 characters). */
 export const PROMPT_MAX = 20_000;
-import { ContentCategory, EvidenceRelation, isCreatorPlatformUrl, LANGUAGE_CODES, Platform, SourceType, MUSIC_MOODS, TEMPLATE_IDS } from '@avs/shared-types';
+import {
+  ContentCategory,
+  EvidenceRelation,
+  EXTRA_FORMAT_IDS,
+  isCreatorPlatformUrl,
+  LANGUAGE_CODES,
+  Platform,
+  SourceType,
+  MUSIC_MOODS,
+  TEMPLATE_IDS,
+} from '@avs/shared-types';
 
 export const Lang = z.enum(LANGUAGE_CODES);
+/** Extra frames rendered from the same revision as the main file, approved together with it. */
+export const ExtraFormatsSchema = z
+  .array(z.enum(EXTRA_FORMAT_IDS as [string, ...string[]]))
+  .max(EXTRA_FORMAT_IDS.length)
+  .transform((a) => [...new Set(a)]);
 
 export const LoginSchema = z.object({ email: z.string().email('Enter a valid email address'), password: z.string().min(1, 'Enter your password') });
 
@@ -103,6 +118,8 @@ export const CreateContentItemSchema = z
     ownScript: z.boolean().default(false),
     /** With fact check on: check every fact (ALL) or only the key figures: specs, prices, dates (KEY, faster). */
     factScope: z.enum(['ALL', 'KEY']).default('ALL'),
+    /** Also render these frames (square, landscape) from every revision, approved together. */
+    extraFormats: ExtraFormatsSchema.default([]),
     /** Background music: omitted = auto (the brief's Music line or the video's mood), or off / a mood / the owner's own track. */
     music: MusicChoiceSchema.optional(),
   })
@@ -137,6 +154,8 @@ export const PatchContentItemSchema = z.object({
   factCheck: z.boolean().optional(),
   /** Which facts the next fact check covers: every fact (ALL) or only the key figures (KEY). */
   factScope: z.enum(['ALL', 'KEY']).optional(),
+  /** Extra frames for the next render. */
+  extraFormats: ExtraFormatsSchema.optional(),
   /** Length for the next script; null goes back to the project's setting. Existing scripts are unchanged. */
   targetDurationSec: z.number().int().min(10).max(600).nullable().optional(),
   /** The owner's own photos/clips for this video, in scene order (replaces the list). */
@@ -337,6 +356,8 @@ export const RenderOptionsSchema = z
     watermark: WatermarkSchema.nullable().default(null),
     /** Background music under the narration; null = none. */
     music: MusicChoiceSchema.nullable().default(null),
+    /** Extra frames for this render; omitted = the video idea's own choice. */
+    extraFormats: ExtraFormatsSchema.optional(),
   })
   .strict();
 
@@ -350,6 +371,11 @@ export const PublishSchema = z.object({
   privacy: z.enum(['public', 'unlisted', 'private']).default('private'),
   /** Media-library image to set as the custom thumbnail, where the platform supports it. */
   thumbnailAssetId: z.string().min(1).max(64).optional(),
+  /** Which file to post: null = the main video, or one of the extra frames rendered with it. */
+  format: z
+    .enum(EXTRA_FORMAT_IDS as [string, ...string[]])
+    .nullable()
+    .default(null),
   /** Explicit final confirmation is required for every publish/schedule action. */
   confirm: z.literal(true),
 });

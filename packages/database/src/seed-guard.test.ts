@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { seedCredentialsProblem } from './seed-guard';
+import { passwordResetRequested, seedCredentialsProblem } from './seed-guard';
 
 const strong = 'a-long-random-passphrase';
 
@@ -22,4 +22,10 @@ test('production refuses short, missing or example passwords', () => {
 
 test('production with a real email and a strong password may seed', () => {
   assert.equal(seedCredentialsProblem({ NODE_ENV: 'production', ADMIN_EMAIL: 'owner@example.test', ADMIN_PASSWORD: strong }), null);
+});
+
+test('the owner password is reset only when ADMIN_RESET_PASSWORD is exactly true', () => {
+  assert.equal(passwordResetRequested({ ADMIN_RESET_PASSWORD: 'true' }), true);
+  assert.equal(passwordResetRequested({ ADMIN_RESET_PASSWORD: ' TRUE ' }), true);
+  for (const v of [undefined, '', 'false', '1', 'yes']) assert.equal(passwordResetRequested({ ADMIN_RESET_PASSWORD: v }), false, String(v));
 });

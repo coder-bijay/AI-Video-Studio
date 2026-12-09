@@ -151,7 +151,9 @@ export interface Video {
   validation: { check: string; message: string }[];
   error: string | null;
   /** Render choices stored with the revision (template, captions, titleCard, size…). */
-  outputSettings?: { captions?: boolean; template?: string; targetDurationSec?: number } | null;
+  outputSettings?: { captions?: boolean; template?: string; targetDurationSec?: number; extraFormats?: string[] } | null;
+  /** Extra frames rendered from this revision (square, landscape), approved together with the main file. */
+  formats?: { id: string; preset: string; width: number; height: number; checksum: string; durationSec: number }[];
   /** Set when retention removed this unapproved revision's media. */
   mediaPurgedAt?: string | null;
   createdAt: string;

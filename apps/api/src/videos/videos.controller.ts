@@ -34,7 +34,12 @@ export class VideosController {
       if (!own) throw new BadRequestException('The music track must be one of your own audio files.');
       music = { source: 'upload', assetId: musicChoice.assetId, mood: 'calm' };
     }
-    const output = { ...rest, music };
+    // Extra frames: this render's choice, else the video idea's.
+    const extraFormats =
+      rest.extraFormats ??
+      (await this.db.client.contentItem.findUnique({ where: { id: v.script.contentItemId }, select: { extraFormats: true } }))?.extraFormats ??
+      [];
+    const output = { ...rest, music, extraFormats };
     // The idea's own photos/clips, re-checked now (deleted or another owner's ids simply drop out).
     const item = useItemMedia ? await this.db.client.contentItem.findUnique({ where: { id: v.script.contentItemId }, select: { mediaAssetIds: true } }) : null;
     const usable = item?.mediaAssetIds.length
@@ -118,6 +123,21 @@ export class VideosController {
     return {
       url: await this.storage.client.downloadUrl(v.storageKey),
       downloadUrl: await this.storage.client.downloadUrl(v.storageKey, 900, { filename }),
+      filename,
+    };
+  }
+
+  /** One extra frame of this revision (square, landscape), as a link to play or save. */
+  @Get('videos/:id/formats/:preset/download')
+  async downloadFormat(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('preset') preset: string) {
+    const v = await ownedVideo(this.db.client, u.id, id);
+    if (v.mediaPurgedAt) throw new ConflictException("This unapproved revision's media was removed by the retention policy. Request a new render.");
+    const f = v.formats.find((x) => x.preset === preset);
+    if (!f) throw new NotFoundException('This revision has no file in that format');
+    const filename = videoFileName((v.scriptVersion.content as { title?: string } | null)?.title, v).replace(/\.mp4$/, `-${preset}.mp4`);
+    return {
+      url: await this.storage.client.downloadUrl(f.storageKey),
+      downloadUrl: await this.storage.client.downloadUrl(f.storageKey, 900, { filename }),
       filename,
     };
   }
@@ -229,8 +249,14 @@ export class VideosController {
     if (v.renderStatus !== 'READY' || !v.checksum) throw new ConflictException('Only a rendered, validated revision can be reviewed');
     if (v.mediaPurgedAt || !v.storageKey)
       throw new ConflictException("This revision's media was removed by the retention policy. Request a new render to review it.");
+    // Every extra frame asked for must have rendered and passed its checks: one approval covers them all.
+    const wanted = (v.outputSettings as { extraFormats?: string[] } | null)?.extraFormats ?? [];
+    const missing = wanted.filter((p) => !v.formats.some((f) => f.preset === p));
+    if (decision === 'APPROVED' && missing.length)
+      throw new ConflictException(`This revision is missing its ${missing.join(', ')} file. Render it again before approving.`);
+    const formatChecksums = Object.fromEntries(v.formats.map((f) => [f.preset, f.checksum]));
     const approval = await this.db.client.approval.create({
-      data: { videoId: id, revision, checksum: v.checksum, decision, notes, reviewerId: u.id },
+      data: { videoId: id, revision, checksum: v.checksum, decision, notes, reviewerId: u.id, ...(v.formats.length ? { formatChecksums } : {}) },
     });
     if (decision === 'APPROVED') {
       const sv = await this.db.client.scriptVersion.findUniqueOrThrow({ where: { id: v.scriptVersionId }, include: { script: true } });

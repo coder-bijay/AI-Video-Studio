@@ -41,6 +41,7 @@ import {
   dedupeSources,
   extractText,
   fingerprint,
+  guardSupport,
   isCreatorPlatformUrl,
   PAGE_TEXT_MAX,
   passageHashes,
@@ -253,9 +254,19 @@ async function research(p: ResearchPayload, ctx: JobContext) {
         if (!accessible) continue;
         for (const claim of factual) {
           // The parts of the page about this claim (menus at the top no longer crowd out the article).
-          const j = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'judge_evidence', projectId: item.projectId }, () =>
-            ai.judgeEvidence(claim.text, { ...src, excerpt: relevantExcerpt(excerpt ?? '', claim.text) }, subject),
+          const shown = relevantExcerpt(excerpt ?? '', claim.text);
+          const judged = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'judge_evidence', projectId: item.projectId }, () =>
+            ai.judgeEvidence(claim.text, { ...src, excerpt: shown }, subject),
           );
+          // Every figure of the claim must be on the page the judge read ("35 PS" is not backed by "31 PS").
+          const guard = guardSupport(judged.relation, claim.text, shown, subject);
+          const j = guard.missing.length
+            ? {
+                ...judged,
+                relation: guard.relation,
+                summary: `${judged.summary} (Not counted as support: the page does not state ${guard.missing.join(', ')}.)`,
+              }
+            : judged;
           await db.claimEvidence.upsert({
             where: { claimId_sourceId: { claimId: claim.id, sourceId: source.id } },
             update: { relation: j.relation, summary: j.summary, locator: j.locator },

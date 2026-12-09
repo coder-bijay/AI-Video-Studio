@@ -132,4 +132,36 @@ describe('same or new revision on Postgres', { skip: url ? false : 'TEST_DATABAS
     assert.equal((v.outputSettings as { template: string }).template, 'kids');
     assert.equal('target' in (v.outputSettings as object), false, 'the choice is not stored as a look setting');
   });
+
+  test('extra formats: asked for on the idea, all required to approve, recorded in the approval, cleared on re-render', async () => {
+    const { version, video } = await rendered();
+    const sv = await db.scriptVersion.findUniqueOrThrow({ where: { id: version.id }, include: { script: true } });
+    await db.contentItem.update({ where: { id: sv.script.contentItemId }, data: { extraFormats: ['square-1080', 'landscape-1080'] } });
+    // The render choice falls back to the idea's formats.
+    await ctrl.generate(me(), version.id, RenderOptionsSchema.parse({ target: 'same' }));
+    const queued = await db.video.findUniqueOrThrow({ where: { id: video.id } });
+    assert.deepEqual((queued.outputSettings as { extraFormats: string[] }).extraFormats, ['square-1080', 'landscape-1080']);
+
+    // Rendered with only the square file: approval is refused until every asked-for format exists.
+    await db.video.update({ where: { id: video.id }, data: { renderStatus: 'READY', checksum: 'main', storageKey: `${owner}/m-${tag}.mp4` } });
+    const fmt = (preset: string, checksum: string) =>
+      db.videoFormat.create({
+        data: { videoId: video.id, preset, width: 1080, height: 1080, storageKey: `${owner}/${preset}-${tag}.mp4`, checksum, durationSec: 5 },
+      });
+    await fmt('square-1080', 'sq');
+    await assert.rejects(ctrl.approve(me(), video.id, 1, {}), /missing its landscape-1080 file/);
+    await fmt('landscape-1080', 'ls');
+    const approval = await ctrl.approve(me(), video.id, 1, {});
+    assert.deepEqual(approval.formatChecksums, { 'square-1080': 'sq', 'landscape-1080': 'ls' });
+
+    // A new render choice of no formats overrides the idea's; the old format files go.
+    const other = await rendered();
+    await db.videoFormat.create({
+      data: { videoId: other.video.id, preset: 'square-1080', width: 1080, height: 1080, storageKey: `${owner}/o-${tag}.mp4`, checksum: 'o', durationSec: 5 },
+    });
+    await ctrl.generate(me(), other.version.id, RenderOptionsSchema.parse({ target: 'same', extraFormats: [] }));
+    assert.equal(await db.videoFormat.count({ where: { videoId: other.video.id } }), 0);
+    const o = await db.video.findUniqueOrThrow({ where: { id: other.video.id } });
+    assert.deepEqual((o.outputSettings as { extraFormats: string[] }).extraFormats, []);
+  });
 });

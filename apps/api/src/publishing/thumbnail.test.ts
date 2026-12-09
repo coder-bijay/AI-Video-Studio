@@ -20,6 +20,7 @@ const body = (thumbnailAssetId?: string) => ({
   description: '',
   hashtags: [],
   privacy: 'private' as const,
+  format: null,
   confirm: true as const,
   ...(thumbnailAssetId ? { thumbnailAssetId } : {}),
 });

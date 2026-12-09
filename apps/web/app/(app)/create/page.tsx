@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { LANGUAGES, type Language } from '@avs/shared-types';
+import { EXTRA_FORMAT_IDS, EXTRA_FORMATS, LANGUAGES, type ExtraFormatId, type Language } from '@avs/shared-types';
 import { musicChoice, MusicPicker, type MusicPick } from '@/components/music-picker';
 import { PROMPT_MAX } from '@avs/validation';
 import { LanguagePicker } from '@/components/language-picker';
@@ -66,6 +66,8 @@ function CreateVideo() {
   // With fact check on: every fact, or only the key figures (much faster for a long script).
   const [keyFactsOnly, setKeyFactsOnly] = useState(false);
   const [music, setMusic] = useState<MusicPick>('auto');
+  // Extra frames rendered from every revision, approved with the main vertical file.
+  const [extraFormats, setExtraFormats] = useState<ExtraFormatId[]>([]);
   // null = not chosen yet: follow what the text looks like (a long or labelled text is a script or plan to follow).
   const [ownScriptChoice, setOwnScript] = useState<boolean | null>(null);
   const looksLikeScript =
@@ -103,6 +105,7 @@ function CreateVideo() {
         factScope: factCheck && keyFactsOnly ? 'KEY' : 'ALL',
         ownScript,
         music: musicChoice(music),
+        extraFormats,
         ...(mode === 'AUTO' ? { autoPost, safetyConfirmed: safe } : {}),
       }),
     onSuccess: (r) => router.push(`/content/${r.item.id}?job=${r.jobId}`),
@@ -261,6 +264,19 @@ function CreateVideo() {
                   </span>
                 </label>
               )}
+              <fieldset className="mt-3 text-sm">
+                <legend className="font-medium">Also make (same video, approved together)</legend>
+                {EXTRA_FORMAT_IDS.map((f) => (
+                  <label key={f} className="mt-1 flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={extraFormats.includes(f)}
+                      onChange={(e) => setExtraFormats(e.target.checked ? [...extraFormats, f] : extraFormats.filter((x) => x !== f))}
+                    />
+                    <span>{EXTRA_FORMATS[f].label}</span>
+                  </label>
+                ))}
+              </fieldset>
               {mode === 'AUTO' && (
                 <div className="mt-3 space-y-2 rounded-lg border border-line p-3 text-sm">
                   <p className="text-xs text-muted">

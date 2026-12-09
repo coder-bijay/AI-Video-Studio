@@ -17,6 +17,7 @@ import {
   sceneTextAss,
   stripEmoji,
   TEMPLATES,
+  textScale,
   validateOutput,
   validateVtt,
 } from './index';
@@ -252,4 +253,11 @@ test('each move is an eased zoompan on the upscaled photo', async () => {
   assert.match(motionFilter('pan-down', 90, o), /y='\(ih-ih\/zoom\)\*\(min/);
   const args = ffmpegSceneArgs({ order: 2, durationSec: 3, imagePath: 'p.png' }, 'o.mp4').join(' ');
   assert.match(args, /x='\(iw-iw\/zoom\)\*\(min/, 'scene 2 without a move pans right');
+});
+
+test('text scales with the short side, so square and landscape frames keep the vertical size', () => {
+  assert.equal(textScale({ width: 1080, height: 1920 }), 1);
+  assert.equal(textScale({ width: 1080, height: 1080 }), 1);
+  assert.equal(textScale({ width: 1920, height: 1080 }), 1, 'not 1.78: landscape text would overflow the frame height');
+  assert.equal(textScale({ width: 720, height: 1280 }), 720 / 1080);
 });

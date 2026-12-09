@@ -63,6 +63,7 @@ export class ContentController {
         factCheck: body.factCheck,
         ownScript: body.ownScript,
         factScope: body.factScope,
+        extraFormats: body.extraFormats,
         ...(body.music ? { music: body.music } : {}),
         // Photos and clips become scene visuals when the video is generated (other files stay chat context).
         mediaAssetIds: await this.visualMedia(u.id, attach),
