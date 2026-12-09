@@ -389,7 +389,7 @@ describe('video.render handler (P09-WK-01..07)', () => {
   it("adds a text or logo watermark, and refuses a logo that is not the owner's (Phase 23)", async () => {
     const storage = new MemoryStorage();
     const base = { width: 180, height: 320, fps: 30, burnSubtitles: true, showTitle: true };
-    const render = async (watermark: unknown) => {
+    const render = async (watermark: Record<string, string>) => {
       const s = await seed(storage, ['TEMPLATE']);
       await prisma.video.update({
         where: { id: s.video.id },
