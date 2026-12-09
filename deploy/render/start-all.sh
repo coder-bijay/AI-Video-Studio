@@ -13,8 +13,18 @@ fi
 (cd ${APP_ROOT:-/srv}/packages/database && ./node_modules/.bin/prisma migrate deploy)
 
 if [[ -n "${ADMIN_EMAIL:-}" && -n "${ADMIN_PASSWORD:-}" ]]; then
-  (cd ${APP_ROOT:-/srv}/api && UVS_PASSWORD="$ADMIN_PASSWORD" node dist/cli/create-user.js \
-    --email "$ADMIN_EMAIL" --if-missing)
+  if [[ "${ADMIN_RESET_PASSWORD:-}" == "true" ]]; then
+    # Recovery without a shell: set ADMIN_RESET_PASSWORD=true, deploy, sign in, then remove it.
+    # Sets the password to ADMIN_PASSWORD (creating the login if needed) and signs out everywhere.
+    echo "ADMIN_RESET_PASSWORD=true: resetting the password for $ADMIN_EMAIL; remove the flag after signing in"
+    (cd ${APP_ROOT:-/srv}/api && UVS_PASSWORD="$ADMIN_PASSWORD" node dist/cli/create-user.js \
+      --email "$ADMIN_EMAIL")
+  else
+    (cd ${APP_ROOT:-/srv}/api && UVS_PASSWORD="$ADMIN_PASSWORD" node dist/cli/create-user.js \
+      --email "$ADMIN_EMAIL" --if-missing)
+  fi
+else
+  echo "ADMIN_EMAIL or ADMIN_PASSWORD is not set: no login is created (set both in avs-shared)"
 fi
 
 # One small instance: one job at a time per worker, small heaps.

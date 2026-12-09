@@ -73,6 +73,17 @@ without it.
 Open your Vercel address and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Changing
 `ADMIN_PASSWORD` later does not reset an existing login.
 
+### Cannot sign in
+
+The login is created at start-up, from `avs-shared`:
+
+1. Check that `ADMIN_EMAIL` is set. Without it no login exists; the `avs-backend` log says so.
+2. The password is Render's generated `ADMIN_PASSWORD`. Copy it from Env Groups → avs-shared
+   (click the eye icon); it is not one you chose.
+3. To reset the password (the free plan has no shell), set `ADMIN_PASSWORD` to a new value, add
+   `ADMIN_RESET_PASSWORD` = `true`, and save to redeploy. When the deploy is live, sign in, then
+   delete `ADMIN_RESET_PASSWORD`, or every restart resets the password and signs you out.
+
 ## Social sign-in addresses
 
 Register these redirect addresses in each platform's developer app:
