@@ -98,6 +98,34 @@ describe('content.understand handler', () => {
     });
   });
 
+  it('makes the language a request is written in lead on the item, keeping the others', async () => {
+    const s = await seed('एउटा जादुई भालुको कथा जो उड्न चाहन्छ', { linkItem: true });
+    await prisma.contentItem.update({
+      where: { id: s.item?.id ?? '' },
+      data: { languages: ['en'] },
+    });
+    await createUnderstandHandler({ prisma, llm: createMockLlm(), logger })(
+      fakeJob(s.data),
+      undefined,
+    );
+    const item = await prisma.contentItem.findUniqueOrThrow({ where: { id: s.item?.id ?? '' } });
+    expect(item).toMatchObject({ contentType: 'FICTIONAL', languages: ['ne', 'en'] });
+
+    // An English request in an English project leaves a chosen language order alone.
+    const e = await seed('A bedtime story about a brave owl', { linkItem: true });
+    await prisma.contentItem.update({
+      where: { id: e.item?.id ?? '' },
+      data: { languages: ['ne', 'en'] },
+    });
+    await createUnderstandHandler({ prisma, llm: createMockLlm(), logger })(
+      fakeJob(e.data),
+      undefined,
+    );
+    expect(
+      (await prisma.contentItem.findUniqueOrThrow({ where: { id: e.item?.id ?? '' } })).languages,
+    ).toEqual(['ne', 'en']);
+  });
+
   it('is idempotent when the job is delivered twice', async () => {
     const s = await seed('How do volcanoes erupt?');
     const handler = createUnderstandHandler({ prisma, llm: createMockLlm(), logger });

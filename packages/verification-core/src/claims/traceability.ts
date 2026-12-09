@@ -37,6 +37,12 @@ const DEVANAGARI = '०१२३४५६७८९';
 const asciiDigits = (s: string) => s.replace(/[०-९]/g, (d) => String(DEVANAGARI.indexOf(d)));
 const ALLOWED: ReadonlySet<ClaimStatus> = new Set(['VERIFIED', 'NOT_APPLICABLE']);
 const DRIFT_MIN = 0.5;
+/**
+ * List labels such as "Step 2:" or a leading "2." count items; they are not facts to check.
+ * "#1" or "No. 1" are left alone: those usually are claims.
+ */
+const ORDINAL = /(^|\s)(?:step|part|tip|चरण)\s*\d{1,2}\s*[:.)-]?|^\s*\d{1,2}[.)](?=\s)/giu;
+const withoutOrdinals = (s: string) => s.replace(ORDINAL, '$1');
 
 /**
  * Factual traceability of a script (P07-BE-04, P07-QA-01). Every factual scene must cite claims
@@ -52,7 +58,7 @@ export function checkScriptTraceability(
   const issues: TraceIssue[] = [];
   scenes.forEach((s, i) => {
     const n = `Scene ${String(i + 1)}`;
-    const text = asciiDigits(`${s.narration} ${s.onScreenText}`);
+    const text = withoutOrdinals(asciiDigits(`${s.narration} ${s.onScreenText}`));
     if (!s.factual) {
       if (numbersIn(text).length)
         issues.push({

@@ -184,6 +184,19 @@ describe('Script Studio (e2e)', () => {
     );
   });
 
+  it("writes in the item's first enabled language by default", async () => {
+    await verified();
+    await t.prisma.contentItem.update({ where: { id: itemId }, data: { languages: ['ne', 'en'] } });
+    const res = await post(`/content-items/${itemId}/scripts/generate`).expect(202);
+    expect(res.body.languages).toEqual(['ne']);
+    await t.prisma.generationJob.updateMany({ data: { status: 'SUCCEEDED' } });
+    // A language the project no longer enables falls back to the project's default.
+    await t.prisma.project.updateMany({ data: { languages: ['en'] } });
+    expect(
+      (await post(`/content-items/${itemId}/scripts/generate`).expect(202)).body.languages,
+    ).toEqual(['en']);
+  });
+
   it('only allows enabled languages', async () => {
     await verified();
     await t.prisma.project.updateMany({ data: { languages: ['en'] } });

@@ -7,7 +7,8 @@ against the real service. ❌ means not built.
 Test paths are short: `api/scripts` means `apps/api/test/scripts.e2e-spec.ts`, and `ai-core/modes` means
 `packages/ai-core/src/scripts/modes.test.ts`. The full system is also exercised end to end by
 `infrastructure/scripts/smoke-e2e.mjs` (chat → research → verify → script → media → render → approve →
-publish, plus autopilot).
+publish, plus autopilot), and each of your eight video types by `infrastructure/scripts/scenarios/`
+(automatic and manual runs, 40 edge cases; Phase 18).
 
 ## PRD §19: MVP acceptance criteria
 
@@ -61,7 +62,9 @@ publish, plus autopilot).
 
 ## Limits of this environment
 
-- Live web research could not run here (the sandbox blocks outside sites), so the local demos marked
-  their items as fictional. Research with live sources is covered by tests with fixed fixtures.
+- Live web research could not run here (the sandbox blocks outside sites). The scenario scripts
+  classify for real and seed the sources with SQL instead; research with live sources is covered by
+  tests with fixed fixtures.
+- Personal videos with no checkable facts can be stuck at the gate (open question 17).
 - Real voice (ElevenLabs), the script LLM and social platforms need your keys; tests use mock providers
   (no paid calls in CI).

@@ -186,6 +186,18 @@ export function createUnderstandHandler({ prisma, llm, logger }: UnderstandDeps)
       const itemId = message.conversation.contentItemId;
       if (itemId) {
         // Classification refines the linked item; it never touches items in other projects or owners.
+        const item = await tx.contentItem.findFirst({
+          where: { id: itemId, ownerId, projectId: project.id },
+          select: { languages: true },
+        });
+        // A request written in (or asking for) another language than the project's default makes
+        // that language lead; the item's other languages are kept. A default guess changes nothing.
+        const languages =
+          item &&
+          intent.language !== project.defaultLanguage &&
+          project.languages.includes(intent.language)
+            ? [intent.language, ...item.languages.filter((l) => l !== intent.language)].slice(0, 5)
+            : undefined;
         await tx.contentItem.updateMany({
           where: { id: itemId, ownerId, projectId: project.id },
           data: intent.needsClarification
@@ -195,6 +207,7 @@ export function createUnderstandHandler({ prisma, llm, logger }: UnderstandDeps)
                 contentType: intent.contentType,
                 category: intent.category,
                 riskLevel: intent.riskLevel,
+                ...(languages ? { languages } : {}),
                 status: 'DRAFT',
               },
         });

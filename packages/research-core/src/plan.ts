@@ -29,6 +29,8 @@ export interface ResearchPlan {
   /** Domains never used as evidence. */
   excludedDomains: string[];
   maxSourcesToFetch: number;
+  /** Pages the user asked to read (their own site or product page); fetched first. */
+  sourceUrls?: string[];
   riskLevel: RiskLevel;
   rationale: string[];
 }

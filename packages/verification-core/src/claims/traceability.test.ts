@@ -72,6 +72,17 @@ describe('checkScriptTraceability (P07-QA-01)', () => {
       expect.objectContaining({ severity: 'warning', code: 'NUMBER_IN_NON_FACTUAL' }),
     ]);
   });
+
+  it('ignores list labels like "Step 2:" but not ranks like "#1" or real numbers', () => {
+    const plain = (narration: string) => scene({ factual: false, claimIds: [], narration });
+    expect(codes([plain('Step 2: Shoulder shrugs')])).toEqual([]);
+    expect(codes([plain('चरण २: काँध घुमाउनुहोस्')])).toEqual([]);
+    expect(codes([plain('3. Rinse well')])).toEqual([]);
+    expect(codes([plain('Step 2: hold it for 30 seconds')])).toEqual(['NUMBER_IN_NON_FACTUAL']);
+    expect(codes([plain('The #1 bike in Nepal')])).toEqual(['NUMBER_IN_NON_FACTUAL']);
+    expect(codes([plain('It costs 5. Then it costs more')])).toEqual(['NUMBER_IN_NON_FACTUAL']);
+    expect(codes([scene({ narration: `Step 1: ${claims[0]!.text}` })])).toEqual([]);
+  });
 });
 
 describe('checkScriptSafety', () => {

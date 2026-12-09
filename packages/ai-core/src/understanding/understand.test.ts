@@ -57,6 +57,20 @@ describe('content understanding across unrelated domains (P04-QA-01)', () => {
       { category: 'FICTION_STORYTELLING', contentType: 'FICTIONAL', factualClaimsExpected: false },
     ],
     [
+      'A cozy bedtime story about a cat who wants to learn to swim',
+      { contentType: 'FICTIONAL', factualClaimsExpected: false },
+    ],
+    ['A story that teaches kids about how volcanoes erupt', { contentType: 'MIXED' }],
+    [
+      'A sing-along rhyme for toddlers about brushing teeth',
+      { contentType: 'FICTIONAL', category: 'FICTION_STORYTELLING' },
+    ],
+    ['A nursery rhyme with real facts about the planets', { contentType: 'MIXED' }],
+    ['एउटा जादुई भालुको कथा जो उड्न चाहन्छ', { contentType: 'FICTIONAL', language: 'ne' }],
+    ['हिमालयको इतिहासबारे बालबालिकाका लागि कथा', { contentType: 'MIXED' }],
+    // Songs and poems are not assumed fiction: "best songs of 2024" states facts.
+    ['The best songs of 2024', { contentType: 'OPINION' }],
+    [
       'How to change the engine oil on a scooter step by step',
       { contentType: 'INSTRUCTIONAL', category: 'AUTOMOTIVE_PRODUCTS' },
     ],

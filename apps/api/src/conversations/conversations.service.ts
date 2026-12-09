@@ -249,11 +249,12 @@ export class ConversationsService {
         title: item.title.slice(0, 80),
         contentItemId: item.id,
       }));
-    const language = item.languages[0];
+    // No language preference: the request's own language is detected, and the worker makes it the
+    // item's first language (a Nepali idea gets a Nepali script).
     const sent = await this.send(
       ownerId,
       conversation.id,
-      sendMessageSchema.parse({ content, ...(language ? { language } : {}) }),
+      sendMessageSchema.parse({ content }),
       requestId,
     );
     return { conversationId: conversation.id, ...sent };

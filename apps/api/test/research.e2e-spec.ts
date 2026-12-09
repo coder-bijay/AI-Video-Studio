@@ -128,6 +128,37 @@ describe('Research and sources (e2e)', () => {
     expect(busy.body.code).toBe('RESEARCH_IN_PROGRESS');
   });
 
+  it("reads the user's own links, and a product video's official link, as sources", async () => {
+    const bad = await post(`/content-items/${itemId}/research`, {
+      sourceUrls: ['javascript:alert(1)'],
+    });
+    expect(bad.status).toBe(400);
+    const dup = await post(`/content-items/${itemId}/research`, {
+      sourceUrls: ['https://a.example.com/x', 'https://a.example.com/x'],
+    });
+    expect(dup.status).toBe(400);
+
+    const product = (
+      await post(`/projects/${projectId}/content-items`, {
+        title: 'Trail X launch',
+        mode: 'PRODUCT',
+        brief: { product: { name: 'Trail X', ctaUrl: 'https://ridgeway.example.com/trail-x' } },
+      }).expect(201)
+    ).body.id;
+    const { report } = (
+      await post(`/content-items/${product}/research`, {
+        sourceUrls: ['https://ridgeway.example.com/specs', 'https://ridgeway.example.com/trail-x'],
+      }).expect(202)
+    ).body;
+    expect(report.plan.sourceUrls).toEqual([
+      'https://ridgeway.example.com/specs',
+      'https://ridgeway.example.com/trail-x',
+    ]);
+    // Other modes only read the links they are given.
+    const plain = (await post(`/content-items/${itemId}/research`).expect(202)).body.report;
+    expect(plain.plan.sourceUrls).toEqual([]);
+  });
+
   it('marks the report failed and frees the item when the queue is down', async () => {
     t.queue.failing = true;
     await post(`/content-items/${itemId}/research`).expect(503);

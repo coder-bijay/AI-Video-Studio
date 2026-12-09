@@ -51,3 +51,11 @@ Work continues while these are open. Each question lists the default used until 
     labelled; easy to hide._
 16. **Brand kit.** Should we build a per-project brand kit (logo watermark, colours, fonts, intro and
     outro cards)? _Default: not built until you confirm._
+17. **Personal and first-party videos.** A video about your own life or business ("our weekend trip",
+    "our bakery opens on Saturday") is classified as factual, and the verification gate needs at least
+    one verified fact from a source. Research may find nothing, so such a video can be stuck. Options:
+    (a) give your own page as a source (built in Phase 18; works for products and businesses with a
+    website); (b) a "personal" path where you confirm the video only tells your own story, and the
+    script may then state no checkable facts at all (any number or fact becomes an error);
+    (c) owner-attested claims, shown as "according to <you>". _Default: (a) only, until you choose;
+    the gate is not weakened._

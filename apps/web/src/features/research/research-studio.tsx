@@ -40,6 +40,7 @@ export function ResearchStudio({ itemId }: { itemId: string }) {
   const start = useStartResearch(itemId);
   const [selected, setSelected] = useState<string | null>(null);
   const [extra, setExtra] = useState('');
+  const [links, setLinks] = useState('');
 
   if (reports.isPending) return <LoadingState label="Loading research" />;
   if (reports.isError)
@@ -54,12 +55,24 @@ export function ResearchStudio({ itemId }: { itemId: string }) {
       .map((q) => q.trim())
       .filter((q) => q.length >= 2)
       .slice(0, 3);
-    start.mutate(extraQueries, {
-      onSuccess: (r) => {
-        setSelected(r.report.id);
-        setExtra('');
+    const sourceUrls = [
+      ...new Set(
+        links
+          .split(/[\s,]+/)
+          .map((u) => u.trim())
+          .filter((u) => /^https?:\/\//i.test(u)),
+      ),
+    ].slice(0, 5);
+    start.mutate(
+      { extraQueries, sourceUrls },
+      {
+        onSuccess: (r) => {
+          setSelected(r.report.id);
+          setExtra('');
+          setLinks('');
+        },
       },
-    });
+    );
   };
 
   return (
@@ -85,6 +98,23 @@ export function ResearchStudio({ itemId }: { itemId: string }) {
               disabled={busy}
               className="mt-1 w-64 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
+          </label>
+          <label className="flex flex-col text-xs text-zinc-500">
+            Your own pages to read (optional, up to 5 links)
+            <input
+              value={links}
+              onChange={(e) => {
+                setLinks(e.target.value);
+              }}
+              maxLength={2600}
+              disabled={busy}
+              placeholder="https://your-site.com/product"
+              aria-describedby="research-links-help"
+              className="mt-1 w-72 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            />
+            <span id="research-links-help" className="mt-1 max-w-72 text-[11px] text-zinc-500">
+              Your product page or official site. Read and checked like any other source.
+            </span>
           </label>
           <Button onClick={run} disabled={busy || start.isPending}>
             {list.length ? 'Run research again' : 'Start research'}

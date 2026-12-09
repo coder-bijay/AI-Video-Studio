@@ -3,7 +3,7 @@ import { evidenceExcerpts, extractMetadata, htmlToText } from './extract.js';
 import { FetchFailedError, type FetchedPage } from './net/safe-fetch.js';
 import { normalizeUrl } from './net/url.js';
 import { buildResearchPlan } from './plan.js';
-import { runResearch } from './pipeline.js';
+import { runResearch, USER_LINK } from './pipeline.js';
 import { StaticSearchAdapter } from './search/static.js';
 
 const rules = { minSourcesPerClaim: 1, minIndependentSourcesHighRisk: 2, maxSourceAgeDays: null };
@@ -148,6 +148,34 @@ describe('runResearch (P05-BE-02/04/05, P05-QA-01)', () => {
       { url: 'https://dead.example.com/page', title: 'Dead link', snippet: '' },
       { url: 'https://www.youtube.com/watch?v=abc', title: 'Video', snippet: '' },
     ],
+  });
+
+  it("reads the user's own links first, with the same checks as search results", async () => {
+    page(
+      'https://ridgeway.example.com/trail-x',
+      html('Trail X', 'Cats purr using their laryngeal muscles, says the Trail X team.'),
+    );
+    const out = await runResearch(
+      {
+        ...plan,
+        maxSourcesToFetch: 1,
+        sourceUrls: [
+          'https://ridgeway.example.com/trail-x',
+          'https://gone.example.com/page',
+          'https://www.youtube.com/watch?v=mine',
+        ],
+      },
+      { search, fetchPage, now: () => new Date('2026-12-01T00:00:00Z') },
+    );
+    const linked = out.sources.filter((s) => s.query === USER_LINK);
+    expect(linked.map((s) => [s.site, s.status, s.provider])).toEqual([
+      ['example.com', 'OK', 'user-link'],
+      ['example.com', 'INACCESSIBLE', 'user-link'],
+      ['youtube.com', 'BLOCKED', 'user-link'],
+    ]);
+    expect(linked[0]?.excerpts.join(' ')).toMatch(/laryngeal/);
+    // The user's links do not use up the search budget.
+    expect(out.sources.some((s) => s.query !== USER_LINK)).toBe(true);
   });
 
   it('collects sources with full provenance and classifies problems', async () => {
