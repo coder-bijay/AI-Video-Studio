@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Build:  docker build -f infrastructure/docker/node-service.Dockerfile --build-arg APP=api .
-ARG NODE_VERSION=22.12-bookworm-slim
+ARG NODE_VERSION=22.23-bookworm-slim
 
 FROM node:${NODE_VERSION} AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH

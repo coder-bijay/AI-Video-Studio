@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Video worker: FFmpeg, Chromium (for Remotion rendering) and fonts incl. Devanagari for Nepali.
-ARG NODE_VERSION=22.12-bookworm-slim
+ARG NODE_VERSION=22.23-bookworm-slim
 
 FROM node:${NODE_VERSION} AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH

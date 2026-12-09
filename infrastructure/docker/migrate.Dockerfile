@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # One-shot job: applies Prisma migrations before api/workers start.
-FROM node:22.12-bookworm-slim
+FROM node:22.23-bookworm-slim
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN npm install -g pnpm@10.28.0
 WORKDIR /repo
