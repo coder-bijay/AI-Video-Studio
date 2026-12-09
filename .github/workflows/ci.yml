@@ -119,5 +119,15 @@ jobs:
           file: ${{ matrix.dockerfile }}
           build-args: APP=${{ matrix.app }}
           push: false
+          load: true
+          tags: uvs-${{ matrix.app }}:ci
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+      # The same scan the deploy runs, so a vulnerable image is caught here, not after the merge.
+      - name: Container scan (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: uvs-${{ matrix.app }}:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

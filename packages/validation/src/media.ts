@@ -135,10 +135,52 @@ export type MediaJobPayload = z.infer<typeof mediaJobPayloadSchema>;
 export const OUTPUT_PRESETS = {
   'portrait-1080': { width: 1080, height: 1920 },
   'portrait-720': { width: 720, height: 1280 },
+  'portrait-480': { width: 480, height: 854 },
+  'feed-1080': { width: 1080, height: 1350 },
   'square-1080': { width: 1080, height: 1080 },
   'landscape-1080': { width: 1920, height: 1080 },
+  'landscape-720': { width: 1280, height: 720 },
+  'landscape-480': { width: 854, height: 480 },
 } as const;
 export type OutputPreset = keyof typeof OUTPUT_PRESETS;
+
+/** What each preset is called in the app. Only sizes the renderer really produces are offered. */
+export const OUTPUT_PRESET_LABELS: Record<OutputPreset, string> = {
+  'portrait-1080': 'Vertical 9:16 · 1080×1920',
+  'portrait-720': 'Vertical 9:16 · 720×1280',
+  'portrait-480': 'Vertical 9:16 · 480×854',
+  'feed-1080': 'Portrait 4:5 · 1080×1350',
+  'square-1080': 'Square 1:1 · 1080×1080',
+  'landscape-1080': 'Landscape 16:9 · 1920×1080',
+  'landscape-720': 'Landscape 16:9 · 1280×720',
+  'landscape-480': 'Landscape 16:9 · 854×480',
+};
+
+/**
+ * Where a video is going, and the frame each place wants. Choosing several platforms renders the
+ * first one's frame as the main file and each other frame once, as extra formats of the same
+ * revision, approved together.
+ */
+export const PLATFORM_TARGETS = {
+  YOUTUBE: { label: 'YouTube video', preset: 'landscape-1080' },
+  YOUTUBE_SHORTS: { label: 'YouTube Shorts', preset: 'portrait-1080' },
+  TIKTOK: { label: 'TikTok', preset: 'portrait-1080' },
+  INSTAGRAM_REELS: { label: 'Instagram Reels', preset: 'portrait-1080' },
+  INSTAGRAM_STORIES: { label: 'Instagram Stories', preset: 'portrait-1080' },
+  INSTAGRAM_FEED: { label: 'Instagram feed', preset: 'feed-1080' },
+  FACEBOOK: { label: 'Facebook', preset: 'square-1080' },
+} as const satisfies Record<string, { label: string; preset: OutputPreset }>;
+export type PlatformTarget = keyof typeof PLATFORM_TARGETS;
+
+/** The main frame and the extra frames that cover every chosen platform, without repeats. */
+export function formatsForPlatforms(targets: readonly PlatformTarget[]): {
+  output: OutputPreset;
+  extraOutputs: OutputPreset[];
+} | null {
+  const presets = [...new Set(targets.map((t) => PLATFORM_TARGETS[t].preset as OutputPreset))];
+  const [output, ...extraOutputs] = presets;
+  return output ? { output, extraOutputs } : null;
+}
 export const RENDER_MODES = ['TEMPLATE', 'AI_ANIMATION', 'HYBRID'] as const;
 export const SCENE_MODES = ['TEMPLATE', 'AI_ANIMATION'] as const;
 
