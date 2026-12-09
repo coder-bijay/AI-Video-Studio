@@ -73,6 +73,7 @@ function draftFor(
     coverTimeSec: null,
     thumbnailAssetId: null,
     madeForKids: false,
+    format: null,
   };
 }
 
@@ -308,6 +309,27 @@ export function PublishPanel({ video }: { video: VideoDetail }) {
             <legend className="px-1 font-medium">
               {p?.label} · {a.displayName}
             </legend>
+            {video.formats?.length ? (
+              <label className="block">
+                <span className="mb-1 block">Video file</span>
+                <select
+                  className={input}
+                  value={x.format ?? ''}
+                  onChange={(e) => {
+                    patch(a.id, { format: e.target.value || null });
+                  }}
+                >
+                  <option value="">
+                    Main file ({video.settings.width}×{video.settings.height})
+                  </option>
+                  {video.formats.map((f) => (
+                    <option key={f.preset} value={f.preset}>
+                      {f.width}×{f.height} ({f.preset})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {caps?.titleMax ? (
               <label className="block">
                 <span className="mb-1 flex justify-between">

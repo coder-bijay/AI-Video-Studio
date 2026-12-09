@@ -42,6 +42,8 @@ export const toApprovalView = (a: Approval) => ({
   videoId: a.videoId,
   revision: a.revision,
   checksum: a.checksum,
+  /** Every file the decision covers, by format (main file included). */
+  formatChecksums: (a.formatChecksums ?? null) as Record<string, string> | null,
   decision: a.decision,
   comment: a.comment,
   reviewerId: a.reviewerId,

@@ -202,9 +202,16 @@ export type Video = Prisma.VideoModel
  */
 export type VideoScene = Prisma.VideoSceneModel
 /**
- * Model Approval
+ * Model VideoFormat
  * A review decision on one exact video revision (PRD §8). Rows are never edited, except that an
  * approval is revoked (revokedAt) when a newer revision is rendered; approval never transfers.
+ * Another size of the same revision: same scenes, voice, music and subtitles, its own file.
+ * Approved together with the main file; each file keeps its own checksum.
+ */
+export type VideoFormat = Prisma.VideoFormatModel
+/**
+ * Model Approval
+ * 
  */
 export type Approval = Prisma.ApprovalModel
 /**

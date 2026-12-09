@@ -46,6 +46,7 @@ export type PublishJobMinAggregateOutputType = {
   videoId: string | null
   revision: number | null
   checksum: string | null
+  format: string | null
   approvalId: string | null
   socialAccountId: string | null
   platform: $Enums.SocialPlatform | null
@@ -75,6 +76,7 @@ export type PublishJobMaxAggregateOutputType = {
   videoId: string | null
   revision: number | null
   checksum: string | null
+  format: string | null
   approvalId: string | null
   socialAccountId: string | null
   platform: $Enums.SocialPlatform | null
@@ -104,6 +106,7 @@ export type PublishJobCountAggregateOutputType = {
   videoId: number
   revision: number
   checksum: number
+  format: number
   approvalId: number
   socialAccountId: number
   platform: number
@@ -148,6 +151,7 @@ export type PublishJobMinAggregateInputType = {
   videoId?: true
   revision?: true
   checksum?: true
+  format?: true
   approvalId?: true
   socialAccountId?: true
   platform?: true
@@ -177,6 +181,7 @@ export type PublishJobMaxAggregateInputType = {
   videoId?: true
   revision?: true
   checksum?: true
+  format?: true
   approvalId?: true
   socialAccountId?: true
   platform?: true
@@ -206,6 +211,7 @@ export type PublishJobCountAggregateInputType = {
   videoId?: true
   revision?: true
   checksum?: true
+  format?: true
   approvalId?: true
   socialAccountId?: true
   platform?: true
@@ -323,6 +329,7 @@ export type PublishJobGroupByOutputType = {
   videoId: string
   revision: number
   checksum: string
+  format: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -376,6 +383,7 @@ export type PublishJobWhereInput = {
   videoId?: Prisma.UuidFilter<"PublishJob"> | string
   revision?: Prisma.IntFilter<"PublishJob"> | number
   checksum?: Prisma.StringFilter<"PublishJob"> | string
+  format?: Prisma.StringNullableFilter<"PublishJob"> | string | null
   approvalId?: Prisma.UuidFilter<"PublishJob"> | string
   socialAccountId?: Prisma.UuidFilter<"PublishJob"> | string
   platform?: Prisma.EnumSocialPlatformFilter<"PublishJob"> | $Enums.SocialPlatform
@@ -411,6 +419,7 @@ export type PublishJobOrderByWithRelationInput = {
   videoId?: Prisma.SortOrder
   revision?: Prisma.SortOrder
   checksum?: Prisma.SortOrder
+  format?: Prisma.SortOrderInput | Prisma.SortOrder
   approvalId?: Prisma.SortOrder
   socialAccountId?: Prisma.SortOrder
   platform?: Prisma.SortOrder
@@ -450,6 +459,7 @@ export type PublishJobWhereUniqueInput = Prisma.AtLeast<{
   videoId?: Prisma.UuidFilter<"PublishJob"> | string
   revision?: Prisma.IntFilter<"PublishJob"> | number
   checksum?: Prisma.StringFilter<"PublishJob"> | string
+  format?: Prisma.StringNullableFilter<"PublishJob"> | string | null
   approvalId?: Prisma.UuidFilter<"PublishJob"> | string
   socialAccountId?: Prisma.UuidFilter<"PublishJob"> | string
   platform?: Prisma.EnumSocialPlatformFilter<"PublishJob"> | $Enums.SocialPlatform
@@ -484,6 +494,7 @@ export type PublishJobOrderByWithAggregationInput = {
   videoId?: Prisma.SortOrder
   revision?: Prisma.SortOrder
   checksum?: Prisma.SortOrder
+  format?: Prisma.SortOrderInput | Prisma.SortOrder
   approvalId?: Prisma.SortOrder
   socialAccountId?: Prisma.SortOrder
   platform?: Prisma.SortOrder
@@ -522,6 +533,7 @@ export type PublishJobScalarWhereWithAggregatesInput = {
   videoId?: Prisma.UuidWithAggregatesFilter<"PublishJob"> | string
   revision?: Prisma.IntWithAggregatesFilter<"PublishJob"> | number
   checksum?: Prisma.StringWithAggregatesFilter<"PublishJob"> | string
+  format?: Prisma.StringNullableWithAggregatesFilter<"PublishJob"> | string | null
   approvalId?: Prisma.UuidWithAggregatesFilter<"PublishJob"> | string
   socialAccountId?: Prisma.UuidWithAggregatesFilter<"PublishJob"> | string
   platform?: Prisma.EnumSocialPlatformWithAggregatesFilter<"PublishJob"> | $Enums.SocialPlatform
@@ -549,6 +561,7 @@ export type PublishJobCreateInput = {
   contentItemId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   platform: $Enums.SocialPlatform
   metadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -583,6 +596,7 @@ export type PublishJobUncheckedCreateInput = {
   videoId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -611,6 +625,7 @@ export type PublishJobUpdateInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
   metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -645,6 +660,7 @@ export type PublishJobUncheckedUpdateInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   socialAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
@@ -676,6 +692,7 @@ export type PublishJobCreateManyInput = {
   videoId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -703,6 +720,7 @@ export type PublishJobUpdateManyMutationInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
   metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -732,6 +750,7 @@ export type PublishJobUncheckedUpdateManyInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   socialAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
@@ -772,6 +791,7 @@ export type PublishJobCountOrderByAggregateInput = {
   videoId?: Prisma.SortOrder
   revision?: Prisma.SortOrder
   checksum?: Prisma.SortOrder
+  format?: Prisma.SortOrder
   approvalId?: Prisma.SortOrder
   socialAccountId?: Prisma.SortOrder
   platform?: Prisma.SortOrder
@@ -808,6 +828,7 @@ export type PublishJobMaxOrderByAggregateInput = {
   videoId?: Prisma.SortOrder
   revision?: Prisma.SortOrder
   checksum?: Prisma.SortOrder
+  format?: Prisma.SortOrder
   approvalId?: Prisma.SortOrder
   socialAccountId?: Prisma.SortOrder
   platform?: Prisma.SortOrder
@@ -837,6 +858,7 @@ export type PublishJobMinOrderByAggregateInput = {
   videoId?: Prisma.SortOrder
   revision?: Prisma.SortOrder
   checksum?: Prisma.SortOrder
+  format?: Prisma.SortOrder
   approvalId?: Prisma.SortOrder
   socialAccountId?: Prisma.SortOrder
   platform?: Prisma.SortOrder
@@ -1060,6 +1082,7 @@ export type PublishJobCreateWithoutOwnerInput = {
   contentItemId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   platform: $Enums.SocialPlatform
   metadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1092,6 +1115,7 @@ export type PublishJobUncheckedCreateWithoutOwnerInput = {
   videoId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -1152,6 +1176,7 @@ export type PublishJobScalarWhereInput = {
   videoId?: Prisma.UuidFilter<"PublishJob"> | string
   revision?: Prisma.IntFilter<"PublishJob"> | number
   checksum?: Prisma.StringFilter<"PublishJob"> | string
+  format?: Prisma.StringNullableFilter<"PublishJob"> | string | null
   approvalId?: Prisma.UuidFilter<"PublishJob"> | string
   socialAccountId?: Prisma.UuidFilter<"PublishJob"> | string
   platform?: Prisma.EnumSocialPlatformFilter<"PublishJob"> | $Enums.SocialPlatform
@@ -1179,6 +1204,7 @@ export type PublishJobCreateWithoutVideoInput = {
   contentItemId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   platform: $Enums.SocialPlatform
   metadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1211,6 +1237,7 @@ export type PublishJobUncheckedCreateWithoutVideoInput = {
   contentItemId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -1265,6 +1292,7 @@ export type PublishJobCreateWithoutSocialAccountInput = {
   contentItemId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   platform: $Enums.SocialPlatform
   metadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1298,6 +1326,7 @@ export type PublishJobUncheckedCreateWithoutSocialAccountInput = {
   videoId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   platform: $Enums.SocialPlatform
   metadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1351,6 +1380,7 @@ export type PublishJobCreateWithoutRequestInput = {
   contentItemId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   platform: $Enums.SocialPlatform
   metadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1383,6 +1413,7 @@ export type PublishJobUncheckedCreateWithoutRequestInput = {
   videoId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -1437,6 +1468,7 @@ export type PublishJobCreateWithoutLogsInput = {
   contentItemId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   platform: $Enums.SocialPlatform
   metadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1470,6 +1502,7 @@ export type PublishJobUncheckedCreateWithoutLogsInput = {
   videoId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -1513,6 +1546,7 @@ export type PublishJobUpdateWithoutLogsInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
   metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1546,6 +1580,7 @@ export type PublishJobUncheckedUpdateWithoutLogsInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   socialAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
@@ -1575,6 +1610,7 @@ export type PublishJobCreateManyOwnerInput = {
   videoId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -1602,6 +1638,7 @@ export type PublishJobUpdateWithoutOwnerInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
   metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1634,6 +1671,7 @@ export type PublishJobUncheckedUpdateWithoutOwnerInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   socialAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
@@ -1664,6 +1702,7 @@ export type PublishJobUncheckedUpdateManyWithoutOwnerInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   socialAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
@@ -1693,6 +1732,7 @@ export type PublishJobCreateManyVideoInput = {
   contentItemId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -1720,6 +1760,7 @@ export type PublishJobUpdateWithoutVideoInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
   metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1752,6 +1793,7 @@ export type PublishJobUncheckedUpdateWithoutVideoInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   socialAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
@@ -1782,6 +1824,7 @@ export type PublishJobUncheckedUpdateManyWithoutVideoInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   socialAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
@@ -1812,6 +1855,7 @@ export type PublishJobCreateManySocialAccountInput = {
   videoId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   platform: $Enums.SocialPlatform
   metadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1838,6 +1882,7 @@ export type PublishJobUpdateWithoutSocialAccountInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
   metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1871,6 +1916,7 @@ export type PublishJobUncheckedUpdateWithoutSocialAccountInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
   metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1901,6 +1947,7 @@ export type PublishJobUncheckedUpdateManyWithoutSocialAccountInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
   metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1929,6 +1976,7 @@ export type PublishJobCreateManyRequestInput = {
   videoId: string
   revision: number
   checksum: string
+  format?: string | null
   approvalId: string
   socialAccountId: string
   platform: $Enums.SocialPlatform
@@ -1956,6 +2004,7 @@ export type PublishJobUpdateWithoutRequestInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
   metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1988,6 +2037,7 @@ export type PublishJobUncheckedUpdateWithoutRequestInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   socialAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
@@ -2018,6 +2068,7 @@ export type PublishJobUncheckedUpdateManyWithoutRequestInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvalId?: Prisma.StringFieldUpdateOperationsInput | string
   socialAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
@@ -2079,6 +2130,7 @@ export type PublishJobSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   videoId?: boolean
   revision?: boolean
   checksum?: boolean
+  format?: boolean
   approvalId?: boolean
   socialAccountId?: boolean
   platform?: boolean
@@ -2115,6 +2167,7 @@ export type PublishJobSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   videoId?: boolean
   revision?: boolean
   checksum?: boolean
+  format?: boolean
   approvalId?: boolean
   socialAccountId?: boolean
   platform?: boolean
@@ -2149,6 +2202,7 @@ export type PublishJobSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   videoId?: boolean
   revision?: boolean
   checksum?: boolean
+  format?: boolean
   approvalId?: boolean
   socialAccountId?: boolean
   platform?: boolean
@@ -2183,6 +2237,7 @@ export type PublishJobSelectScalar = {
   videoId?: boolean
   revision?: boolean
   checksum?: boolean
+  format?: boolean
   approvalId?: boolean
   socialAccountId?: boolean
   platform?: boolean
@@ -2205,7 +2260,7 @@ export type PublishJobSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PublishJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "requestId" | "contentItemId" | "videoId" | "revision" | "checksum" | "approvalId" | "socialAccountId" | "platform" | "metadata" | "scheduledAt" | "timezone" | "status" | "marker" | "remoteId" | "remotePostId" | "remoteUrl" | "attempts" | "polls" | "error" | "errorKind" | "startedAt" | "publishedAt" | "cancelledAt" | "createdAt" | "updatedAt", ExtArgs["result"]["publishJob"]>
+export type PublishJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "requestId" | "contentItemId" | "videoId" | "revision" | "checksum" | "format" | "approvalId" | "socialAccountId" | "platform" | "metadata" | "scheduledAt" | "timezone" | "status" | "marker" | "remoteId" | "remotePostId" | "remoteUrl" | "attempts" | "polls" | "error" | "errorKind" | "startedAt" | "publishedAt" | "cancelledAt" | "createdAt" | "updatedAt", ExtArgs["result"]["publishJob"]>
 export type PublishJobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   request?: boolean | Prisma.PublishRequestDefaultArgs<ExtArgs>
@@ -2243,7 +2298,14 @@ export type $PublishJobPayload<ExtArgs extends runtime.Types.Extensions.Internal
     contentItemId: string
     videoId: string
     revision: number
+    /**
+     * SHA-256 of the file this job sends (the main file, or the chosen format's file).
+     */
     checksum: string
+    /**
+     * Extra format sent instead of the main file (a preset key); null = the main file.
+     */
+    format: string | null
     approvalId: string
     socialAccountId: string
     platform: $Enums.SocialPlatform
@@ -2708,6 +2770,7 @@ export interface PublishJobFieldRefs {
   readonly videoId: Prisma.FieldRef<"PublishJob", 'String'>
   readonly revision: Prisma.FieldRef<"PublishJob", 'Int'>
   readonly checksum: Prisma.FieldRef<"PublishJob", 'String'>
+  readonly format: Prisma.FieldRef<"PublishJob", 'String'>
   readonly approvalId: Prisma.FieldRef<"PublishJob", 'String'>
   readonly socialAccountId: Prisma.FieldRef<"PublishJob", 'String'>
   readonly platform: Prisma.FieldRef<"PublishJob", 'SocialPlatform'>

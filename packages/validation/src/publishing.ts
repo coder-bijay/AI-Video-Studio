@@ -42,6 +42,15 @@ export const destinationSchema = z.strictObject({
   /** YouTube custom thumbnail (an image asset); defaults to the render's poster. */
   thumbnailAssetId: idSchema.nullable().default(null),
   madeForKids: z.boolean().default(false),
+  /**
+   * Send one of the revision's extra formats (an output preset key such as "landscape-1080")
+   * instead of the main file. The approval covers every format of the revision.
+   */
+  format: z
+    .string()
+    .regex(/^[a-z0-9-]{1,40}$/)
+    .nullable()
+    .default(null),
 });
 export type Destination = z.output<typeof destinationSchema>;
 

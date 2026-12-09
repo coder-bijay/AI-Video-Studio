@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model Approval
- * A review decision on one exact video revision (PRD §8). Rows are never edited, except that an
- * approval is revoked (revokedAt) when a newer revision is rendered; approval never transfers.
+ * 
  */
 export type ApprovalModel = runtime.Types.Result.DefaultSelection<Prisma.$ApprovalPayload>
 
@@ -76,6 +75,7 @@ export type ApprovalCountAggregateOutputType = {
   videoId: number
   revision: number
   checksum: number
+  formatChecksums: number
   decision: number
   comment: number
   reviewerId: number
@@ -136,6 +136,7 @@ export type ApprovalCountAggregateInputType = {
   videoId?: true
   revision?: true
   checksum?: true
+  formatChecksums?: true
   decision?: true
   comment?: true
   reviewerId?: true
@@ -239,6 +240,7 @@ export type ApprovalGroupByOutputType = {
   videoId: string
   revision: number
   checksum: string
+  formatChecksums: runtime.JsonValue | null
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -278,6 +280,7 @@ export type ApprovalWhereInput = {
   videoId?: Prisma.UuidFilter<"Approval"> | string
   revision?: Prisma.IntFilter<"Approval"> | number
   checksum?: Prisma.StringFilter<"Approval"> | string
+  formatChecksums?: Prisma.JsonNullableFilter<"Approval">
   decision?: Prisma.EnumApprovalDecisionFilter<"Approval"> | $Enums.ApprovalDecision
   comment?: Prisma.StringFilter<"Approval"> | string
   reviewerId?: Prisma.UuidFilter<"Approval"> | string
@@ -297,6 +300,7 @@ export type ApprovalOrderByWithRelationInput = {
   videoId?: Prisma.SortOrder
   revision?: Prisma.SortOrder
   checksum?: Prisma.SortOrder
+  formatChecksums?: Prisma.SortOrderInput | Prisma.SortOrder
   decision?: Prisma.SortOrder
   comment?: Prisma.SortOrder
   reviewerId?: Prisma.SortOrder
@@ -319,6 +323,7 @@ export type ApprovalWhereUniqueInput = Prisma.AtLeast<{
   videoId?: Prisma.UuidFilter<"Approval"> | string
   revision?: Prisma.IntFilter<"Approval"> | number
   checksum?: Prisma.StringFilter<"Approval"> | string
+  formatChecksums?: Prisma.JsonNullableFilter<"Approval">
   decision?: Prisma.EnumApprovalDecisionFilter<"Approval"> | $Enums.ApprovalDecision
   comment?: Prisma.StringFilter<"Approval"> | string
   reviewerId?: Prisma.UuidFilter<"Approval"> | string
@@ -338,6 +343,7 @@ export type ApprovalOrderByWithAggregationInput = {
   videoId?: Prisma.SortOrder
   revision?: Prisma.SortOrder
   checksum?: Prisma.SortOrder
+  formatChecksums?: Prisma.SortOrderInput | Prisma.SortOrder
   decision?: Prisma.SortOrder
   comment?: Prisma.SortOrder
   reviewerId?: Prisma.SortOrder
@@ -362,6 +368,7 @@ export type ApprovalScalarWhereWithAggregatesInput = {
   videoId?: Prisma.UuidWithAggregatesFilter<"Approval"> | string
   revision?: Prisma.IntWithAggregatesFilter<"Approval"> | number
   checksum?: Prisma.StringWithAggregatesFilter<"Approval"> | string
+  formatChecksums?: Prisma.JsonNullableWithAggregatesFilter<"Approval">
   decision?: Prisma.EnumApprovalDecisionWithAggregatesFilter<"Approval"> | $Enums.ApprovalDecision
   comment?: Prisma.StringWithAggregatesFilter<"Approval"> | string
   reviewerId?: Prisma.UuidWithAggregatesFilter<"Approval"> | string
@@ -375,6 +382,7 @@ export type ApprovalCreateInput = {
   id?: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -394,6 +402,7 @@ export type ApprovalUncheckedCreateInput = {
   videoId: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -407,6 +416,7 @@ export type ApprovalUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -426,6 +436,7 @@ export type ApprovalUncheckedUpdateInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -442,6 +453,7 @@ export type ApprovalCreateManyInput = {
   videoId: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -455,6 +467,7 @@ export type ApprovalUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -471,6 +484,7 @@ export type ApprovalUncheckedUpdateManyInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -497,6 +511,7 @@ export type ApprovalCountOrderByAggregateInput = {
   videoId?: Prisma.SortOrder
   revision?: Prisma.SortOrder
   checksum?: Prisma.SortOrder
+  formatChecksums?: Prisma.SortOrder
   decision?: Prisma.SortOrder
   comment?: Prisma.SortOrder
   reviewerId?: Prisma.SortOrder
@@ -682,6 +697,7 @@ export type ApprovalCreateWithoutOwnerInput = {
   id?: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -699,6 +715,7 @@ export type ApprovalUncheckedCreateWithoutOwnerInput = {
   videoId: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -744,6 +761,7 @@ export type ApprovalScalarWhereInput = {
   videoId?: Prisma.UuidFilter<"Approval"> | string
   revision?: Prisma.IntFilter<"Approval"> | number
   checksum?: Prisma.StringFilter<"Approval"> | string
+  formatChecksums?: Prisma.JsonNullableFilter<"Approval">
   decision?: Prisma.EnumApprovalDecisionFilter<"Approval"> | $Enums.ApprovalDecision
   comment?: Prisma.StringFilter<"Approval"> | string
   reviewerId?: Prisma.UuidFilter<"Approval"> | string
@@ -757,6 +775,7 @@ export type ApprovalCreateWithoutContentItemInput = {
   id?: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -774,6 +793,7 @@ export type ApprovalUncheckedCreateWithoutContentItemInput = {
   videoId: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -813,6 +833,7 @@ export type ApprovalCreateWithoutVideoInput = {
   id?: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -830,6 +851,7 @@ export type ApprovalUncheckedCreateWithoutVideoInput = {
   contentItemId: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -871,6 +893,7 @@ export type ApprovalCreateManyOwnerInput = {
   videoId: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -884,6 +907,7 @@ export type ApprovalUpdateWithoutOwnerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -901,6 +925,7 @@ export type ApprovalUncheckedUpdateWithoutOwnerInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -916,6 +941,7 @@ export type ApprovalUncheckedUpdateManyWithoutOwnerInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -931,6 +957,7 @@ export type ApprovalCreateManyContentItemInput = {
   videoId: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -944,6 +971,7 @@ export type ApprovalUpdateWithoutContentItemInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -961,6 +989,7 @@ export type ApprovalUncheckedUpdateWithoutContentItemInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -976,6 +1005,7 @@ export type ApprovalUncheckedUpdateManyWithoutContentItemInput = {
   videoId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -991,6 +1021,7 @@ export type ApprovalCreateManyVideoInput = {
   contentItemId: string
   revision: number
   checksum: string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision: $Enums.ApprovalDecision
   comment: string
   reviewerId: string
@@ -1004,6 +1035,7 @@ export type ApprovalUpdateWithoutVideoInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1021,6 +1053,7 @@ export type ApprovalUncheckedUpdateWithoutVideoInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1036,6 +1069,7 @@ export type ApprovalUncheckedUpdateManyWithoutVideoInput = {
   contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
   revision?: Prisma.IntFieldUpdateOperationsInput | number
   checksum?: Prisma.StringFieldUpdateOperationsInput | string
+  formatChecksums?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   decision?: Prisma.EnumApprovalDecisionFieldUpdateOperationsInput | $Enums.ApprovalDecision
   comment?: Prisma.StringFieldUpdateOperationsInput | string
   reviewerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1054,6 +1088,7 @@ export type ApprovalSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   videoId?: boolean
   revision?: boolean
   checksum?: boolean
+  formatChecksums?: boolean
   decision?: boolean
   comment?: boolean
   reviewerId?: boolean
@@ -1073,6 +1108,7 @@ export type ApprovalSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   videoId?: boolean
   revision?: boolean
   checksum?: boolean
+  formatChecksums?: boolean
   decision?: boolean
   comment?: boolean
   reviewerId?: boolean
@@ -1092,6 +1128,7 @@ export type ApprovalSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   videoId?: boolean
   revision?: boolean
   checksum?: boolean
+  formatChecksums?: boolean
   decision?: boolean
   comment?: boolean
   reviewerId?: boolean
@@ -1111,6 +1148,7 @@ export type ApprovalSelectScalar = {
   videoId?: boolean
   revision?: boolean
   checksum?: boolean
+  formatChecksums?: boolean
   decision?: boolean
   comment?: boolean
   reviewerId?: boolean
@@ -1120,7 +1158,7 @@ export type ApprovalSelectScalar = {
   supersededByRevision?: boolean
 }
 
-export type ApprovalOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "contentItemId" | "videoId" | "revision" | "checksum" | "decision" | "comment" | "reviewerId" | "createdAt" | "revokedAt" | "revokedReason" | "supersededByRevision", ExtArgs["result"]["approval"]>
+export type ApprovalOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "contentItemId" | "videoId" | "revision" | "checksum" | "formatChecksums" | "decision" | "comment" | "reviewerId" | "createdAt" | "revokedAt" | "revokedReason" | "supersededByRevision", ExtArgs["result"]["approval"]>
 export type ApprovalInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   contentItem?: boolean | Prisma.ContentItemDefaultArgs<ExtArgs>
@@ -1154,6 +1192,10 @@ export type $ApprovalPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
      * SHA-256 of the exact MP4 that was reviewed.
      */
     checksum: string
+    /**
+     * Every file the decision covers, by preset (main file included): {"portrait-1080": "<sha256>"}.
+     */
+    formatChecksums: runtime.JsonValue | null
     decision: $Enums.ApprovalDecision
     comment: string
     reviewerId: string
@@ -1593,6 +1635,7 @@ export interface ApprovalFieldRefs {
   readonly videoId: Prisma.FieldRef<"Approval", 'String'>
   readonly revision: Prisma.FieldRef<"Approval", 'Int'>
   readonly checksum: Prisma.FieldRef<"Approval", 'String'>
+  readonly formatChecksums: Prisma.FieldRef<"Approval", 'Json'>
   readonly decision: Prisma.FieldRef<"Approval", 'ApprovalDecision'>
   readonly comment: Prisma.FieldRef<"Approval", 'String'>
   readonly reviewerId: Prisma.FieldRef<"Approval", 'String'>

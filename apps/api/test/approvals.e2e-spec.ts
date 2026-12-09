@@ -297,6 +297,76 @@ describe('Review and exact-revision approval (e2e)', () => {
     });
   });
 
+  it('approves every format of a revision together and guards each file (Phase 22)', async () => {
+    const guard = t.app.get(ApprovalsService);
+    await allMedia();
+    const r1 = (
+      await post(`/script-versions/${versionId}/videos`, {
+        extraOutputs: ['landscape-1080'],
+      }).expect(202)
+    ).body.video as { id: string; revision: number };
+    const { checksum } = await finish(r1.id);
+    // The 16:9 file has not been made yet: nothing can be approved.
+    expect((await approve(r1.id, 1, checksum).expect(409)).body.code).toBe('VIDEO_NOT_READY');
+
+    const body = new TextEncoder().encode(`mp4 16:9 ${r1.id}`);
+    const wide = createHash('sha256').update(body).digest('hex');
+    const key = `owners/${ownerId}/VIDEO/${r1.id}-landscape.mp4`;
+    t.storage.objects.set(key, { body, contentType: 'video/mp4' });
+    const out = await t.prisma.asset.create({
+      data: {
+        ownerId,
+        kind: 'VIDEO',
+        origin: 'GENERATED',
+        status: 'READY',
+        storageKey: key,
+        mimeType: 'video/mp4',
+        title: 'render 16:9',
+        license: 'test',
+        checksum: wide,
+      },
+    });
+    await t.prisma.videoFormat.create({
+      data: {
+        ownerId,
+        videoId: r1.id,
+        preset: 'landscape-1080',
+        width: 1920,
+        height: 1080,
+        outputAssetId: out.id,
+        checksum: wide,
+        durationSec: 10,
+        sizeBytes: body.byteLength,
+        validation: { passed: true, checks: [] },
+      },
+    });
+    const listed = (await get(`/videos/${r1.id}`).expect(200)).body as {
+      formats: { preset: string; checksum: string; downloadUrl: string | null }[];
+    };
+    expect(listed.formats).toEqual([
+      expect.objectContaining({ preset: 'landscape-1080', checksum: wide }),
+    ]);
+    expect(listed.formats[0]?.downloadUrl).toBeTruthy();
+
+    // One decision covers both files, each by its own checksum.
+    const a = (await approve(r1.id, 1, checksum).expect(201)).body;
+    expect(a.formatChecksums).toEqual({ 'portrait-1080': checksum, 'landscape-1080': wide });
+    await expect(
+      guard.assertPublishable(ownerId, r1.id, 1, checksum, 'landscape-1080'),
+    ).resolves.toMatchObject({ format: { preset: 'landscape-1080', checksum: wide } });
+    await expect(
+      guard.assertPublishable(ownerId, r1.id, 1, checksum, 'square-1080'),
+    ).rejects.toMatchObject({ response: { code: 'FORMAT_NOT_FOUND' } });
+    // Swapping the 16:9 file blocks publishing the revision in any format.
+    t.storage.objects.set(key, {
+      body: new TextEncoder().encode('other'),
+      contentType: 'video/mp4',
+    });
+    await expect(guard.assertPublishable(ownerId, r1.id, 1, checksum)).rejects.toMatchObject({
+      response: { code: 'OUTPUT_TAMPERED' },
+    });
+  });
+
   it('applies the verification gate again at approval time and hides other owners’ reviews', async () => {
     await allMedia();
     const r1 = await render();

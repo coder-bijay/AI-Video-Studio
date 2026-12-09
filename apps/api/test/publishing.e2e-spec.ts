@@ -342,6 +342,77 @@ describe('Publishing (e2e)', () => {
     expect(await t.prisma.publishJob.count({ where: { status: 'QUEUED' } })).toBe(3);
   });
 
+  it('sends the chosen format per destination, approved with the revision (Phase 22)', async () => {
+    await allMedia();
+    const v = (
+      await post(`/script-versions/${versionId}/videos`, {
+        extraOutputs: ['landscape-1080'],
+      }).expect(202)
+    ).body.video as { id: string; revision: number };
+    const { checksum } = await finish(v.id);
+    const body = new TextEncoder().encode(`mp4 16:9 ${v.id}`);
+    const wide = createHash('sha256').update(body).digest('hex');
+    const storageKey = `owners/${ownerId}/VIDEO/${v.id}-landscape.mp4`;
+    t.storage.objects.set(storageKey, { body, contentType: 'video/mp4' });
+    const out = await t.prisma.asset.create({
+      data: {
+        ownerId,
+        kind: 'VIDEO',
+        origin: 'GENERATED',
+        status: 'READY',
+        storageKey,
+        mimeType: 'video/mp4',
+        title: 'render 16:9',
+        license: 'test',
+        checksum: wide,
+      },
+    });
+    await t.prisma.videoFormat.create({
+      data: {
+        ownerId,
+        videoId: v.id,
+        preset: 'landscape-1080',
+        width: 1920,
+        height: 1080,
+        outputAssetId: out.id,
+        checksum: wide,
+        durationSec: 45,
+        sizeBytes: body.byteLength,
+        validation: { passed: true, checks: [] },
+      },
+    });
+    await t.prisma.video.update({
+      where: { id: v.id },
+      data: { durationSec: 45, sizeBytes: 20_000_000 },
+    });
+    await approve(v.id, v.revision, checksum).expect(201);
+
+    const send = (destinations: object[]) =>
+      post(`/videos/${v.id}/publish`, {
+        revision: v.revision,
+        checksum,
+        confirm: true,
+        idempotencyKey: key(),
+        destinations,
+      });
+    expect((await send([{ ...dests()[0]!, format: 'square-1080' }]).expect(409)).body.code).toBe(
+      'FORMAT_NOT_FOUND',
+    );
+    const res = (
+      await send([{ ...dests()[0]!, format: 'landscape-1080' }, dests()[2]!]).expect(202)
+    ).body as { jobs: (Job & { format: string | null })[] };
+    expect(res.jobs.map((j) => [j.platform, j.format])).toEqual([
+      ['YOUTUBE', 'landscape-1080'],
+      ['TIKTOK', null],
+    ]);
+    const rows = await t.prisma.publishJob.findMany({ where: { videoId: v.id } });
+    const byPlatform = Object.fromEntries(rows.map((r) => [r.platform, r]));
+    expect(byPlatform.YOUTUBE?.checksum).toBe(wide);
+    expect(byPlatform.TIKTOK?.checksum).toBe(checksum);
+    // The format is not stored as post metadata.
+    expect(byPlatform.YOUTUBE?.metadata).not.toHaveProperty('format');
+  });
+
   it('checks every destination against its platform and account (P12-BE-02)', async () => {
     const v = await approvedVideo();
     const limited = await account('tiktok', 'mock-limited-2');

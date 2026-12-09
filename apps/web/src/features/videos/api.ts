@@ -47,6 +47,7 @@ export interface VideoView {
     music?: boolean;
     musicVolume?: number;
     soundEffects?: boolean;
+    extraOutputs?: { preset: string; width: number; height: number }[];
   };
   checksum: string | null;
   durationSec: number | null;
@@ -58,8 +59,22 @@ export interface VideoView {
   videoUrl: string | null;
   posterUrl: string | null;
   subtitlesUrl: string | null;
+  formats?: VideoFormatView[];
   job: Job | null;
   review: { state: ReviewState; approval: ApprovalView | null };
+}
+
+/** Another format of the same revision, approved together with the main file. */
+export interface VideoFormatView {
+  preset: string;
+  width: number;
+  height: number;
+  checksum: string;
+  durationSec: number;
+  sizeBytes: number;
+  videoUrl: string;
+  posterUrl: string | null;
+  downloadUrl: string;
 }
 
 export type ReviewState = 'NOT_READY' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED';
@@ -76,6 +91,7 @@ export interface ApprovalView {
   revokedAt: string | null;
   revokedReason: string | null;
   supersededByRevision: number | null;
+  formatChecksums?: Record<string, string> | null;
 }
 
 export interface VideoDetail extends VideoView {
@@ -101,6 +117,7 @@ export interface RenderInput {
   mode: RenderMode;
   sceneModes?: SceneMode[];
   output: string;
+  extraOutputs: string[];
   fps: number;
   burnSubtitles: boolean;
   showTitle: boolean;

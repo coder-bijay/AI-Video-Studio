@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import type { Asset, PrismaClient, Video } from '@uvs/database';
+import type { Asset, PrismaClient, Video, VideoFormat } from '@uvs/database';
 import type { ObjectStorage } from '@uvs/storage';
 import type { ApproveRevision, RejectRevision } from '@uvs/validation';
 import { AppError, conflict } from '../common/errors.js';
@@ -9,7 +9,20 @@ import { MediaService } from '../media/media.service.js';
 import { cancelPendingPublishes } from '../publishing/pending.js';
 import { activeApproval, approvalState, toApprovalView } from './approval-state.js';
 
-type VideoRow = Video & { outputAsset: Asset | null };
+type VideoRow = Video & {
+  outputAsset: Asset | null;
+  formats: (VideoFormat & { outputAsset: Asset })[];
+};
+
+/** The main file's preset key (older videos recorded only the size). */
+const mainPreset = (v: Video) => (v.settings as { preset?: string }).preset ?? 'main';
+
+/** Every file of a revision by format: the snapshot an approval is bound to. */
+export const formatChecksums = (v: VideoRow) =>
+  Object.fromEntries([
+    [mainPreset(v), v.checksum ?? ''],
+    ...v.formats.map((f) => [f.preset, f.checksum]),
+  ]) as Record<string, string>;
 
 /**
  * Review decisions on exact video revisions (PRD §8, P10-BE-01..04). Approval is bound to the
@@ -26,7 +39,10 @@ export class ApprovalsService {
 
   private async video(ownerId: string, id: string): Promise<VideoRow> {
     return assertFound(
-      await this.prisma.video.findFirst({ where: { id, ownerId }, include: { outputAsset: true } }),
+      await this.prisma.video.findFirst({
+        where: { id, ownerId },
+        include: { outputAsset: true, formats: { include: { outputAsset: true } } },
+      }),
       'Video',
     );
   }
@@ -44,15 +60,20 @@ export class ApprovalsService {
     });
   }
 
-  /** The stored MP4 must still hash to the checksum recorded when it was rendered. */
+  /** Every stored MP4 of the revision must still hash to the checksum recorded at render time. */
   private async assertStoredFileIntact(v: VideoRow) {
-    const key = v.outputAsset?.storageKey;
-    const actual = key ? await this.storage.sha256(key).catch(() => null) : null;
-    if (!actual || actual !== v.checksum)
-      throw conflict(
-        'OUTPUT_TAMPERED',
-        'The stored video file no longer matches this revision. Render it again.',
-      );
+    const files = [
+      { key: v.outputAsset?.storageKey, checksum: v.checksum },
+      ...v.formats.map((f) => ({ key: f.outputAsset.storageKey, checksum: f.checksum })),
+    ];
+    for (const f of files) {
+      const actual = f.key ? await this.storage.sha256(f.key).catch(() => null) : null;
+      if (!actual || actual !== f.checksum)
+        throw conflict(
+          'OUTPUT_TAMPERED',
+          'The stored video file no longer matches this revision. Render it again.',
+        );
+    }
   }
 
   /** Checks shared by approve and reject: the request names exactly the file being decided on. */
@@ -61,10 +82,17 @@ export class ApprovalsService {
     if (v.revision !== revision)
       throw conflict('REVISION_MISMATCH', `This video is revision ${String(v.revision)}`);
     const validation = v.validation as { passed?: boolean } | null;
-    if (v.status !== 'READY' || !v.checksum || !validation?.passed)
+    const requested = (v.settings as { extraOutputs?: unknown[] }).extraOutputs?.length ?? 0;
+    if (
+      v.status !== 'READY' ||
+      !v.checksum ||
+      !validation?.passed ||
+      v.formats.length !== requested ||
+      v.formats.some((f) => !(f.validation as { passed?: boolean }).passed)
+    )
       throw conflict(
         'VIDEO_NOT_READY',
-        'Only a rendered video that passed its checks can be reviewed',
+        'Only a rendered video that passed its checks, in every format, can be reviewed',
       );
     if (checksum !== v.checksum)
       throw conflict(
@@ -100,6 +128,7 @@ export class ApprovalsService {
             videoId: v.id,
             revision: v.revision,
             checksum: v.checksum ?? '',
+            formatChecksums: formatChecksums(v),
             decision: 'APPROVED',
             comment: dto.comment,
             reviewerId,
@@ -141,6 +170,7 @@ export class ApprovalsService {
           videoId: v.id,
           revision: v.revision,
           checksum: v.checksum ?? '',
+          formatChecksums: formatChecksums(v),
           decision: 'REJECTED',
           comment: dto.comment,
           reviewerId,
@@ -199,8 +229,16 @@ export class ApprovalsService {
   /**
    * The publishing guard (P10-BE-04). Publishing code must call this with the revision and
    * checksum it is about to send; it fails unless that exact file holds a standing approval.
+   * With `format`, the file sent is that extra format: it must be one the approval covers, with
+   * the same checksum it had when approved.
    */
-  async assertPublishable(ownerId: string, videoId: string, revision: number, checksum?: string) {
+  async assertPublishable(
+    ownerId: string,
+    videoId: string,
+    revision: number,
+    checksum?: string,
+    format?: string | null,
+  ) {
     const v = await this.video(ownerId, videoId);
     const blocked = (code: string, message: string) =>
       new AppError(HttpStatus.CONFLICT, code, message);
@@ -224,9 +262,21 @@ export class ApprovalsService {
         ? blocked('APPROVAL_STALE', 'The approval for this revision was withdrawn')
         : blocked('NOT_APPROVED', `Revision ${String(v.revision)} has not been approved`);
     }
+    let file: VideoFormat | null = null;
+    if (format && format !== mainPreset(v)) {
+      file = v.formats.find((f) => f.preset === format) ?? null;
+      if (!file)
+        throw blocked('FORMAT_NOT_FOUND', `Revision ${String(v.revision)} has no ${format} file`);
+      const covered = (active.formatChecksums ?? {}) as Record<string, string>;
+      if (covered[format] !== file.checksum)
+        throw blocked(
+          'APPROVAL_STALE',
+          `The approval of revision ${String(v.revision)} does not cover this ${format} file`,
+        );
+    }
     await this.media.producibleVersion(ownerId, v.scriptVersionId);
     await this.assertStoredFileIntact(v);
-    return { video: v, approval: toApprovalView(active) };
+    return { video: v, approval: toApprovalView(active), format: file };
   }
 
   /** Read-only form of the guard for the UI. */

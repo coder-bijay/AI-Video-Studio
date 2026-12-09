@@ -75,7 +75,13 @@ export function createPublishHandler(deps: PublishDeps): JobHandler {
       where: { id: data.publishJobId, ownerId },
       include: {
         socialAccount: true,
-        video: { include: { outputAsset: true, posterAsset: true } },
+        video: {
+          include: {
+            outputAsset: true,
+            posterAsset: true,
+            formats: { include: { outputAsset: true } },
+          },
+        },
       },
     });
     if (!job) return { skipped: 'missing' };
@@ -140,15 +146,22 @@ export function createPublishHandler(deps: PublishDeps): JobHandler {
         }),
       ]);
       const v = job.video;
+      // The file this job sends: the main file, or one extra format of the same revision. The
+      // approval must cover that exact file (by checksum), and so must the file on record.
+      const format = job.format ? (v.formats.find((f) => f.preset === job.format) ?? null) : null;
+      const approvedFile = job.format
+        ? (approval?.formatChecksums as Record<string, string> | null)?.[job.format]
+        : approval?.checksum;
+      const fileOnRecord = job.format ? format?.checksum : v.checksum;
       if (
         !approval ||
         approval.decision !== 'APPROVED' ||
         approval.revokedAt ||
         approval.videoId !== job.videoId ||
         approval.revision !== job.revision ||
-        approval.checksum !== job.checksum ||
+        approvedFile !== job.checksum ||
         v.status !== 'READY' ||
-        v.checksum !== job.checksum ||
+        fileOnRecord !== job.checksum ||
         newer > 0
       )
         return await fail(
@@ -255,7 +268,7 @@ export function createPublishHandler(deps: PublishDeps): JobHandler {
       }
 
       // 5. Live limits and metadata rules, checked again at send time.
-      const out = job.video.outputAsset;
+      const out = format ? format.outputAsset : job.video.outputAsset;
       if (!out) return await fail('APPROVAL_STALE', 'The approved video file is missing');
       const limits = await adapter.limits(ctx);
       if (!limits.canPost)
@@ -264,12 +277,19 @@ export function createPublishHandler(deps: PublishDeps): JobHandler {
           limits.reason ?? `${label} is not accepting posts right now`,
         );
       const settings = job.video.settings as { width?: number; height?: number };
-      const facts = {
-        durationSec: job.video.durationSec ?? 0,
-        sizeBytes: job.video.sizeBytes ?? 0,
-        width: settings.width ?? 0,
-        height: settings.height ?? 0,
-      };
+      const facts = format
+        ? {
+            durationSec: format.durationSec,
+            sizeBytes: format.sizeBytes,
+            width: format.width,
+            height: format.height,
+          }
+        : {
+            durationSec: job.video.durationSec ?? 0,
+            sizeBytes: job.video.sizeBytes ?? 0,
+            width: settings.width ?? 0,
+            height: settings.height ?? 0,
+          };
       const check = checkDestination(platform, meta, facts, limits);
       if (check.errors.length)
         return await fail('INVALID', check.errors.map((e) => e.message).join('; '));
@@ -285,7 +305,7 @@ export function createPublishHandler(deps: PublishDeps): JobHandler {
       await writeFile(file, bytes);
       let thumbnail: PublishMetadata['thumbnail'] = null;
       if (PLATFORM_INFO[platform].capabilities.customThumbnail) {
-        const thumbId = meta.thumbnailAssetId ?? job.video.posterAssetId;
+        const thumbId = meta.thumbnailAssetId ?? format?.posterAssetId ?? job.video.posterAssetId;
         const thumb = thumbId
           ? await prisma.asset.findFirst({ where: { id: thumbId, ownerId, status: 'READY' } })
           : null;

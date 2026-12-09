@@ -290,6 +290,59 @@ describe('video.render handler (P09-WK-01..07)', () => {
     expect(existsSync(join(tempDir, 'videos', s.video.id))).toBe(false); // temp files cleaned (P09-WK-07)
   }, 60_000);
 
+  it('renders extra formats of the same revision, each with its own checked file (Phase 22)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['TEMPLATE', 'TEMPLATE']);
+    await prisma.video.update({
+      where: { id: s.video.id },
+      data: {
+        settings: {
+          preset: 'portrait-test',
+          width: 180,
+          height: 320,
+          fps: 30,
+          burnSubtitles: true,
+          showTitle: true,
+          extraOutputs: [
+            { preset: 'landscape-test', width: 320, height: 180 },
+            { preset: 'square-test', width: 240, height: 240 },
+          ],
+        },
+      },
+    });
+    await createRenderHandler({ prisma, storage, adapters: adapters(), logger, tempDir })(
+      fakeJob(s.payload(s.gj.id)),
+      undefined,
+    );
+
+    const v = await prisma.video.findUniqueOrThrow({
+      where: { id: s.video.id },
+      include: {
+        outputAsset: true,
+        formats: { include: { outputAsset: true, posterAsset: true } },
+      },
+    });
+    expect(v.status).toBe('READY');
+    expect(v.formats.map((f) => f.preset).sort()).toEqual(['landscape-test', 'square-test']);
+    const checksums = new Set([v.checksum]);
+    for (const f of v.formats) {
+      const mp4 = storage.objects.get(f.outputAsset.storageKey);
+      // Each file is its own, checksummed and checked at its own size, same length as the main one.
+      expect(f.checksum).toBe(sha256(mp4?.body ?? new Uint8Array()));
+      expect(f.sizeBytes).toBe(mp4?.body.byteLength);
+      expect((f.validation as { passed: boolean }).passed).toBe(true);
+      expect(f.durationSec).toBeCloseTo(v.durationSec ?? 0, 3);
+      expect(f.posterAsset?.mimeType).toBe('image/jpeg');
+      const file = join(tempDir, `check-${f.preset}.mp4`);
+      await writeFile(file, mp4?.body ?? new Uint8Array());
+      const video = (await probe(file)).streams.find((x) => x.codec_type === 'video');
+      expect([video?.width, video?.height]).toEqual([f.width, f.height]);
+      checksums.add(f.checksum);
+    }
+    expect(checksums.size).toBe(3);
+    expect(existsSync(join(tempDir, 'videos', s.video.id))).toBe(false);
+  }, 90_000);
+
   it('lays original music, sound effects and colour shades from the script (Phase 15)', async () => {
     const storage = new MemoryStorage();
     const s = await seed(storage, ['TEMPLATE', 'TEMPLATE'], {

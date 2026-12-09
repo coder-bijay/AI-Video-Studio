@@ -429,6 +429,7 @@ export const ModelName = {
   MediaSelection: 'MediaSelection',
   Video: 'Video',
   VideoScene: 'VideoScene',
+  VideoFormat: 'VideoFormat',
   Approval: 'Approval',
   SocialAccount: 'SocialAccount',
   ProjectSocialAccount: 'ProjectSocialAccount',
@@ -452,7 +453,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "approval" | "socialAccount" | "projectSocialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "videoFormat" | "approval" | "socialAccount" | "projectSocialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2824,6 +2825,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    VideoFormat: {
+      payload: Prisma.$VideoFormatPayload<ExtArgs>
+      fields: Prisma.VideoFormatFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VideoFormatFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VideoFormatFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload>
+        }
+        findFirst: {
+          args: Prisma.VideoFormatFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VideoFormatFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload>
+        }
+        findMany: {
+          args: Prisma.VideoFormatFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload>[]
+        }
+        create: {
+          args: Prisma.VideoFormatCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload>
+        }
+        createMany: {
+          args: Prisma.VideoFormatCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VideoFormatCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload>[]
+        }
+        delete: {
+          args: Prisma.VideoFormatDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload>
+        }
+        update: {
+          args: Prisma.VideoFormatUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload>
+        }
+        deleteMany: {
+          args: Prisma.VideoFormatDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VideoFormatUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VideoFormatUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload>[]
+        }
+        upsert: {
+          args: Prisma.VideoFormatUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoFormatPayload>
+        }
+        aggregate: {
+          args: Prisma.VideoFormatAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVideoFormat>
+        }
+        groupBy: {
+          args: Prisma.VideoFormatGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoFormatGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VideoFormatCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoFormatCountAggregateOutputType> | number
+        }
+      }
+    }
     Approval: {
       payload: Prisma.$ApprovalPayload<ExtArgs>
       fields: Prisma.ApprovalFieldRefs
@@ -4024,6 +4099,25 @@ export const VideoSceneScalarFieldEnum = {
 export type VideoSceneScalarFieldEnum = (typeof VideoSceneScalarFieldEnum)[keyof typeof VideoSceneScalarFieldEnum]
 
 
+export const VideoFormatScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  videoId: 'videoId',
+  preset: 'preset',
+  width: 'width',
+  height: 'height',
+  outputAssetId: 'outputAssetId',
+  posterAssetId: 'posterAssetId',
+  checksum: 'checksum',
+  durationSec: 'durationSec',
+  sizeBytes: 'sizeBytes',
+  validation: 'validation',
+  createdAt: 'createdAt'
+} as const
+
+export type VideoFormatScalarFieldEnum = (typeof VideoFormatScalarFieldEnum)[keyof typeof VideoFormatScalarFieldEnum]
+
+
 export const ApprovalScalarFieldEnum = {
   id: 'id',
   ownerId: 'ownerId',
@@ -4031,6 +4125,7 @@ export const ApprovalScalarFieldEnum = {
   videoId: 'videoId',
   revision: 'revision',
   checksum: 'checksum',
+  formatChecksums: 'formatChecksums',
   decision: 'decision',
   comment: 'comment',
   reviewerId: 'reviewerId',
@@ -4123,6 +4218,7 @@ export const PublishJobScalarFieldEnum = {
   videoId: 'videoId',
   revision: 'revision',
   checksum: 'checksum',
+  format: 'format',
   approvalId: 'approvalId',
   socialAccountId: 'socialAccountId',
   platform: 'platform',
@@ -4930,6 +5026,7 @@ export type GlobalOmitConfig = {
   mediaSelection?: Prisma.MediaSelectionOmit
   video?: Prisma.VideoOmit
   videoScene?: Prisma.VideoSceneOmit
+  videoFormat?: Prisma.VideoFormatOmit
   approval?: Prisma.ApprovalOmit
   socialAccount?: Prisma.SocialAccountOmit
   projectSocialAccount?: Prisma.ProjectSocialAccountOmit

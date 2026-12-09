@@ -238,6 +238,7 @@ function RenderForm({
   const [mode, setMode] = useState<RenderMode>('TEMPLATE');
   const [sceneModes, setSceneModes] = useState<SceneMode[]>(plan.scenes.map(() => 'TEMPLATE'));
   const [output, setOutput] = useState('portrait-1080');
+  const [extraOutputs, setExtras] = useState<string[]>([]);
   const [fps, setFps] = useState(30);
   const [burnSubtitles, setBurn] = useState(true);
   const [showTitle, setTitle] = useState(true);
@@ -261,6 +262,7 @@ function RenderForm({
           mode,
           ...(mode === 'HYBRID' ? { sceneModes } : {}),
           output,
+          extraOutputs,
           fps,
           burnSubtitles,
           showTitle,
@@ -320,6 +322,7 @@ function RenderForm({
             value={output}
             onChange={(e) => {
               setOutput(e.target.value);
+              setExtras(extraOutputs.filter((x) => x !== e.target.value));
             }}
             className={`mt-1 ${input}`}
           >
@@ -330,6 +333,29 @@ function RenderForm({
             ))}
           </select>
         </label>
+        <fieldset className="text-xs text-zinc-500">
+          <legend>Also render (same revision, approved together)</legend>
+          <div className="mt-1 flex flex-wrap gap-3">
+            {Object.keys(o.outputs)
+              .filter((k) => k !== output)
+              .map((k) => (
+                <label key={k} className="flex items-center gap-1 text-zinc-700 dark:text-zinc-300">
+                  <input
+                    type="checkbox"
+                    checked={extraOutputs.includes(k)}
+                    onChange={(e) => {
+                      setExtras(
+                        e.target.checked
+                          ? [...extraOutputs, k]
+                          : extraOutputs.filter((x) => x !== k),
+                      );
+                    }}
+                  />
+                  {PRESET_LABEL[k] ?? k}
+                </label>
+              ))}
+          </div>
+        </fieldset>
         <label className="flex flex-col text-xs text-zinc-500">
           Frame rate
           <select
@@ -537,6 +563,15 @@ function RevisionDetail({ id }: { id: string }) {
               Download MP4
             </a>
           ) : null}
+          {d.formats?.map((f) => (
+            <a
+              key={f.preset}
+              href={f.downloadUrl}
+              className="text-indigo-700 hover:underline dark:text-indigo-300"
+            >
+              Download {PRESET_LABEL[f.preset] ?? f.preset}
+            </a>
+          ))}
           {d.subtitlesUrl ? (
             <a
               href={d.subtitlesUrl}
