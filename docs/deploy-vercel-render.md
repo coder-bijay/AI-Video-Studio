@@ -29,11 +29,11 @@ earlier version of the app stay untouched in `public`; drop them when you no lon
 
 ## Providers: free by default, paid when you add a key
 
-| Job                    | Free (no card)                | Paid upgrade (used when its key is set) |
-| ---------------------- | ----------------------------- | --------------------------------------- |
-| Understanding, scripts | Gemini: `GEMINI_API_KEY`      | OpenAI: `OPENAI_API_KEY`                |
-| Scene images           | Openverse photos (credited)   | OpenAI images: `IMAGE_PROVIDER_API_KEY` |
-| Narration              | espeak-ng (clear but robotic) | ElevenLabs: `ELEVENLABS_API_KEY`        |
+| Job                    | Free (no card)                | Paid upgrade (used when its key is set)               |
+| ---------------------- | ----------------------------- | ----------------------------------------------------- |
+| Understanding, scripts | Gemini: `GEMINI_API_KEY`      | OpenAI: `OPENAI_API_KEY`; Claude: `ANTHROPIC_API_KEY` |
+| Scene images           | Openverse photos (credited)   | OpenAI images: `IMAGE_PROVIDER_API_KEY`               |
+| Narration              | espeak-ng (clear but robotic) | ElevenLabs: `ELEVENLABS_API_KEY`                      |
 
 Openverse photos are openly licensed (commercial use and changes allowed). Each one keeps its
 credit line, shown in the media library and added under "Image credits" to the suggested post
@@ -43,17 +43,17 @@ description. Keep those credits when you publish.
 
 Render generates `JWT_*`, `ENCRYPTION_KEY` and `ADMIN_PASSWORD`. Add or check:
 
-| Setting                                  | Value                                                   |
-| ---------------------------------------- | ------------------------------------------------------- |
-| `WEB_URL`                                | your Vercel address, e.g. `https://your-app.vercel.app` |
-| `ADMIN_EMAIL`                            | your login email (the password is `ADMIN_PASSWORD`)     |
-| `GEMINI_API_KEY` or `OPENAI_API_KEY`     | at least one is required                                |
-| `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`      | the bucket endpoint (the same value for both with R2)   |
-| `S3_REGION`, `S3_BUCKET`                 | `auto` for R2; your bucket name                         |
-| `S3_ACCESS_KEY`, `S3_SECRET_KEY`         | a key limited to that bucket                            |
-| optional: `ELEVENLABS_API_KEY`           | natural voices                                          |
-| optional: `IMAGE_PROVIDER_API_KEY`       | AI images (an OpenAI key) instead of stock photos       |
-| optional: Google, Instagram, TikTok keys | see [`SOCIAL-SETUP.md`](SOCIAL-SETUP.md)                |
+| Setting                                                   | Value                                                                                    |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `WEB_URL`                                                 | your Vercel address, e.g. `https://your-app.vercel.app`                                  |
+| `ADMIN_EMAIL`                                             | your login email (the password is `ADMIN_PASSWORD`)                                      |
+| `GEMINI_API_KEY`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | at least one; with several, a busy one hands over to the next (OpenAI → Gemini → Claude) |
+| `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`                       | the bucket endpoint (the same value for both with R2)                                    |
+| `S3_REGION`, `S3_BUCKET`                                  | `auto` for R2; your bucket name                                                          |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY`                          | a key limited to that bucket                                                             |
+| optional: `ELEVENLABS_API_KEY`                            | natural voices                                                                           |
+| optional: `IMAGE_PROVIDER_API_KEY`                        | AI images (an OpenAI key) instead of stock photos                                        |
+| optional: Google, Instagram, TikTok keys                  | see [`SOCIAL-SETUP.md`](SOCIAL-SETUP.md)                                                 |
 
 The bucket needs a CORS rule allowing `GET, PUT, HEAD` from your Vercel address.
 

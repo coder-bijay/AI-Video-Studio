@@ -18,11 +18,17 @@ export const workerConfigSchema = baseEnvSchema
   .extend({
     CONTENT_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(2),
     /** `mock` runs a keyless heuristic analyser for local development and tests. */
-    AI_PROVIDER: optional(z.enum(['openai', 'gemini', 'mock'])),
+    /** The provider tried first; the others with a key follow it when it is busy or used up. */
+    AI_PROVIDER: optional(z.enum(['openai', 'gemini', 'anthropic', 'mock'])),
     OPENAI_API_KEY: optional(z.string().min(1)),
-    /** Free alternative to OpenAI (Google AI Studio key). Used when no OpenAI key is set. */
+    /** Free alternative to OpenAI (Google AI Studio key); tried after OpenAI. */
     GEMINI_API_KEY: optional(z.string().min(1)),
     GEMINI_MODEL: optional(z.string().min(1)),
+    /** Comma-separated Gemini models tried in order (default: the free flash models). */
+    GEMINI_MODELS: optional(z.string().min(1)),
+    /** Claude, the last fallback. */
+    ANTHROPIC_API_KEY: optional(z.string().min(1)),
+    ANTHROPIC_MODEL: optional(z.string().min(1)),
     OPENAI_MODEL: optional(z.string().min(1)).transform((v) => v ?? 'gpt-5-mini'),
     OPENAI_BASE_URL: optional(z.url()),
     /** Per-page limits for research retrieval (untrusted URLs). */
@@ -31,7 +37,14 @@ export const workerConfigSchema = baseEnvSchema
   })
   .transform((c, ctx) => {
     const AI_PROVIDER =
-      c.AI_PROVIDER ?? (c.OPENAI_API_KEY ? 'openai' : c.GEMINI_API_KEY ? 'gemini' : 'mock');
+      c.AI_PROVIDER ??
+      (c.OPENAI_API_KEY
+        ? 'openai'
+        : c.GEMINI_API_KEY
+          ? 'gemini'
+          : c.ANTHROPIC_API_KEY
+            ? 'anthropic'
+            : 'mock');
     if (AI_PROVIDER === 'mock' && c.NODE_ENV === 'production') {
       ctx.addIssue({
         code: 'custom',
@@ -51,6 +64,13 @@ export const workerConfigSchema = baseEnvSchema
         code: 'custom',
         path: ['GEMINI_API_KEY'],
         message: 'required when AI_PROVIDER=gemini',
+      });
+    }
+    if (AI_PROVIDER === 'anthropic' && !c.ANTHROPIC_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ANTHROPIC_API_KEY'],
+        message: 'required when AI_PROVIDER=anthropic',
       });
     }
     return { ...c, AI_PROVIDER };

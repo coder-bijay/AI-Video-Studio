@@ -20,7 +20,11 @@ with ducking, autopilot) are not ported again.
       below the captions, for the whole video. A render can choose its own, none, or leave it out to
       use the project default (`settings.watermark`), which autopilot renders also get. A logo must
       be the owner's ready image: the API checks it when saving and rendering, the worker again.
-- [ ] **P23-03 AI failover.** OpenAI → the free Gemini models → Claude, benching a used-up provider.
+- [x] **P23-03 AI failover.** Every text AI with a key is used in order: OpenAI, each Gemini model
+      (`GEMINI_MODELS`, default the two free flash models), then Claude (`ANTHROPIC_API_KEY`,
+      `claude-opus-5-5` through the official SDK, structured output, server-side refusal fallback).
+      A rate-limited provider sits out 1 minute, a rejected key 1 hour, an outage 30 seconds;
+      `AI_PROVIDER` moves one to the front. When all fail, the job is told plainly and retried.
 - [ ] **P23-04 Kids voices and voice outages.** Kids voices in the picker; a provider outage is not
       reported as a missing key.
 - [ ] **P23-05 Claim-safe media.** Public-domain photos only (CC0 / public domain mark); camera
@@ -38,3 +42,5 @@ with ducking, autopilot) are not ported again.
 - P23-02: `video-core` render tests (ASS mark style and corner, logo pixels in the right corner);
   `video-worker` render handler (text, own logo, another owner's logo refused); API videos e2e
   (project default, own choice, none, foreign logo refused on save and render, text length).
+- P23-03: `ai-core` `failover.test.ts` (hand-over, cooldowns, all busy, cancel, factory order,
+  Claude request shape and errors); content-worker config.

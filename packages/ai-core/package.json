@@ -16,6 +16,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@uvs/shared-types": "workspace:*",
     "zod": "^4.6.7"
   },

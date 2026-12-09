@@ -24,6 +24,13 @@ describe('content worker config', () => {
     );
   });
 
+  it('starts with Claude when it is the only key, and needs a key when chosen', () => {
+    expect(workerConfigSchema.parse({ ...base, ANTHROPIC_API_KEY: 'a' }).AI_PROVIDER).toBe(
+      'anthropic',
+    );
+    expect(workerConfigSchema.safeParse({ ...base, AI_PROVIDER: 'anthropic' }).success).toBe(false);
+  });
+
   it('refuses the mock provider in production and OpenAI without a key', () => {
     expect(
       workerConfigSchema.safeParse({ ...base, NODE_ENV: 'production', AI_PROVIDER: 'mock' })

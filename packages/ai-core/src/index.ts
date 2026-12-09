@@ -2,6 +2,8 @@ export * from './llm.js';
 export * from './adapters/mock.js';
 export * from './adapters/openai.js';
 export * from './adapters/gemini.js';
+export * from './adapters/anthropic.js';
+export * from './adapters/failover.js';
 export * from './adapters/json-schema.js';
 export * from './factory.js';
 export * from './understanding/intent.js';
