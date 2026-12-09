@@ -61,13 +61,18 @@ export function PlatformSetup({ app, name }: { app: PlatformApp; name: string })
         </span>
         <span className="text-muted">{open ? 'Hide' : app.source ? 'Change' : 'Show'}</span>
       </button>
-      {app.source === 'saved' && app.clientId && <p className="px-3 pb-2 text-xs text-muted">{app.setup.idLabel}: {short(app.clientId)}</p>}
+      {app.source === 'saved' && app.clientId && (
+        <p className="px-3 pb-2 text-xs text-muted">
+          {app.setup.idLabel}: {short(app.clientId)}
+        </p>
+      )}
 
       {open && (
         <div className="space-y-3 border-t border-line px-3 py-3">
           {!app.redirectAllowed && (
             <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800">
-              {name} only accepts https addresses, and this site runs on {new URL(app.redirectUri).origin}. Do this setup on your hosted site instead, so the redirect URL starts with https.
+              {name} only accepts https addresses, and this site runs on {new URL(app.redirectUri).origin}. Do this setup on your hosted site instead, so the
+              redirect URL starts with https.
             </p>
           )}
           <ol className="list-decimal space-y-1.5 pl-5 text-muted">
@@ -96,7 +101,15 @@ export function PlatformSetup({ app, name }: { app: PlatformApp; name: string })
             }}
           >
             <Field label={app.setup.idLabel}>
-              <input className="input" value={clientId} onChange={(e) => setClientId(e.target.value)} autoComplete="off" spellCheck={false} required minLength={4} />
+              <input
+                className="input"
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                required
+                minLength={4}
+              />
             </Field>
             <Field label={app.setup.secretLabel}>
               <input

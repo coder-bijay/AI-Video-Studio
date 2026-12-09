@@ -26,7 +26,7 @@ envVarGroups:
         value: openverse
       # Vercel → Render: two proxies in front of the API.
       - key: TRUST_PROXY_HOPS
-        value: "2"
+        value: '2'
       # Add these in the dashboard (Env Groups → avs-shared), never in this file:
       #   WEB_URL            https://<your-app>.vercel.app
       #   ADMIN_EMAIL        your login email

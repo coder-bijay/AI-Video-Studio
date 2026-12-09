@@ -17,7 +17,9 @@ export function ScriptChanges({ changes }: { changes: StructuredScript['changes'
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-amber-800">To keep one, add a source to that fact in the Fact-check step and write the script again, or type it back in a scene.</p>
+      <p className="mt-2 text-xs text-amber-800">
+        To keep one, add a source to that fact in the Fact-check step and write the script again, or type it back in a scene.
+      </p>
     </div>
   );
 }

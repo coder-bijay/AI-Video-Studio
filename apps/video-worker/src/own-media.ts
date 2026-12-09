@@ -1,7 +1,8 @@
 import { rankLibrary } from '@avs/ai-core';
 
 /** A scene asking for the owner's own media ("my photo of…", "use my clip", "our garden"). */
-const ASKS_FOR_OWN = /\b(my|our|own|uploaded|attached)\s+(photos?|pictures?|images?|videos?|clips?|footage|shots?|recordings?)\b|\buse\s+(my|our|the\s+uploaded)\b/i;
+const ASKS_FOR_OWN =
+  /\b(my|our|own|uploaded|attached)\s+(photos?|pictures?|images?|videos?|clips?|footage|shots?|recordings?)\b|\buse\s+(my|our|the\s+uploaded)\b/i;
 
 /**
  * Puts the owner's own photos and clips on the scenes they show: an upload whose name tags match a
@@ -25,7 +26,10 @@ export function placeOwnMedia<S extends { order: number; visualPrompt?: string; 
     left.delete(p.id);
   }
   const queue = media.filter((m) => left.has(m.id)).map((m) => m.id);
-  const free = [...out.filter((s) => !s.assetId && ASKS_FOR_OWN.test(s.visualPrompt ?? '')), ...out.filter((s) => !s.assetId && !ASKS_FOR_OWN.test(s.visualPrompt ?? ''))];
+  const free = [
+    ...out.filter((s) => !s.assetId && ASKS_FOR_OWN.test(s.visualPrompt ?? '')),
+    ...out.filter((s) => !s.assetId && !ASKS_FOR_OWN.test(s.visualPrompt ?? '')),
+  ];
   for (const s of free) {
     const id = queue.shift();
     if (!id) break;

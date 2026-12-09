@@ -56,10 +56,14 @@ export default function HomePage() {
       <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 p-6 text-white shadow-md sm:p-8">
         <h1 className="text-2xl font-semibold sm:text-3xl">What should your next video be about?</h1>
         <p className="mt-2 max-w-2xl text-sm text-white/85">
-          Type a topic and pick a length. The studio writes it, checks the facts, adds a voice and your photos, and renders a short vertical video. You approve it before anything is exported or posted.
+          Type a topic and pick a length. The studio writes it, checks the facts, adds a voice and your photos, and renders a short vertical video. You approve
+          it before anything is exported or posted.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link href="/create" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm hover:bg-indigo-50">
+          <Link
+            href="/create"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm hover:bg-indigo-50"
+          >
             <Icon name="plus" /> New video
           </Link>
           <Link href="/library" className="rounded-lg px-4 py-2.5 text-sm font-medium text-white ring-1 ring-white/50 hover:bg-white/10">
@@ -105,7 +109,10 @@ export default function HomePage() {
             <div className="rounded-xl border border-dashed border-line px-6 py-10 text-center">
               <p className="font-medium">No videos yet</p>
               <p className="mt-1 text-sm text-muted">Your first one takes about two minutes.</p>
-              <Link href="/create" className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+              <Link
+                href="/create"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              >
                 <Icon name="plus" /> Make my first video
               </Link>
             </div>

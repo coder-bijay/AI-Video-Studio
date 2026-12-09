@@ -37,18 +37,26 @@ function setup(opts: { approved?: boolean; thumbnail?: boolean } = {}) {
   const client = {
     providerCredential: { findMany: async () => [] },
     video: { findFirst: async () => video },
-    channel: { findFirst: async ({ where }: { where: { id: string; ownerId: string } }) => (where.id === 'moto' && where.ownerId === 'u1' ? { id: 'moto' } : null) },
+    channel: {
+      findFirst: async ({ where }: { where: { id: string; ownerId: string } }) => (where.id === 'moto' && where.ownerId === 'u1' ? { id: 'moto' } : null),
+    },
     socialAccount: {
       findMany: async ({ where }: { where: { ownerId: string; channelId?: string; id: { notIn: string[] } } }) =>
         ACCOUNTS.filter((a) => a.ownerId === where.ownerId && (!where.channelId || a.channelId === where.channelId) && !where.id.notIn.includes(a.id)),
       findFirst: async ({ where }: { where: { id: string; ownerId: string; platform: string } }) =>
         ACCOUNTS.find((a) => a.id === where.id && a.ownerId === where.ownerId && a.platform === where.platform) ?? null,
     },
-    script: { findUnique: async () => ({ contentItem: { topic: 'lions', prompt: 'lions', category: 'ANIMALS_NATURE', project: { category: 'OTHER', settings: {} } } }) },
+    script: {
+      findUnique: async () => ({ contentItem: { topic: 'lions', prompt: 'lions', category: 'ANIMALS_NATURE', project: { category: 'OTHER', settings: {} } } }),
+    },
     asset: {
       findMany: async () => [],
       findFirst: async ({ where }: { where: { id?: string; tags?: unknown } }) =>
-        opts.thumbnail === false ? null : where.tags || where.id === 'thumb' ? { id: 'thumb', storageKey: 'u1/p/t.jpg', type: 'IMAGE', mimeType: 'image/jpeg', size: 90_000, confirmed: true } : null,
+        opts.thumbnail === false
+          ? null
+          : where.tags || where.id === 'thumb'
+            ? { id: 'thumb', storageKey: 'u1/p/t.jpg', type: 'IMAGE', mimeType: 'image/jpeg', size: 90_000, confirmed: true }
+            : null,
     },
     publishJob: {
       findUnique: async () => null,
@@ -92,9 +100,15 @@ test('a channel limits the destinations, and skipped accounts are left out', asy
   const Ctrl = await load();
   const { db, jobs, created } = setup();
   const { results } = await new Ctrl(db, jobs).publishAll(OWNER, 'v1', { privacy: 'public', channelId: 'moto', skipAccountIds: ['ig1'], confirm: true });
-  assert.deepEqual(results.map((r) => r.accountId), ['yt1']);
+  assert.deepEqual(
+    results.map((r) => r.accountId),
+    ['yt1'],
+  );
   assert.equal(created.length, 1);
-  await assert.rejects(new Ctrl(db, jobs).publishAll(OWNER, 'v1', { privacy: 'public', channelId: 'theirs', skipAccountIds: [], confirm: true }), NotFoundException);
+  await assert.rejects(
+    new Ctrl(db, jobs).publishAll(OWNER, 'v1', { privacy: 'public', channelId: 'theirs', skipAccountIds: [], confirm: true }),
+    NotFoundException,
+  );
 });
 
 test('nothing is posted before this exact revision is approved, or with no linked account', async () => {

@@ -88,7 +88,13 @@ export class TikTokAdapter implements PlatformAdapter {
 
   async exchangeCode(code: string, _verifier: string, redirectUri: string): Promise<TokenSet> {
     const t = await this.token({ code, grant_type: 'authorization_code', redirect_uri: redirectUri }, 'TikTok sign-in');
-    const info = await this.call<{ user?: { open_id: string; display_name?: string } }>('GET', '/v2/user/info/?fields=open_id,display_name', t.access_token, undefined, 'TikTok profile lookup');
+    const info = await this.call<{ user?: { open_id: string; display_name?: string } }>(
+      'GET',
+      '/v2/user/info/?fields=open_id,display_name',
+      t.access_token,
+      undefined,
+      'TikTok profile lookup',
+    );
     return {
       accessToken: t.access_token,
       refreshToken: t.refresh_token,
@@ -111,7 +117,13 @@ export class TikTokAdapter implements PlatformAdapter {
   async publish(accessToken: string, req: PublishRequest): Promise<PublishResult> {
     const level = req.privacy === 'public' ? 'PUBLIC_TO_EVERYONE' : req.privacy === 'private' ? 'SELF_ONLY' : null;
     if (!level) throw new Error('TikTok has no unlisted posts; choose Public or Private');
-    const creator = await this.call<{ privacy_level_options?: string[] }>('POST', '/v2/post/publish/creator_info/query/', accessToken, {}, 'TikTok account check');
+    const creator = await this.call<{ privacy_level_options?: string[] }>(
+      'POST',
+      '/v2/post/publish/creator_info/query/',
+      accessToken,
+      {},
+      'TikTok account check',
+    );
     if (creator.privacy_level_options && !creator.privacy_level_options.includes(level)) {
       throw new Error(
         level === 'PUBLIC_TO_EVERYONE'

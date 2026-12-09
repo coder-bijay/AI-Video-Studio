@@ -32,8 +32,8 @@ export function ItemMedia({ item, onChange }: { item: ContentItem; onChange: () 
         }}
       />
       <p className="mt-2 text-xs text-muted">
-        New videos use these on scenes 1, 2, 3… in this order; scenes without one use animated template motion. To change a video you already rendered,
-        drag a tile onto a scene in the editor below.
+        New videos use these on scenes 1, 2, 3… in this order; scenes without one use animated template motion. To change a video you already rendered, drag a
+        tile onto a scene in the editor below.
       </p>
     </Card>
   );

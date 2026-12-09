@@ -96,7 +96,13 @@ export class InstagramAdapter implements PlatformAdapter {
     const res = await fetch(`${this.hosts.token}/oauth/access_token`, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: this.clientId, client_secret: this.clientSecret, grant_type: 'authorization_code', redirect_uri: redirectUri, code }),
+      body: new URLSearchParams({
+        client_id: this.clientId,
+        client_secret: this.clientSecret,
+        grant_type: 'authorization_code',
+        redirect_uri: redirectUri,
+        code,
+      }),
     });
     type Short = { access_token: string; user_id?: string | number; permissions?: string[] | string };
     const raw = await readJson<Short | { data: Short[] }>(res, 'Instagram sign-in');
@@ -147,7 +153,11 @@ export class InstagramAdapter implements PlatformAdapter {
     if (!url || isPrivateHost(url)) {
       throw new Error('Instagram downloads the video itself, so storage must be reachable from the internet (set a hosted S3 bucket, not a local MinIO)');
     }
-    const me = await this.get<{ user_id?: string; id?: string }>(`/${VERSION}/me`, { fields: 'user_id', access_token: accessToken }, 'Instagram profile lookup');
+    const me = await this.get<{ user_id?: string; id?: string }>(
+      `/${VERSION}/me`,
+      { fields: 'user_id', access_token: accessToken },
+      'Instagram profile lookup',
+    );
     const igId = me.user_id ?? me.id;
     if (!igId) throw new Error('Instagram did not return the account id');
 
@@ -171,14 +181,20 @@ export class InstagramAdapter implements PlatformAdapter {
       await new Promise((r) => setTimeout(r, this.pollMs));
     }
 
-    const media = await this.post<{ id: string }>(`/${VERSION}/${igId}/media_publish`, { creation_id: container.id, access_token: accessToken }, 'Instagram publish');
+    const media = await this.post<{ id: string }>(
+      `/${VERSION}/${igId}/media_publish`,
+      { creation_id: container.id, access_token: accessToken },
+      'Instagram publish',
+    );
     return this.status(accessToken, media.id);
   }
 
   async status(accessToken: string, remoteId: string): Promise<PublishResult> {
-    const m = await this.get<{ permalink?: string }>(`/${VERSION}/${remoteId}`, { fields: 'permalink', access_token: accessToken }, 'Instagram post lookup').catch(
-      () => ({}) as { permalink?: string },
-    );
+    const m = await this.get<{ permalink?: string }>(
+      `/${VERSION}/${remoteId}`,
+      { fields: 'permalink', access_token: accessToken },
+      'Instagram post lookup',
+    ).catch(() => ({}) as { permalink?: string });
     return { remoteId, url: m.permalink, status: 'PUBLISHED' };
   }
 
@@ -205,7 +221,8 @@ export function isPrivateHost(url: string): boolean {
   } catch {
     return true;
   }
-  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host === '::1' || !host.includes('.') && !host.includes(':')) return true;
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host === '::1' || (!host.includes('.') && !host.includes(':')))
+    return true;
   const m = host.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
   if (!m) return false;
   const [a, b] = [Number(m[1]), Number(m[2])];

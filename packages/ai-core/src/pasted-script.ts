@@ -52,8 +52,7 @@ export interface PastedScript {
 
 type Setting = 'duration' | 'topic' | 'tone' | 'style' | 'audience' | 'music' | 'notes';
 type Field =
-  | 'title' | 'hook' | 'cta' | 'ending' | 'hashtags' | 'description' | 'thumbnail'
-  | 'narration' | 'visual' | 'onScreen' | 'brief' | 'list' | 'ignore' | Setting;
+  'title' | 'hook' | 'cta' | 'ending' | 'hashtags' | 'description' | 'thumbnail' | 'narration' | 'visual' | 'onScreen' | 'brief' | 'list' | 'ignore' | Setting;
 
 const LABELS: [RegExp, Field][] = [
   [/^(video\s+)?title$/, 'title'],
@@ -78,7 +77,8 @@ const LABELS: [RegExp, Field][] = [
   [/^(sfx|sound(\s+effects?)?|format|aspect(\s+ratio)?|platforms?|resolution)$/, 'ignore'],
 ];
 
-const SCENE_HEADING = /^(?:\[\s*)?(?:scene|part|shot|section|segment|slide|step)\s*#?\s*\d+\b\s*(?:\([^)]*\)|\[[^\]]*\])?[^\]:([]*(?:\([^)]*\))?\s*(?:\]|:)?\s*(.*)$/i;
+const SCENE_HEADING =
+  /^(?:\[\s*)?(?:scene|part|shot|section|segment|slide|step)\s*#?\s*\d+\b\s*(?:\([^)]*\)|\[[^\]]*\])?[^\]:([]*(?:\([^)]*\))?\s*(?:\]|:)?\s*(.*)$/i;
 const TIMESTAMP_HEADING = /^(?:\[\s*)?\(?\d{1,2}:\d{2}\s*(?:[-–—to]+\s*\d{1,2}:\d{2})?\)?\s*(?:\]|:)?\s*(.*)$/i;
 
 /** Markdown a pasted script often carries: links, images, bold, headings, quotes, table pipes, bullets. */
@@ -135,7 +135,11 @@ const join = (a: string, b: string) => (a ? `${a} ${b}` : b).trim();
 
 /** Splits long narration at sentence ends into pieces of about `maxWords` words. */
 export function splitNarration(text: string, maxWords = 35): string[] {
-  const sentences = text.match(/[^.!?。！？]+[.!?。！？]+["'”’)]*|[^.!?。！？]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
+  const sentences =
+    text
+      .match(/[^.!?。！？]+[.!?。！？]+["'”’)]*|[^.!?。！？]+$/g)
+      ?.map((s) => s.trim())
+      .filter(Boolean) ?? [];
   const out: string[] = [];
   let cur = '';
   for (const s of sentences) {
@@ -208,7 +212,12 @@ export function parsePastedScript(raw: string): PastedScript {
       return;
     }
     if (f === 'hashtags') {
-      for (const t of text.match(HASHTAG) ?? text.split(/[\s,]+/).filter(Boolean).map((w) => `#${w.replace(/^#/, '')}`)) hashtags.push(t);
+      for (const t of text.match(HASHTAG) ??
+        text
+          .split(/[\s,]+/)
+          .filter(Boolean)
+          .map((w) => `#${w.replace(/^#/, '')}`))
+        hashtags.push(t);
       return;
     }
     if (f === 'narration' || f === 'visual' || f === 'onScreen' || f === 'brief') {
@@ -354,7 +363,12 @@ export function parsePastedScript(raw: string): PastedScript {
   let drafts: Draft[] = [...before, ...scenes].filter(hasContent);
   // Long unheaded paragraphs become several scenes so the pictures change while they are spoken.
   drafts = drafts.flatMap((d) =>
-    splitNarration(d.narration || ' ').map((n, i) => ({ narration: n.trim(), visual: i === 0 ? d.visual : '', onScreen: i === 0 ? d.onScreen : '', brief: i === 0 ? d.brief : '' })),
+    splitNarration(d.narration || ' ').map((n, i) => ({
+      narration: n.trim(),
+      visual: i === 0 ? d.visual : '',
+      onScreen: i === 0 ? d.onScreen : '',
+      brief: i === 0 ? d.brief : '',
+    })),
   );
   // The hook opens the video and the CTA / ending close it, unless the scenes already say them.
   const said = (t: string) => drafts.some((d) => d.narration.toLowerCase().includes(t.toLowerCase()));
@@ -404,7 +418,11 @@ export interface ScriptChange {
   reason: string;
 }
 
-const STOP = new Set('the a an and or of to in on at for is are was were be been it its this that with as by from has have had not no but so than then they their there these those which who what when where how about into over also can will just very more most'.split(' '));
+const STOP = new Set(
+  'the a an and or of to in on at for is are was were be been it its this that with as by from has have had not no but so than then they their there these those which who what when where how about into over also can will just very more most'.split(
+    ' ',
+  ),
+);
 const contentWords = (t: string) =>
   new Set(
     t

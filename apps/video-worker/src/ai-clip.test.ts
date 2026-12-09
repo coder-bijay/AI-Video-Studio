@@ -6,7 +6,16 @@ import { makeSceneClip, type AiClipDeps } from './ai-clip';
 import type { AiImageRow } from './ai-image';
 
 const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(32)]);
-const scene = { ownerId: 'u1', projectId: 'p1', contentItemId: 'ci1', scriptVersionId: 'sv1', sceneOrder: 1, pictureAssetId: 'pic1', durationSec: 5, motion: 'cubs play' };
+const scene = {
+  ownerId: 'u1',
+  projectId: 'p1',
+  contentItemId: 'ci1',
+  scriptVersionId: 'sv1',
+  sceneOrder: 1,
+  pictureAssetId: 'pic1',
+  durationSec: 5,
+  motion: 'cubs play',
+};
 const brief: SceneImageBrief = { topic: 'Lions', contentType: 'FACTUAL', visual: 'Lion cubs', narration: 'Cubs play.', facts: ['Lion cubs play together.'] };
 
 function setup(o: { clip?: Buffer | Error; check?: ImageCheck | Error; duration?: number; existing?: string; inspectFails?: boolean } = {}) {

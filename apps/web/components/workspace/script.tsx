@@ -10,7 +10,6 @@ import { errorText, useUI } from '@/lib/store';
 import { ScriptChanges } from './script-changes';
 import type { ContentItem, Gate, Report, ScriptVersion } from './types';
 
-
 /** Phase 7 — Script Studio: generate (gated), edit, language variants, versions, claim links. Rendering is the next step. */
 export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onChange: () => void; onNext?: () => void }) {
   const toast = useUI((s) => s.toast);
@@ -84,7 +83,13 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
             onClick={() => generate.mutate()}
             title={versions.length ? 'Keeps this version; the new one appears in the list' : undefined}
           >
-            {item.ownScript ? (versions.length ? '↻ Split my script again' : '✂️ Split my script into scenes') : versions.length ? '↻ Write a new version' : '✍️ Write the script'}
+            {item.ownScript
+              ? versions.length
+                ? '↻ Split my script again'
+                : '✂️ Split my script into scenes'
+              : versions.length
+                ? '↻ Write a new version'
+                : '✍️ Write the script'}
           </Button>
           {!gate.data?.allowed && <span className="text-sm text-amber-700">Finish the fact-check step first.</span>}
           {versions.length > 0 && (
@@ -192,24 +197,24 @@ export function ScriptPanel({ item, onChange, onNext }: { item: ContentItem; onC
                   <details className="mt-3 text-sm">
                     <summary className="cursor-pointer text-xs font-medium text-muted hover:text-ink">More options: visual type and AI prompts</summary>
                     <div className="mt-3 grid gap-3 md:grid-cols-6">
-                    <label className="md:col-span-2">
-                      <span className="label">Visual type</span>
-                      <select className="input" value={s.mode} onChange={(e) => setScene(i, { mode: e.target.value as typeof s.mode })}>
-                        {(['TEMPLATE_MOTION', 'USER_ASSET', 'AI_IMAGE', 'AI_ANIMATION'] as const).map((m) => (
-                          <option key={m} value={m}>
-                            {humanize(m)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="md:col-span-2">
-                      <span className="label">Picture idea (for AI images)</span>
-                      <input className="input" value={s.visualPrompt ?? ''} onChange={(e) => setScene(i, { visualPrompt: e.target.value })} />
-                    </label>
-                    <label className="md:col-span-2">
-                      <span className="label">Movement idea (for AI video)</span>
-                      <input className="input" value={s.motionPrompt ?? ''} onChange={(e) => setScene(i, { motionPrompt: e.target.value })} />
-                    </label>
+                      <label className="md:col-span-2">
+                        <span className="label">Visual type</span>
+                        <select className="input" value={s.mode} onChange={(e) => setScene(i, { mode: e.target.value as typeof s.mode })}>
+                          {(['TEMPLATE_MOTION', 'USER_ASSET', 'AI_IMAGE', 'AI_ANIMATION'] as const).map((m) => (
+                            <option key={m} value={m}>
+                              {humanize(m)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="md:col-span-2">
+                        <span className="label">Picture idea (for AI images)</span>
+                        <input className="input" value={s.visualPrompt ?? ''} onChange={(e) => setScene(i, { visualPrompt: e.target.value })} />
+                      </label>
+                      <label className="md:col-span-2">
+                        <span className="label">Movement idea (for AI video)</span>
+                        <input className="input" value={s.motionPrompt ?? ''} onChange={(e) => setScene(i, { motionPrompt: e.target.value })} />
+                      </label>
                     </div>
                   </details>
                   {cmp && (

@@ -26,7 +26,16 @@ describe('project deletion on Postgres', { skip: url ? false : 'TEST_DATABASE_UR
   };
   const asset = (ownerId: string, projectId: string | null) =>
     db.asset.create({
-      data: { ownerId, projectId, type: 'IMAGE', storageKey: `${ownerId}/${projectId ?? 'none'}/${tag}-${++n}.png`, mimeType: 'image/png', size: 1, checksum: 'c', confirmed: true },
+      data: {
+        ownerId,
+        projectId,
+        type: 'IMAGE',
+        storageKey: `${ownerId}/${projectId ?? 'none'}/${tag}-${++n}.png`,
+        mimeType: 'image/png',
+        size: 1,
+        checksum: 'c',
+        confirmed: true,
+      },
     });
   /** A project with one video idea, a script, a READY render and its scenes. */
   async function project(ownerId: string, name: string, sceneAssetIds: (string | null)[] = [], renderStatus: 'READY' | 'RENDERING' = 'READY') {
@@ -68,7 +77,9 @@ describe('project deletion on Postgres', { skip: url ? false : 'TEST_DATABASE_UR
     const other = await project(a!.id, 'Tigers', [sharedImg.id]);
     await db.contentItem.update({ where: { id: other.item.id }, data: { mediaAssetIds: [attachedImg.id] } });
     await db.generationJob.create({ data: { ownerId: a!.id, type: 'RENDER', entityType: 'Video', entityId: target.video.id, correlationId: 'c' } });
-    const keepJob = await db.generationJob.create({ data: { ownerId: a!.id, type: 'RENDER', entityType: 'Video', entityId: other.video.id, correlationId: 'c' } });
+    const keepJob = await db.generationJob.create({
+      data: { ownerId: a!.id, type: 'RENDER', entityType: 'Video', entityId: other.video.id, correlationId: 'c' },
+    });
 
     const { storage, calls } = recorder();
     const r = await deleteProject(db, storage, a!.id, target.p.id, '  Lions ');
@@ -104,11 +115,25 @@ describe('project deletion on Postgres', { skip: url ? false : 'TEST_DATABASE_UR
     await assert.rejects(deleteProject(db, storage, a!.id, busy.p.id, 'Busy'), (e: unknown) => e instanceof ConflictException && /being made/.test(e.message));
 
     const posting = await project(a!.id, 'Posting');
-    const acct = await db.socialAccount.create({ data: { ownerId: a!.id, platform: 'YOUTUBE', remoteAccountId: `${tag}-yt`, displayName: 'yt', accessTokenEnc: 'x' } });
-    await db.publishJob.create({
-      data: { videoId: posting.video.id, socialAccountId: acct.id, platform: 'YOUTUBE', revision: 1, idempotencyKey: `${tag}-k`, title: 't', description: '', status: 'UPLOADING' },
+    const acct = await db.socialAccount.create({
+      data: { ownerId: a!.id, platform: 'YOUTUBE', remoteAccountId: `${tag}-yt`, displayName: 'yt', accessTokenEnc: 'x' },
     });
-    await assert.rejects(deleteProject(db, storage, a!.id, posting.p.id, 'Posting'), (e: unknown) => e instanceof ConflictException && /being posted/.test(e.message));
+    await db.publishJob.create({
+      data: {
+        videoId: posting.video.id,
+        socialAccountId: acct.id,
+        platform: 'YOUTUBE',
+        revision: 1,
+        idempotencyKey: `${tag}-k`,
+        title: 't',
+        description: '',
+        status: 'UPLOADING',
+      },
+    });
+    await assert.rejects(
+      deleteProject(db, storage, a!.id, posting.p.id, 'Posting'),
+      (e: unknown) => e instanceof ConflictException && /being posted/.test(e.message),
+    );
     assert.equal(calls.length, 0);
   });
 

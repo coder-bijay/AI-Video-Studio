@@ -50,13 +50,33 @@ export function musicExpression(mood: MusicMood): string {
   const chord = `mod(floor(t/${m.bar}),${n})`;
   // Fade each chord in and out over 0.3 s so chord changes never click.
   const env = `min(1,mod(t,${m.bar})/0.3)*min(1,(${m.bar}-mod(t,${m.bar}))/0.3)`;
-  const voices = [0, 1, 2].map((k) => `sin(2*PI*${pick(chord, m.chords.map((c) => c[k]))}*t)`);
+  const voices = [0, 1, 2].map(
+    (k) =>
+      `sin(2*PI*${pick(
+        chord,
+        m.chords.map((c) => c[k]),
+      )}*t)`,
+  );
   const parts = [`0.22*${env}*(${voices.join('+')})`];
-  if (m.bass) parts.push(`0.25*${env}*sin(PI*${pick(chord, m.chords.map((c) => c[0]))}*t)`);
+  if (m.bass)
+    parts.push(
+      `0.25*${env}*sin(PI*${pick(
+        chord,
+        m.chords.map((c) => c[0]),
+      )}*t)`,
+    );
   if (m.arp > 0) {
     const note = `mod(floor(t/${m.arp}),3)`;
     // The chord's tones an octave up, one after another, each plucked and dying away.
-    const freq = [0, 1, 2].map((k) => `if(eq(${note},${k}),${pick(chord, m.chords.map((c) => c[k]))},0)`).join('+');
+    const freq = [0, 1, 2]
+      .map(
+        (k) =>
+          `if(eq(${note},${k}),${pick(
+            chord,
+            m.chords.map((c) => c[k]),
+          )},0)`,
+      )
+      .join('+');
     parts.push(`0.18*exp(-5*mod(t,${m.arp}))*sin(4*PI*(${freq})*t)`);
   }
   return `0.9*(${parts.join('+')})`;

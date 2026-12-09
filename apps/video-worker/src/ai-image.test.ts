@@ -69,7 +69,12 @@ test('an accepted picture is stored with its provenance and confirmed', async ()
 });
 
 test('a rejected picture is retried once, told why; a second rejection uses nothing', async () => {
-  const t = setup({ checks: [{ ok: false, reason: 'does not show the topic: a tiger' }, { ok: false, reason: 'has text or logos' }] });
+  const t = setup({
+    checks: [
+      { ok: false, reason: 'does not show the topic: a tiger' },
+      { ok: false, reason: 'has text or logos' },
+    ],
+  });
   const r = await makeSceneImage(scene, brief, t.deps);
   assert.deepEqual(r, { assetId: null, generated: 2, reused: false });
   assert.match(t.prompts[1]!, /rejected because: does not show the topic: a tiger/);
@@ -78,7 +83,12 @@ test('a rejected picture is retried once, told why; a second rejection uses noth
 });
 
 test('rejected then accepted: the second picture is used', async () => {
-  const t = setup({ checks: [{ ok: false, reason: 'a tiger' }, { ok: true, reason: 'lions' }] });
+  const t = setup({
+    checks: [
+      { ok: false, reason: 'a tiger' },
+      { ok: true, reason: 'lions' },
+    ],
+  });
   const r = await makeSceneImage(scene, brief, t.deps);
   assert.equal(r.assetId, 'a1');
   assert.equal(r.generated, 2);

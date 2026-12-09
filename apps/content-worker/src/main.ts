@@ -15,7 +15,12 @@ import {
   readBrief,
   storyboardRules,
   createSearchProvider,
-  fitSceneDurations, createTextProvider, keyFacts, type ExtractedClaim, type SearchProvider } from '@avs/ai-core';
+  fitSceneDurations,
+  createTextProvider,
+  keyFacts,
+  type ExtractedClaim,
+  type SearchProvider,
+} from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
@@ -370,7 +375,8 @@ async function script(p: ScriptPayload, ctx: JobContext) {
       ? (report?.claims ?? []).filter((c) => c.type !== 'CREATIVE' && (c.removed || c.status !== 'VERIFIED')).map((c) => ({ text: c.text }))
       : [];
     const out = finishOwnScript(own, unbacked);
-    if (!out.scenes.length) throw new Error('Your script has no words to narrate after the unbacked facts were taken out. Edit the script or the facts and try again.');
+    if (!out.scenes.length)
+      throw new Error('Your script has no words to narrate after the unbacked facts were taken out. Edit the script or the facts and try again.');
     const allowedIds = new Set(verified.map((c) => c.id));
     for (const sc of out.scenes) sc.claimIds = sc.claimIds.filter((id) => allowedIds.has(id));
     await saveScriptVersion(item.id, p.language, out, report?.id, ctxAssembled.snapshot);
@@ -488,7 +494,8 @@ createWorker(
   async (job: Job) => {
     if (job.name === AUTOPILOT_SWEEP_JOB) {
       const r = await sweepAutopilot(sweepDeps);
-      for (const e of r.errors) log.warn('autopilot sweep: item failed', { itemId: e.itemId, err: e.error instanceof Error ? e.error.message : String(e.error) });
+      for (const e of r.errors)
+        log.warn('autopilot sweep: item failed', { itemId: e.itemId, err: e.error instanceof Error ? e.error.message : String(e.error) });
       if (r.released || r.advanced) log.info('autopilot sweep', { released: r.released, advanced: r.advanced });
       return;
     }

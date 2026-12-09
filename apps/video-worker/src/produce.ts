@@ -21,7 +21,16 @@
  * Idempotent: a re-delivered job reuses the revision it already created for this script version.
  */
 import type { PrismaClient } from '@avs/database';
-import { DEFAULT_OUTPUT, fitNarration, musicMoodFor, musicWanted, projectWatermark, type MusicMood, type MusicSetting, type StructuredScript } from '@avs/shared-types';
+import {
+  DEFAULT_OUTPUT,
+  fitNarration,
+  musicMoodFor,
+  musicWanted,
+  projectWatermark,
+  type MusicMood,
+  type MusicSetting,
+  type StructuredScript,
+} from '@avs/shared-types';
 import { ImageGenUnavailableError, readBrief, StockRateLimitedError, type SceneImageBrief } from '@avs/ai-core';
 import { autoTransitions } from '@avs/video-core';
 import { placeOwnMedia } from './own-media';

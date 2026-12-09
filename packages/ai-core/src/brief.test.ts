@@ -55,7 +55,9 @@ test('a plan with steps: settings read, steps become scenes, instructions never 
 });
 
 test('headed scenes with a picture and an instruction but no words are a plan', () => {
-  const b = readBrief('Scene 1: Close-up of a hummingbird\nTalk about how fast its wings beat\n\nScene 2\nVisual: a flower field\nNarration: Flowers feed them all day long.');
+  const b = readBrief(
+    'Scene 1: Close-up of a hummingbird\nTalk about how fast its wings beat\n\nScene 2\nVisual: a flower field\nNarration: Flowers feed them all day long.',
+  );
   assert.equal(b.kind, 'brief');
   assert.equal(b.script.scenes[0]!.visualPrompt, 'Close-up of a hummingbird');
   assert.equal(b.script.scenes[0]!.brief, 'Talk about how fast its wings beat');

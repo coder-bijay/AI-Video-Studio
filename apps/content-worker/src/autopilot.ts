@@ -76,7 +76,9 @@ export interface AutopilotOptions {
 }
 
 export type AutopilotResult =
-  { action: 'none' | 'waiting' | 'review' } | { action: 'classify' | 'research' | 'verify' | 'script' | 'produce'; id: string } | { action: 'stopped'; reason: string };
+  | { action: 'none' | 'waiting' | 'review' }
+  | { action: 'classify' | 'research' | 'verify' | 'script' | 'produce'; id: string }
+  | { action: 'stopped'; reason: string };
 
 export const AUTO_STOPPED = 'stopped';
 /** autoStage of checking the facts again after the fact check failed (on resume or a scheduled retry). */
@@ -199,7 +201,11 @@ export async function runAutopilot(itemId: string, deps: AutopilotDeps, opts: Au
         return stopOrRetry(deps, item.id, ownerId, 'Checking the facts', new Error(lastVerify.error ?? 'unknown error'));
       }
       // Too few facts backed: one more, deeper round on the same report before leaving facts out.
-      if (item.autoStage !== DEEPER_RESEARCH && (await needsDeeperResearch(db, report.id, item.ownScript ? null : requestedFactCount(item.prompt))) && (await claim(DEEPER_RESEARCH))) {
+      if (
+        item.autoStage !== DEEPER_RESEARCH &&
+        (await needsDeeperResearch(db, report.id, item.ownScript ? null : requestedFactCount(item.prompt))) &&
+        (await claim(DEEPER_RESEARCH))
+      ) {
         await db.researchReport.update({ where: { id: report.id }, data: { status: 'PENDING' } });
         await db.contentItem.update({ where: { id: item.id }, data: { status: 'RESEARCHING' } });
         await deps.start('research', 'RESEARCH', ownerId, { type: 'ResearchReport', id: report.id }, { reportId: report.id, deeper: true });
@@ -415,7 +421,10 @@ export async function sweepAutopilot(
     if (j.type === 'RESEARCH') {
       // As research-status does for a failed attempt: the report says why, the idea goes back a step.
       const report = await db.researchReport.findUnique({ where: { id: j.entityId }, select: { contentItemId: true } });
-      const moved = await db.researchReport.updateMany({ where: { id: j.entityId, status: { in: ['PENDING', 'RUNNING'] } }, data: { status: 'FAILED', error: LOST_STEP } });
+      const moved = await db.researchReport.updateMany({
+        where: { id: j.entityId, status: { in: ['PENDING', 'RUNNING'] } },
+        data: { status: 'FAILED', error: LOST_STEP },
+      });
       if (report && moved.count)
         await db.contentItem.updateMany({ where: { id: report.contentItemId, status: 'RESEARCHING' }, data: { status: 'CLASSIFIED' } });
     }
