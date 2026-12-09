@@ -63,3 +63,13 @@ Work continues while these are open. Each question lists the default used until 
 19. **Channels per project.** Which accounts belong to which project (for example Kids Science → its own
     YouTube channel, Instagram and TikTok)? _Until then: every existing account is linked to every
     project; remove the ones a project should not use in project Settings → Channels._
+20. **One video in several formats.** The renderer already makes 9:16, 1:1 and 16:9. But each render is a
+    new revision: it withdraws the approval of the previous one and cancels its pending posts, because
+    approval covers exactly one revision. Rendering a 16:9 YouTube cut after approving the 9:16 Short
+    would therefore undo that approval. Options: (a) format variants of one revision, rendered together
+    and approved together (one decision, each file checksummed); (b) keep one approval per file and let
+    variants not withdraw each other; (c) keep today's rule. _Default: (c) until you choose; render
+    formats one at a time and approve the one you publish._
+21. **Pull requests #1 and #3.** They were made against the old codebase that PR #2 replaced and now
+    conflict with `main` in about 100 files. Should their features be ported to the new code, or the
+    PRs closed? _Default: left open, untouched._

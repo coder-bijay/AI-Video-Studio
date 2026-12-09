@@ -37,7 +37,7 @@
 - [x] AC-00.1: Clean checkout installs and builds with pnpm.
 - [x] AC-00.2: All services start locally and can build independently.
 - [ ] AC-00.3: PostgreSQL, Redis and MinIO pass health checks. _(Postgres + Redis verified; MinIO not yet verified because its image could not be pulled in the build sandbox — verify with `pnpm infra:up` locally.)_
-- [ ] AC-00.4: CI validates lint, types and builds. _(Workflow written and the same commands pass locally; confirm on the first GitHub Actions run.)_
+- [x] AC-00.4: CI validates lint, types and builds. _(Confirmed on GitHub Actions: PRs #2, #4 and #5 passed lint, typecheck, tests, build, the six Docker builds and the security scans.)_
 
 ## Definition of done
 
