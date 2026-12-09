@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { useArchiveProject, useProject, useSaveProject } from '@/features/projects/api';
+import { BrandKitSection } from '@/features/projects/brand-kit';
 import { ProjectForm } from '@/features/projects/project-form';
 import { ProjectChannels } from '@/features/social/project-channels';
 
@@ -37,6 +38,7 @@ export default function ProjectSettingsPage() {
           router.push(`/projects/${p.id}`);
         }}
       />
+      <BrandKitSection projectId={p.id} brand={p.settings.brand} archived={archived} />
       <ProjectChannels projectId={p.id} archived={archived} notice={connected} />
       <section className="mt-10 max-w-2xl rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
         <h2 className="font-semibold">{archived ? 'Restore project' : 'Archive project'}</h2>
