@@ -48,7 +48,12 @@ export async function ownedScriptVersion(db: PrismaClient, ownerId: string, id: 
 export async function ownedVideo(db: PrismaClient, ownerId: string, id: string) {
   const v = await db.video.findFirst({
     where: { id, scriptVersion: { script: { contentItem: { project: { ownerId } } } } },
-    include: { scenes: { orderBy: { order: 'asc' } }, approvals: { orderBy: { createdAt: 'desc' } }, scriptVersion: true },
+    include: {
+      scenes: { orderBy: { order: 'asc' } },
+      approvals: { orderBy: { createdAt: 'desc' } },
+      scriptVersion: true,
+      formats: { orderBy: { preset: 'asc' } },
+    },
   });
   if (!v) throw new NotFoundException('Video not found');
   return v;

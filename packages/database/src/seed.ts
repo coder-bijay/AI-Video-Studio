@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { getPrisma } from './index';
-import { seedCredentialsProblem } from './seed-guard';
+import { passwordResetRequested, seedCredentialsProblem } from './seed-guard';
 
 /** Seeds the single personal workspace user, default rules and audience profiles. */
 async function main() {
@@ -11,11 +11,19 @@ async function main() {
   const problem = seedCredentialsProblem(process.env);
   if (problem) throw new Error(problem);
 
+  // Recovery without a shell (e.g. on Render): ADMIN_RESET_PASSWORD=true sets the owner's password
+  // to ADMIN_PASSWORD and signs them out everywhere. Remove the flag after signing in.
+  const reset = passwordResetRequested(process.env);
+  const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.upsert({
     where: { email },
-    update: {},
-    create: { email, name: 'Owner', passwordHash: await bcrypt.hash(password, 12) },
+    update: reset ? { passwordHash } : {},
+    create: { email, name: 'Owner', passwordHash },
   });
+  if (reset) {
+    await prisma.session.deleteMany({ where: { userId: user.id } });
+    console.warn(`ADMIN_RESET_PASSWORD=true: the password for ${email} was reset; remove the flag after signing in`);
+  }
 
   await prisma.contentRuleSet.upsert({
     where: { ownerId_name_version: { ownerId: user.id, name: 'Default content rules', version: 1 } },

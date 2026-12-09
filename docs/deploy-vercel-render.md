@@ -45,6 +45,11 @@ forwards `/api/v1/*` to the Render API (`API_INTERNAL_URL`).
 Email = `ADMIN_EMAIL`, password = `ADMIN_PASSWORD` from the avs-shared group. Change the
 password in the app afterwards.
 
+**Cannot sign in?** The seed creates the login once and keeps its password afterwards. To set
+it to `ADMIN_PASSWORD` again without a shell: add `ADMIN_RESET_PASSWORD=true` to avs-shared,
+redeploy `avs-backend`, sign in, then delete the flag (otherwise every restart resets it and
+signs you out). Production refuses an `ADMIN_PASSWORD` shorter than 12 characters.
+
 ## Notes and limits
 - Every key is still one setting in one place per host: the **avs-shared** group on Render,
   one variable on Vercel. Locally it remains the root `.env`.

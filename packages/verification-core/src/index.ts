@@ -180,12 +180,18 @@ export function decideClaimStatus(claimType: ClaimType, evidence: EvidenceItem[]
 /** Approval never transfers between revisions (spec §8). */
 export function isPublishable(
   video: { revision: number; checksum: string | null },
-  approval: { revision: number; checksum: string; decision: 'APPROVED' | 'REJECTED' } | null,
+  approval: { revision: number; checksum: string; decision: 'APPROVED' | 'REJECTED'; formatChecksums?: unknown } | null,
+  /** An extra frame of this revision to post instead of the main file; its file must be the one approved. */
+  format?: { preset: string; checksum: string } | null,
 ): { ok: boolean; reason?: string } {
   if (!video.checksum) return { ok: false, reason: 'Video has not finished rendering.' };
   if (!approval || approval.decision !== 'APPROVED') return { ok: false, reason: 'This revision is not approved.' };
   if (approval.revision !== video.revision || approval.checksum !== video.checksum) {
     return { ok: false, reason: 'Approval belongs to a different revision or media checksum.' };
+  }
+  if (format) {
+    const approved = (approval.formatChecksums as Record<string, unknown> | null | undefined)?.[format.preset];
+    if (approved !== format.checksum) return { ok: false, reason: `The ${format.preset} file was not part of this approval.` };
   }
   return { ok: true };
 }

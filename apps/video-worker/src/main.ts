@@ -39,7 +39,7 @@ import {
   type Job,
 } from '@avs/queue';
 import type { AccountDeletionPayload, AssetScanPayload, ImportAssetPayload, OutputSettings, ProducePayload, RenderPayload } from '@avs/shared-types';
-import { sceneSecondsForAudio } from '@avs/shared-types';
+import { EXTRA_FORMATS, sceneSecondsForAudio } from '@avs/shared-types';
 import { DownloadTooLargeError, safeFetch, ScanRefusedError, scanStream, UnsafeUrlError } from '@avs/net';
 import { ObjectStorage, sha256, sniffMime } from '@avs/storage';
 import { prismaAccountDeletionStore, runAccountDeletion } from './account-deletion';
@@ -442,7 +442,10 @@ async function render(p: RenderPayload, ctx: JobContext) {
       }
     } else if (tune?.source === 'generated') music = { mood: tune.mood, volume: tune.volume };
 
-    const outPath = await renderScenes(inputs, work, {
+    const extra = (output.extraFormats ?? []).filter((f) => f in EXTRA_FORMATS);
+    // The main file gets most of the bar; each extra format the same share of what is left.
+    const span = 30 / (1 + extra.length);
+    const renderOpts = {
       music,
       ffmpeg: cfg.FFMPEG_PATH,
       output,
@@ -450,14 +453,60 @@ async function render(p: RenderPayload, ctx: JobContext) {
       template: output.template,
       watermark,
       subtitlesPath: (output.captions ?? cfg.BURN_SUBTITLES) ? vttPath : undefined,
-      onScene: (i) => ctx.progress(60 + (30 * i) / inputs.length, `Rendering scene ${i + 1}`),
-    });
+      onScene: (i: number) => ctx.progress(60 + (span * i) / inputs.length, `Rendering scene ${i + 1}`),
+    };
+    const outPath = await renderScenes(inputs, work, renderOpts);
 
     await db.video.update({ where: { id: video.id }, data: { renderStatus: 'VALIDATING' } });
     const info = await probe(outPath, ffprobe);
     // Checked against what was rendered: scenes may have grown to fit their words.
     const renderedSec = Math.round(inputs.reduce((n, x) => n + x.durationSec, 0) * 10) / 10;
     const issues = [...validateOutput(info, { ...output, targetDurationSec: renderedSec }), ...validateVtt(vtt, info.durationSec)];
+
+    // Extra formats: the same scenes, voice and music in another frame, each checked like the main
+    // file. One failing format fails the revision, so an approval always covers every file.
+    const formats: { preset: string; width: number; height: number; storageKey: string; checksum: string; durationSec: number; validation: unknown[] }[] = [];
+    for (const [n, preset] of extra.entries()) {
+      const f = EXTRA_FORMATS[preset];
+      const fOutput = { ...output, width: f.width, height: f.height };
+      const dir = join(work, `format-${preset}`);
+      await mkdir(dir, { recursive: true });
+      const path = await renderScenes(inputs, dir, {
+        ...renderOpts,
+        output: fOutput,
+        onScene: (i: number) => ctx.progress(60 + span * (n + 1) + (span * i) / inputs.length, `${f.label}: scene ${i + 1}`),
+      });
+      const fInfo = await probe(path, ffprobe);
+      const fIssues = validateOutput(fInfo, { ...fOutput, targetDurationSec: renderedSec }).map((x) => ({ ...x, message: `${f.label}: ${x.message}` }));
+      issues.push(...fIssues);
+      const fBuf = await readFile(path);
+      const fKey = storage.keyFor(p.ownerId, item.projectId, 'mp4');
+      const fPut = await storage.put(fKey, fBuf, 'video/mp4');
+      await db.asset.create({
+        data: {
+          ownerId: p.ownerId,
+          projectId: item.projectId,
+          type: 'VIDEO',
+          storageKey: fKey,
+          mimeType: 'video/mp4',
+          size: fPut.size,
+          checksum: fPut.checksum,
+          confirmed: true,
+          provider: 'ffmpeg',
+          tags: [preset],
+          generation: { videoId: video.id, revision: video.revision, format: preset },
+        },
+      });
+      formats.push({
+        preset,
+        width: f.width,
+        height: f.height,
+        storageKey: fKey,
+        checksum: sha256(fBuf),
+        durationSec: fInfo.durationSec,
+        validation: JSON.parse(JSON.stringify(fIssues)) as unknown[],
+      });
+    }
 
     const buf = await readFile(outPath);
     if (!issues.length) {
@@ -508,6 +557,11 @@ async function render(p: RenderPayload, ctx: JobContext) {
       ],
     });
 
+    await db.$transaction([
+      // A re-render of the same revision replaces its formats with this render's.
+      db.videoFormat.deleteMany({ where: { videoId: video.id } }),
+      db.videoFormat.createMany({ data: formats.map((f) => ({ ...f, videoId: video.id, validation: f.validation as object[] })) }),
+    ]);
     await db.video.update({
       where: { id: video.id },
       data: {

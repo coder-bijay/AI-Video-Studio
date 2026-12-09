@@ -287,8 +287,11 @@ const ASS_EVENT_FORMAT = 'Format: Layer, Start, End, Style, Name, MarginL, Margi
  * the same sizes, colours and positions as the drawtext path. Used when the scene has text in a
  * complex script (see needsShaping); the lower-third box itself stays a drawbox.
  */
+/** Text and margins are designed for a 1080 px short side: 1 for 1080×1920, 1080×1080 and 1920×1080. */
+export const textScale = (o: Pick<OutputSettings, 'width' | 'height'>) => Math.min(o.width, o.height) / 1080;
+
 export function sceneTextAss(s: Pick<SceneRenderInput, 'durationSec' | 'onScreenText' | 'lowerThird'>, o: OutputSettings, template: Template): string {
-  const k = o.width / 1080;
+  const k = textScale(o);
   const px = (n: number) => Math.max(1, Math.round(n * k));
   // libass sizes a font by its full line height, drawtext by its em: Noto's line is ~1.36 em.
   const fs = (n: number) => px(n * ASS_EM);
@@ -351,7 +354,7 @@ const MARK_MARGIN = 0.04;
 
 /** The text watermark as ASS: small, semi-transparent white with a soft outline, for the whole video. */
 export function watermarkAss(text: string, corner: Watermark['corner'], o: OutputSettings): string {
-  const k = o.width / 1080;
+  const k = textScale(o);
   const margin = Math.round(o.width * MARK_MARGIN);
   const clean = text.replace(/\s+/g, ' ').trim().slice(0, 40);
   return [
@@ -495,8 +498,8 @@ export function ffmpegSceneArgs(
       `color=c=${bg.band}@${bg.bandOpacity}:s=${o.width}x${bandH}:r=${o.fps}:d=${d},format=rgba[band];` +
       `[0:v][band]overlay=x='-w+(W+w)*t/${d}':y=H*0.3:shortest=1`;
   }
-  // Sizes are designed for 1080 px wide and scale with the output.
-  const k = o.width / 1080;
+  // Sizes are designed for a 1080 px short side and scale with the output (a 16:9 frame keeps 9:16 text sizes).
+  const k = textScale(o);
   const px = (n: number) => Math.max(1, Math.round(n * k));
   if (s.onScreenText && !textAssPath) {
     const t = template.text;

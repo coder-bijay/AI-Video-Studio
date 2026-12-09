@@ -169,6 +169,43 @@ export function relevantExcerpt(text: string, claim: string, max = 4000): string
     .slice(0, max);
 }
 
+/* ------------------------ every figure must match ------------------------ */
+
+/**
+ * The numbers in a text, normalised so the same figure matches however it is written: thousands
+ * separators go ("8,09,900" and "809,900" → "809900"), a decimal point stays ("249.07").
+ */
+export function figuresIn(text: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.matchAll(/\d+(?:[.,]\d+)*/g)) {
+    const raw = m[0].replace(/[.,]$/, '');
+    // Commas followed by 2–3 digits group thousands (including the Indian lakh style).
+    const n = raw.replace(/,(?=\d{2,3}(?:\D|$|,))/g, '').replace(/,/g, '.');
+    out.add(n.replace(/\.0+$/, '').replace(/^0+(?=\d)/, ''));
+  }
+  return [...out];
+}
+
+/**
+ * The claim's figures that the page text does not state. Numbers in the subject's own name ("250"
+ * in "KTM 250 Adventure") do not count: sharing them proves nothing about the rest of the claim.
+ */
+export function missingFigures(claim: string, page: string, subject = ''): string[] {
+  const name = new Set(figuresIn(subject));
+  const onPage = new Set(figuresIn(page));
+  return figuresIn(claim).filter((n) => !name.has(n) && !onPage.has(n));
+}
+
+/**
+ * An AI judge's "supports" only stands when every figure of the claim is on the page it read; else
+ * the page is context at most. A model's reading is never enough on its own for a number.
+ */
+export function guardSupport<R extends string>(relation: R, claim: string, page: string, subject = ''): { relation: R | 'CONTEXT'; missing: string[] } {
+  if (relation !== 'SUPPORTS') return { relation, missing: [] };
+  const missing = missingFigures(claim, page, subject);
+  return missing.length ? { relation: 'CONTEXT', missing } : { relation, missing };
+}
+
 /* --------------------------- copyright safety --------------------------- */
 
 export { CREATOR_PLATFORM_HOSTS, isCreatorPlatformUrl } from '@avs/shared-types';

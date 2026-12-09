@@ -329,6 +329,8 @@ model ContentItem {
   /// With fact check on: "ALL" checks every fact the request states; "KEY" only its key figures
   /// (specifications, prices, dates, records: at most 8), which is much faster for a long script.
   factScope         String            @default("ALL")
+  /// Extra formats to render with every revision of this video (e.g. "landscape-1080"), approved together.
+  extraFormats      String[]          @default([])
   /// Background music choice: null = auto (from the brief), {"off":true}, or {"mood":…} / {"assetId":…} (own track).
   music             Json?
   createdAt         DateTime          @default(now())
@@ -588,8 +590,29 @@ model Video {
   scenes        VideoScene[]
   approvals     Approval[]
   publishJobs   PublishJob[]
+  formats       VideoFormat[]
 
   @@unique([scriptVersionId, revision])
+}
+
+/// Another format of the same revision (same scenes, voice and music), approved together with the
+/// main file: the approval records each file's checksum, and a post names the file it sends.
+model VideoFormat {
+  id          String   @id @default(cuid())
+  videoId     String
+  /// EXTRA_FORMATS id, e.g. "landscape-1080".
+  preset      String
+  width       Int
+  height      Int
+  storageKey  String
+  checksum    String
+  durationSec Float
+  validation  Json     @default("[]")
+  createdAt   DateTime @default(now())
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, preset])
 }
 
 model VideoScene {
@@ -613,14 +636,16 @@ model VideoScene {
 }
 
 model Approval {
-  id         String           @id @default(cuid())
-  videoId    String
-  revision   Int
-  checksum   String
-  decision   ApprovalDecision
-  notes      String?
-  reviewerId String
-  createdAt  DateTime         @default(now())
+  id              String           @id @default(cuid())
+  videoId         String
+  revision        Int
+  checksum        String
+  /// Each extra format's checksum, approved in the same decision ({"landscape-1080": "<sha256>"}).
+  formatChecksums Json?
+  decision        ApprovalDecision
+  notes           String?
+  reviewerId      String
+  createdAt       DateTime         @default(now())
 
   video    Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
   /// Cascade: the reviewer is the video's owner, so deleting the account must not be blocked by its own approvals.
@@ -689,6 +714,8 @@ model PublishJob {
   revision         Int
   platform         Platform
   socialAccountId  String
+  /// Which approved file this post sends: null = the main file, else an extra format's preset.
+  format           String?
   idempotencyKey   String        @unique
   title            String
   description      String

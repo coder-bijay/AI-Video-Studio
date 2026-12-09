@@ -45,7 +45,7 @@ const loadJob = (id: string) =>
     include: {
       socialAccount: true,
       thumbnail: true,
-      video: { include: { approvals: true, scriptVersion: { include: { script: { include: { contentItem: true } } } } } },
+      video: { include: { approvals: true, formats: true, scriptVersion: { include: { script: { include: { contentItem: true } } } } } },
     },
   });
 
@@ -81,7 +81,9 @@ async function publish(p: PublishPayload, ctx: JobContext) {
 
   // Approval may have changed since the request was accepted — check again.
   const approval = pj.video.approvals.filter((a) => a.revision === pj.revision).sort((a, b) => +b.createdAt - +a.createdAt)[0] ?? null;
-  const check = isPublishable(pj.video, approval);
+  // A job for an extra frame posts that file, and only while it is still the one approved.
+  const format = pj.format ? (pj.video.formats.find((f) => f.preset === pj.format) ?? { preset: pj.format, checksum: '' }) : null;
+  const check = isPublishable(pj.video, approval, format);
   if (pj.video.revision !== pj.revision || !check.ok) {
     if (thumbnailOnly) {
       // The post is already live: leave its status alone, just refuse the thumbnail change.
@@ -134,9 +136,10 @@ async function publish(p: PublishPayload, ctx: JobContext) {
   } else {
     await ctx.progress(30, 'Uploading');
     // The adapter fetches the bytes from inside the private network, not the browser endpoint.
-    const videoUrl = await storage.internalDownloadUrl(pj.video.storageKey!, 3600);
+    const fileKey = pj.format ? pj.video.formats.find((f) => f.preset === pj.format)!.storageKey : pj.video.storageKey!;
+    const videoUrl = await storage.internalDownloadUrl(fileKey, 3600);
     // Platforms that download the file themselves (Instagram) need the internet-facing address.
-    const publicVideoUrl = await storage.downloadUrl(pj.video.storageKey!, 3600);
+    const publicVideoUrl = await storage.downloadUrl(fileKey, 3600);
     result = await timed(
       ctx,
       { provider: pj.platform.toLowerCase(), operation: 'publish', projectId: pj.video.scriptVersion.script.contentItem.projectId },

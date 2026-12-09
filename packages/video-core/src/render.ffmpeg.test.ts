@@ -88,6 +88,32 @@ describe('FFmpeg templates', { skip: bin ? false : 'FFMPEG_TEST_BIN not set' }, 
       assert.ok(size > 10_000 && size < 2 * 1024 * 1024, `thumbnail size ${size}`);
     });
   }
+  test('the same scenes render square and landscape, each a valid file of its own size', async () => {
+    const scenes: SceneRenderInput[] = [
+      { order: 1, durationSec: 2, onScreenText: 'One video, three frames', lowerThird: { title: 'Formats', subtitle: 'Square and landscape' } },
+      { order: 2, durationSec: 2, imagePath: image, audioPath: tone, onScreenText: 'A long line of on-screen text that must still fit inside a short frame' },
+    ];
+    const vtt = buildVtt(scenes.map((s) => ({ durationSec: s.durationSec, narration: 'The same words in every frame.' })));
+    for (const size of [
+      { width: 540, height: 540 },
+      { width: 960, height: 540 },
+    ]) {
+      const work = await mkdtemp(join(dir, `format-${size.width}x${size.height}-`));
+      const vttPath = join(work, 'subs.vtt');
+      await writeFile(vttPath, vtt);
+      const fOutput = { ...output, ...size, targetDurationSec: 4 };
+      const out = await renderScenes(scenes, work, {
+        ffmpeg,
+        output: fOutput,
+        template: 'clean',
+        subtitlesPath: vttPath,
+        fontFile: process.env.FFMPEG_TEST_FONT_FILE,
+      });
+      const info = await probe(out, ffprobe);
+      assert.deepEqual(validateOutput(info, fOutput, 0.25), [], JSON.stringify(info));
+      assert.deepEqual([info.width, info.height], [size.width, size.height]);
+    }
+  });
   for (const mark of [{ kind: 'text', text: '@LittleExplorers' }, { kind: 'logo' }, { kind: 'logo + captions' }] as const) {
     test(`watermark (${mark.kind}) sits in the bottom corner and keeps the video valid`, async () => {
       const work = await mkdtemp(join(dir, `mark-${mark.kind.replace(/\W+/g, '-')}-`));

@@ -27,6 +27,7 @@ import {
   musicMoodFor,
   musicWanted,
   projectWatermark,
+  type ExtraFormatId,
   type MusicMood,
   type MusicSetting,
   type StructuredScript,
@@ -206,6 +207,7 @@ export async function prepareVideo(
         template: 'clean',
         captions: true,
         titleCard: true,
+        extraFormats: item.extraFormats as ExtraFormatId[],
         music: await chooseMusic(db, p.ownerId, item, asked.music, asked.tone),
         // The project's default watermark, if the owner set one (a logo is re-checked at render).
         watermark: projectWatermark((await db.project.findUnique({ where: { id: item.projectId }, select: { settings: true } }))?.settings),

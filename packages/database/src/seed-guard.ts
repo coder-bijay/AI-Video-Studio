@@ -13,3 +13,8 @@ export function seedCredentialsProblem(env: { NODE_ENV?: string; ADMIN_EMAIL?: s
   if (password.toLowerCase().includes('change-me')) return 'ADMIN_PASSWORD still contains the example value "change-me"';
   return null;
 }
+
+/** ADMIN_RESET_PASSWORD=true (exactly): the seed resets the owner's password instead of keeping it. */
+export function passwordResetRequested(env: { ADMIN_RESET_PASSWORD?: string }): boolean {
+  return env.ADMIN_RESET_PASSWORD?.trim().toLowerCase() === 'true';
+}

@@ -92,6 +92,11 @@ test('approval does not transfer between revisions', () => {
   const approval = { revision: 1, checksum: 'abc', decision: 'APPROVED' as const };
   assert.equal(isPublishable({ revision: 1, checksum: 'abc' }, approval).ok, true);
   assert.equal(isPublishable({ revision: 2, checksum: 'def' }, approval).ok, false);
+  // An extra frame is publishable only when the approval recorded that exact file.
+  const withFormats = { ...approval, formatChecksums: { 'square-1080': 'sq1' } };
+  assert.equal(isPublishable({ revision: 1, checksum: 'abc' }, withFormats, { preset: 'square-1080', checksum: 'sq1' }).ok, true);
+  assert.equal(isPublishable({ revision: 1, checksum: 'abc' }, withFormats, { preset: 'square-1080', checksum: 'sq2' }).ok, false);
+  assert.equal(isPublishable({ revision: 1, checksum: 'abc' }, approval, { preset: 'landscape-1080', checksum: 'x' }).ok, false);
 });
 
 test('fact check off: no report or checked facts needed, only the safety review', () => {
