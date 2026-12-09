@@ -5,6 +5,7 @@ import { watermarkSchema } from './watermark.js';
 export const VIDEO_JOBS = {
   media: 'video.media',
   render: 'video.render',
+  analyse: 'video.analyse',
 } as const;
 
 /** Upload allowlist. The API also checks size caps per type and the file's real signature. */
@@ -221,3 +222,50 @@ export type RenderVideo = z.output<typeof renderVideoSchema>;
 
 export const renderJobPayloadSchema = queuePayloadV1(z.object({ videoId: idSchema }));
 export type RenderJobPayload = z.infer<typeof renderJobPayloadSchema>;
+
+/**
+ * A reference video's editing rhythm (P24-03): length, frame and where it cuts. Measured by the
+ * video worker and kept in the asset's metadata. The reference's footage is never reused.
+ */
+export const videoRhythmSchema = z.object({
+  durationSec: z.number().positive(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  fps: z.number().nonnegative(),
+  aspect: z.string().max(20),
+  cuts: z.array(z.number().nonnegative()).max(2000),
+  shotLengths: z.array(z.number().positive()).min(1).max(2000),
+  avgShotSec: z.number().positive(),
+  medianShotSec: z.number().positive(),
+  pace: z.enum(['FAST', 'MEDIUM', 'SLOW']),
+  analysedSec: z.number().positive(),
+});
+export type VideoRhythmView = z.infer<typeof videoRhythmSchema>;
+
+export const RHYTHM_STATUSES = ['PENDING', 'READY', 'FAILED'] as const;
+export type RhythmStatus = (typeof RHYTHM_STATUSES)[number];
+
+/** Where the analysis is kept inside `Asset.metadata`. */
+export const assetRhythmMetaSchema = z.object({
+  rhythmStatus: z.enum(RHYTHM_STATUSES).optional(),
+  rhythm: videoRhythmSchema.optional(),
+  rhythmError: z.string().max(300).optional(),
+});
+
+/** Reads an asset's analysis, ignoring anything malformed. */
+export function rhythmOf(metadata: unknown): {
+  status: RhythmStatus | null;
+  rhythm: VideoRhythmView | null;
+  error: string | null;
+} {
+  const m = assetRhythmMetaSchema.safeParse(metadata ?? {});
+  if (!m.success) return { status: null, rhythm: null, error: null };
+  return {
+    status: m.data.rhythmStatus ?? null,
+    rhythm: m.data.rhythm ?? null,
+    error: m.data.rhythmError ?? null,
+  };
+}
+
+export const analyseJobPayloadSchema = queuePayloadV1(z.object({ assetId: idSchema }));
+export type AnalyseJobPayload = z.infer<typeof analyseJobPayloadSchema>;

@@ -155,6 +155,56 @@ describe('Assets and media (e2e)', () => {
       await u.confirm().expect(200);
     });
 
+    it('queues an uploaded video for analysis and can analyse it again (P24-03)', async () => {
+      const mp4 = new Uint8Array(64);
+      mp4.set([0, 0, 0, 0x18, ...new TextEncoder().encode('ftypisom')]);
+      const u = await upload(mp4, 'video/mp4', { filename: 'reference.mp4' });
+      const ready = (await u.confirm().expect(200)).body;
+      expect(ready.kind).toBe('VIDEO');
+      expect(ready.analysis).toEqual({ status: 'PENDING', rhythm: null, error: null });
+      const jobs = t.queue.jobs.filter((j) => j.name === 'video.analyse');
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0]?.queue).toBe('video');
+      expect(jobs[0]?.payload).toMatchObject({ ownerId, entityId: u.id, data: { assetId: u.id } });
+
+      // The worker's result is shown on the asset.
+      const rhythm = {
+        durationSec: 6,
+        width: 1080,
+        height: 1920,
+        fps: 30,
+        aspect: '9:16',
+        cuts: [2, 4],
+        shotLengths: [2, 2, 2],
+        avgShotSec: 2,
+        medianShotSec: 2,
+        pace: 'FAST',
+        analysedSec: 6,
+      };
+      await t.prisma.asset.update({
+        where: { id: u.id },
+        data: { metadata: { rhythmStatus: 'READY', rhythm } },
+      });
+      expect((await get(`/assets/${u.id}`).expect(200)).body.analysis).toEqual({
+        status: 'READY',
+        rhythm,
+        error: null,
+      });
+
+      await post(`/assets/${u.id}/analyse`).expect(202);
+      expect(t.queue.jobs.filter((j) => j.name === 'video.analyse')).toHaveLength(2);
+
+      // Images are not videos; a queue outage on upload leaves the video retryable.
+      const img = await upload(PNG, 'image/png');
+      expect((await img.confirm().expect(200)).body.analysis).toBeNull();
+      expect((await post(`/assets/${img.id}/analyse`).expect(409)).body.code).toBe('NOT_A_VIDEO');
+      t.queue.failing = true;
+      const v2 = await upload(mp4, 'video/mp4', { filename: 'b.mp4' });
+      expect((await v2.confirm().expect(200)).body.analysis.status).toBe('FAILED');
+      await post(`/assets/${v2.id}/analyse`).expect(503);
+      t.queue.failing = false;
+    });
+
     it('rejects files whose bytes do not match the declared type, and deletes them', async () => {
       const fake = new TextEncoder().encode('<svg onload=alert(1)>'.padEnd(64, ' '));
       const u = await upload(fake, 'image/png');
