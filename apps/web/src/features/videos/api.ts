@@ -59,6 +59,8 @@ export interface VideoView {
   completedAt: string | null;
   videoUrl: string | null;
   posterUrl: string | null;
+  /** Designed thumbnail (P24-06), the default YouTube thumbnail. */
+  thumbnailUrl?: string | null;
   subtitlesUrl: string | null;
   formats?: VideoFormatView[];
   job: Job | null;

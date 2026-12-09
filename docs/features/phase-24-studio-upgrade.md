@@ -28,6 +28,11 @@ Instagram. Existing features stay as they are; each item adds to them.
       lengths, transitions and visuals, undo and redo; saved as a new script version.
 - [ ] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
       found are fixed.
+- [x] **P24-06 Designed thumbnails.** Each render also makes a thumbnail: a clean frame from the
+      first point of the video (before any text is burned in), a little more contrast and colour,
+      and the script's thumbnail text as a large outlined headline. It is the main revision's
+      default YouTube thumbnail (an image picked when publishing still wins; extra formats keep
+      their poster), and is shown on the video page. A failure here never fails the render.
 
 ## Tests
 
@@ -37,3 +42,7 @@ Instagram. Existing features stay as they are; each item adds to them.
   only for its platform, refresh and invalidate, database outage) and
   `apps/api/test/app-credentials.e2e-spec.ts` (admin only, secret never returned or stored in
   plain text, bad input refused).
+- P24-06: `packages/video-core/src/render/thumbnail.test.ts` (size and shape, headline is plain
+  text, real FFmpeg output), `apps/video-worker/src/handlers/render.test.ts` (a thumbnail is stored
+  with each render), `apps/publishing-worker/src/handlers/publish.test.ts` (the designed thumbnail
+  is preferred over the poster).

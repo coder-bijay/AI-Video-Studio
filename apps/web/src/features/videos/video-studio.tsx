@@ -742,6 +742,23 @@ export function VideoPlayer({ video: d }: { video: VideoDetail }) {
           Not rendered yet
         </div>
       )}
+      {d.thumbnailUrl ? (
+        <figure className="mt-3 flex items-start gap-3 text-xs text-zinc-500">
+          <a href={d.thumbnailUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">
+            {/* A short-lived signed URL, shown as-is (like the review page's frames). */}
+            <img
+              src={d.thumbnailUrl}
+              alt={`Thumbnail for revision ${String(d.revision)}`}
+              className={`rounded border border-zinc-200 dark:border-zinc-800 ${portrait ? 'h-32' : 'w-48'}`}
+            />
+          </a>
+          <figcaption>
+            <span className="block font-medium text-zinc-900 dark:text-zinc-100">Thumbnail</span>
+            Made from this revision with the script&apos;s thumbnail text. Used on YouTube unless
+            you pick another image when publishing.
+          </figcaption>
+        </figure>
+      ) : null}
     </>
   );
 }
