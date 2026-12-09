@@ -256,6 +256,7 @@ describe('video.render handler (P09-WK-01..07)', () => {
       include: {
         outputAsset: true,
         posterAsset: true,
+        thumbnailAsset: true,
         subtitleAsset: true,
         scenes: { orderBy: { index: 'asc' } },
       },
@@ -267,6 +268,11 @@ describe('video.render handler (P09-WK-01..07)', () => {
     expect(v.checksum).toBe(sha256(mp4?.body ?? new Uint8Array()));
     expect(v.sizeBytes).toBe(mp4?.body.byteLength);
     expect(v.posterAsset?.mimeType).toBe('image/jpeg');
+    // A designed thumbnail next to the plain poster (P24-06).
+    expect(v.thumbnailAsset).toMatchObject({ mimeType: 'image/jpeg', tags: ['thumbnail'] });
+    expect(
+      storage.objects.get(v.thumbnailAsset?.storageKey ?? '')?.body.byteLength,
+    ).toBeGreaterThan(1000);
     const vtt = new TextDecoder().decode(
       storage.objects.get(v.subtitleAsset?.storageKey ?? '')?.body,
     );

@@ -18,6 +18,8 @@ import {
   composeVideo,
   decodeCheck,
   extractPoster,
+  renderThumbnail,
+  thumbnailSize,
   FfmpegError,
   generationKey,
   type MediaAdapters,
@@ -528,6 +530,57 @@ export function createRenderHandler({
           metadata: { videoId: video.id },
         },
       );
+      // A designed thumbnail (P24-06): the poster frame with the script's thumbnail text. It is a
+      // nice-to-have, so a failure here is logged and never fails the render.
+      const thumbText = (content.data.metadata.thumbnailText || content.data.title).trim();
+      let thumbnailAssetId: string | null = null;
+      try {
+        // A clean frame: scene clips have no burned-in text yet (that is added when composing),
+        // so the headline is the only text. The first point of the video, else the first scene.
+        const pick = Math.max(
+          0,
+          content.data.scenes.findIndex((x) => x.kind === 'POINT'),
+        );
+        let frame = 'poster.jpg';
+        try {
+          await extractPoster(
+            join(dir, `scene_${String(pick)}.mp4`),
+            Math.min(1.5, (timeline.scenes[pick]?.duration ?? 2) / 2),
+            join(dir, 'thumb-frame.jpg'),
+          );
+          frame = 'thumb-frame.jpg';
+        } catch {
+          // Keep the poster.
+        }
+        await renderThumbnail({
+          frame,
+          out: 'thumbnail.jpg',
+          dir,
+          width: output.width,
+          height: output.height,
+          text: thumbText,
+        });
+        const size = thumbnailSize(output.width, output.height);
+        const thumb = await store(
+          new Uint8Array(await readFile(join(dir, 'thumbnail.jpg'))),
+          'image/jpeg',
+          'IMAGE',
+          {
+            title: `Thumbnail · ${label}`,
+            tags: ['thumbnail'],
+            projectId,
+            width: size.width,
+            height: size.height,
+            provider: 'uvs',
+            model: 'ffmpeg-thumbnail-1',
+            license: 'Frame from the rendered video with the script’s thumbnail text',
+            metadata: { videoId: video.id, text: thumbText },
+          },
+        );
+        thumbnailAssetId = thumb.id;
+      } catch (err) {
+        logger.warn({ videoId: video.id, reason: (err as Error).message }, 'thumbnail not made');
+      }
       // Extra formats: their own file and poster, same revision, same subtitles.
       const formats: Prisma.VideoFormatCreateManyInput[] = [];
       for (const { tg, result: checks } of finals.slice(1)) {
@@ -602,6 +655,7 @@ export function createRenderHandler({
             status: 'READY',
             outputAssetId: out.id,
             posterAssetId: poster.id,
+            thumbnailAssetId,
             subtitleAssetId: subs.id,
             checksum,
             durationSec: timeline.total,

@@ -872,6 +872,7 @@ model Asset {
   selections     MediaSelection[]
   videoOutputs   Video[]          @relation("VideoOutput")
   videoPosters   Video[]          @relation("VideoPoster")
+  videoThumbnails Video[]         @relation("VideoThumbnail")
   videoSubtitles Video[]          @relation("VideoSubtitles")
   formatOutputs  VideoFormat[]    @relation("FormatOutput")
   formatPosters  VideoFormat[]    @relation("FormatPoster")
@@ -939,6 +940,9 @@ model Video {
   outputAsset     Asset?        @relation("VideoOutput", fields: [outputAssetId], references: [id], onDelete: Restrict)
   posterAssetId   String?       @db.Uuid
   posterAsset     Asset?        @relation("VideoPoster", fields: [posterAssetId], references: [id], onDelete: Restrict)
+  /// A designed thumbnail (poster frame + the script's thumbnail text), made with the render (P24-06).
+  thumbnailAssetId String?      @db.Uuid
+  thumbnailAsset  Asset?        @relation("VideoThumbnail", fields: [thumbnailAssetId], references: [id], onDelete: Restrict)
   subtitleAssetId String?       @db.Uuid
   subtitleAsset   Asset?        @relation("VideoSubtitles", fields: [subtitleAssetId], references: [id], onDelete: Restrict)
   /// SHA-256 of the MP4; approval (Phase 10) is tied to this exact file.
