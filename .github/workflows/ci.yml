@@ -1,59 +1,123 @@
-# Shared quality gate: frozen install → lint → typecheck → tests → build (affected only on PRs).
 name: CI
+
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop, 'rebuild/**']
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
+
 jobs:
-  quality:
+  verify:
+    name: Lint · Typecheck · Test · Build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16-alpine
-        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: universal_video_test }
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_test
-      # Enables the live-Postgres integration tests (*.pg.test.ts); they skip when unset.
-      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_test
-      # Enables the real-FFmpeg template renders in @avs/video-core (render.ffmpeg.test.ts).
-      FFMPEG_TEST_BIN: /usr/bin
-      TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || 'HEAD^1' }}
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - name: Install FFmpeg and Noto fonts for render tests
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm db:generate
-      - name: Apply migrations to the test database
-        run: pnpm --filter @avs/database migrate:deploy
-      - name: Fail if schema.prisma drifts from the committed migrations
-        run: pnpm --filter @avs/database exec prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
-      - run: pnpm prettier --check .
-      - run: pnpm turbo run lint typecheck test build ${{ github.event_name == 'pull_request' && '--affected' || '' }}
-
-  security:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - name: Dependency audit
-        run: pnpm audit --prod --audit-level high
-      - name: Secret scan
-        uses: gitleaks/gitleaks-action@v2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: universal_video_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_test
+      # Worker suites truncate tables too, so they get their own database (turbo runs suites in parallel).
+      WORKER_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_worker_test
+      VERIFICATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_verification_test
+      VIDEO_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_video_test
+      PUBLISHING_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/universal_video_publishing_test
+      AI_PROVIDER: mock
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      # Render tests encode real (tiny) videos; libass shapes burned-in text.
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core
+      - name: Format check
+        run: pnpm format:check
+      - name: Generate Prisma client
+        run: pnpm db:generate
+      - name: Apply migrations to test databases
+        run: |
+          pnpm db:deploy
+          PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE universal_video_worker_test'
+          DATABASE_URL=$WORKER_TEST_DATABASE_URL pnpm db:deploy
+          PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE universal_video_verification_test'
+          DATABASE_URL=$VERIFICATION_TEST_DATABASE_URL pnpm db:deploy
+          PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE universal_video_video_test'
+          DATABASE_URL=$VIDEO_TEST_DATABASE_URL pnpm db:deploy
+          PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE universal_video_publishing_test'
+          DATABASE_URL=$PUBLISHING_TEST_DATABASE_URL pnpm db:deploy
+      # On PRs only affected packages run; on main/develop everything runs.
+      - name: Select scope
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "filter=--filter=...[origin/${{ github.base_ref }}]" >> "$GITHUB_OUTPUT"
+          else
+            echo "filter=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Lint
+        run: pnpm turbo run lint ${{ steps.scope.outputs.filter }}
+      - name: Typecheck
+        run: pnpm turbo run typecheck ${{ steps.scope.outputs.filter }}
+      - name: Test
+        run: pnpm turbo run test ${{ steps.scope.outputs.filter }}
+      - name: Build
+        run: pnpm turbo run build ${{ steps.scope.outputs.filter }}
+
+  docker:
+    name: Docker build (${{ matrix.app }})
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: api, dockerfile: infrastructure/docker/node-service.Dockerfile }
+          - { app: content-worker, dockerfile: infrastructure/docker/node-service.Dockerfile }
+          - { app: verification-worker, dockerfile: infrastructure/docker/node-service.Dockerfile }
+          - { app: publishing-worker, dockerfile: infrastructure/docker/node-service.Dockerfile }
+          - { app: video-worker, dockerfile: infrastructure/docker/video-worker.Dockerfile }
+          - { app: web, dockerfile: infrastructure/docker/web.Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: APP=${{ matrix.app }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}

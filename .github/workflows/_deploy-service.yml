@@ -1,66 +1,149 @@
-# Reusable: build image → scan → push → (api only) migrate → deploy → health check.
-name: deploy-service
+# Reusable: build one service image, scan it, push it to GHCR, then deploy it.
+# Each service has its own caller workflow (deploy-<service>.yml), so services deploy independently (AC-14.1).
+# Rollback: run the caller by hand with `image_tag` set to an earlier tag; the build is skipped and that
+# exact image is redeployed.
+name: Deploy service (reusable)
+
 on:
   workflow_call:
     inputs:
-      service: { required: true, type: string }
-      run-migrations: { required: false, type: boolean, default: false }
-      health-url: { required: false, type: string, default: '' }
+      service:
+        description: App folder name (api, web, content-worker, ...)
+        type: string
+        required: true
+      dockerfile:
+        type: string
+        required: true
+      environment:
+        type: string
+        default: production
+      image_tag:
+        description: Existing tag to (re)deploy. Empty = build the current commit.
+        type: string
+        default: ''
+      run_migrations:
+        description: Apply Prisma migrations before this service goes out (API only).
+        type: boolean
+        default: false
     secrets:
-      DATABASE_URL: { required: false }
-      DEPLOY_WEBHOOK: { required: false }
+      DEPLOY_WEBHOOK_URL:
+        required: false
+      DEPLOY_WEBHOOK_TOKEN:
+        required: false
+      DATABASE_URL:
+        required: false
+      HEALTHCHECK_URL:
+        required: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/${{ github.repository }}/${{ inputs.service }}
 
 jobs:
-  deploy:
+  build:
+    name: Build · scan · push
+    if: inputs.image_tag == ''
     runs-on: ubuntu-latest
-    permissions: { contents: read, packages: write }
-    environment: production
-    env:
-      IMAGE: ghcr.io/${{ github.repository }}/${{ inputs.service }}
+    timeout-minutes: 40
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+      - id: meta
+        run: echo "tag=sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
-          registry: ghcr.io
+          registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build
+      - name: Build (load locally for scanning)
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: apps/${{ inputs.service }}/Dockerfile
+          file: ${{ inputs.dockerfile }}
+          build-args: APP=${{ inputs.service }}
           load: true
-          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
           cache-from: type=gha,scope=${{ inputs.service }}
           cache-to: type=gha,mode=max,scope=${{ inputs.service }}
-      - name: Container scan
-        uses: aquasecurity/trivy-action@0.28.0
+      - name: Container scan (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
-          severity: CRITICAL,HIGH
-          exit-code: '1'
+          image-ref: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          severity: HIGH,CRITICAL
           ignore-unfixed: true
+          exit-code: '1'
       - name: Push
-        run: |
-          docker tag $IMAGE:${{ github.sha }} $IMAGE:latest
-          docker push $IMAGE:${{ github.sha }} && docker push $IMAGE:latest
-      - if: inputs.run-migrations
-        uses: pnpm/action-setup@v4
-      - if: inputs.run-migrations
-        uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - name: Run migrations (before the new API version starts)
-        if: inputs.run-migrations
-        run: pnpm install --frozen-lockfile --filter @avs/database... && pnpm --filter @avs/database migrate:deploy
+        run: docker push "${IMAGE}:${{ steps.meta.outputs.tag }}"
+
+  migrate:
+    name: Migrate database
+    needs: build
+    # Only with a fresh build. A rollback never re-runs migrations: they are expand-only, so the older image
+    # keeps working against the newer schema (see infrastructure/README.md#migrations).
+    if: inputs.run_migrations && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @uvs/database...
+      - name: Apply migrations (expand-only; see infrastructure/README.md#migrations)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      - name: Deploy
-        env:
-          DEPLOY_WEBHOOK: ${{ secrets.DEPLOY_WEBHOOK }}
         run: |
-          if [ -z "$DEPLOY_WEBHOOK" ]; then echo "No DEPLOY_WEBHOOK secret set; image pushed only."; exit 0; fi
-          curl -fsS -X POST "$DEPLOY_WEBHOOK" --data-urlencode "service=${{ inputs.service }}" --data-urlencode "image=$IMAGE:${{ github.sha }}"
-      - name: Health check
-        if: inputs.health-url != ''
-        run: for i in $(seq 1 30); do curl -fsS "${{ inputs.health-url }}" && exit 0; sleep 10; done; exit 1
+          if [ -z "$DATABASE_URL" ]; then echo "::error::DATABASE_URL secret is not set"; exit 1; fi
+          pnpm db:deploy
+
+  deploy:
+    name: Deploy ${{ inputs.service }}
+    needs: [build, migrate]
+    if: always() && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-${{ inputs.environment }}-${{ inputs.service }}
+      cancel-in-progress: false
+    steps:
+      - name: Resolve tag
+        id: tag
+        run: echo "tag=${{ inputs.image_tag != '' && inputs.image_tag || needs.build.outputs.tag }}" >> "$GITHUB_OUTPUT"
+      - name: Trigger the platform deploy hook
+        env:
+          URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          TOKEN: ${{ secrets.DEPLOY_WEBHOOK_TOKEN }}
+        run: |
+          if [ -z "$URL" ]; then
+            echo "::warning::DEPLOY_WEBHOOK_URL is not set for ${{ inputs.environment }}; image ${IMAGE}:${{ steps.tag.outputs.tag }} is pushed but not deployed."
+            exit 0
+          fi
+          body=$(jq -n --arg s "${{ inputs.service }}" --arg i "${IMAGE}:${{ steps.tag.outputs.tag }}" --arg e "${{ inputs.environment }}" \
+            '{service:$s, image:$i, environment:$e}')
+          curl -fsS --retry 3 -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" -d "$body" "$URL"
+      - name: Wait for health
+        env:
+          HEALTH: ${{ secrets.HEALTHCHECK_URL }}
+        run: |
+          if [ -z "$HEALTH" ]; then echo "No HEALTHCHECK_URL; skipping."; exit 0; fi
+          for i in $(seq 1 30); do
+            if curl -fsS "$HEALTH" >/dev/null; then echo "healthy"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::${{ inputs.service }} did not become healthy. Roll back by re-running this workflow with the previous image_tag."
+          exit 1
+      - name: Summary
+        run: |
+          echo "### ${{ inputs.service }} → ${{ inputs.environment }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Image: \`${IMAGE}:${{ steps.tag.outputs.tag }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Roll back: run this workflow with \`image_tag\` = the previous tag." >> "$GITHUB_STEP_SUMMARY"

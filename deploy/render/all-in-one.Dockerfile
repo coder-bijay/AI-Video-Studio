@@ -1,41 +1,38 @@
 # syntax=docker/dockerfile:1.7
 # Free-plan Render image: the API and all four workers in ONE container (Render has no free
-# background workers). Start-up runs migrations + the idempotent seed, then every process;
-# if any process exits the container exits and Render restarts it.
+# background workers). Start-up applies migrations, creates the first login if it is missing,
+# then runs every process; if any process exits, the container exits and Render restarts it.
 #   docker build -f deploy/render/all-in-one.Dockerfile .
-FROM node:22.12-bookworm-slim AS base
+ARG NODE_VERSION=22.23-bookworm-slim
+
+FROM node:${NODE_VERSION} AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
-RUN corepack enable && corepack prepare pnpm@9.15.0 --activate \
- && apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
-
-FROM base AS pruner
+RUN npm install -g pnpm@10.28.0
 WORKDIR /repo
+
+FROM base AS build
 COPY . .
-RUN pnpm dlx turbo@2 prune @avs/api @avs/content-worker @avs/verification-worker @avs/video-worker @avs/publishing-worker @avs/database --docker
-
-FROM base AS builder
-WORKDIR /repo
-COPY --from=pruner /repo/out/json/ .
-RUN pnpm install --frozen-lockfile
-COPY --from=pruner /repo/out/full/ .
-RUN pnpm turbo run build --filter=@avs/api... --filter=@avs/content-worker... --filter=@avs/verification-worker... \
-      --filter=@avs/video-worker... --filter=@avs/publishing-worker... --filter=@avs/database \
- && for a in api content-worker verification-worker video-worker publishing-worker; do \
-      pnpm --filter @avs/$a deploy --prod /out/$a \
-      && for d in /out/$a/node_modules/.pnpm/@prisma+client@*/node_modules; do \
-           cp -R /repo/node_modules/.pnpm/@prisma+client@*/node_modules/.prisma "$d/"; done; \
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+RUN pnpm turbo run build --filter=@uvs/api... --filter=@uvs/content-worker... \
+      --filter=@uvs/verification-worker... --filter=@uvs/video-worker... --filter=@uvs/publishing-worker...
+RUN for a in api content-worker verification-worker video-worker publishing-worker; do \
+      pnpm --filter=@uvs/$a deploy --prod --legacy /out/$a; \
     done
-# ↑ `pnpm deploy` installs @prisma/client without the generated client; copy it in.
+# Migration tooling: the Prisma CLI with prisma.config.ts, which reads ../../prisma.
+RUN pnpm --filter=@uvs/database deploy --legacy /out/packages/database \
+ && cp -R prisma /out/prisma
 
-FROM base AS runner
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-noto-cjk fontconfig \
- && fc-cache -f && rm -rf /var/lib/apt/lists/*
+FROM node:${NODE_VERSION} AS runtime
 ENV NODE_ENV=production \
     FFMPEG_PATH=/usr/bin/ffmpeg \
     TEMP_STORAGE_PATH=/tmp/universal-video
-COPY --from=builder --chown=node:node /out /srv
-# Migration tooling (prisma CLI is a dev dependency, so keep the built database package).
-COPY --from=builder --chown=node:node /repo /repo
-COPY --chown=node:node deploy/render/start-all.sh /srv/start-all.sh
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ffmpeg espeak-ng ca-certificates fonts-noto-core fonts-noto-color-emoji fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /tmp/universal-video && chown node:node /tmp/universal-video
+WORKDIR /srv
+COPY --from=build --chown=node:node /out ./
+COPY --chown=node:node deploy/render/start-all.sh deploy/render/workers.mjs ./
 USER node
+STOPSIGNAL SIGTERM
 CMD ["bash", "/srv/start-all.sh"]

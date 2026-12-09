@@ -1,3 +1,17 @@
 packages:
-  - 'apps/*'
-  - 'packages/*'
+  - apps/*
+  - packages/*
+
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - '@swc/core'
+  - argon2
+  - esbuild
+  - msgpackr-extract
+  - prisma
+  - sharp
+  - unrs-resolver
+
+# Security: GHSA-7589-6fvf-x4pw (ReDoS) in effect <=3.22.0, pulled in by @prisma/config.
+overrides:
+  effect: ^3.22.1

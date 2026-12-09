@@ -1,50 +1,63 @@
-import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
-import { AssetsController } from './assets/assets.controller';
-import { ChannelsController } from './channels/channels.controller';
-import { AuthController } from './auth/auth.controller';
-import { UsersController } from './auth/users.controller';
-import { AuthGuard, CoreModule } from './common/common';
-import { ContentController } from './content/content.controller';
-import { LibraryController } from './content/library.controller';
-import { DashboardController } from './dashboard/dashboard.controller';
-import { JobsController } from './jobs/jobs.controller';
-import { MetricsController } from './ops/metrics.controller';
-import { ProjectsController } from './projects/projects.controller';
-import { PlatformAppsController } from './publishing/platform-apps';
-import { PublishingController } from './publishing/publishing.controller';
-import { ResearchController } from './research/research.controller';
-import { ScriptsController } from './scripts/scripts.controller';
-import { SettingsController } from './settings/settings.controller';
-import { StockController } from './stock/stock.controller';
-import { GateService } from './verification/gate.service';
-import { ExportController } from './videos/export.controller';
-import { VideosController } from './videos/videos.controller';
-import { VoicesController } from './voices/voices.controller';
+import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { AuthModule } from './auth/auth.module.js';
+import { HttpExceptionFilter } from './common/http-exception.filter.js';
+import { RequestIdMiddleware } from './common/request-id.middleware.js';
+import { HealthModule } from './health/health.module.js';
+import { InfraModule } from './infra/infra.module.js';
+import { ContentItemsModule } from './content-items/content-items.module.js';
+import { JobsModule } from './jobs/jobs.module.js';
+import { MotorcyclesModule } from './motorcycles/motorcycles.module.js';
+import { ProjectsModule } from './projects/projects.module.js';
+import { UsersModule } from './users/users.module.js';
+import { AudiencesModule } from './audiences/audiences.module.js';
+import { ContentRulesModule } from './content-rules/content-rules.module.js';
+import { ContextModule } from './context/context.module.js';
+import { ConversationsModule } from './conversations/conversations.module.js';
+import { ResearchModule } from './research/research.module.js';
+import { AssetsModule } from './assets/assets.module.js';
+import { MediaModule } from './media/media.module.js';
+import { VideosModule } from './videos/videos.module.js';
+import { AutopilotModule } from './autopilot/autopilot.module.js';
+import { ApprovalsModule } from './approvals/approvals.module.js';
+import { SocialModule } from './social/social.module.js';
+import { OperationsModule } from './operations/operations.module.js';
+import { PublishingModule } from './publishing/publishing.module.js';
+import { ScriptsModule } from './scripts/scripts.module.js';
+import { SettingsModule } from './settings/settings.module.js';
+import { VerificationModule } from './verification/verification.module.js';
 
 @Module({
-  imports: [CoreModule],
-  controllers: [
-    AuthController, // Phase 1
-    UsersController,
-    ProjectsController, // Phase 2–3
-    SettingsController, // Phase 3
-    ContentController, // Phase 4
-    LibraryController, // Phase 2 library + re-create
-    ResearchController, // Phase 5–6
-    ScriptsController, // Phase 7
-    AssetsController, // Phase 8
-    VoicesController,
-    StockController,
-    VideosController, // Phase 9–10
-    ExportController, // Phase 12 export + hashtags
-    PublishingController, // Phase 11–12
-    ChannelsController,
-    PlatformAppsController,
-    JobsController, // Phase 13
-    DashboardController,
-    MetricsController,
+  imports: [
+    InfraModule,
+    AuthModule,
+    UsersModule,
+    JobsModule,
+    ProjectsModule,
+    ContentItemsModule,
+    MotorcyclesModule,
+    SettingsModule,
+    ContentRulesModule,
+    AudiencesModule,
+    ContextModule,
+    ConversationsModule,
+    ResearchModule,
+    VerificationModule,
+    ScriptsModule,
+    AssetsModule,
+    MediaModule,
+    VideosModule,
+    AutopilotModule,
+    ApprovalsModule,
+    SocialModule,
+    PublishingModule,
+    OperationsModule,
+    HealthModule,
   ],
-  providers: [GateService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestIdMiddleware).forRoutes('*path');
+  }
+}

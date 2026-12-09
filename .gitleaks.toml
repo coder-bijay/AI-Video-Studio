@@ -1,0 +1,20 @@
+# gitleaks: default rules plus allowlists for known dev-only placeholders.
+title = "universal-ai-video-studio"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dev-only defaults that are documented as such and never used in production"
+paths = [
+  '''pnpm-lock\.yaml''',
+  '''\.env\.example$''',
+]
+regexes = [
+  '''dev-only-[a-z-]+-change-me[0-9a-z-]*''',
+  '''ZGV2LW9ubHktZW5jcnlwdGlvbi1rZXktMzJieXRlcyE=''',
+  '''minioadmin''',
+  '''demo-password-1234''',
+  # Test-only encryption key (base64 of "0123456789…") used by the API test suite.
+  '''MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=''',
+]

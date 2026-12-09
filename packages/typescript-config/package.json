@@ -1,9 +1,9 @@
 {
-  "name": "@avs/typescript-config",
-  "version": "0.1.0",
+  "name": "@uvs/typescript-config",
+  "version": "0.0.0",
   "private": true,
+  "type": "module",
   "files": [
-    "base.json",
-    "node.json"
+    "*.json"
   ]
 }

@@ -1,0 +1,367 @@
+import { createHash } from 'node:crypto';
+import {
+  assembleScriptContext,
+  generateScript,
+  type LlmAdapter,
+  LlmError,
+  type ScriptAsset,
+  type ScriptClaim,
+  type ScriptContent,
+  type ScriptContext,
+  totalDuration,
+  translateScript,
+  type GenerationUsage,
+} from '@uvs/ai-core';
+import { type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
+import type { Logger } from '@uvs/logger';
+import { InvalidPayloadError, type JobHandler, UnrecoverableError } from '@uvs/queue';
+import type { Language } from '@uvs/shared-types';
+import { scriptJobPayloadSchema, videoBriefSchema } from '@uvs/validation';
+import {
+  claimsHash,
+  hasBlockingIssue,
+  resolvedRulesSchema,
+  scriptIssues,
+  referencesFromSources,
+  type OriginalityReference,
+  type TraceClaim,
+} from '@uvs/verification-core';
+
+export interface ScriptDeps {
+  prisma: PrismaClient;
+  llm: LlmAdapter;
+  logger: Logger;
+}
+
+interface FrozenClaim {
+  id: string;
+  text: string;
+  type: 'FACTUAL' | 'CREATIVE';
+  status: TraceClaim['status'];
+  removed: boolean;
+}
+
+/** Language the evidence (and so the claim text) is in. */
+export const CLAIMS_LANGUAGE = 'en';
+
+const safeMessage = (err: unknown) =>
+  err instanceof LlmError ? err.message : 'Script generation failed';
+const hashContent = (c: ScriptContent) =>
+  createHash('sha256').update(JSON.stringify(c)).digest('hex');
+
+/**
+ * content.script: write the script in the first language and translate it into the others.
+ * Re-checks the verification gate here too (defence in depth), then stores each language as a
+ * new immutable version with its traceability and safety issues (P07-BE-03..06).
+ */
+export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHandler {
+  return async (job, _token, signal) => {
+    const parsed = scriptJobPayloadSchema.safeParse(job.data);
+    if (!parsed.success || !parsed.data.generationJobId)
+      throw new InvalidPayloadError('Invalid content.script payload');
+    const { ownerId, generationJobId, data } = parsed.data;
+
+    const gj = await prisma.generationJob.findFirst({ where: { id: generationJobId, ownerId } });
+    if (!gj || gj.status === 'CANCELLED' || gj.status === 'SUCCEEDED')
+      return { skipped: gj?.status ?? 'missing' };
+    const finishItem = () =>
+      prisma.contentItem.updateMany({
+        where: { id: data.contentItemId, ownerId, status: 'SCRIPTING' },
+        data: { status: 'DRAFT' },
+      });
+    const fail = async (error: string) => {
+      await prisma.generationJob.update({
+        where: { id: gj.id },
+        data: { status: 'FAILED', error, finishedAt: new Date() },
+      });
+      await finishItem();
+      throw new UnrecoverableError(error);
+    };
+
+    const item = await prisma.contentItem.findFirst({
+      where: { id: data.contentItemId, ownerId },
+      include: { project: true },
+    });
+    const ctxSnap = await prisma.contextSnapshot.findFirst({
+      where: { id: data.contextSnapshotId, ownerId },
+    });
+    if (!item || !ctxSnap) return fail('The content item or its rules no longer exist');
+
+    // Gate, again: the API checked it, but nothing reaches the model without a valid snapshot.
+    let claims: FrozenClaim[] = [];
+    let researchSnapshotId: string | null = null;
+    // Source text the script must not copy (originality check).
+    let references: OriginalityReference[] = [];
+    const factualPath = item.contentType !== 'FICTIONAL';
+    if (factualPath) {
+      if (!data.verificationSnapshotId)
+        return fail('Factual content needs a verification snapshot');
+      const vs = await prisma.verificationSnapshot.findFirst({
+        where: { id: data.verificationSnapshotId, ownerId, contentItemId: item.id },
+      });
+      const current = vs
+        ? await prisma.factClaim.findMany({ where: { ownerId, reportId: vs.reportId } })
+        : [];
+      if (!vs || !vs.passed || vs.claimsHash !== claimsHash(current))
+        return fail('Verification is missing, failed or out of date; finalise it again');
+      claims = vs.claims as unknown as FrozenClaim[];
+      researchSnapshotId = vs.researchSnapshotId;
+      references = referencesFromSources(
+        await prisma.source.findMany({
+          where: { ownerId, reportId: vs.reportId },
+          select: { title: true, site: true, excerpts: true },
+        }),
+      );
+    }
+    const assertable: ScriptClaim[] = claims
+      .filter((c) => !c.removed && (c.status === 'VERIFIED' || c.status === 'NOT_APPLICABLE'))
+      .map(({ id, text, type }) => ({ id, text, type }));
+
+    const raw = ctxSnap.context as Record<string, unknown>;
+    const rules = resolvedRulesSchema.safeParse(raw.rules);
+    if (!rules.success) return fail('The frozen rules could not be read');
+    const defaults = raw.defaults as ScriptContext['defaults'];
+    const audience = raw.audience as {
+      name: string;
+      ageMin: number | null;
+      ageMax: number | null;
+      safetyNotes: string;
+    } | null;
+    const settings = (item.project.settings ?? {}) as { customInstructions?: string };
+
+    // The user's brief (Phase 15). Its assets are re-read so a deleted one is never used.
+    const briefParsed = videoBriefSchema.safeParse(item.brief ?? {});
+    const brief = briefParsed.success ? briefParsed.data : videoBriefSchema.parse({});
+    const found = brief.assetIds.length
+      ? await prisma.asset.findMany({
+          where: {
+            id: { in: brief.assetIds },
+            ownerId,
+            deletedAt: null,
+            status: 'READY',
+            kind: { in: ['IMAGE', 'VIDEO'] },
+          },
+        })
+      : [];
+    const byId = new Map(found.map((a) => [a.id, a]));
+    const assets: ScriptAsset[] = brief.assetIds.flatMap((id) => {
+      const a = byId.get(id);
+      return a
+        ? [
+            {
+              id: a.id,
+              kind: a.kind as 'IMAGE' | 'VIDEO',
+              title: a.title,
+              tags: a.tags,
+              durationSec: a.durationSec,
+            },
+          ]
+        : [];
+    });
+    if (item.mode === 'FOOTAGE' && !assets.length)
+      return fail('Add at least one image or clip to the brief first');
+    if (item.mode === 'EXACT_BRIEF' && !brief.script)
+      return fail('Add the script to follow exactly to the brief first');
+
+    await prisma.generationJob.update({
+      where: { id: gj.id },
+      data: {
+        status: 'RUNNING',
+        progress: 10,
+        attempts: { increment: 1 },
+        startedAt: gj.startedAt ?? new Date(),
+        provider: llm.provider,
+        model: llm.model,
+      },
+    });
+
+    const [primary, ...others] = data.languages as Language[];
+    const { context, hash } = assembleScriptContext({
+      language: primary ?? 'en',
+      mode: item.mode,
+      brief: {
+        durationSec: brief.durationSec,
+        script: brief.script,
+        steps: brief.steps,
+        hook: brief.hook,
+        cta: brief.cta,
+        product: brief.product,
+        character: brief.character,
+        music: brief.music,
+        soundEffects: brief.soundEffects,
+        referenceNotes: brief.reference.notes,
+        hasReference: !!brief.reference.url || !!brief.reference.notes,
+      },
+      assets,
+      item: {
+        title: item.title,
+        topic: item.topic ?? '',
+        prompt: item.prompt,
+        contentType: item.contentType,
+        category: item.category,
+        riskLevel: item.riskLevel,
+      },
+      rules: {
+        safety: rules.data.safety,
+        style: {
+          tone: rules.data.style.tone,
+          readingLevel: rules.data.style.readingLevel,
+          callToAction: rules.data.style.callToAction,
+        },
+        disclosure: rules.data.disclosure,
+      },
+      defaults: {
+        channelName: defaults.channelName,
+        durationSec: brief.durationSec ?? defaults.durationSec,
+        visualStyle: defaults.visualStyle,
+        tone: defaults.tone,
+      },
+      audience: audience
+        ? {
+            name: audience.name,
+            ageMin: audience.ageMin,
+            ageMax: audience.ageMax,
+            safetyNotes: audience.safetyNotes,
+          }
+        : null,
+      template: {
+        customInstructions: [rules.data.style.customInstructions, settings.customInstructions ?? '']
+          .filter(Boolean)
+          .join('\n'),
+      },
+      claims: assertable,
+      instructions: data.instructions,
+      references: {
+        contextSnapshotId: ctxSnap.id,
+        researchSnapshotId,
+        verificationSnapshotId: data.verificationSnapshotId,
+      },
+    });
+
+    const checkRules = {
+      disallowedTopics: rules.data.safety.disallowedTopics,
+      bannedPhrases: rules.data.style.bannedPhrases,
+    };
+    const store = async (
+      content: ScriptContent,
+      origin: 'GENERATED' | 'TRANSLATED',
+      parentVersionId: string | null,
+      notes: string[],
+    ) => {
+      const issues = scriptIssues(content, {
+        claims,
+        // Claims are quoted from (English) sources; wording is compared only in that language.
+        compareWording: content.language === CLAIMS_LANGUAGE,
+        factualPath,
+        rules: checkRules,
+        references: rules.data.safety.requireOriginality ? references : [],
+      });
+      return prisma.$transaction(async (tx) => {
+        const script = await tx.script.upsert({
+          where: { contentItemId_language: { contentItemId: item.id, language: content.language } },
+          create: { ownerId, contentItemId: item.id, language: content.language, latestVersion: 1 },
+          update: { latestVersion: { increment: 1 } },
+        });
+        return tx.scriptVersion.create({
+          data: {
+            ownerId,
+            scriptId: script.id,
+            version: script.latestVersion,
+            language: content.language,
+            origin,
+            parentVersionId,
+            content: content,
+            contentHash: hashContent(content),
+            context: context as unknown as Prisma.InputJsonObject,
+            contextHash: hash,
+            contextSnapshotId: ctxSnap.id,
+            researchSnapshotId,
+            verificationSnapshotId: data.verificationSnapshotId,
+            claimIds: [...new Set(content.scenes.flatMap((s) => s.claimIds))],
+            issues: issues as unknown as Prisma.InputJsonArray,
+            traceable: !hasBlockingIssue(issues),
+            // Statements of the user's that no verified claim backs always go to a person first.
+            needsReview:
+              origin === 'TRANSLATED' ||
+              hasBlockingIssue(issues) ||
+              content.suggestions.some((x) => x.includes('not among the verified claims')),
+            notes,
+            durationSec: totalDuration(content),
+            provider: llm.provider,
+            model: llm.model,
+          },
+        });
+      });
+    };
+
+    const versionIds: string[] = [];
+    const used = (u: GenerationUsage) =>
+      recordUsage(
+        prisma,
+        {
+          ownerId,
+          kind: 'LLM',
+          provider: u.provider,
+          model: u.model,
+          quantity: u.inputTokens + u.outputTokens,
+          unit: 'tokens',
+          inputTokens: u.inputTokens,
+          outputTokens: u.outputTokens,
+          projectId: item.projectId,
+          contentItemId: item.id,
+          generationJobId: gj.id,
+        },
+        (err) => {
+          logger.warn({ err: safeMessage(err) }, 'usage not recorded');
+        },
+      );
+    try {
+      const written = await generateScript(llm, context, signal);
+      await used(written.usage);
+      const first = await store(written.content, 'GENERATED', null, []);
+      versionIds.push(first.id);
+      await prisma.generationJob.updateMany({
+        where: { id: gj.id, status: 'RUNNING' },
+        data: { progress: others.length ? 60 : 90 },
+      });
+      for (const lang of others) {
+        const t = await translateScript(llm, written.content, lang, signal);
+        await used(t.usage);
+        const notes =
+          llm.provider === 'mock'
+            ? [
+                'No translation provider is configured: fixed phrases were translated, factual narration was left in the original language.',
+              ]
+            : ['Machine translation: review the wording before production.'];
+        const v = await store(t.content, 'TRANSLATED', first.id, notes);
+        versionIds.push(v.id);
+      }
+    } catch (err) {
+      const retryable = !(err instanceof LlmError) || err.retryable;
+      const final = !retryable || job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+      logger.warn({ reason: safeMessage(err), retryable, final, generationJobId }, 'script failed');
+      if (final) {
+        await prisma.generationJob.update({
+          where: { id: gj.id },
+          data: { status: 'FAILED', error: safeMessage(err), finishedAt: new Date() },
+        });
+        await finishItem();
+      } else {
+        await prisma.generationJob.update({
+          where: { id: gj.id },
+          data: { error: `${safeMessage(err)}; retrying` },
+        });
+      }
+      if (!retryable) throw new UnrecoverableError(safeMessage(err));
+      throw err;
+    }
+
+    await prisma.generationJob.update({
+      where: { id: gj.id },
+      data: { status: 'SUCCEEDED', progress: 100, error: null, finishedAt: new Date() },
+    });
+    await finishItem();
+    await job.updateProgress(100);
+    return { versions: versionIds };
+  };
+}

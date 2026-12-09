@@ -1,176 +1,117 @@
-import { randomUUID } from 'node:crypto';
-import { Queue, UnrecoverableError, Worker, type Job, type JobsOptions, type Processor } from 'bullmq';
+import {
+  Queue,
+  UnrecoverableError,
+  Worker,
+  type ConnectionOptions,
+  type JobsOptions,
+  type Processor,
+  type WorkerOptions,
+} from 'bullmq';
+import { queueEnvelopeV1Schema, type QueueEnvelopeV1 } from '@uvs/validation';
 
-/** Throw for failures a retry cannot fix (bad input, gone upstream): BullMQ fails the job at once. */
-export { UnrecoverableError };
-import IORedis from 'ioredis';
-import { producerSpan, tracedProcessor } from './tracing';
-import type {
-  AccountDeletionPayload,
-  AssetScanPayload,
-  AutopilotPayload,
-  ClassifyPayload,
-  ImportAssetPayload,
-  ProducePayload,
-  PublishPayload,
-  RenderPayload,
-  ResearchPayload,
-  ScriptPayload,
-  VerifyPayload,
-} from '@avs/shared-types';
-
-export const QUEUES = {
-  CONTENT: 'content',
-  VERIFICATION: 'verification',
-  VIDEO: 'video',
-  PUBLISHING: 'publishing',
-  /** Housekeeping (retention sweep). Not user-facing; no GenerationJob rows. */
-  MAINTENANCE: 'maintenance',
+/** One queue per independently deployable worker (PRD §10.1). */
+export const QUEUE_NAMES = {
+  content: 'content',
+  verification: 'verification',
+  video: 'video',
+  publishing: 'publishing',
 } as const;
-export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
+export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
 
-/** Job names per queue, with their versioned payloads. */
-export interface JobMap {
-  classify: ClassifyPayload;
-  research: ResearchPayload;
-  script: ScriptPayload;
-  verify: VerifyPayload;
-  render: RenderPayload;
-  publish: PublishPayload;
-  'import-asset': ImportAssetPayload;
-  autopilot: AutopilotPayload;
-  produce: ProducePayload;
-}
-export type JobName = keyof JobMap;
+export { UnrecoverableError };
+export type { Job, Queue } from 'bullmq';
 
-/** Maintenance job names (no GenerationJob rows). */
-export const RETENTION_JOB = 'retention';
-export const ACCOUNT_DELETION_JOB = 'account-deletion';
-export const ASSET_SCAN_JOB = 'asset-scan';
+export const deadLetterQueueName = (q: QueueName) => `${q}-dlq` as const;
 
-export const JOB_QUEUE: Record<JobName, QueueName> = {
-  classify: QUEUES.CONTENT,
-  research: QUEUES.CONTENT,
-  script: QUEUES.CONTENT,
-  verify: QUEUES.VERIFICATION,
-  render: QUEUES.VIDEO,
-  publish: QUEUES.PUBLISHING,
-  'import-asset': QUEUES.VIDEO,
-  autopilot: QUEUES.CONTENT,
-  produce: QUEUES.VIDEO,
-};
-
+/** Bounded retries with exponential backoff (PRD §16). */
 export const DEFAULT_JOB_OPTIONS: JobsOptions = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 5_000 },
-  removeOnComplete: { age: 7 * 24 * 3600 },
-  removeOnFail: false, // keep failures as a dead-letter record
+  removeOnComplete: { age: 7 * 24 * 3600, count: 1000 },
+  removeOnFail: { age: 30 * 24 * 3600 },
 };
 
-export function createRedis(url: string) {
-  return new IORedis(url, { maxRetriesPerRequest: null });
+export function redisConnection(redisUrl: string): ConnectionOptions {
+  const u = new URL(redisUrl);
+  return {
+    host: u.hostname,
+    port: Number(u.port || 6379),
+    username: u.username || undefined,
+    password: u.password ? decodeURIComponent(u.password) : undefined,
+    db: u.pathname.length > 1 ? Number(u.pathname.slice(1)) : 0,
+    tls: u.protocol === 'rediss:' ? {} : undefined,
+    maxRetriesPerRequest: null,
+  };
 }
 
-export class QueueClient {
-  private queues = new Map<QueueName, Queue>();
-  constructor(readonly connection: IORedis) {}
+export function createQueue(name: QueueName, connection: ConnectionOptions): Queue {
+  return new Queue(name, { connection, defaultJobOptions: DEFAULT_JOB_OPTIONS });
+}
 
-  private queue(name: QueueName) {
-    let q = this.queues.get(name);
-    if (!q) {
-      q = new Queue(name, { connection: this.connection, defaultJobOptions: DEFAULT_JOB_OPTIONS });
-      this.queues.set(name, q);
+/** Read side of a dead-letter queue, for inspection and controlled retry (P13-BE-04). */
+export function createDeadLetterQueue(name: QueueName, connection: ConnectionOptions): Queue {
+  return new Queue(deadLetterQueueName(name), { connection });
+}
+
+/**
+ * Stable job id derived from the envelope so a repeated enqueue of the same logical work
+ * is de-duplicated by BullMQ (idempotent enqueue). BullMQ rejects custom ids containing ":".
+ */
+export function jobIdFor(
+  jobName: string,
+  env: Pick<QueueEnvelopeV1, 'entityId' | 'generationJobId'>,
+): string {
+  return `${jobName}__${env.generationJobId ?? env.entityId}`.replace(/:/g, '_');
+}
+
+/** Fails the job immediately, skipping remaining retry attempts. */
+export class InvalidPayloadError extends UnrecoverableError {
+  override name = 'InvalidPayloadError';
+}
+
+export interface CreateWorkerOptions {
+  connection: ConnectionOptions;
+  concurrency?: number;
+  /** Called after the final failed attempt, after the job is copied to the dead-letter queue. */
+  onDeadLetter?: (jobId: string | undefined, error: Error, data: unknown) => void;
+}
+
+/**
+ * Create a worker that validates the versioned envelope before processing and copies
+ * terminally failed jobs to `<queue>-dlq` for inspection and controlled retry.
+ */
+export function createWorker<T extends QueueEnvelopeV1>(
+  name: QueueName,
+  processor: Processor<T>,
+  { connection, concurrency = 1, onDeadLetter }: CreateWorkerOptions,
+): { worker: Worker<T>; dlq: Queue } {
+  const dlq = new Queue(deadLetterQueueName(name), { connection });
+  const guarded: Processor<T> = async (job, token, signal) => {
+    const parsed = queueEnvelopeV1Schema.safeParse(job.data);
+    if (!parsed.success) {
+      throw new InvalidPayloadError(`Invalid payload for ${name}:${job.name}`);
     }
-    return q;
-  }
-
-  /** One deletion job per account: re-requesting while it is queued is a no-op. */
-  async enqueueAccountDeletion(payload: AccountDeletionPayload) {
-    return producerSpan(QUEUES.MAINTENANCE, ACCOUNT_DELETION_JOB, payload, (p) =>
-      this.queue(QUEUES.MAINTENANCE).add(ACCOUNT_DELETION_JOB, p, {
-        jobId: `account-deletion-${payload.userId}`,
-        attempts: 5,
-        backoff: { type: 'exponential', delay: 30_000 },
-        removeOnComplete: { age: 24 * 3600 },
-        removeOnFail: false,
-      }),
-    );
-  }
-
-  /** One scan per asset; retried with backoff while the scanner is unreachable. */
-  async enqueueAssetScan(payload: AssetScanPayload) {
-    return producerSpan(QUEUES.MAINTENANCE, ASSET_SCAN_JOB, payload, (p) =>
-      this.queue(QUEUES.MAINTENANCE).add(ASSET_SCAN_JOB, p, {
-        jobId: `asset-scan-${payload.assetId}`,
-        attempts: 6,
-        backoff: { type: 'exponential', delay: 10_000 },
-        removeOnComplete: { age: 24 * 3600 },
-        removeOnFail: false,
-      }),
-    );
-  }
-
-  /** jobId doubles as BullMQ id → enqueueing the same job twice is idempotent. */
-  async enqueue<N extends JobName>(name: N, payload: JobMap[N], opts: JobsOptions = {}) {
-    return producerSpan(JOB_QUEUE[name], name, payload, (p) => this.queue(JOB_QUEUE[name]).add(name, p, { jobId: payload.jobId, ...opts }));
-  }
-
-  async close() {
-    await Promise.all([...this.queues.values()].map((q) => q.close()));
-  }
+    return (await processor(job, token, signal)) as unknown;
+  };
+  const opts: WorkerOptions = { connection, concurrency };
+  const worker = new Worker<T>(name, guarded, opts);
+  worker.on('failed', (job, err) => {
+    if (!job) return;
+    const final = job.attemptsMade >= (job.opts.attempts ?? 1) || err instanceof UnrecoverableError;
+    if (!final) return;
+    void dlq
+      .add(
+        job.name,
+        { original: job.data, failedReason: err.message, queue: name, jobId: job.id },
+        { removeOnComplete: false },
+      )
+      .then(() => onDeadLetter?.(job.id, err, job.data));
+  });
+  return { worker, dlq };
 }
 
-const running: { worker: Worker; connection: IORedis }[] = [];
-let shutdownInstalled = false;
-
-/** Graceful shutdown waits for every worker in the process (active jobs finish) before exiting. */
-export function createWorker(queue: QueueName, processor: Processor, connection: IORedis, concurrency: number) {
-  const worker = new Worker(queue, tracedProcessor(queue, processor), { connection, concurrency });
-  running.push({ worker, connection });
-  if (!shutdownInstalled) {
-    shutdownInstalled = true;
-    const shutdown = async () => {
-      await Promise.all(running.map((r) => r.worker.close()));
-      await Promise.all([...new Set(running.map((r) => r.connection))].map((c) => c.quit()));
-      process.exit(0);
-    };
-    process.once('SIGTERM', shutdown);
-    process.once('SIGINT', shutdown);
-  }
-  return worker;
+/** Close workers then queues; lets in-flight jobs finish (graceful shutdown, PRD §16). */
+export async function closeAll(...closables: { close: () => Promise<void> }[]): Promise<void> {
+  await Promise.allSettled(closables.map((c) => c.close()));
 }
-
-/**
- * Registers a repeating job. Upserting by a fixed scheduler id makes this safe to call from
- * every replica on startup: there is still only one schedule.
- */
-export async function scheduleRepeating(queue: QueueName, schedulerId: string, jobName: string, everyMs: number, connection: IORedis) {
-  const q = new Queue(queue, { connection });
-  try {
-    await q.upsertJobScheduler(
-      schedulerId,
-      { every: everyMs },
-      { name: jobName, data: { schemaVersion: 1 }, opts: { removeOnComplete: 50, removeOnFail: 50 } },
-    );
-  } finally {
-    await q.close();
-  }
-}
-
-export type { Job };
-export { producerSpan, tracedProcessor, withTraceContext, type TraceCarrier } from './tracing';
-
-/**
- * Auto mode: asks the autopilot to look at a video idea and start its next step. Workers call this
- * when they finish a step; createRow records the GenerationJob (AUTOPILOT) the job reports into.
- */
-export async function enqueueAutopilot(
-  queue: QueueClient,
-  ownerId: string,
-  contentItemId: string,
-  createRow: (correlationId: string) => Promise<{ id: string }>,
-  correlationId: string = randomUUID(),
-) {
-  const row = await createRow(correlationId);
-  return queue.enqueue('autopilot', { schemaVersion: 1, correlationId, ownerId, entityId: contentItemId, jobId: row.id });
-}
+export * from './runtime.js';

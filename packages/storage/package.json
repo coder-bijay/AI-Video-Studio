@@ -1,24 +1,30 @@
 {
-  "name": "@avs/storage",
-  "version": "0.1.0",
+  "name": "@uvs/storage",
+  "version": "0.0.0",
   "private": true,
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src",
-    "test": "tsc -p tsconfig.test.json && node --test 'dist-test/**/*.test.js'"
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.716.0",
-    "@aws-sdk/s3-request-presigner": "^3.716.0"
+    "@aws-sdk/client-s3": "^3.1184.0",
+    "@aws-sdk/s3-request-presigner": "^3.1184.0"
   },
   "devDependencies": {
-    "@avs/typescript-config": "workspace:*",
-    "@types/node": "^22.10.2",
-    "typescript": "^5.7.2",
-    "@avs/eslint-config": "workspace:*",
-    "eslint": "^9.17.0"
+    "@types/node": "^22.19.0",
+    "@uvs/eslint-config": "workspace:*",
+    "@uvs/typescript-config": "workspace:*",
+    "eslint": "^10.16.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   }
 }

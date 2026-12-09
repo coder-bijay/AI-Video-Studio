@@ -1,21 +1,39 @@
-# Local development stack.
-#   Infra only:   docker compose up -d postgres redis minio
-#   Everything:   docker compose --profile app up -d --build
-#   Traces:       docker compose --profile tracing up -d jaeger
-name: ai-video-studio
+# Local development stack (PRD §18). Infra only by default:
+#   docker compose up -d                       -> postgres, redis, minio
+#   (the API creates the bucket on startup outside production)
+#   docker compose --profile apps up -d --build -> also api, web and all workers
+name: universal-ai-video-studio
 
 x-app-env: &app-env
-  env_file: .env
-  environment:
-    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/universal_video
-    REDIS_URL: redis://redis:6379
-    S3_ENDPOINT: http://minio:9000
-  depends_on:
-    postgres: { condition: service_healthy }
-    redis: { condition: service_healthy }
-    minio: { condition: service_healthy }
-  restart: unless-stopped
-  profiles: [app]
+  NODE_ENV: production
+  LOG_LEVEL: info
+  DATABASE_URL: postgresql://postgres:postgres@postgres:5432/universal_video
+  REDIS_URL: redis://redis:6379
+  S3_ENDPOINT: http://minio:9000
+  # Signed URLs are opened by the browser on the host, not inside the Docker network.
+  S3_PUBLIC_ENDPOINT: http://localhost:9000
+  S3_REGION: us-east-1
+  S3_BUCKET: universal-video-assets
+  S3_ACCESS_KEY: minioadmin
+  S3_SECRET_KEY: minioadmin
+  WEB_URL: http://localhost:3000
+  JWT_ACCESS_SECRET: dev-only-access-secret-change-me-0123456789
+  JWT_REFRESH_SECRET: dev-only-refresh-secret-change-me-012345678
+  # Containers serve plain HTTP locally; production must terminate TLS and leave this unset.
+  COOKIE_SECURE: 'false'
+  # Dev-only default key; set your own (openssl rand -base64 32). Platform app keys come from the shell.
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:-ZGV2LW9ubHktZW5jcnlwdGlvbi1rZXktMzJieXRlcyE=}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  INSTAGRAM_CLIENT_ID: ${INSTAGRAM_CLIENT_ID:-}
+  INSTAGRAM_CLIENT_SECRET: ${INSTAGRAM_CLIENT_SECRET:-}
+  TIKTOK_CLIENT_KEY: ${TIKTOK_CLIENT_KEY:-}
+  TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET:-}
+
+x-app-depends: &app-depends
+  postgres: { condition: service_healthy }
+  redis: { condition: service_healthy }
+  minio: { condition: service_healthy }
 
 services:
   postgres:
@@ -25,7 +43,9 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: universal_video
     ports: ['5432:5432']
-    volumes: [pgdata:/var/lib/postgresql/data]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d universal_video']
       interval: 5s
@@ -36,7 +56,7 @@ services:
     image: redis:7-alpine
     command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
     ports: ['6379:6379']
-    volumes: [redisdata:/data]
+    volumes: [redis-data:/data]
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
@@ -44,76 +64,115 @@ services:
       retries: 20
 
   minio:
-    # minio/minio and minio/mc are no longer pullable from Docker Hub; this is the same image
-    # deploy/compose.prod.yml uses. It creates the private bucket itself (MINIO_DEFAULT_BUCKETS).
-    image: ${MINIO_IMAGE:-bitnamilegacy/minio:2025.5.24}
+    # Official image location. Override with MINIO_IMAGE if your registry mirror differs.
+    image: ${MINIO_IMAGE:-quay.io/minio/minio:latest}
+    command: ['server', '/data', '--console-address', ':9001']
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
-      MINIO_DEFAULT_BUCKETS: universal-video-assets
     ports: ['9000:9000', '9001:9001']
-    volumes: [miniodata:/bitnami/minio/data]
+    volumes: [minio-data:/data]
     healthcheck:
-      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:9000/minio/health/live']
+      test: ['CMD', 'mc', 'ready', 'local']
       interval: 5s
       timeout: 3s
       retries: 20
 
-  # Optional trace viewer (Apache-2.0). Set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-  # (or http://jaeger:4318 for the app profile). UI: http://localhost:16686
-  jaeger:
-    image: jaegertracing/jaeger:2.11.0
-    ports: ['16686:16686', '4318:4318']
-    profiles: [tracing]
-
-  # Optional malware scanner (ClamAV, GPL, free). Set MALWARE_SCAN=clamav (CLAMAV_HOST=localhost,
-  # or clamav for the app profile). First start downloads signatures (~1-2 min, ~1.5 GB RAM).
-  clamav:
-    image: clamav/clamav-debian:1.4
-    ports: ['127.0.0.1:3310:3310']
-    environment:
-      # Accept files up to the 500 MB upload limit; the default is 25 MB.
-      CLAMD_CONF_StreamMaxLength: 520M
-      CLAMD_CONF_MaxFileSize: 520M
-      CLAMD_CONF_MaxScanSize: 1000M
-    volumes: [clamdb:/var/lib/clamav]
-    healthcheck:
-      test: ['CMD-SHELL', 'clamdscan --ping 1']
-      interval: 10s
-      timeout: 5s
-      retries: 30
-      start_period: 120s
-    profiles: [scan]
+  migrate:
+    profiles: [apps]
+    build: { context: ., dockerfile: infrastructure/docker/migrate.Dockerfile }
+    environment: *app-env
+    depends_on: *app-depends
+    restart: 'no'
 
   api:
-    <<: *app-env
-    build: { context: ., dockerfile: apps/api/Dockerfile }
+    profiles: [apps]
+    build:
+      { context: ., dockerfile: infrastructure/docker/node-service.Dockerfile, args: { APP: api } }
+    environment: { <<: *app-env, PORT: '4000' }
     ports: ['4000:4000']
+    depends_on: { <<: *app-depends, migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 10
 
   web:
-    build: { context: ., dockerfile: apps/web/Dockerfile, args: { API_INTERNAL_URL: http://api:4000 } }
+    profiles: [apps]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args: { API_INTERNAL_URL: 'http://api:4000' }
+    environment:
+      NODE_ENV: production
     ports: ['3000:3000']
-    depends_on: [api]
-    profiles: [app]
+    depends_on: { api: { condition: service_healthy } }
 
   content-worker:
-    <<: *app-env
-    build: { context: ., dockerfile: apps/content-worker/Dockerfile }
+    profiles: [apps]
+    build:
+      {
+        context: .,
+        dockerfile: infrastructure/docker/node-service.Dockerfile,
+        args: { APP: content-worker },
+      }
+    # Needs OPENAI_API_KEY in your shell. For a keyless run: CONTENT_WORKER_NODE_ENV=development AI_PROVIDER=mock
+    environment:
+      <<: *app-env
+      NODE_ENV: ${CONTENT_WORKER_NODE_ENV:-production}
+      CONTENT_WORKER_CONCURRENCY: '2'
+      HEALTH_PORT: '4101'
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
+    depends_on: *app-depends
 
   verification-worker:
-    <<: *app-env
-    build: { context: ., dockerfile: apps/verification-worker/Dockerfile }
+    profiles: [apps]
+    build:
+      {
+        context: .,
+        dockerfile: infrastructure/docker/node-service.Dockerfile,
+        args: { APP: verification-worker },
+      }
+    environment: { <<: *app-env, VERIFICATION_WORKER_CONCURRENCY: '2', HEALTH_PORT: '4102' }
+    depends_on: *app-depends
 
   video-worker:
-    <<: *app-env
-    build: { context: ., dockerfile: apps/video-worker/Dockerfile }
+    profiles: [apps]
+    build: { context: ., dockerfile: infrastructure/docker/video-worker.Dockerfile }
+    # Needs ELEVENLABS_API_KEY and IMAGE_PROVIDER_API_KEY. For placeholder media: VIDEO_WORKER_NODE_ENV=development
+    environment:
+      <<: *app-env
+      NODE_ENV: ${VIDEO_WORKER_NODE_ENV:-production}
+      VIDEO_WORKER_CONCURRENCY: '1'
+      HEALTH_PORT: '4103'
+      TEMP_STORAGE_PATH: /tmp/universal-video
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ELEVENLABS_MODEL: ${ELEVENLABS_MODEL:-eleven_multilingual_v2}
+      IMAGE_PROVIDER_API_KEY: ${IMAGE_PROVIDER_API_KEY:-}
+      IMAGE_MODEL: ${IMAGE_MODEL:-gpt-image-1}
+    depends_on: *app-depends
 
   publishing-worker:
-    <<: *app-env
-    build: { context: ., dockerfile: apps/publishing-worker/Dockerfile }
+    profiles: [apps]
+    build:
+      {
+        context: .,
+        dockerfile: infrastructure/docker/node-service.Dockerfile,
+        args: { APP: publishing-worker },
+      }
+    environment: { <<: *app-env, PUBLISH_WORKER_CONCURRENCY: '2', HEALTH_PORT: '4104' }
+    depends_on: *app-depends
 
 volumes:
-  pgdata:
-  redisdata:
-  miniodata:
-  clamdb:
+  postgres-data:
+  redis-data:
+  minio-data:

@@ -1,20 +1,42 @@
+# --- Claude Code (local only, never pushed) ---
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# --- Dependencies ---
 node_modules/
+.pnpm-store/
+
+# --- Build output ---
 dist/
+build/
 .next/
+out/
 .turbo/
 coverage/
-*.log
+*.tsbuildinfo
+
+# --- Env / secrets ---
 .env
 .env.*
 !.env.example
+
+# --- Media / temp ---
+tmp/
+renders/
+*.mp4
+*.mov
+
+# --- OS / editor ---
 .DS_Store
-/tmp/
-*.tsbuildinfo
-dist-test/
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+
+# --- Next.js generated ---
 next-env.d.ts
 
-# Local backups made by @avs/ops (contain user data)
-backups/
-
-# Self-hosted deployment secrets
-!deploy/.env.prod.example
+# Local Redis snapshots
+*.rdb

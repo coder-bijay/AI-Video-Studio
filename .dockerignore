@@ -1,9 +1,12 @@
 **/node_modules
 **/dist
-**/dist-test
 **/.next
 **/.turbo
+**/coverage
 .git
 .env
 .env.*
 !.env.example
+CLAUDE.md
+.claude
+docs

@@ -1,105 +1,133 @@
-/**
- * Typed browser/server client for /api/v1. Sends cookies, the CSRF header,
- * and transparently refreshes an expired access token once.
- */
 export class ApiError extends Error {
   constructor(
-    readonly status: number,
+    public readonly status: number,
+    public readonly code: string,
     message: string,
-    readonly body: unknown,
+    public readonly details?: unknown,
+    public readonly requestId?: string,
   ) {
     super(message);
+    this.name = 'ApiError';
   }
 }
 
-const BY_STATUS: Record<number, string> = {
-  400: 'Some details are not right. Check the form and try again.',
-  401: 'Your session ended. Please sign in again.',
-  403: 'You don’t have access to that.',
-  404: 'Not found. It may have been deleted.',
-  409: 'That can’t be done right now. Refresh the page and try again.',
-  413: 'That file is too large.',
-  429: 'Too many requests at once. Wait a moment and try again.',
-  503: 'This is not available right now. Try again shortly.',
-};
-
-/** Leftover "null", "undefined", "NaN" or "[object Object]" never reach the person reading. */
-export function cleanText(text: string | null | undefined, fallback = 'Something went wrong. Please try again.'): string {
-  const t = (text ?? '')
-    .replace(/\[object Object\]/g, '')
-    .replace(/\b(null|undefined|NaN)\b/g, '')
-    .replace(/\(\s*\)/g, '')
-    .replace(/\s+([.,:;!?])/g, '$1')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  return /[\p{L}\p{N}]/u.test(t) ? t : fallback;
+export interface ApiClientOptions {
+  baseUrl: string;
+  /** Returns the CSRF token to send on unsafe methods (double-submit cookie). */
+  getCsrfToken?: () => string | undefined | Promise<string | undefined>;
+  /**
+   * Called once when a request gets 401. Resolve true if the session was refreshed and the
+   * request should be retried. Concurrent 401s share one refresh call.
+   */
+  refreshSession?: () => Promise<boolean>;
+  /** Called when a 401 cannot be recovered (refresh failed or not configured). */
+  onUnauthenticated?: () => void;
+  fetchImpl?: typeof fetch;
 }
 
-/** A plain-language message for a failed request, whatever shape the server answered in. */
-export function errorMessage(status: number, data: unknown): string {
-  const body = data && typeof data === 'object' ? (data as { message?: unknown; issues?: unknown }) : null;
-  const m = body?.message;
-  const fallback = BY_STATUS[status] ?? (status >= 500 ? 'The server had a problem. Please try again in a moment.' : `The request failed (${status}).`);
-  if (typeof m === 'string') return cleanText(m, fallback);
-  if (Array.isArray(m)) return cleanText(m.filter((x): x is string => typeof x === 'string').join(' '), fallback);
-  if (typeof data === 'string' && data.length < 300 && !data.trimStart().startsWith('<')) return cleanText(data, fallback);
-  return fallback;
+export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+export interface RequestInitLite {
+  signal?: AbortSignal;
+  /** Skip the refresh-and-retry behaviour (used by auth endpoints themselves). */
+  noRefresh?: boolean;
 }
 
-export interface Page<T> {
-  items: T[];
-  nextCursor: string | null;
+export interface ApiClient {
+  request<T>(method: Method, path: string, body?: unknown, init?: RequestInitLite): Promise<T>;
+  get<T>(path: string, init?: RequestInitLite): Promise<T>;
+  post<T>(path: string, body?: unknown, init?: RequestInitLite): Promise<T>;
+  patch<T>(path: string, body?: unknown, init?: RequestInitLite): Promise<T>;
+  put<T>(path: string, body?: unknown, init?: RequestInitLite): Promise<T>;
+  delete<T>(path: string, init?: RequestInitLite): Promise<T>;
 }
 
-export function createApiClient(baseUrl: string) {
-  let refreshing: Promise<boolean> | null = null;
+/** Typed fetch wrapper for /api/v1. Sends cookies; never handles raw credentials itself. */
+export function createApiClient(opts: ApiClientOptions): ApiClient {
+  const { baseUrl, getCsrfToken, refreshSession, onUnauthenticated } = opts;
+  const fetchImpl = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const root = baseUrl.replace(/\/$/, '');
+  let inflightRefresh: Promise<boolean> | null = null;
 
-  const refresh = () =>
-    (refreshing ??= fetch(`${baseUrl}/auth/refresh`, { method: 'POST', credentials: 'include', headers: { 'x-requested-with': 'avs' } })
-      .then((r) => r.ok)
-      .finally(() => setTimeout(() => (refreshing = null), 0)));
-
-  async function request<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
-    let res: Response;
-    try {
-      res = await fetch(`${baseUrl}${path}`, {
-        method,
-        credentials: 'include',
-        headers: { 'content-type': 'application/json', 'x-requested-with': 'avs' },
-        body: body === undefined ? undefined : JSON.stringify(body),
+  const refreshOnce = () => {
+    if (!refreshSession) return Promise.resolve(false);
+    inflightRefresh ??= refreshSession()
+      .catch(() => false)
+      .finally(() => {
+        inflightRefresh = null;
       });
-    } catch {
-      throw new ApiError(0, 'Can’t reach the server. Check your connection and try again.', null);
+    return inflightRefresh;
+  };
+
+  async function send(method: Method, path: string, body: unknown, init?: RequestInitLite) {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (method !== 'GET') {
+      const token = await getCsrfToken?.();
+      if (token) headers['X-CSRF-Token'] = token;
     }
-    if (res.status === 401 && retry && !path.startsWith('/auth/')) {
-      if (await refresh()) return request<T>(method, path, body, false);
+    return fetchImpl(`${root}${path}`, {
+      method,
+      headers,
+      credentials: 'include',
+      body: body === undefined ? null : JSON.stringify(body),
+      signal: init?.signal ?? null,
+    });
+  }
+
+  async function request<T>(
+    method: Method,
+    path: string,
+    body?: unknown,
+    init?: RequestInitLite,
+  ): Promise<T> {
+    let res = await send(method, path, body, init);
+    if (res.status === 401 && !init?.noRefresh) {
+      if (await refreshOnce()) res = await send(method, path, body, init);
+      if (res.status === 401) onUnauthenticated?.();
     }
     const text = await res.text();
-    let data: unknown = null;
+    let json: unknown;
     try {
-      data = text ? JSON.parse(text) : null;
+      json = text ? JSON.parse(text) : undefined;
     } catch {
-      // A proxy's HTML error page or plain text: keep it as text, never a parse error.
-      data = text;
+      json = undefined;
     }
-    if (!res.ok) throw new ApiError(res.status, errorMessage(res.status, data), data);
-    return data as T;
+    if (!res.ok) {
+      const err = (json ?? {}) as {
+        code?: string;
+        message?: string;
+        details?: unknown;
+        requestId?: string;
+      };
+      throw new ApiError(
+        res.status,
+        err.code ?? 'HTTP_ERROR',
+        err.message ?? res.statusText,
+        err.details,
+        err.requestId,
+      );
+    }
+    return json as T;
   }
 
   return {
-    get: <T>(p: string) => request<T>('GET', p),
-    post: <T>(p: string, b?: unknown) => request<T>('POST', p, b ?? {}),
-    patch: <T>(p: string, b: unknown) => request<T>('PATCH', p, b),
-    put: <T>(p: string, b: unknown) => request<T>('PUT', p, b),
-    del: <T>(p: string, b?: unknown) => request<T>('DELETE', p, b),
-    /** Subscribe to job progress via SSE. Returns an unsubscribe function. */
-    jobEvents(jobId: string, onEvent: (e: { status: string; progress: number; message?: string | null; error?: string | null }) => void) {
-      const es = new EventSource(`${baseUrl}/jobs/${jobId}/events`, { withCredentials: true });
-      es.onmessage = (m) => onEvent(JSON.parse(m.data as string));
-      es.onerror = () => es.close();
-      return () => es.close();
-    },
+    request,
+    get: (p, i) => request('GET', p, undefined, i),
+    post: (p, b, i) => request('POST', p, b, i),
+    patch: (p, b, i) => request('PATCH', p, b, i),
+    put: (p, b, i) => request('PUT', p, b, i),
+    delete: (p, i) => request('DELETE', p, undefined, i),
   };
 }
 
-export type ApiClient = ReturnType<typeof createApiClient>;
+/** Read a cookie in the browser; tries the __Host- prefixed name used on HTTPS first. */
+export function readBrowserCookie(name: string, cookieString: string): string | undefined {
+  const wanted = [`__Host-${name}`, name];
+  const pairs = cookieString.split(';').map((p) => p.trim().split('='));
+  for (const w of wanted) {
+    const hit = pairs.find(([k]) => k === w);
+    if (hit?.[1]) return decodeURIComponent(hit[1]);
+  }
+  return undefined;
+}

@@ -1,0 +1,301 @@
+import { EMPTY_SCRIPT_BRIEF, heuristicScript } from '@uvs/ai-core';
+import type { Agent } from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createTestApp, createUser, loginAgent, resetDb, type TestApp } from './helpers.js';
+
+describe('Video rendering (e2e)', () => {
+  let t: TestApp;
+  let agent: Agent;
+  let csrf: string;
+  let ownerId: string;
+  let itemId: string;
+  let versionId: string;
+  let sceneCount: number;
+
+  const post = (path: string, body: object = {}) =>
+    agent.post(`/api/v1${path}`).set('x-csrf-token', csrf).send(body);
+  const get = (path: string) => agent.get(`/api/v1${path}`);
+
+  async function asset(kind: 'IMAGE' | 'AUDIO' | 'VIDEO') {
+    return t.prisma.asset.create({
+      data: {
+        ownerId,
+        kind,
+        origin: 'GENERATED',
+        status: 'READY',
+        storageKey: `owners/${ownerId}/${kind}/${String(Math.random())}`,
+        mimeType: kind === 'IMAGE' ? 'image/png' : kind === 'AUDIO' ? 'audio/wav' : 'video/mp4',
+        title: kind,
+        license: 'test',
+        durationSec: kind === 'IMAGE' ? null : 2,
+      },
+    });
+  }
+  async function select(
+    scene: number,
+    role: 'VISUAL' | 'VOICE',
+    kind: 'IMAGE' | 'AUDIO' | 'VIDEO',
+  ) {
+    const a = await asset(kind);
+    await t.prisma.mediaSelection.upsert({
+      where: {
+        scriptVersionId_sceneIndex_role: { scriptVersionId: versionId, sceneIndex: scene, role },
+      },
+      create: { ownerId, scriptVersionId: versionId, sceneIndex: scene, role, assetId: a.id },
+      update: { assetId: a.id },
+    });
+    return a;
+  }
+  async function allMedia() {
+    for (let i = 0; i < sceneCount; i++) {
+      await select(i, 'VISUAL', 'IMAGE');
+      await select(i, 'VOICE', 'AUDIO');
+    }
+  }
+
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+  beforeEach(async () => {
+    await resetDb(t.prisma);
+    t.queue.jobs = [];
+    ownerId = (await createUser(t.prisma, 'owner@example.com')).id;
+    ({ agent, csrf } = await loginAgent(t.app, 'owner@example.com'));
+    const projectId = (
+      await post('/projects', { name: 'Cat Facts', category: 'ANIMALS_NATURE' }).expect(201)
+    ).body.id;
+    itemId = (
+      await post(`/projects/${projectId}/content-items`, { title: 'Why cats purr' }).expect(201)
+    ).body.id;
+    await t.prisma.contentItem.update({
+      where: { id: itemId },
+      data: { contentType: 'FICTIONAL' },
+    });
+    const content = heuristicScript({
+      language: 'en',
+      mode: 'IDEA',
+      brief: EMPTY_SCRIPT_BRIEF,
+      assets: [],
+      item: {
+        title: 'Why cats purr',
+        topic: 'purring',
+        prompt: '',
+        contentType: 'FICTIONAL',
+        category: 'ANIMALS_NATURE',
+        riskLevel: 'LOW',
+      },
+      rules: {
+        safety: {},
+        style: { tone: '', readingLevel: '', callToAction: '' },
+        disclosure: { aiGeneratedLabel: true },
+      },
+      defaults: { channelName: 'Cat Facts', durationSec: 30, visualStyle: 'watercolor', tone: '' },
+      audience: null,
+      template: { customInstructions: '' },
+      claims: [],
+      instructions: '',
+      references: {
+        contextSnapshotId: null,
+        researchSnapshotId: null,
+        verificationSnapshotId: null,
+      },
+    });
+    sceneCount = content.scenes.length;
+    const script = await t.prisma.script.create({
+      data: { ownerId, contentItemId: itemId, language: 'en', latestVersion: 1 },
+    });
+    versionId = (
+      await t.prisma.scriptVersion.create({
+        data: {
+          ownerId,
+          scriptId: script.id,
+          version: 1,
+          language: 'en',
+          origin: 'GENERATED',
+          content,
+          contentHash: 'h',
+          claimIds: [],
+          durationSec: 30,
+          notes: [],
+        },
+      })
+    ).id;
+  });
+
+  it('reports what can be rendered without exposing provider details', async () => {
+    const o = (await get('/video-render-options').expect(200)).body;
+    expect(o.aiAnimation).toBe(false);
+    expect(o.outputs['portrait-1080']).toEqual({ width: 1080, height: 1920 });
+    expect(o.defaults).toMatchObject({ output: 'portrait-1080', fps: 30 });
+  });
+
+  it('needs a visual and narration for every scene', async () => {
+    await select(0, 'VISUAL', 'IMAGE');
+    const res = await post(`/script-versions/${versionId}/videos`).expect(422);
+    expect(res.body.code).toBe('MEDIA_INCOMPLETE');
+    expect(res.body.details.missing).toContainEqual({ scene: 1, role: 'VOICE' });
+    expect(res.body.details.missing).toContainEqual({ scene: 2, role: 'VISUAL' });
+  });
+
+  it('queues a new revision with frozen scenes, defaulting to 1080×1920 at 30 fps (AC-09.4, P09-WK-05)', async () => {
+    await allMedia();
+    const res = await post(`/script-versions/${versionId}/videos`).expect(202);
+    expect(res.body.video).toMatchObject({ revision: 1, status: 'QUEUED', mode: 'TEMPLATE' });
+    expect(res.body.video.settings).toEqual({
+      preset: 'portrait-1080',
+      width: 1080,
+      height: 1920,
+      fps: 30,
+      burnSubtitles: true,
+      showTitle: true,
+      music: true,
+      musicVolume: 0.35,
+      soundEffects: true,
+    });
+    const [job] = t.queue.jobs;
+    expect([job?.queue, job?.name]).toEqual(['video', 'video.render']);
+    expect((job?.payload as { data: unknown }).data).toEqual({ videoId: res.body.video.id });
+
+    expect((await post(`/script-versions/${versionId}/videos`).expect(409)).body.code).toBe(
+      'RENDER_IN_PROGRESS',
+    );
+
+    const first = await t.prisma.videoScene.findFirstOrThrow({
+      where: { videoId: res.body.video.id, index: 0 },
+    });
+    await t.prisma.video.update({ where: { id: res.body.video.id }, data: { status: 'READY' } });
+    // Changing a scene's media afterwards does not touch revision 1.
+    const replacement = await select(0, 'VISUAL', 'IMAGE');
+    const second = await post(`/script-versions/${versionId}/videos`, {
+      output: 'portrait-720',
+      fps: 25,
+      burnSubtitles: false,
+    }).expect(202);
+    expect(second.body.video.revision).toBe(2);
+    expect(second.body.video.settings).toMatchObject({
+      width: 720,
+      height: 1280,
+      fps: 25,
+      burnSubtitles: false,
+    });
+    expect(
+      (
+        await t.prisma.videoScene.findFirstOrThrow({
+          where: { videoId: res.body.video.id, index: 0 },
+        })
+      ).visualAssetId,
+    ).toBe(first.visualAssetId);
+    expect(
+      (
+        await t.prisma.videoScene.findFirstOrThrow({
+          where: { videoId: second.body.video.id, index: 0 },
+        })
+      ).visualAssetId,
+    ).toBe(replacement.id);
+
+    const list = (await get(`/content-items/${itemId}/videos`).expect(200)).body;
+    expect(list.map((v: { revision: number }) => v.revision)).toEqual([2, 1]);
+    const detail = (await get(`/videos/${second.body.video.id}`).expect(200)).body;
+    expect(detail.scenes).toHaveLength(sceneCount);
+    expect(detail.job.status).toBe('QUEUED');
+    expect(detail.videoUrl).toBeNull(); // nothing to play until it is rendered
+  });
+
+  it('checks modes: AI animation needs a provider or clips, hybrid needs a mode per scene (AC-09.2)', async () => {
+    await allMedia();
+    expect(
+      (await post(`/script-versions/${versionId}/videos`, { mode: 'AI_ANIMATION' }).expect(422))
+        .body.code,
+    ).toBe('AI_ANIMATION_UNAVAILABLE');
+    expect(
+      (
+        await post(`/script-versions/${versionId}/videos`, {
+          mode: 'HYBRID',
+          sceneModes: ['TEMPLATE'],
+        }).expect(422)
+      ).body.code,
+    ).toBe('SCENE_MODES_MISMATCH');
+    // A scene whose visual is already a clip can be "AI animated" without a provider.
+    await select(0, 'VISUAL', 'VIDEO');
+    const modes = Array.from({ length: sceneCount }, (_, i) =>
+      i === 0 ? 'AI_ANIMATION' : 'TEMPLATE',
+    );
+    const res = await post(`/script-versions/${versionId}/videos`, {
+      mode: 'HYBRID',
+      sceneModes: modes,
+    }).expect(202);
+    const scenes = await t.prisma.videoScene.findMany({
+      where: { videoId: res.body.video.id },
+      orderBy: { index: 'asc' },
+    });
+    expect(scenes.map((s) => s.mode)).toEqual(modes);
+    await post(`/script-versions/${versionId}/videos`, { mode: 'TEMPLATE', fps: 60 }).expect(400);
+    await post(`/script-versions/${versionId}/videos`, { mode: 'TEMPLATE', output: '4k' }).expect(
+      400,
+    );
+  });
+
+  it('refuses versions with blocking issues and hides other owners’ videos', async () => {
+    await allMedia();
+    await t.prisma.scriptVersion.update({ where: { id: versionId }, data: { traceable: false } });
+    expect((await post(`/script-versions/${versionId}/videos`).expect(422)).body.code).toBe(
+      'SCRIPT_NOT_TRACEABLE',
+    );
+    await t.prisma.scriptVersion.update({ where: { id: versionId }, data: { traceable: true } });
+    const v = (await post(`/script-versions/${versionId}/videos`).expect(202)).body.video;
+
+    await createUser(t.prisma, 'other@example.com');
+    const other = await loginAgent(t.app, 'other@example.com');
+    await other.agent.get(`/api/v1/videos/${v.id}`).expect(404);
+    await other.agent.get(`/api/v1/content-items/${itemId}/videos`).expect(404);
+    await other.agent
+      .post(`/api/v1/script-versions/${versionId}/videos`)
+      .set('x-csrf-token', other.csrf)
+      .send({})
+      .expect(404);
+  });
+
+  it('exports SubRip subtitles: planned from the script, exact from the rendered video', async () => {
+    // Before any render: planned timing from the script, voiced scenes timed by their narration.
+    await allMedia();
+    const planned = await get(`/script-versions/${versionId}/subtitles.srt`).expect(200);
+    expect(planned.headers['content-type']).toContain('application/x-subrip');
+    expect(planned.headers['content-disposition']).toBe(
+      'attachment; filename="why-cats-purr-v1.srt"',
+    );
+    expect(planned.text).toMatch(/^1\n00:00:00,000 --> 00:00:0\d,\d{3}\n/);
+    expect(planned.text.split('\n\n').length).toBeGreaterThanOrEqual(sceneCount - 1);
+
+    const v = (await post(`/script-versions/${versionId}/videos`).expect(202)).body.video;
+    expect((await get(`/videos/${v.id}/subtitles.srt`).expect(409)).body.code).toBe(
+      'SUBTITLES_NOT_READY',
+    );
+    const vtt = await asset('VIDEO');
+    const key = `owners/${ownerId}/subs.vtt`;
+    await t.storage.put(
+      key,
+      new TextEncoder().encode('WEBVTT\n\n1\n00:00:00.500 --> 00:00:02.000\nCats purr.\n'),
+      'text/vtt',
+    );
+    const sub = await t.prisma.asset.update({
+      where: { id: vtt.id },
+      data: { kind: 'SUBTITLE', storageKey: key, mimeType: 'text/vtt' },
+    });
+    await t.prisma.video.update({
+      where: { id: v.id },
+      data: { status: 'READY', subtitleAssetId: sub.id },
+    });
+    const srt = await get(`/videos/${v.id}/subtitles.srt`).expect(200);
+    expect(srt.text).toBe('1\n00:00:00,500 --> 00:00:02,000\nCats purr.\n');
+    expect(srt.headers['content-disposition']).toBe('attachment; filename="why-cats-purr-r1.srt"');
+
+    // Owner-scoped like everything else.
+    await createUser(t.prisma, 'other@example.com');
+    const other = await loginAgent(t.app, 'other@example.com');
+    await other.agent.get(`/api/v1/videos/${v.id}/subtitles.srt`).expect(404);
+    await other.agent.get(`/api/v1/script-versions/${versionId}/subtitles.srt`).expect(404);
+  });
+});

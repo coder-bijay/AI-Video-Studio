@@ -1,18 +1,42 @@
-name: deploy-api
+name: Deploy api
+
 on:
   push:
     branches: [main]
     paths:
-      - apps/api/**
-      - packages/**
-      - pnpm-lock.yaml
+      - 'apps/api/**'
+      - 'packages/**'
+      - 'prisma/**'
+      - 'infrastructure/docker/node-service.Dockerfile'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-api.yml'
+      - '.github/workflows/_deploy-service.yml'
   workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [production, staging]
+        default: production
+      image_tag:
+        description: Redeploy an existing tag (rollback). Leave empty to build this commit.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   deploy:
     uses: ./.github/workflows/_deploy-service.yml
     with:
       service: api
-      run-migrations: true
-      health-url: ${{ vars.API_HEALTH_URL }}
-    secrets: inherit
+      dockerfile: infrastructure/docker/node-service.Dockerfile
+      environment: ${{ inputs.environment || 'production' }}
+      image_tag: ${{ inputs.image_tag || '' }}
+      run_migrations: true
+    secrets:
+      DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL_API }}
+      DEPLOY_WEBHOOK_TOKEN: ${{ secrets.DEPLOY_WEBHOOK_TOKEN }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      HEALTHCHECK_URL: ${{ secrets.API_HEALTHCHECK_URL }}

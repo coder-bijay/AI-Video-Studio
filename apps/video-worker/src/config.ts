@@ -1,0 +1,50 @@
+import {
+  baseEnvSchema,
+  databaseEnvSchema,
+  loadConfig,
+  redisEnvSchema,
+  s3EnvSchema,
+  workerEnvSchema,
+  z,
+} from '@uvs/config';
+
+/** Blank lines copied from .env.example mean "not set". */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
+
+export const workerConfigSchema = baseEnvSchema
+  .extend(redisEnvSchema.shape)
+  .extend(databaseEnvSchema.shape)
+  .extend(s3EnvSchema.shape)
+  .extend(workerEnvSchema.shape)
+  .extend({
+    VIDEO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(1),
+    /**
+     * Without keys: free providers in production (espeak-ng voice, Openverse photos), deterministic
+     * mocks in development.
+     */
+    ELEVENLABS_API_KEY: optional(z.string().min(1)),
+    ELEVENLABS_MODEL: optional(z.string().min(1)),
+    IMAGE_PROVIDER: optional(z.enum(['openai', 'openverse'])),
+    STOCK_IMAGE_PROVIDER: optional(z.enum(['openverse'])),
+    VOICE_PROVIDER: optional(z.enum(['elevenlabs', 'espeak'])),
+    IMAGE_PROVIDER_API_KEY: optional(z.string().min(1)),
+    IMAGE_MODEL: optional(z.string().min(1)),
+    /** `mock`: FFmpeg stand-in for image-to-video (development only). Unset: template motion only. */
+    MOTION_PROVIDER: optional(z.enum(['mock'])),
+    /** Scratch space for renders; each video gets its own folder, removed when the job ends. */
+    TEMP_STORAGE_PATH: z.string().min(1).default('/tmp/universal-video'),
+  })
+  .superRefine((c, ctx) => {
+    if (c.NODE_ENV !== 'production') return;
+    if (c.MOTION_PROVIDER === 'mock')
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MOTION_PROVIDER'],
+        message: 'the mock is not allowed in production',
+      });
+  });
+
+export type WorkerConfig = z.output<typeof workerConfigSchema>;
+
+export const loadWorkerConfig = () => loadConfig(workerConfigSchema);

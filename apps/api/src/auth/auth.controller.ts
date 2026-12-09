@@ -1,105 +1,108 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { z } from 'zod';
-import { config, CurrentUser, Db, logger, Public, ZodPipe, type AuthUser } from '../common/common';
-import { ACCESS_TTL_SEC, SessionStore } from './sessions';
+import { type AuthContext, CurrentUser, Public } from '../common/auth-context.js';
+import { unauthorized } from '../common/errors.js';
+import { ZodPipe } from '../common/zod-validation.pipe.js';
+import { API_CONFIG, type ApiConfig, cookieSecure } from '../config/app-config.js';
+import { UsersService } from '../users/users.service.js';
+import { type LoginDto, loginSchema } from './auth.dto.js';
+import {
+  clearAuthCookies,
+  cookieNames,
+  type CookieNames,
+  setAuthCookies,
+  setCsrfCookie,
+} from './cookies.js';
+import { PasswordService } from './password.service.js';
+import { SessionService } from './session.service.js';
+import { TokenService } from './token.service.js';
 
-const LoginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+/** Read at request time (validated in app-config); tests raise it to avoid tripping the limiter. */
+const authRateLimit = () => Number(process.env.AUTH_RATE_LIMIT_PER_MIN ?? 10);
 
-const cookieOpts = {
-  httpOnly: true,
-  sameSite: 'strict' as const,
-  secure: config.NODE_ENV === 'production',
-  path: '/',
+const readCookie = (req: Request, name: string): string | undefined => {
+  const v: unknown = (req.cookies as Record<string, unknown> | undefined)?.[name];
+  return typeof v === 'string' && v ? v : undefined;
 };
-const refreshCookieOpts = { ...cookieOpts, path: '/api/v1/auth' };
 
 @Controller('auth')
 export class AuthController {
-  private readonly sessions: SessionStore;
-  constructor(private readonly db: Db) {
-    this.sessions = new SessionStore(db.client, config.JWT_REFRESH_SECRET);
+  private readonly secure: boolean;
+  private readonly names: CookieNames;
+
+  constructor(
+    @Inject(API_CONFIG) config: ApiConfig,
+    private readonly users: UsersService,
+    private readonly passwords: PasswordService,
+    private readonly sessions: SessionService,
+    private readonly tokens: TokenService,
+  ) {
+    this.secure = cookieSecure(config);
+    this.names = cookieNames(this.secure);
   }
 
-  private setAccess(res: Response, user: { id: string; email: string }, sessionId: string) {
-    const access = jwt.sign({ sub: user.id, email: user.email, sid: sessionId }, config.JWT_ACCESS_SECRET, { expiresIn: ACCESS_TTL_SEC });
-    res.cookie('avs_access', access, { ...cookieOpts, maxAge: ACCESS_TTL_SEC * 1000 });
-  }
-
-  private setRefresh(res: Response, token: string, expiresAt: Date) {
-    res.cookie('avs_refresh', token, { ...refreshCookieOpts, expires: expiresAt });
-  }
-
-  private clear(res: Response) {
-    clearAuthCookies(res);
+  /** Issues (or reuses) the CSRF cookie and returns the token for the X-CSRF-Token header. */
+  @Public()
+  @Get('csrf')
+  csrf(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const existing = readCookie(req, this.names.csrf);
+    const csrfToken = existing && existing.length >= 32 ? existing : this.tokens.newOpaqueToken();
+    setCsrfCookie(res, this.names, this.secure, csrfToken);
+    return { csrfToken };
   }
 
   @Public()
+  @Throttle({ default: { limit: authRateLimit, ttl: 60_000 } })
   @Post('login')
   @HttpCode(200)
-  async login(@Body(new ZodPipe(LoginSchema)) body: z.infer<typeof LoginSchema>, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const user = await this.db.client.user.findUnique({ where: { email: body.email } });
-    // An account being erased cannot sign in again (same message, so it reveals nothing).
-    if (!user || user.deletionRequestedAt || !(await bcrypt.compare(body.password, user.passwordHash))) throw new UnauthorizedException('Invalid credentials');
-    const { session, refreshToken } = await this.sessions.create(user.id, req.get('user-agent'));
-    this.setAccess(res, user, session.id);
-    this.setRefresh(res, refreshToken, session.expiresAt);
-    return { id: user.id, email: user.email, name: user.name };
+  async login(
+    @Body(new ZodPipe(loginSchema)) dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const user = await this.users.findByEmail(dto.email);
+    const ok = user
+      ? await this.passwords.verify(user.passwordHash, dto.password)
+      : await this.passwords.verifyAgainstDummy(dto.password);
+    if (!user || !ok) throw unauthorized('Invalid email or password');
+    const issued = await this.sessions.create(user.id, req.header('user-agent'));
+    setAuthCookies(res, this.names, this.secure, issued);
+    return { user: this.users.toProfile(user) };
   }
 
-  /**
-   * Rotates the refresh token (single use). A concurrent refresh with the just-replaced token
-   * gets a new access token only, and keeps the cookie the winning request set.
-   */
   @Public()
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('refresh')
   @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const outcome = await this.sessions.refresh(req.cookies?.['avs_refresh'] as string | undefined);
-    if (outcome.kind === 'rejected') {
-      if (outcome.reason === 'reuse')
-        logger.warn('refresh token reuse: session revoked', { sessionPrefix: SessionStore.parse(req.cookies?.['avs_refresh'])?.sessionId.slice(0, 8) });
-      this.clear(res);
-      throw new UnauthorizedException(outcome.reason === 'expired' ? 'Session expired' : undefined);
+    try {
+      const issued = await this.sessions.refresh(readCookie(req, this.names.refresh));
+      setAuthCookies(res, this.names, this.secure, issued);
+      return { ok: true, accessExpiresInSec: issued.accessMaxAgeSec };
+    } catch (err) {
+      clearAuthCookies(res, this.names, this.secure);
+      throw err;
     }
-    const user = await this.db.client.user.findUnique({ where: { id: outcome.session.userId }, select: { id: true, email: true } });
-    if (!user) {
-      this.clear(res);
-      throw new UnauthorizedException();
-    }
-    this.setAccess(res, user, outcome.session.id);
-    if (outcome.kind === 'rotated') this.setRefresh(res, outcome.refreshToken, outcome.session.expiresAt);
-    return { ok: true };
   }
 
-  /** Revokes the session server-side, using whichever credential the browser still holds. */
+  /** Public so an expired access token can still log out; revokes the session server-side. */
   @Public()
   @Post('logout')
-  @HttpCode(200)
-  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const revoked = await this.sessions.revokeByToken(req.cookies?.['avs_refresh'] as string | undefined, 'logout');
-    if (!revoked) {
-      const access = req.cookies?.['avs_access'] as string | undefined;
-      try {
-        const p = access ? (jwt.verify(access, config.JWT_ACCESS_SECRET) as { sid?: string }) : null;
-        if (p?.sid) await this.sessions.revoke(p.sid, 'logout');
-      } catch {
-        // Expired or invalid access token: nothing to revoke with it.
-      }
-    }
-    this.clear(res);
-    return { ok: true };
+  @HttpCode(204)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    const access = readCookie(req, this.names.access);
+    const refresh = readCookie(req, this.names.refresh);
+    const fromAccess = access ? await this.tokens.verifyAccess(access) : null;
+    const sessionId =
+      fromAccess?.sessionId ??
+      (refresh ? await this.sessions.sessionIdForRefreshToken(refresh) : null);
+    if (sessionId) await this.sessions.revoke(sessionId, 'logout');
+    clearAuthCookies(res, this.names, this.secure);
   }
 
   @Get('me')
-  me(@CurrentUser() user: AuthUser) {
-    return this.db.client.user.findUnique({ where: { id: user.id }, select: { id: true, email: true, name: true } });
+  async me(@CurrentUser() auth: AuthContext) {
+    return { user: this.users.toProfile(await this.users.getById(auth.userId)) };
   }
-}
-
-export function clearAuthCookies(res: Response) {
-  res.clearCookie('avs_access', cookieOpts);
-  res.clearCookie('avs_refresh', refreshCookieOpts);
 }

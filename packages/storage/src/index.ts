@@ -1,136 +1,175 @@
-import { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createHash, randomUUID } from 'node:crypto';
+import {
+  CreateBucketCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadBucketCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export interface StorageConfig {
-  endpoint: string;
+  endpoint?: string | undefined;
+  /** Host browsers reach; signed URLs are issued for it. Defaults to `endpoint`. */
+  publicEndpoint?: string | undefined;
   region: string;
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
-  /**
-   * Endpoint browsers use for signed URLs (e.g. https://files.example.com) when the service
-   * endpoint is only reachable inside a private network. Defaults to `endpoint`.
-   */
-  publicEndpoint?: string;
+  forcePathStyle?: boolean;
 }
 
-export const ALLOWED_UPLOAD_MIME = new Set(['image/png', 'image/jpeg', 'image/webp', 'audio/mpeg', 'audio/wav', 'video/mp4', 'text/vtt']);
-export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
-
-/** Magic-number check so a renamed file can't pass as media. */
-export function sniffMime(head: Buffer): string | null {
-  if (head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
-  if (head[0] === 0xff && head[1] === 0xd8) return 'image/jpeg';
-  if (head.subarray(0, 4).toString() === 'RIFF' && head.subarray(8, 12).toString() === 'WEBP') return 'image/webp';
-  if (head.subarray(0, 4).toString() === 'RIFF' && head.subarray(8, 12).toString() === 'WAVE') return 'audio/wav';
-  if (head.subarray(4, 8).toString() === 'ftyp') return 'video/mp4';
-  if (head.subarray(0, 3).toString() === 'ID3' || (head[0] === 0xff && (head[1]! & 0xe0) === 0xe0)) return 'audio/mpeg';
-  if (head.subarray(0, 6).toString() === 'WEBVTT') return 'text/vtt';
-  return null;
-}
-
-/** Owner ids are cuids; anything else (empty, '/', '..') is refused by deleteOwnerPrefix. */
-export const OWNER_ID_RE = /^[a-z0-9]{20,40}$/;
-
-export const sha256 = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
+/** Signed URL lifetime defaults: short-lived, private bucket (PRD §15). */
+export const DEFAULT_UPLOAD_TTL_SEC = 15 * 60;
+export const DEFAULT_DOWNLOAD_TTL_SEC = 10 * 60;
 
 export class ObjectStorage {
-  private s3: S3Client;
-  /** Signs browser-facing URLs against the public endpoint; never used for requests. */
-  private signer: S3Client;
-  constructor(private readonly cfg: StorageConfig) {
-    const client = (endpoint: string) =>
+  readonly client: S3Client;
+  /** Signs URLs for the public endpoint; signing is local, it never connects. */
+  private readonly signer: S3Client;
+  readonly bucket: string;
+
+  constructor(cfg: StorageConfig) {
+    this.bucket = cfg.bucket;
+    const make = (endpoint: string | undefined) =>
       new S3Client({
-        endpoint,
         region: cfg.region,
-        forcePathStyle: true,
+        endpoint,
+        forcePathStyle: cfg.forcePathStyle ?? true,
         credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
       });
-    this.s3 = client(cfg.endpoint);
-    this.signer = cfg.publicEndpoint && cfg.publicEndpoint !== cfg.endpoint ? client(cfg.publicEndpoint) : this.s3;
+    this.client = make(cfg.endpoint);
+    this.signer = cfg.publicEndpoint ? make(cfg.publicEndpoint) : this.client;
   }
 
-  keyFor(ownerId: string, projectId: string, ext: string) {
-    return `${ownerId}/${projectId}/${randomUUID()}.${ext.replace(/[^a-z0-9]/gi, '')}`;
-  }
-
-  /** Signed PUT for a browser upload (public endpoint). */
-  uploadUrl(key: string, contentType: string, expiresIn = 900) {
-    return getSignedUrl(this.signer, new PutObjectCommand({ Bucket: this.cfg.bucket, Key: key, ContentType: contentType }), { expiresIn });
-  }
-
-  /** Signed GET for a browser (public endpoint). */
-  downloadUrl(key: string, expiresIn = 900, opts: { filename?: string } = {}) {
-    // A filename makes the browser save the file instead of playing it (ASCII-only to keep the header valid).
-    const name = opts.filename?.replace(/[^\w.-]+/g, '-').slice(0, 120);
-    const disposition = name ? { ResponseContentDisposition: `attachment; filename="${name}"` } : {};
-    return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key, ...disposition }), { expiresIn });
-  }
-
-  /** Signed GET for a service inside the private network (service endpoint). */
-  internalDownloadUrl(key: string, expiresIn = 900) {
-    return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key }), { expiresIn });
-  }
-
-  async getBuffer(key: string): Promise<Buffer> {
-    const r = await this.s3.send(new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key }));
-    return Buffer.from(await r.Body!.transformToByteArray());
-  }
-
-  /** Streams an object (internal endpoint), e.g. to the malware scanner, without buffering it whole. */
-  async getStream(key: string): Promise<AsyncIterable<Uint8Array>> {
-    const r = await this.s3.send(new GetObjectCommand({ Bucket: this.cfg.bucket, Key: key }));
-    if (!r.Body) throw new Error('Object has no body');
-    return r.Body as unknown as AsyncIterable<Uint8Array>;
-  }
-
-  async put(key: string, body: Buffer, contentType: string) {
-    await this.s3.send(new PutObjectCommand({ Bucket: this.cfg.bucket, Key: key, Body: body, ContentType: contentType }));
-    return { key, checksum: sha256(body), size: body.length };
-  }
-
-  /**
-   * Deletes every object under one owner's prefix (all keys are `<ownerId>/...`, see keyFor).
-   * Only an owner prefix is accepted, so a bad argument can never empty the bucket.
-   * Idempotent; returns how many objects were deleted.
-   */
-  async deleteOwnerPrefix(ownerId: string): Promise<number> {
-    if (!OWNER_ID_RE.test(ownerId)) throw new Error('Refusing to delete: not an owner id');
-    const Prefix = `${ownerId}/`;
-    let deleted = 0;
-    let ContinuationToken: string | undefined;
-    do {
-      const page = await this.s3.send(new ListObjectsV2Command({ Bucket: this.cfg.bucket, Prefix, ContinuationToken, MaxKeys: 1000 }));
-      const keys = (page.Contents ?? []).map((o) => o.Key).filter((k): k is string => Boolean(k?.startsWith(Prefix)));
-      if (keys.length) {
-        const r = await this.s3.send(new DeleteObjectsCommand({ Bucket: this.cfg.bucket, Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true } }));
-        if (r.Errors?.length) throw new Error(`Could not delete ${r.Errors.length} object(s) under the owner prefix`);
-        deleted += keys.length;
-      }
-      ContinuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
-    } while (ContinuationToken);
-    return deleted;
-  }
-
-  /**
-   * Deletes the given keys, all of which must sit under this owner's prefix (refused otherwise,
-   * so one owner's call can never touch another owner's files). Idempotent; returns the count.
-   */
-  async deleteKeys(ownerId: string, keys: string[]): Promise<number> {
-    if (!OWNER_ID_RE.test(ownerId)) throw new Error('Refusing to delete: not an owner id');
-    const unique = [...new Set(keys)];
-    if (unique.some((k) => !k.startsWith(`${ownerId}/`) || k.includes('..'))) throw new Error("Refusing to delete: a key is outside the owner's prefix");
-    for (let i = 0; i < unique.length; i += 1000) {
-      const batch = unique.slice(i, i + 1000);
-      const r = await this.s3.send(new DeleteObjectsCommand({ Bucket: this.cfg.bucket, Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true } }));
-      if (r.Errors?.length) throw new Error(`Could not delete ${r.Errors.length} file(s)`);
+  async ensureBucket(): Promise<void> {
+    try {
+      await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
+    } catch {
+      await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }));
     }
-    return unique.length;
   }
 
-  /** Idempotent: deleting a key that does not exist succeeds. */
-  async delete(key: string) {
-    await this.s3.send(new DeleteObjectCommand({ Bucket: this.cfg.bucket, Key: key }));
+  async isHealthy(): Promise<boolean> {
+    try {
+      await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  presignUpload(
+    key: string,
+    contentType: string,
+    maxTtlSec = DEFAULT_UPLOAD_TTL_SEC,
+  ): Promise<string> {
+    return getSignedUrl(
+      this.signer,
+      new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: contentType }),
+      { expiresIn: maxTtlSec },
+    );
+  }
+
+  /** `filename` makes the browser download rather than display (used for originals). */
+  presignDownload(
+    key: string,
+    ttlSec = DEFAULT_DOWNLOAD_TTL_SEC,
+    filename?: string,
+  ): Promise<string> {
+    return getSignedUrl(
+      this.signer,
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ResponseContentDisposition: filename
+          ? `attachment; filename="${filename.replace(/[^\w.\- ]/g, '_')}"`
+          : undefined,
+      }),
+      { expiresIn: ttlSec },
+    );
+  }
+
+  async put(
+    key: string,
+    body: Buffer | Uint8Array,
+    contentType: string,
+  ): Promise<{ checksum: string }> {
+    const checksum = sha256(body);
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+        Metadata: { sha256: checksum },
+      }),
+    );
+    return { checksum };
+  }
+
+  async head(key: string): Promise<{ size: number; contentType: string | undefined } | null> {
+    try {
+      const r = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      return { size: r.ContentLength ?? 0, contentType: r.ContentType };
+    } catch {
+      return null;
+    }
+  }
+
+  async getBytes(key: string): Promise<Uint8Array> {
+    const r = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if (!r.Body) throw new Error(`Empty object body: ${key}`);
+    return r.Body.transformToByteArray();
+  }
+
+  /** SHA-256 (hex) of a stored object, streamed so large videos are not held in memory. */
+  async sha256(key: string): Promise<string> {
+    const r = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if (!r.Body) throw new Error(`Empty object body: ${key}`);
+    const hash = createHash('sha256');
+    for await (const chunk of r.Body as AsyncIterable<Uint8Array>) hash.update(chunk);
+    return hash.digest('hex');
+  }
+
+  /** First bytes of an object (for signature checks) without downloading all of it. */
+  async getRange(key: string, length: number): Promise<Uint8Array> {
+    const r = await this.client.send(
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Range: `bytes=0-${String(length - 1)}`,
+      }),
+    );
+    if (!r.Body) throw new Error(`Empty object body: ${key}`);
+    return r.Body.transformToByteArray();
+  }
+
+  async delete(key: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 }
+
+export function sha256(data: Buffer | Uint8Array | string): string {
+  return createHash('sha256').update(data).digest('hex');
+}
+
+const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
+
+/** Owner-scoped object key: owners/{ownerId}/projects/{projectId}/{kind}/{uuid}{ext}. */
+export function buildObjectKey(parts: {
+  ownerId: string;
+  projectId?: string | undefined;
+  kind: string;
+  extension?: string;
+}): string {
+  for (const seg of [parts.ownerId, parts.projectId, parts.kind].filter((s): s is string => !!s)) {
+    if (!SAFE_SEGMENT.test(seg)) throw new Error(`Unsafe storage key segment: ${seg}`);
+  }
+  const ext = parts.extension ? `.${parts.extension.replace(/[^a-z0-9]/gi, '').toLowerCase()}` : '';
+  const scope = parts.projectId ? `projects/${parts.projectId}/` : '';
+  return `owners/${parts.ownerId}/${scope}${parts.kind}/${randomUUID()}${ext}`;
+}
+export * from './temp.js';

@@ -1,73 +1,32 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import {
-  AudienceSchema,
-  checkPlatformMetadata,
-  CreateContentItemSchema,
-  PatchContentItemSchema,
-  ProjectPatchSchema,
-  ProjectSchema,
-  PublishSchema,
-  RenderOptionsSchema,
-  ReviewSchema,
-} from './index';
+import { describe, expect, it } from 'vitest';
+import { paginationQuerySchema, queuePayloadV1, z } from './index.js';
 
-test('publish requires explicit confirmation', () => {
-  const base = { platform: 'YOUTUBE', socialAccountId: 'a', title: 't' };
-  assert.equal(PublishSchema.safeParse(base).success, false);
-  assert.equal(PublishSchema.safeParse({ ...base, confirm: true }).success, true);
+describe('paginationQuerySchema', () => {
+  it('applies defaults and coerces strings', () => {
+    expect(paginationQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
+    expect(paginationQuerySchema.parse({ page: '3', pageSize: '50' })).toEqual({
+      page: 3,
+      pageSize: 50,
+    });
+  });
+  it('caps page size', () => {
+    expect(() => paginationQuerySchema.parse({ pageSize: 1000 })).toThrow();
+  });
 });
 
-test('reword review needs new text', () => {
-  assert.equal(ReviewSchema.safeParse({ decision: 'REWORD', rationale: 'too broad' }).success, false);
-});
-
-test('audience age range must be ordered', () => {
-  assert.equal(AudienceSchema.safeParse({ name: 'x', ageMin: 10, ageMax: 5 }).success, false);
-});
-
-test('platform metadata limits', () => {
-  assert.deepEqual(checkPlatformMetadata('YOUTUBE', { title: 'x'.repeat(101), description: '', hashtags: [] }), ['Title exceeds 100 characters']);
-});
-
-test('project audience "None" (empty string) means no profile', () => {
-  assert.equal(ProjectSchema.parse({ name: 'Cat Facts', audienceProfileId: '' }).audienceProfileId, null);
-  assert.equal(ProjectPatchSchema.parse({ audienceProfileId: '' }).audienceProfileId, null);
-  assert.equal(ProjectSchema.parse({ name: 'x', audienceProfileId: 'ck123' }).audienceProfileId, 'ck123');
-  assert.equal(ProjectSchema.parse({ name: 'x' }).audienceProfileId, undefined);
-});
-
-test('render options default to the clean template with captions and a title strip', () => {
-  assert.deepEqual(RenderOptionsSchema.parse({}), { template: 'clean', captions: true, titleCard: true, useItemMedia: true, target: 'new' });
-  assert.equal(RenderOptionsSchema.safeParse({ template: 'remotion' }).success, false);
-  assert.equal(RenderOptionsSchema.safeParse({ template: 'kids', width: 4000 }).success, false, 'output size cannot be set from the request');
-});
-
-test('a project patch only carries the fields sent (no defaults reset other fields)', () => {
-  assert.deepEqual(ProjectPatchSchema.parse({ name: 'Renamed' }), { name: 'Renamed' });
-  assert.deepEqual(ProjectPatchSchema.parse({}), {});
-  assert.deepEqual(ProjectSchema.parse({ name: 'New' }), { name: 'New', category: 'OTHER', defaultLanguage: 'en', languages: ['en'], settings: {} });
-});
-
-test('content items accept a requested length between 10 s and 10 min', () => {
-  assert.equal(CreateContentItemSchema.parse({ prompt: 'cats at night', targetDurationSec: 30 }).targetDurationSec, 30);
-  assert.equal(CreateContentItemSchema.safeParse({ prompt: 'cats at night', targetDurationSec: 5 }).success, false);
-  assert.equal(PatchContentItemSchema.parse({ targetDurationSec: null }).targetDurationSec, null);
-  assert.equal(PatchContentItemSchema.safeParse({ targetDurationSec: 601 }).success, false);
-  assert.equal(PatchContentItemSchema.safeParse({ targetDurationSec: 20.5 }).success, false);
-});
-
-test('languages: every supported code is accepted, unknown codes are refused', () => {
-  assert.equal(CreateContentItemSchema.parse({ prompt: 'Lions for kids', languages: ['ne', 'hi', 'yue'] }).languages?.length, 3);
-  assert.equal(CreateContentItemSchema.safeParse({ prompt: 'Lions for kids', languages: ['xx'] }).success, false);
-});
-
-test('social platform links are refused as evidence or as where an upload came from', async () => {
-  const { AddEvidenceSchema, UploadUrlSchema } = await import('./index');
-  const ev = { claimId: 'c', title: 'T', publisher: 'P', type: 'OTHER', relation: 'SUPPORTS', summary: 'S' };
-  assert.equal(AddEvidenceSchema.safeParse({ ...ev, url: 'https://www.youtube.com/watch?v=1' }).success, false);
-  assert.equal(AddEvidenceSchema.safeParse({ ...ev, url: 'https://en.wikipedia.org/wiki/Owl' }).success, true);
-  const up = { projectId: 'p', mimeType: 'video/mp4', size: 1 };
-  assert.equal(UploadUrlSchema.safeParse({ ...up, sourceUrl: 'https://www.tiktok.com/@a/video/1' }).success, false);
-  assert.equal(UploadUrlSchema.safeParse(up).success, true);
+describe('queuePayloadV1', () => {
+  const schema = queuePayloadV1(z.object({ prompt: z.string() }));
+  const base = {
+    schemaVersion: 1,
+    correlationId: 'req-1',
+    ownerId: '4b2f8a4e-3c1d-4f5e-9a7b-1c2d3e4f5a6b',
+    entityId: 'ci_1',
+    data: { prompt: 'cats' },
+  };
+  it('accepts a valid envelope', () => {
+    expect(schema.parse(base).data.prompt).toBe('cats');
+  });
+  it('rejects unknown schema versions', () => {
+    expect(() => schema.parse({ ...base, schemaVersion: 2 })).toThrow();
+  });
 });

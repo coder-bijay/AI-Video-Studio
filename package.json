@@ -1,49 +1,32 @@
 {
-  "name": "ai-video-studio",
+  "name": "universal-ai-video-studio",
   "private": true,
-  "version": "0.1.0",
-  "description": "Universal AI Video Studio: turn any topic into researched, verified, narrated and publishable short-form videos.",
-  "packageManager": "pnpm@9.15.0",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
+    "dev": "turbo run dev",
     "build": "turbo run build",
-    "dev": "turbo run dev --parallel",
+    "build:affected": "turbo run build --filter=...[origin/develop]",
+    "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "lint": "turbo run lint",
-    "clean": "rm -rf .turbo apps/*/dist apps/*/dist-test apps/*/.turbo apps/web/.next apps/web/tsconfig.tsbuildinfo packages/*/dist packages/*/dist-test packages/*/.turbo",
-    "db:generate": "pnpm --filter @avs/database generate",
-    "db:migrate": "pnpm --filter @avs/database migrate",
-    "db:seed": "pnpm --filter @avs/database seed",
-    "infra:up": "docker compose up -d postgres redis minio",
-    "infra:down": "docker compose down",
+    "test:affected": "turbo run test --filter=...[origin/develop]",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:affected": "turbo run build --affected",
-    "ops:drill": "pnpm --filter @avs/ops drill",
-    "e2e": "pnpm --filter @avs/e2e e2e",
-    "selfhost:smoke": "bash deploy/smoke/run.sh"
+    "db:generate": "pnpm --filter @uvs/database db:generate",
+    "db:migrate": "pnpm --filter @uvs/database db:migrate",
+    "db:deploy": "pnpm --filter @uvs/database db:deploy",
+    "db:seed": "pnpm --filter @uvs/api samples:seed",
+    "smoke": "node infrastructure/scripts/smoke-e2e.mjs",
+    "infra:up": "docker compose up -d postgres redis minio",
+    "infra:down": "docker compose down"
   },
   "devDependencies": {
-    "turbo": "^2.3.3",
-    "typescript": "^5.7.2",
-    "prettier": "^3.4.2"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "@prisma/client",
-      "@prisma/engines",
-      "prisma",
-      "esbuild",
-      "@nestjs/core",
-      "sharp"
-    ],
-    "overrides": {
-      "next>postcss": "^8.5.23",
-      "@prisma/config>effect": "^3.22.1",
-      "@prisma/config>deepmerge-ts": "^8.0.0"
-    }
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.3"
   }
 }

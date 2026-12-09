@@ -1,29 +1,42 @@
 {
-  "$schema": "https://turbo.build/schema.json",
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "globalDependencies": [".env.example", "packages/typescript-config/*.json"],
   "globalEnv": ["NODE_ENV"],
   "tasks": {
+    "db:generate": {
+      "inputs": ["../../prisma/**", "prisma.config.ts"],
+      "outputs": ["src/generated/**"]
+    },
     "build": {
-      "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["API_INTERNAL_URL"]
+      "dependsOn": ["^build", "db:generate"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.test.ts", "!**/*.spec.ts"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build", "db:generate"]
+    },
+    "lint": {
+      "dependsOn": ["^build", "db:generate"]
     },
     "test": {
-      "dependsOn": ["^build"],
-      "env": ["FFMPEG_TEST_BIN", "FFMPEG_TEST_FONT_DEVANAGARI", "FFMPEG_TEST_FONT_LATIN", "FFMPEG_TEST_WORKDIR", "TEST_DATABASE_URL"]
+      "dependsOn": ["^build", "db:generate"],
+      "env": ["DATABASE_URL", "TEST_DATABASE_URL", "REDIS_URL", "S3_*"],
+      "outputs": ["coverage/**"]
     },
-    "lint": {},
     "dev": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "db:generate"],
       "cache": false,
-      "persistent": true,
-      "passThroughEnv": ["*"]
+      "persistent": true
     },
-    "@avs/web#typecheck": {
-      "dependsOn": ["^build", "@avs/web#build"]
+    "@uvs/web#typecheck": {
+      "dependsOn": ["^build", "@uvs/web#build"]
+    },
+    "@uvs/web#build": {
+      "dependsOn": ["^build", "db:generate"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.test.ts", "!**/*.spec.ts"],
+      "outputs": [".next/**", "!.next/cache/**"],
+      "env": ["API_INTERNAL_URL", "NEXT_PUBLIC_*"]
     }
-  },
-  "globalPassThroughEnv": ["PRISMA_*", "NEXT_TELEMETRY_DISABLED"]
+  }
 }

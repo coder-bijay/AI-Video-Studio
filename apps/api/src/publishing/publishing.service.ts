@@ -1,0 +1,604 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { parseScriptContent } from '@uvs/ai-core';
+import type { Prisma, PrismaClient, PublishJob, PublishLog, SocialAccount } from '@uvs/database';
+import type { Logger } from '@uvs/logger';
+import { checkDestination, type Issue, PLATFORM_INFO, PlatformError } from '@uvs/publishing-core';
+import {
+  type Destination,
+  formatInZone,
+  type ListPublishJobsQuery,
+  localTimeToUtc,
+  PUBLISH_JOBS,
+  type PublishJobPayload,
+  type PublishNow,
+  type SchedulePublish,
+} from '@uvs/validation';
+import { ApprovalsService } from '../approvals/approvals.service.js';
+import { AppError, conflict } from '../common/errors.js';
+import { assertFound } from '../common/owner-scope.js';
+import { QueueService } from '../infra/queue.service.js';
+import { LOGGER, PRISMA } from '../infra/tokens.js';
+import { SocialService } from '../social/social.service.js';
+
+const MIN_LEAD_MS = 2 * 60_000;
+const MAX_LEAD_MS = 180 * 24 * 3600_000;
+
+const unprocessable = (code: string, message: string, details?: unknown) =>
+  new AppError(HttpStatus.UNPROCESSABLE_ENTITY, code, message, details);
+
+export const publishQueueJobId = (jobId: string, attempt: number) =>
+  `${PUBLISH_JOBS.publish}__${jobId}__${String(attempt)}`;
+
+type JobRow = PublishJob & {
+  socialAccount: Pick<SocialAccount, 'displayName' | 'handle' | 'status'>;
+  logs?: PublishLog[];
+};
+
+export const toPublishJobView = (j: JobRow) => ({
+  id: j.id,
+  requestId: j.requestId,
+  contentItemId: j.contentItemId,
+  videoId: j.videoId,
+  revision: j.revision,
+  checksum: j.checksum,
+  platform: j.platform,
+  socialAccountId: j.socialAccountId,
+  account: {
+    displayName: j.socialAccount.displayName,
+    handle: j.socialAccount.handle,
+    status: j.socialAccount.status,
+  },
+  metadata: j.metadata,
+  scheduledAt: j.scheduledAt?.toISOString() ?? null,
+  timezone: j.timezone,
+  scheduledLocal: j.scheduledAt && j.timezone ? formatInZone(j.scheduledAt, j.timezone) : null,
+  status: j.status,
+  remotePostId: j.remotePostId,
+  remoteUrl: j.remoteUrl,
+  attempts: j.attempts,
+  error: j.error,
+  errorKind: j.errorKind,
+  publishedAt: j.publishedAt?.toISOString() ?? null,
+  cancelledAt: j.cancelledAt?.toISOString() ?? null,
+  createdAt: j.createdAt.toISOString(),
+  updatedAt: j.updatedAt.toISOString(),
+  canRetry: j.status === 'FAILED',
+  canCancel: j.status === 'SCHEDULED' || j.status === 'QUEUED',
+  logs: j.logs?.map((l) => ({
+    at: l.at.toISOString(),
+    level: l.level,
+    event: l.event,
+    message: l.message,
+  })),
+});
+export type PublishJobView = ReturnType<typeof toPublishJobView>;
+
+/** Stable JSON (sorted keys) so the same request always hashes the same. */
+const stable = (v: unknown): string =>
+  Array.isArray(v)
+    ? `[${v.map(stable).join(',')}]`
+    : v && typeof v === 'object'
+      ? `{${Object.keys(v)
+          .sort()
+          .map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`)
+          .join(',')}}`
+      : JSON.stringify(v);
+
+/**
+ * Publishing (Phase 12). Only the exact approved revision can be published (AC-12.2), every
+ * destination is tracked on its own (AC-12.3), and repeats and retries reconcile instead of
+ * posting twice (AC-12.4).
+ */
+@Injectable()
+export class PublishingService {
+  constructor(
+    @Inject(PRISMA) private readonly prisma: PrismaClient,
+    @Inject(LOGGER) private readonly logger: Logger,
+    private readonly approvals: ApprovalsService,
+    private readonly social: SocialService,
+    private readonly queues: QueueService,
+  ) {}
+
+  /** Suggested metadata per platform from the approved script (title, caption, hashtags). */
+  async defaults(ownerId: string, videoId: string) {
+    const v = assertFound(
+      await this.prisma.video.findFirst({
+        where: { id: videoId, ownerId },
+        include: { scriptVersion: true, contentItem: true },
+      }),
+      'Video',
+    );
+    const content = parseScriptContent(v.scriptVersion.content);
+    const m = content.success ? content.data.metadata : null;
+    const title = (m?.title ?? v.contentItem.title).slice(0, 100);
+    const caption =
+      m?.caption ||
+      [content.success ? content.data.hook : '', content.success ? content.data.cta : '']
+        .filter(Boolean)
+        .join('\n\n');
+    // Openly licensed images must credit their authors (CC BY and similar).
+    const credited = await this.prisma.mediaSelection.findMany({
+      where: { scriptVersionId: v.scriptVersionId, ownerId, asset: { attribution: { not: null } } },
+      orderBy: { sceneIndex: 'asc' },
+      select: { asset: { select: { attribution: true, provider: true } } },
+    });
+    const credits = [
+      ...new Set(
+        credited
+          .filter((c) => c.asset.provider === 'openverse')
+          .map((c) => c.asset.attribution ?? '')
+          .filter((a) => a && !a.startsWith('Plain background')),
+      ),
+    ];
+    const creditBlock = credits.length ? `\n\nImage credits:\n${credits.join('\n')}` : '';
+    return {
+      title,
+      description: `${m?.description ?? caption}${creditBlock}`.slice(0, 5000),
+      caption,
+      hashtags: (m?.hashtags ?? []).map((h) => h.replace(/^#/, '')),
+      durationSec: v.durationSec,
+      width: (v.settings as { width?: number }).width ?? null,
+      height: (v.settings as { height?: number }).height ?? null,
+    };
+  }
+
+  /**
+   * The chosen accounts, each connected and linked to the video's project (Phase 19): a kids'
+   * channel never receives another project's video.
+   */
+  private async accountsFor(ownerId: string, contentItemId: string, ds: Destination[]) {
+    const { projectId } = await this.prisma.contentItem.findFirstOrThrow({
+      where: { id: contentItemId, ownerId },
+      select: { projectId: true },
+    });
+    const accounts = await this.prisma.socialAccount.findMany({
+      where: {
+        ownerId,
+        id: { in: ds.map((d) => d.socialAccountId) },
+        status: { not: 'DISCONNECTED' },
+      },
+      include: { projects: { where: { projectId }, select: { id: true } } },
+    });
+    for (const d of ds) {
+      const a = accounts.find((x) => x.id === d.socialAccountId);
+      if (!a)
+        throw unprocessable('ACCOUNT_NOT_FOUND', 'One of the chosen accounts is not connected', {
+          socialAccountId: d.socialAccountId,
+        });
+      if (!a.projects.length)
+        throw unprocessable(
+          'ACCOUNT_NOT_IN_PROJECT',
+          `${a.displayName} is not one of this project's accounts. Add it in the project's settings first.`,
+          { socialAccountId: a.id },
+        );
+    }
+    return accounts.map(({ projects: _, ...a }) => a);
+  }
+
+  /** Validates destinations against platform rules and the accounts' live limits (P12-BE-02). */
+  private async checkAll(
+    ownerId: string,
+    ds: Destination[],
+    accounts: SocialAccount[],
+    video: { durationSec: number; sizeBytes: number; width: number; height: number },
+  ) {
+    const problems: {
+      socialAccountId: string;
+      platform: string;
+      account: string;
+      errors: Issue[];
+    }[] = [];
+    const warnings: { socialAccountId: string; platform: string; warnings: Issue[] }[] = [];
+    for (const d of ds) {
+      const a = accounts.find((x) => x.id === d.socialAccountId);
+      if (!a) continue;
+      const label = `${PLATFORM_INFO[a.platform].label} (${a.displayName})`;
+      if (a.status !== 'CONNECTED') {
+        problems.push({
+          socialAccountId: a.id,
+          platform: a.platform,
+          account: label,
+          errors: [
+            {
+              field: 'account',
+              message:
+                a.status === 'NEEDS_PERMISSIONS'
+                  ? 'This account is missing a permission; reconnect it'
+                  : 'This account needs to be reconnected',
+            },
+          ],
+        });
+        continue;
+      }
+      let limits = null;
+      if (a.platform === 'TIKTOK') {
+        try {
+          const { accessToken } = await this.social.token(a);
+          limits =
+            (await this.social.adapters.TIKTOK?.limits({
+              accessToken,
+              account: { remoteId: a.remoteId, handle: a.handle },
+            })) ?? null;
+        } catch (err) {
+          if (err instanceof PlatformError)
+            throw new AppError(HttpStatus.BAD_GATEWAY, 'PLATFORM_ERROR', err.message);
+          throw err;
+        }
+      }
+      const r = checkDestination(a.platform, d, video, limits);
+      const errors = [...r.errors];
+      if (d.thumbnailAssetId && PLATFORM_INFO[a.platform].capabilities.customThumbnail) {
+        const img = await this.prisma.asset.findFirst({
+          where: {
+            id: d.thumbnailAssetId,
+            ownerId,
+            kind: 'IMAGE',
+            status: 'READY',
+            deletedAt: null,
+          },
+        });
+        if (!img)
+          errors.push({ field: 'thumbnailAssetId', message: 'Choose one of your ready images' });
+      }
+      if (errors.length)
+        problems.push({ socialAccountId: a.id, platform: a.platform, account: label, errors });
+      if (r.warnings.length)
+        warnings.push({ socialAccountId: a.id, platform: a.platform, warnings: r.warnings });
+    }
+    if (problems.length)
+      throw unprocessable('METADATA_INVALID', 'Some destinations need changes before publishing', {
+        problems,
+      });
+    return warnings;
+  }
+
+  /** Dry run for the confirmation step: the same checks, nothing is created. */
+  async preview(ownerId: string, videoId: string, dto: PublishNow | SchedulePublish) {
+    const { video } = await this.approvals.assertPublishable(
+      ownerId,
+      videoId,
+      dto.revision,
+      dto.checksum,
+    );
+    const accounts = await this.accountsFor(ownerId, video.contentItemId, dto.destinations);
+    const warnings = await this.checkAll(ownerId, dto.destinations, accounts, this.facts(video));
+    const at = 'schedule' in dto ? this.scheduleTime(dto.schedule) : null;
+    return {
+      ok: true,
+      warnings,
+      scheduledAt: at?.toISOString() ?? null,
+      scheduledLocal: at && 'schedule' in dto ? formatInZone(at, dto.schedule.timezone) : null,
+    };
+  }
+
+  private facts(v: {
+    durationSec: number | null;
+    sizeBytes: number | null;
+    settings: Prisma.JsonValue;
+  }) {
+    const s = v.settings as { width?: number; height?: number };
+    return {
+      durationSec: v.durationSec ?? 0,
+      sizeBytes: v.sizeBytes ?? 0,
+      width: s.width ?? 0,
+      height: s.height ?? 0,
+    };
+  }
+
+  /** Wall-clock time in a zone → UTC, refusing skipped (DST) times and times too soon or too far. */
+  private scheduleTime(s: { localTime: string; timezone: string }, now = new Date()) {
+    const r = localTimeToUtc(s.localTime, s.timezone);
+    if (!r.ok)
+      throw unprocessable(
+        r.reason === 'NONEXISTENT' ? 'SCHEDULE_TIME_NONEXISTENT' : 'SCHEDULE_TIME_INVALID',
+        r.reason === 'NONEXISTENT'
+          ? `${s.localTime} does not exist in ${s.timezone} (the clocks skip it for daylight saving)`
+          : 'That date and time is not valid',
+      );
+    const lead = r.utc.getTime() - now.getTime();
+    if (lead < MIN_LEAD_MS)
+      throw unprocessable('SCHEDULE_TOO_SOON', 'Schedule at least 2 minutes ahead, or publish now');
+    if (lead > MAX_LEAD_MS)
+      throw unprocessable('SCHEDULE_TOO_FAR', 'Schedule at most 180 days ahead');
+    return r.utc;
+  }
+
+  async publish(
+    ownerId: string,
+    videoId: string,
+    dto: PublishNow | SchedulePublish,
+    requestId?: string,
+  ) {
+    const schedule = 'schedule' in dto ? dto.schedule : null;
+    const payloadHash = createHash('sha256')
+      .update(
+        stable({
+          videoId,
+          revision: dto.revision,
+          checksum: dto.checksum,
+          destinations: dto.destinations,
+          schedule,
+        }),
+      )
+      .digest('hex');
+
+    // Idempotency first: a repeated request returns what the first one created (P12-QA-02).
+    const replay = await this.replay(ownerId, dto.idempotencyKey, payloadHash);
+    if (replay) return replay;
+
+    const { video, approval } = await this.approvals.assertPublishable(
+      ownerId,
+      videoId,
+      dto.revision,
+      dto.checksum,
+    );
+    const accounts = await this.accountsFor(ownerId, video.contentItemId, dto.destinations);
+    const warnings = await this.checkAll(ownerId, dto.destinations, accounts, this.facts(video));
+    const scheduledAt = schedule ? this.scheduleTime(schedule) : null;
+
+    const taken = await this.prisma.publishJob.findMany({
+      where: {
+        videoId: video.id,
+        socialAccountId: { in: accounts.map((a) => a.id) },
+        status: { notIn: ['FAILED', 'CANCELLED'] },
+      },
+      include: { socialAccount: true },
+    });
+    if (taken.length) {
+      // The same request may have committed between our first check and now (double submit).
+      const raced = await this.replay(ownerId, dto.idempotencyKey, payloadHash);
+      if (raced) return raced;
+      throw conflict(
+        'ALREADY_PUBLISHED',
+        `Revision ${String(video.revision)} is already ${taken[0]?.status === 'PUBLISHED' ? 'published' : 'being published'} to ${taken.map((t) => t.socialAccount.displayName).join(', ')}`,
+        { jobIds: taken.map((t) => t.id) },
+      );
+    }
+
+    let created: { request: { id: string }; jobs: JobRow[] };
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        const request = await tx.publishRequest.create({
+          data: {
+            ownerId,
+            videoId: video.id,
+            revision: video.revision,
+            checksum: video.checksum ?? '',
+            approvalId: approval.id,
+            idempotencyKey: dto.idempotencyKey,
+            payloadHash,
+            scheduledAt,
+            timezone: schedule?.timezone ?? null,
+          },
+        });
+        const jobs: JobRow[] = [];
+        for (const d of dto.destinations) {
+          const a = accounts.find((x) => x.id === d.socialAccountId);
+          if (!a) continue;
+          const { socialAccountId: _, ...metadata } = d;
+          const job = await tx.publishJob.create({
+            data: {
+              ownerId,
+              requestId: request.id,
+              contentItemId: video.contentItemId,
+              videoId: video.id,
+              revision: video.revision,
+              checksum: video.checksum ?? '',
+              approvalId: approval.id,
+              socialAccountId: a.id,
+              platform: a.platform,
+              metadata: metadata,
+              scheduledAt,
+              timezone: schedule?.timezone ?? null,
+              status: scheduledAt ? 'SCHEDULED' : 'QUEUED',
+              marker: `uvs${randomBytes(8).toString('hex')}`,
+              logs: {
+                create: {
+                  level: 'info',
+                  event: scheduledAt ? 'scheduled' : 'queued',
+                  message:
+                    scheduledAt && schedule
+                      ? `Confirmed; scheduled for ${formatInZone(scheduledAt, schedule.timezone)}`
+                      : 'Confirmed; queued to publish now',
+                  data: { revision: video.revision, checksum: video.checksum },
+                },
+              },
+            },
+            include: { socialAccount: true },
+          });
+          jobs.push(job);
+        }
+        return { request, jobs };
+      });
+    } catch (err) {
+      if ((err as { code?: string }).code === 'P2002') {
+        const again = await this.replay(ownerId, dto.idempotencyKey, payloadHash);
+        if (again) return again;
+        throw conflict(
+          'ALREADY_PUBLISHED',
+          'This revision is already being published to one of these accounts',
+        );
+      }
+      throw err;
+    }
+
+    const correlationId = requestId ?? randomUUID();
+    const delayMs = scheduledAt ? scheduledAt.getTime() - Date.now() : 0;
+    for (const job of created.jobs) await this.enqueue(ownerId, job, 0, correlationId, delayMs);
+    this.logger.info(
+      {
+        requestId: created.request.id,
+        videoId: video.id,
+        destinations: created.jobs.length,
+        scheduled: !!scheduledAt,
+      },
+      'publish requested',
+    );
+    return { ...(await this.requestView(ownerId, created.request.id)), replayed: false, warnings };
+  }
+
+  private async replay(ownerId: string, key: string, payloadHash: string) {
+    const existing = await this.prisma.publishRequest.findUnique({
+      where: { ownerId_idempotencyKey: { ownerId, idempotencyKey: key } },
+    });
+    if (!existing) return null;
+    if (existing.payloadHash !== payloadHash)
+      throw conflict(
+        'IDEMPOTENCY_KEY_REUSED',
+        'This request id was already used for a different publish',
+      );
+    return { ...(await this.requestView(ownerId, existing.id)), replayed: true, warnings: [] };
+  }
+
+  private async requestView(ownerId: string, id: string) {
+    const r = await this.prisma.publishRequest.findFirstOrThrow({
+      where: { id, ownerId },
+      include: { jobs: { include: { socialAccount: true }, orderBy: { createdAt: 'asc' } } },
+    });
+    return {
+      requestId: r.id,
+      videoId: r.videoId,
+      revision: r.revision,
+      scheduledAt: r.scheduledAt?.toISOString() ?? null,
+      jobs: r.jobs.map(toPublishJobView),
+    };
+  }
+
+  /** Puts one attempt on the queue; a failure to queue marks only that destination failed. */
+  private async enqueue(
+    ownerId: string,
+    job: PublishJob,
+    attempt: number,
+    correlationId: string,
+    delayMs = 0,
+  ) {
+    const payload: PublishJobPayload = {
+      schemaVersion: 1,
+      correlationId,
+      ownerId,
+      entityId: job.id,
+      data: { publishJobId: job.id, attempt },
+    };
+    try {
+      await this.queues.enqueue('publishing', PUBLISH_JOBS.publish, payload, {
+        jobId: publishQueueJobId(job.id, attempt),
+        delayMs,
+      });
+    } catch {
+      await this.prisma.publishJob.update({
+        where: { id: job.id },
+        data: {
+          status: 'FAILED',
+          error: 'Could not be queued; retry when the service is back',
+          errorKind: 'QUEUE',
+          logs: {
+            create: { level: 'error', event: 'queue_failed', message: 'Could not be queued' },
+          },
+        },
+      });
+    }
+  }
+
+  async list(ownerId: string, q: ListPublishJobsQuery) {
+    const where: Prisma.PublishJobWhereInput = {
+      ownerId,
+      ...(q.videoId ? { videoId: q.videoId } : {}),
+      ...(q.contentItemId ? { contentItemId: q.contentItemId } : {}),
+      ...(q.status ? { status: q.status } : {}),
+      ...(q.platform ? { platform: q.platform } : {}),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.publishJob.count({ where }),
+      this.prisma.publishJob.findMany({
+        where,
+        include: { socialAccount: true },
+        orderBy: { createdAt: 'desc' },
+        skip: (q.page - 1) * q.pageSize,
+        take: q.pageSize,
+      }),
+    ]);
+    return { items: rows.map(toPublishJobView), total, page: q.page, pageSize: q.pageSize };
+  }
+
+  private async job(ownerId: string, id: string) {
+    return assertFound(
+      await this.prisma.publishJob.findFirst({
+        where: { id, ownerId },
+        include: { socialAccount: true, logs: { orderBy: { at: 'asc' } } },
+      }),
+      'Publish job',
+    );
+  }
+
+  async get(ownerId: string, id: string) {
+    return toPublishJobView(await this.job(ownerId, id));
+  }
+
+  /**
+   * Retries a failed destination. The approval and account are checked again; the worker then
+   * reconciles (looks for an earlier post) before uploading, so a retry never posts twice.
+   */
+  async retry(ownerId: string, id: string, requestId?: string) {
+    const j = await this.job(ownerId, id);
+    if (j.status !== 'FAILED') throw conflict('NOT_RETRYABLE', 'Only failed posts can be retried');
+    await this.approvals.assertPublishable(ownerId, j.videoId, j.revision, j.checksum);
+    const a = await this.social.owned(ownerId, j.socialAccountId).catch(() => null);
+    if (!a || a.status !== 'CONNECTED')
+      throw unprocessable(
+        'ACCOUNT_NOT_READY',
+        'Reconnect this account on the Integrations page, then retry',
+      );
+    const future = j.scheduledAt && j.scheduledAt.getTime() > Date.now();
+    try {
+      await this.prisma.publishJob.update({
+        where: { id: j.id },
+        data: {
+          status: future ? 'SCHEDULED' : 'QUEUED',
+          error: null,
+          errorKind: null,
+          logs: { create: { level: 'info', event: 'retry', message: 'Retry requested' } },
+        },
+      });
+    } catch (err) {
+      if ((err as { code?: string }).code === 'P2002')
+        throw conflict(
+          'ALREADY_PUBLISHED',
+          'Another post of this revision to this account is active',
+        );
+      throw err;
+    }
+    const delay = future && j.scheduledAt ? j.scheduledAt.getTime() - Date.now() : 0;
+    await this.enqueue(ownerId, j, j.attempts + 1 + j.polls, requestId ?? randomUUID(), delay);
+    return this.get(ownerId, j.id);
+  }
+
+  /** Cancels a post that has not started uploading (P12-FE-04). */
+  async cancel(ownerId: string, id: string) {
+    const j = await this.job(ownerId, id);
+    if (j.status !== 'SCHEDULED' && j.status !== 'QUEUED')
+      throw conflict(
+        'NOT_CANCELLABLE',
+        j.status === 'PUBLISHED'
+          ? 'This post is already published'
+          : 'This post is already being uploaded or has ended',
+      );
+    const done = await this.prisma.publishJob.updateMany({
+      where: { id: j.id, status: { in: ['SCHEDULED', 'QUEUED'] } },
+      data: { status: 'CANCELLED', cancelledAt: new Date() },
+    });
+    if (done.count !== 1) throw conflict('NOT_CANCELLABLE', 'This post just started uploading');
+    await this.prisma.publishLog.create({
+      data: {
+        publishJobId: j.id,
+        level: 'info',
+        event: 'cancelled',
+        message: 'Cancelled by the user',
+      },
+    });
+    // Best effort: the worker also skips cancelled posts.
+    for (let n = 0; n <= j.attempts + j.polls + 1; n++)
+      await this.queues.remove('publishing', publishQueueJobId(j.id, n));
+    return this.get(ownerId, j.id);
+  }
+}

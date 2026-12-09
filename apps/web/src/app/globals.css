@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+}

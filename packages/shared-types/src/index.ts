@@ -1,7 +1,10 @@
 /**
- * Shared domain enums and contracts used by web, api and every worker.
- * Values mirror the Prisma enums in packages/database/prisma/schema.prisma.
+ * Shared domain enums and types. Values mirror the Prisma enums in /prisma/schema.prisma.
+ * Kept dependency-free so every app and package can import them.
  */
+
+const values = <T extends Record<string, string>>(o: T) =>
+  Object.values(o) as [T[keyof T], ...T[keyof T][]];
 
 export const ContentType = {
   FACTUAL: 'FACTUAL',
@@ -11,9 +14,10 @@ export const ContentType = {
   INSTRUCTIONAL: 'INSTRUCTIONAL',
 } as const;
 export type ContentType = (typeof ContentType)[keyof typeof ContentType];
+export const CONTENT_TYPES = values(ContentType);
 
 export const ContentCategory = {
-  PRODUCTS: 'PRODUCTS',
+  AUTOMOTIVE_PRODUCTS: 'AUTOMOTIVE_PRODUCTS',
   ANIMALS_NATURE: 'ANIMALS_NATURE',
   CHILDRENS_EDUCATION: 'CHILDRENS_EDUCATION',
   SCIENCE_TECHNOLOGY: 'SCIENCE_TECHNOLOGY',
@@ -23,20 +27,25 @@ export const ContentCategory = {
   OTHER: 'OTHER',
 } as const;
 export type ContentCategory = (typeof ContentCategory)[keyof typeof ContentCategory];
+export const CONTENT_CATEGORIES = values(ContentCategory);
 
-export const CATEGORY_LABELS: Record<ContentCategory, string> = {
-  PRODUCTS: 'Automotive / products',
-  ANIMALS_NATURE: 'Animals / nature',
-  CHILDRENS_EDUCATION: "Children's education",
-  SCIENCE_TECHNOLOGY: 'Science / technology',
-  HISTORY_CULTURE: 'History / culture',
-  ENTERTAINMENT_LIFESTYLE: 'Entertainment / lifestyle',
-  FICTION_STORYTELLING: 'Fiction / storytelling',
-  OTHER: 'Other',
-};
-
-export const RiskLevel = { LOW: 'LOW', MEDIUM: 'MEDIUM', HIGH: 'HIGH' } as const;
-export type RiskLevel = (typeof RiskLevel)[keyof typeof RiskLevel];
+/** How a video is made from the user's input (Phase 15). */
+export const VideoMode = {
+  /** Only an idea: the system writes everything. */
+  IDEA: 'IDEA',
+  /** A brief with content, script or steps; missing parts are suggested. */
+  BRIEF: 'BRIEF',
+  /** The user's images or footage, cut into a video with narration and transitions. */
+  FOOTAGE: 'FOOTAGE',
+  /** Original educational rhyme for young children with a mascot. */
+  KIDS_RHYME: 'KIDS_RHYME',
+  /** Follow the user's script exactly: nothing added, nothing reworded. */
+  EXACT_BRIEF: 'EXACT_BRIEF',
+  /** Product showcase: features, specs, offer and call to action. */
+  PRODUCT: 'PRODUCT',
+} as const;
+export type VideoMode = (typeof VideoMode)[keyof typeof VideoMode];
+export const VIDEO_MODES = values(VideoMode);
 
 export const ClaimStatus = {
   VERIFIED: 'VERIFIED',
@@ -48,14 +57,7 @@ export const ClaimStatus = {
   NOT_APPLICABLE: 'NOT_APPLICABLE',
 } as const;
 export type ClaimStatus = (typeof ClaimStatus)[keyof typeof ClaimStatus];
-
-export const ClaimType = {
-  FACTUAL: 'FACTUAL',
-  CREATIVE: 'CREATIVE',
-  OPINION: 'OPINION',
-  INSTRUCTIONAL: 'INSTRUCTIONAL',
-} as const;
-export type ClaimType = (typeof ClaimType)[keyof typeof ClaimType];
+export const CLAIM_STATUSES = values(ClaimStatus);
 
 export const EvidenceRelation = {
   SUPPORTS: 'SUPPORTS',
@@ -64,185 +66,54 @@ export const EvidenceRelation = {
 } as const;
 export type EvidenceRelation = (typeof EvidenceRelation)[keyof typeof EvidenceRelation];
 
-export const SourceType = {
-  PRIMARY: 'PRIMARY',
-  OFFICIAL_DOCUMENTATION: 'OFFICIAL_DOCUMENTATION',
-  PEER_REVIEWED: 'PEER_REVIEWED',
-  INSTITUTION: 'INSTITUTION',
-  NEWS: 'NEWS',
-  REFERENCE: 'REFERENCE',
-  BLOG: 'BLOG',
-  OTHER: 'OTHER',
+export const RiskLevel = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+  CRITICAL: 'CRITICAL',
 } as const;
-export type SourceType = (typeof SourceType)[keyof typeof SourceType];
+export type RiskLevel = (typeof RiskLevel)[keyof typeof RiskLevel];
+export const RISK_LEVELS = values(RiskLevel);
 
-export const ReviewDecision = {
-  APPROVE: 'APPROVE',
-  REJECT: 'REJECT',
-  REWORD: 'REWORD',
-  REMOVE: 'REMOVE',
-} as const;
-export type ReviewDecision = (typeof ReviewDecision)[keyof typeof ReviewDecision];
-
-export const ResearchStatus = {
-  PENDING: 'PENDING',
-  RUNNING: 'RUNNING',
-  AWAITING_REVIEW: 'AWAITING_REVIEW',
-  FINALIZED: 'FINALIZED',
-  FAILED: 'FAILED',
-} as const;
-export type ResearchStatus = (typeof ResearchStatus)[keyof typeof ResearchStatus];
-
-export const RenderStatus = {
-  QUEUED: 'QUEUED',
-  GENERATING_ASSETS: 'GENERATING_ASSETS',
-  RENDERING: 'RENDERING',
-  VALIDATING: 'VALIDATING',
-  READY: 'READY',
-  FAILED: 'FAILED',
-} as const;
-export type RenderStatus = (typeof RenderStatus)[keyof typeof RenderStatus];
-
-export const Platform = { YOUTUBE: 'YOUTUBE', INSTAGRAM: 'INSTAGRAM', TIKTOK: 'TIKTOK' } as const;
-export type Platform = (typeof Platform)[keyof typeof Platform];
-
-export const PublishStatus = {
-  PENDING: 'PENDING',
-  SCHEDULED: 'SCHEDULED',
-  UPLOADING: 'UPLOADING',
-  PUBLISHED: 'PUBLISHED',
-  FAILED: 'FAILED',
-  CANCELLED: 'CANCELLED',
-} as const;
-export type PublishStatus = (typeof PublishStatus)[keyof typeof PublishStatus];
-
-export const JobType = {
-  CLASSIFY: 'CLASSIFY',
-  RESEARCH: 'RESEARCH',
-  VERIFY: 'VERIFY',
-  SCRIPT: 'SCRIPT',
-  RENDER: 'RENDER',
-  PUBLISH: 'PUBLISH',
-  IMPORT_ASSET: 'IMPORT_ASSET',
-} as const;
-export type JobType = (typeof JobType)[keyof typeof JobType];
+export const Language = { EN: 'en', NE: 'ne' } as const;
+export type Language = (typeof Language)[keyof typeof Language];
+export const LANGUAGES = values(Language);
 
 export const JobStatus = {
   QUEUED: 'QUEUED',
   RUNNING: 'RUNNING',
-  COMPLETED: 'COMPLETED',
+  SUCCEEDED: 'SUCCEEDED',
   FAILED: 'FAILED',
   CANCELLED: 'CANCELLED',
 } as const;
 export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus];
 
-/**
- * Every language a video can be made in: the languages ElevenLabs' eleven_v4 voice model speaks
- * (ISO 639-1 codes; ISO 639-3 where a language has none), sorted by English name.
- */
-export const LANGUAGES = [
-  { code: 'af', name: 'Afrikaans' },
-  { code: 'am', name: 'Amharic' },
-  { code: 'ar', name: 'Arabic' },
-  { code: 'hy', name: 'Armenian' },
-  { code: 'as', name: 'Assamese' },
-  { code: 'ast', name: 'Asturian' },
-  { code: 'az', name: 'Azerbaijani' },
-  { code: 'be', name: 'Belarusian' },
-  { code: 'bn', name: 'Bengali' },
-  { code: 'bs', name: 'Bosnian' },
-  { code: 'bg', name: 'Bulgarian' },
-  { code: 'my', name: 'Burmese' },
-  { code: 'yue', name: 'Cantonese' },
-  { code: 'ca', name: 'Catalan' },
-  { code: 'ceb', name: 'Cebuano' },
-  { code: 'zh', name: 'Chinese (Mandarin)' },
-  { code: 'hr', name: 'Croatian' },
-  { code: 'cs', name: 'Czech' },
-  { code: 'da', name: 'Danish' },
-  { code: 'nl', name: 'Dutch' },
-  { code: 'en', name: 'English' },
-  { code: 'et', name: 'Estonian' },
-  { code: 'fil', name: 'Filipino' },
-  { code: 'fi', name: 'Finnish' },
-  { code: 'fr', name: 'French' },
-  { code: 'ff', name: 'Fula' },
-  { code: 'gl', name: 'Galician' },
-  { code: 'ka', name: 'Georgian' },
-  { code: 'de', name: 'German' },
-  { code: 'el', name: 'Greek' },
-  { code: 'gu', name: 'Gujarati' },
-  { code: 'ha', name: 'Hausa' },
-  { code: 'he', name: 'Hebrew' },
-  { code: 'hi', name: 'Hindi' },
-  { code: 'hu', name: 'Hungarian' },
-  { code: 'is', name: 'Icelandic' },
-  { code: 'id', name: 'Indonesian' },
-  { code: 'it', name: 'Italian' },
-  { code: 'ja', name: 'Japanese' },
-  { code: 'jv', name: 'Javanese' },
-  { code: 'kam', name: 'Kamba' },
-  { code: 'kn', name: 'Kannada' },
-  { code: 'kk', name: 'Kazakh' },
-  { code: 'ko', name: 'Korean' },
-  { code: 'ckb', name: 'Kurdish (Sorani)' },
-  { code: 'ky', name: 'Kyrgyz' },
-  { code: 'lo', name: 'Lao' },
-  { code: 'lv', name: 'Latvian' },
-  { code: 'ln', name: 'Lingala' },
-  { code: 'lt', name: 'Lithuanian' },
-  { code: 'lg', name: 'Luganda' },
-  { code: 'lb', name: 'Luxembourgish' },
-  { code: 'mk', name: 'Macedonian' },
-  { code: 'ms', name: 'Malay' },
-  { code: 'ml', name: 'Malayalam' },
-  { code: 'mt', name: 'Maltese' },
-  { code: 'mr', name: 'Marathi' },
-  { code: 'mn', name: 'Mongolian' },
-  { code: 'mi', name: 'Māori' },
-  { code: 'ne', name: 'Nepali' },
-  { code: 'no', name: 'Norwegian' },
-  { code: 'oc', name: 'Occitan' },
-  { code: 'or', name: 'Odia' },
-  { code: 'ps', name: 'Pashto' },
-  { code: 'fa', name: 'Persian' },
-  { code: 'pl', name: 'Polish' },
-  { code: 'pt', name: 'Portuguese' },
-  { code: 'pa', name: 'Punjabi' },
-  { code: 'ro', name: 'Romanian' },
-  { code: 'ru', name: 'Russian' },
-  { code: 'sr', name: 'Serbian' },
-  { code: 'sn', name: 'Shona' },
-  { code: 'sd', name: 'Sindhi' },
-  { code: 'sk', name: 'Slovak' },
-  { code: 'sl', name: 'Slovenian' },
-  { code: 'so', name: 'Somali' },
-  { code: 'es', name: 'Spanish' },
-  { code: 'sw', name: 'Swahili' },
-  { code: 'sv', name: 'Swedish' },
-  { code: 'tg', name: 'Tajik' },
-  { code: 'ta', name: 'Tamil' },
-  { code: 'te', name: 'Telugu' },
-  { code: 'th', name: 'Thai' },
-  { code: 'tr', name: 'Turkish' },
-  { code: 'uk', name: 'Ukrainian' },
-  { code: 'ur', name: 'Urdu' },
-  { code: 'uz', name: 'Uzbek' },
-  { code: 'vi', name: 'Vietnamese' },
-  { code: 'cy', name: 'Welsh' },
-  { code: 'wo', name: 'Wolof' },
-  { code: 'zu', name: 'Zulu' },
-] as const;
-export type Language = (typeof LANGUAGES)[number]['code'];
-export const LANGUAGE_CODES = LANGUAGES.map((l) => l.code) as [Language, ...Language[]];
+export const Platform = { YOUTUBE: 'YOUTUBE', INSTAGRAM: 'INSTAGRAM', TIKTOK: 'TIKTOK' } as const;
+export type Platform = (typeof Platform)[keyof typeof Platform];
+export const PLATFORMS = values(Platform);
 
-/** "ne" → "Nepali"; unknown codes come back as they are. */
-export function languageName(code: string): string {
-  return LANGUAGES.find((l) => l.code === code)?.name ?? code;
+export const RenderMode = {
+  AI_ANIMATION: 'AI_ANIMATION',
+  TEMPLATE_MOTION: 'TEMPLATE_MOTION',
+  HYBRID: 'HYBRID',
+} as const;
+export type RenderMode = (typeof RenderMode)[keyof typeof RenderMode];
+
+export const ApprovalDecision = { APPROVED: 'APPROVED', REJECTED: 'REJECTED' } as const;
+export type ApprovalDecision = (typeof ApprovalDecision)[keyof typeof ApprovalDecision];
+
+export interface VideoOutputSettings {
+  width: number;
+  height: number;
+  fps: number;
+  container: 'mp4';
+  videoCodec: 'h264';
+  audioCodec: 'aac';
+  targetDurationSec: number;
 }
 
-/** Default render output (spec §7). */
-export const DEFAULT_OUTPUT = {
+/** PRD §7 default output: vertical 9:16, 1080×1920, 30 FPS, H.264/AAC MP4, ~60 s. */
+export const DEFAULT_VIDEO_OUTPUT: Readonly<VideoOutputSettings> = Object.freeze({
   width: 1080,
   height: 1920,
   fps: 30,
@@ -250,265 +121,16 @@ export const DEFAULT_OUTPUT = {
   videoCodec: 'h264',
   audioCodec: 'aac',
   targetDurationSec: 60,
-} as const;
-/** Render templates (FFmpeg, Phase 9). Styles live in @avs/video-core. */
-export const TEMPLATE_IDS = ['clean', 'bold', 'kids'] as const;
-export type TemplateId = (typeof TEMPLATE_IDS)[number];
+});
 
-export type OutputSettings = {
-  width: number;
-  height: number;
-  fps: number;
-  container: string;
-  videoCodec: string;
-  audioCodec: string;
-  targetDurationSec: number;
-  /** Absent on revisions rendered before templates existed: they use the default. */
-  template?: TemplateId;
-  /** Burn captions into the picture. Absent → the worker's BURN_SUBTITLES default. */
-  captions?: boolean;
-  /** Title strip (project name + video title) over the first scene. */
-  titleCard?: boolean;
-};
-
-/** Structured script (spec §6). */
-export interface ScriptScene {
-  order: number;
-  durationSec: number;
-  narration: string;
-  onScreenText?: string;
-  visualPrompt?: string;
-  motionPrompt?: string;
-  transition?: string;
-  mode: 'AI_IMAGE' | 'AI_ANIMATION' | 'TEMPLATE_MOTION' | 'USER_ASSET';
-  /** IDs of VERIFIED claims this scene asserts. Required for factual segments. */
-  claimIds: string[];
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
-export interface StructuredScript {
-  title: string;
-  /** A short hello to the viewers, spoken at the start of scene 1 (older scripts may lack it). */
-  greeting?: string;
-  hook: string;
-  intro: string;
-  keyPoints: string[];
-  scenes: ScriptScene[];
-  cta: string;
-  ending: string;
-  metadata: {
-    description: string;
-    caption: string;
-    hashtags: string[];
-    thumbnailText: string;
-  };
-}
-
-/** Versioned queue payloads (spec §13). Never put credentials in these. */
-export interface QueuePayloadBase {
-  schemaVersion: 1;
-  correlationId: string;
-  ownerId: string;
-  entityId: string;
+export interface JobAccepted {
   jobId: string;
-  /** W3C trace context added by the producer when tracing is on (optional, so still v1). */
-  traceparent?: string;
-  tracestate?: string;
-}
-export type ClassifyPayload = QueuePayloadBase;
-/** deeper: auto mode's second round (each unbacked fact searched on its own). Optional, so v1 payloads stay valid. */
-export type ResearchPayload = QueuePayloadBase & { reportId: string; deeper?: boolean };
-export type VerifyPayload = QueuePayloadBase & { reportId: string };
-export type ScriptPayload = QueuePayloadBase & { language: Language; reportId?: string };
-export type RenderPayload = QueuePayloadBase & { videoId: string };
-export type PublishPayload = QueuePayloadBase & { publishJobId: string };
-/** Auto mode: look at where a video idea is and start its next step (entityId = content item). */
-export type AutopilotPayload = QueuePayloadBase;
-/** Auto mode: build the video from a script (scene media, free-licence stock photos), then render it. */
-export type ProducePayload = QueuePayloadBase & { scriptVersionId: string };
-/** Import a stock image by provider id; the worker looks the URL up itself (never from the client). */
-export type ImportAssetPayload = QueuePayloadBase & {
-  projectId: string;
-  provider: 'openverse';
-  externalId: string;
-  /** Refuse anything that is not public domain from a curated source (auto mode, "public domain only"). Optional: older payloads omit it. */
-  publicDomainOnly?: boolean;
-};
-
-/** Maintenance queue: scan one uploaded asset for malware. Carries only ids. */
-export interface AssetScanPayload {
-  schemaVersion: 1;
-  correlationId: string;
-  ownerId: string;
-  assetId: string;
-  traceparent?: string;
-  tracestate?: string;
-}
-
-/** Maintenance queue: erase an account the owner asked to delete. Carries only ids. */
-export interface AccountDeletionPayload {
-  schemaVersion: 1;
-  correlationId: string;
-  userId: string;
-  traceparent?: string;
-  tracestate?: string;
-}
-
-/* ------------------------- copyright safety ------------------------- */
-
-/**
- * Other creators' platforms. Their videos, posts and captions are someone else's work, so they are
- * never used as research sources or media; facts come from the open web (encyclopedias, news,
- * official sites), and the video is written fresh.
- */
-export const CREATOR_PLATFORM_HOSTS = [
-  'youtube.com',
-  'youtu.be',
-  'youtube-nocookie.com',
-  'tiktok.com',
-  'instagram.com',
-  'facebook.com',
-  'fb.watch',
-  'threads.net',
-  'x.com',
-  'twitter.com',
-  'snapchat.com',
-  'pinterest.com',
-  'vimeo.com',
-  'dailymotion.com',
-  'twitch.tv',
-  'reddit.com',
-] as const;
-
-export function isCreatorPlatformUrl(raw: string): boolean {
-  let host: string;
-  try {
-    host = new URL(raw).hostname.toLowerCase().replace(/\.$/, '');
-  } catch {
-    return false;
-  }
-  return CREATOR_PLATFORM_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
-}
-
-/* ------------------------------ scene timing ------------------------------ */
-
-/** Shortest scene that can still be read. */
-export const MIN_SCENE_SECONDS = 1.5;
-
-/**
- * About how long narration takes to say, in seconds: ~2.6 words a second for space-separated
- * languages, ~4.5 characters a second for Chinese, Japanese, Korean and Thai. Faster pace, less time.
- */
-export function speechSeconds(text: string, pace = 1): number {
-  const t = text.trim();
-  if (!t) return 0;
-  const dense = (t.match(/[぀-ヿ㐀-鿿가-힯฀-๿]/g) ?? []).length;
-  const words = t
-    .replace(/[぀-ヿ㐀-鿿가-힯฀-๿]/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean).length;
-  return Math.round(((words / 2.6 + dense / 4.5) / (pace > 0 ? pace : 1)) * 10) / 10;
-}
-
-/** The total the scenes may add up to for a video of `targetSec`: ±10 %, at least ±1.5 s. */
-export function durationWindow(targetSec: number): { min: number; max: number } {
-  const slack = Math.max(1.5, targetSec * 0.1);
-  return { min: Math.max(MIN_SCENE_SECONDS, Math.round((targetSec - slack) * 10) / 10), max: Math.round((targetSec + slack) * 10) / 10 };
-}
-
-export interface TimingIssue {
-  /** null: about the whole video. */
-  scene: number | null;
-  /** error: blocks rendering. warning: allowed, but worth a look. */
-  level: 'error' | 'warning';
-  message: string;
-}
-
-export interface TimedScene {
-  order: number;
-  durationSec: number;
-  narration: string;
-  /** Length of the video clip on this scene, when there is one. */
-  clipSec?: number | null;
-}
-
-/**
- * Checks scene lengths against the video's length, each scene's narration and each clip.
- * `checkNarration` limits the narration check to some scenes (e.g. only the ones being edited).
- */
-export function checkSceneTiming(
-  scenes: readonly TimedScene[],
-  targetSec: number,
-  opts: { pace?: number; checkNarration?: ReadonlySet<number> } = {},
-): TimingIssue[] {
-  const issues: TimingIssue[] = [];
-  const total = Math.round(scenes.reduce((n, s) => n + s.durationSec, 0) * 10) / 10;
-  const { min, max } = durationWindow(targetSec);
-  if (total < min || total > max)
-    issues.push({
-      scene: null,
-      level: 'error',
-      message: `The scenes add up to ${total} s, but this video is ${targetSec} s. Make them add up to between ${min} and ${max} s (or use “Fit to ${targetSec} s”).`,
-    });
-  for (const s of scenes) {
-    if (s.durationSec < MIN_SCENE_SECONDS) issues.push({ scene: s.order, level: 'error', message: `Scene ${s.order} is shorter than ${MIN_SCENE_SECONDS} s.` });
-    if (!opts.checkNarration || opts.checkNarration.has(s.order)) {
-      const need = speechSeconds(s.narration, opts.pace);
-      if (need > s.durationSec * 1.25 && need - s.durationSec >= 0.5)
-        issues.push({
-          scene: s.order,
-          level: 'error',
-          message: `Scene ${s.order}'s narration needs about ${need} s but the scene is ${s.durationSec} s, so it would be cut off. Shorten the words or lengthen the scene.`,
-        });
-      else if (need > s.durationSec + 0.2)
-        issues.push({ scene: s.order, level: 'warning', message: `Scene ${s.order}'s narration (about ${need} s) is tight for ${s.durationSec} s.` });
-    }
-    if (s.clipSec != null && s.clipSec > 0) {
-      if (s.clipSec + 0.2 < s.durationSec)
-        issues.push({
-          scene: s.order,
-          level: 'warning',
-          message: `Scene ${s.order}'s clip is ${s.clipSec} s, shorter than the scene (${s.durationSec} s): it will play again from the start.`,
-        });
-      else if (s.clipSec > s.durationSec + 0.5)
-        issues.push({ scene: s.order, level: 'warning', message: `Scene ${s.order} uses only the first ${s.durationSec} s of its ${s.clipSec} s clip.` });
-    }
-  }
-  return issues;
-}
-
-/** Scales scene lengths so they add up to `targetSec` (half seconds, each at least MIN_SCENE_SECONDS). */
-export function fitToDuration<T extends { durationSec: number }>(scenes: readonly T[], targetSec: number): T[] {
-  const total = scenes.reduce((n, s) => n + s.durationSec, 0);
-  if (!scenes.length || !(total > 0) || !(targetSec > 0)) return scenes.map((s) => ({ ...s }));
-  const out = scenes.map((s) => ({ ...s, durationSec: Math.max(MIN_SCENE_SECONDS, Math.round(((s.durationSec * targetSec) / total) * 2) / 2) }));
-  const diff = targetSec - out.reduce((n, s) => n + s.durationSec, 0);
-  const longest = out.reduce((best, s, i) => (s.durationSec > out[best]!.durationSec ? i : best), 0);
-  if (out[longest]!.durationSec + diff >= MIN_SCENE_SECONDS) out[longest]!.durationSec += diff;
-  return out;
-}
-
-/**
- * Gives every scene enough time for its narration (plus a short breath), taking that time from
- * scenes with room to spare, so the total stays at `targetSec` when it can. If the words need more
- * than the whole video, each scene gets what it needs.
- */
-export function fitNarration<T extends { durationSec: number; narration: string }>(scenes: readonly T[], targetSec: number, pace = 1): T[] {
-  const needed = (breath: number) => scenes.map((s) => Math.max(MIN_SCENE_SECONDS, Math.ceil((speechSeconds(s.narration, pace) + breath) * 2) / 2));
-  let need = needed(0.4);
-  if (scenes.every((s, i) => s.durationSec >= need[i]!)) return scenes.map((s) => ({ ...s }));
-  // The breath is a nicety: drop it before making the video longer than planned.
-  if (need.reduce((a, b) => a + b, 0) > targetSec) need = needed(0);
-  const needTotal = need.reduce((a, b) => a + b, 0);
-  if (needTotal >= targetSec) return scenes.map((s, i) => ({ ...s, durationSec: need[i]! }));
-  const room = scenes.map((s, i) => Math.max(0, s.durationSec - need[i]!));
-  const roomTotal = room.reduce((a, b) => a + b, 0);
-  const spare = targetSec - needTotal;
-  const out = scenes.map((s, i) => ({
-    ...s,
-    durationSec: need[i]! + Math.floor((roomTotal > 0 ? (spare * room[i]!) / roomTotal : spare / scenes.length) * 2) / 2,
-  }));
-  const diff = targetSec - out.reduce((n, s) => n + s.durationSec, 0);
-  const longest = out.reduce((best, s, i) => (s.durationSec > out[best]!.durationSec ? i : best), 0);
-  out[longest]!.durationSec += diff;
-  return out;
+  status: JobStatus;
 }

@@ -1,0 +1,1221 @@
+// Universal AI Video Studio — PostgreSQL schema (PRD §12).
+// IDs are UUIDs; every owner-scoped record carries ownerId (directly or via its parent).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../packages/database/src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Identity & sessions (Phase 1) ───────────────────────────────────────────
+
+/// Ownership root. Single personal workspace today; every record stays owner-scoped.
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  /// Notifications newer than this are unread (P13-FE-02).
+  notificationsReadAt DateTime?
+
+  sessions       Session[]
+  generationJobs GenerationJob[]
+  projects       Project[]
+  contentItems   ContentItem[]
+  motorcycles    Motorcycle[]
+
+  workspaceSettings    WorkspaceSettings?
+  contentRuleSets      ContentRuleSet[]
+  audienceProfiles     AudienceProfile[]
+  projectRuleOverrides ProjectRuleOverride[]
+  contextSnapshots     ContextSnapshot[]
+  conversations        Conversation[]
+  messages             Message[]
+  researchReports      ResearchReport[]
+  sources              Source[]
+  sourceAuditEvents    SourceAuditEvent[]
+  researchSnapshots    ResearchSnapshot[]
+  factClaims           FactClaim[]
+  claimEvidence        ClaimEvidence[]
+  verificationReviews  VerificationReview[]
+  verificationSnaps    VerificationSnapshot[]
+  scripts              Script[]
+  scriptVersions       ScriptVersion[]
+  assets               Asset[]
+  mediaSelections      MediaSelection[]
+  videos               Video[]
+  approvals            Approval[]
+  socialAccounts       SocialAccount[]
+  publishRequests      PublishRequest[]
+  publishJobs          PublishJob[]
+  oauthStates          OAuthState[]
+  usageEvents          UsageEvent[]
+}
+
+/// One login. Refresh tokens rotate inside a session (token family); reuse revokes the session.
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent    String?
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokeReason String?
+
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+}
+
+/// Only a SHA-256 hash of the opaque refresh token is stored.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  sessionId String    @db.Uuid
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  rotatedAt DateTime?
+
+  @@index([sessionId])
+}
+
+// ─── Jobs (owner-scoped async work) ─────────────────────────────────────────
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+/// Tracks every long-running task returned to clients as 202 + jobId (PRD §13).
+model GenerationJob {
+  id            String    @id @default(uuid()) @db.Uuid
+  ownerId       String    @db.Uuid
+  owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  type          String
+  entityType    String
+  entityId      String
+  status        JobStatus @default(QUEUED)
+  progress      Int       @default(0)
+  attempts      Int       @default(0)
+  provider      String?
+  model         String?
+  error         String?
+  correlationId String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  startedAt     DateTime?
+  finishedAt    DateTime?
+
+  @@index([ownerId, status])
+  @@index([ownerId, createdAt])
+  @@index([entityType, entityId])
+}
+
+// ─── Projects & content items (Phase 2) ─────────────────────────────────────
+
+enum ContentCategory {
+  AUTOMOTIVE_PRODUCTS
+  ANIMALS_NATURE
+  CHILDRENS_EDUCATION
+  SCIENCE_TECHNOLOGY
+  HISTORY_CULTURE
+  ENTERTAINMENT_LIFESTYLE
+  FICTION_STORYTELLING
+  OTHER
+}
+
+enum VideoMode {
+  IDEA
+  BRIEF
+  FOOTAGE
+  KIDS_RHYME
+  EXACT_BRIEF
+  PRODUCT
+}
+
+enum ContentType {
+  FACTUAL
+  FICTIONAL
+  MIXED
+  OPINION
+  INSTRUCTIONAL
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum ContentItemStatus {
+  DRAFT
+  CLASSIFYING
+  NEEDS_CLARIFICATION
+  RESEARCHING
+  VERIFYING
+  SCRIPTING
+  PRODUCING
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+/// A channel, topic, series or repeatable content area (e.g. Cat Facts). Topic-independent.
+model Project {
+  id                String           @id @default(uuid()) @db.Uuid
+  ownerId           String           @db.Uuid
+  owner             User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name              String
+  description       String           @default("")
+  category          ContentCategory
+  audienceProfileId String?          @db.Uuid
+  audienceProfile   AudienceProfile? @relation(fields: [audienceProfileId], references: [id], onDelete: SetNull)
+  defaultLanguage   String           @default("en")
+  languages         String[]         @default(["en"])
+  visualStyle       String           @default("")
+  status            ProjectStatus    @default(ACTIVE)
+  /// Free-form project defaults (duration, tone, etc.). Validated by the API.
+  settings          Json             @default("{}")
+  archivedAt        DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  contentItems     ContentItem[]
+  motorcycles      Motorcycle[]
+  ruleOverrides    ProjectRuleOverride[]
+  assets           Asset[]
+  contextSnapshots ContextSnapshot[]
+  conversations    Conversation[]
+  socialAccounts   ProjectSocialAccount[]
+
+  @@index([ownerId, status, updatedAt])
+  @@index([ownerId, category])
+}
+
+/// One video idea/subject inside a project.
+model ContentItem {
+  id          String            @id @default(uuid()) @db.Uuid
+  /// Denormalized from the project so every query can filter by owner directly.
+  ownerId     String            @db.Uuid
+  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId   String            @db.Uuid
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  prompt      String            @default("")
+  topic       String?
+  /// Set by classification (Phase 4).
+  contentType ContentType?
+  /// Defaults to the project's category; classification may refine it.
+  category    ContentCategory
+  riskLevel   RiskLevel?
+  languages   String[]          @default(["en"])
+  status      ContentItemStatus @default(DRAFT)
+  /// How the video is made (Phase 15). IDEA when the user gave only an idea.
+  mode        VideoMode         @default(IDEA)
+  /// The user's brief, validated by videoBriefSchema: duration, own script or steps, assets, product,
+  /// reference (style only), music and autopilot.
+  brief       Json              @default("{}")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  motorcycles      ContentItemMotorcycle[]
+  contextSnapshots ContextSnapshot[]
+  conversations    Conversation[]
+  researchReports  ResearchReport[]
+  scripts          Script[]
+  assets           Asset[]
+  videos           Video[]
+  approvals        Approval[]
+
+  @@index([ownerId, projectId, updatedAt])
+  @@index([ownerId, status])
+}
+
+// ─── Optional specialised extension: motorcycles ─────────────────────────────
+// Never required by the generic flow; a ContentItem may link to zero or more.
+
+model Motorcycle {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId String?  @db.Uuid
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  make      String
+  model     String
+  year      Int
+  variant   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  specifications MotorcycleSpecification[]
+  contentItems   ContentItemMotorcycle[]
+
+  @@unique([ownerId, make, model, year, variant])
+  @@index([ownerId, projectId])
+}
+
+model MotorcycleSpecification {
+  id           String     @id @default(uuid()) @db.Uuid
+  motorcycleId String     @db.Uuid
+  motorcycle   Motorcycle @relation(fields: [motorcycleId], references: [id], onDelete: Cascade)
+  key          String
+  value        String
+  unit         String     @default("")
+  /// Official source for the figure; verification happens in Phases 5-6.
+  sourceUrl    String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([motorcycleId, key])
+}
+
+model ContentItemMotorcycle {
+  contentItemId String      @db.Uuid
+  contentItem   ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  motorcycleId  String      @db.Uuid
+  motorcycle    Motorcycle  @relation(fields: [motorcycleId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@id([contentItemId, motorcycleId])
+}
+
+// ─── Settings, rules & audiences (Phase 3) ──────────────────────────────────
+
+/// Channel identity and workspace defaults. One row per owner.
+model WorkspaceSettings {
+  ownerId            String   @id @db.Uuid
+  owner              User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  channelName        String   @default("")
+  channelDescription String   @default("")
+  defaultLanguage    String   @default("en")
+  defaultDurationSec Int      @default(60)
+  defaultVisualStyle String   @default("")
+  updatedAt          DateTime @updatedAt
+}
+
+/// A named global rule set. Content lives in immutable versions; one version may be active.
+model ContentRuleSet {
+  id            String    @id @default(uuid()) @db.Uuid
+  ownerId       String    @db.Uuid
+  owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  description   String    @default("")
+  active        Boolean   @default(false)
+  activeVersion Int?
+  latestVersion Int       @default(1)
+  activatedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  versions ContentRuleSetVersion[]
+
+  @@index([ownerId, active])
+}
+
+model ContentRuleSetVersion {
+  id        String         @id @default(uuid()) @db.Uuid
+  ruleSetId String         @db.Uuid
+  ruleSet   ContentRuleSet @relation(fields: [ruleSetId], references: [id], onDelete: Cascade)
+  version   Int
+  /// RulesLayer JSON (validated by verification-core).
+  rules     Json
+  note      String         @default("")
+  createdAt DateTime       @default(now())
+
+  @@unique([ruleSetId, version])
+}
+
+model AudienceProfile {
+  id            String    @id @default(uuid()) @db.Uuid
+  ownerId       String    @db.Uuid
+  owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  latestVersion Int       @default(1)
+  archivedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  versions AudienceProfileVersion[]
+  projects Project[]
+
+  @@index([ownerId, archivedAt])
+}
+
+/// Immutable audience definition. Edits create a new version.
+model AudienceProfileVersion {
+  id             String          @id @default(uuid()) @db.Uuid
+  profileId      String          @db.Uuid
+  profile        AudienceProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  version        Int
+  ageMin         Int?
+  ageMax         Int?
+  readingLevel   String          @default("")
+  tone           String          @default("")
+  visualGuidance String          @default("")
+  safetyNotes    String          @default("")
+  /// RulesLayer contributed by this audience (explicit + derived from age range).
+  rules          Json
+  createdAt      DateTime        @default(now())
+
+  @@unique([profileId, version])
+}
+
+/// Project-level refinements. Latest version is current; older versions are kept for audit.
+model ProjectRuleOverride {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId String   @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version   Int
+  override  Json
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, version])
+}
+
+/// Immutable record of the exact resolved context a generation ran with (PRD §14).
+model ContextSnapshot {
+  id              String       @id @default(uuid()) @db.Uuid
+  ownerId         String       @db.Uuid
+  owner           User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId       String       @db.Uuid
+  project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contentItemId   String?      @db.Uuid
+  contentItem     ContentItem? @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  purpose         String
+  platformVersion String
+  /// Layer references: kind, id, label, version.
+  layers          Json
+  /// Resolved rules, project/workspace defaults and audience details.
+  context         Json
+  hash            String
+  createdAt       DateTime     @default(now())
+
+  researchReports ResearchReport[]
+
+  @@index([ownerId, projectId, createdAt])
+  @@index([hash])
+}
+
+// ─── Phase 4: chat & content understanding ──────────────────────────────────
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+/// A project-scoped chat thread. May be linked to the content item it is shaping.
+model Conversation {
+  id            String       @id @default(uuid()) @db.Uuid
+  ownerId       String       @db.Uuid
+  owner         User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId     String       @db.Uuid
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contentItemId String?      @db.Uuid
+  contentItem   ContentItem? @relation(fields: [contentItemId], references: [id], onDelete: SetNull)
+  title         String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  messages      Message[]
+
+  @@index([ownerId, projectId, updatedAt])
+}
+
+/// Messages are append-only. Assistant messages carry the validated structured intent.
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  ownerId        String       @db.Uuid
+  owner          User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  conversationId String       @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  content        String
+  /// User messages: [{ name, mimeType, size, text }] (text attachments only, untrusted).
+  attachments    Json         @default("[]")
+  /// User messages: { language?, durationSec? }.
+  preferences    Json         @default("{}")
+  /// Assistant messages: validated ContentIntent.
+  intent         Json?
+  /// Assistant messages: provider/model/token usage (no secrets).
+  usage          Json?
+  /// Assistant messages: the user message this answers (one answer per message).
+  replyToId      String?      @unique @db.Uuid
+  replyTo        Message?     @relation("Reply", fields: [replyToId], references: [id], onDelete: Cascade)
+  reply          Message?     @relation("Reply")
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+// ─── Phase 5: research & sources ────────────────────────────────────────────
+
+enum ResearchStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum SourceStatus {
+  OK
+  STALE
+  INACCESSIBLE
+  BLOCKED
+  NO_EVIDENCE
+}
+
+enum SourceAuditAction {
+  EXCLUDE
+  INCLUDE
+  FLAG
+  UNFLAG
+}
+
+/// One research run for a content item. The plan and context snapshot are frozen at request time.
+model ResearchReport {
+  id                String           @id @default(uuid()) @db.Uuid
+  ownerId           String           @db.Uuid
+  owner             User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  contentItemId     String           @db.Uuid
+  contentItem       ContentItem      @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  contextSnapshotId String?          @db.Uuid
+  contextSnapshot   ContextSnapshot? @relation(fields: [contextSnapshotId], references: [id], onDelete: SetNull)
+  generationJobId   String?          @db.Uuid
+  status            ResearchStatus   @default(QUEUED)
+  topic             String
+  riskLevel         RiskLevel
+  /// ResearchPlan from research-core (queries, thresholds, preferences, rationale).
+  plan              Json
+  /// Counts, distinct sites, gaps and whether the thresholds were met.
+  summary           Json?
+  error             String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  completedAt       DateTime?
+
+  sources               Source[]
+  snapshots             ResearchSnapshot[]
+  claims                FactClaim[]
+  verificationSnapshots VerificationSnapshot[]
+
+  @@index([ownerId, contentItemId, createdAt])
+}
+
+/// A retrieved source with full provenance. Only excerpts quoted verbatim from the page are stored.
+model Source {
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerId         String         @db.Uuid
+  owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reportId        String         @db.Uuid
+  report          ResearchReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  url             String
+  finalUrl        String?
+  normalizedUrl   String
+  /// sha256 of the normalized URL.
+  fingerprint     String
+  site            String
+  title           String?
+  publisher       String?
+  author          String?
+  publishedAt     DateTime?
+  modifiedAt      DateTime?
+  retrievedAt     DateTime
+  /// sha256 of the extracted text (null when nothing was retrieved).
+  contentHash     String?
+  httpStatus      Int?
+  status          SourceStatus
+  statusReason    String?
+  excerpts        String[]
+  query           String
+  provider        String
+  preferred       Boolean        @default(false)
+  /// Normalized URLs merged into this source (URL or content duplicates).
+  duplicates      String[]
+  excluded        Boolean        @default(false)
+  exclusionReason String?
+  flagged         Boolean        @default(false)
+  flagReason      String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  auditEvents SourceAuditEvent[]
+  evidence    ClaimEvidence[]
+
+  @@unique([reportId, fingerprint])
+  @@index([ownerId, reportId])
+}
+
+/// Append-only trail of human curation decisions on a source.
+model SourceAuditEvent {
+  id        String            @id @default(uuid()) @db.Uuid
+  ownerId   String            @db.Uuid
+  owner     User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  sourceId  String            @db.Uuid
+  source    Source            @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  action    SourceAuditAction
+  reason    String
+  createdAt DateTime          @default(now())
+
+  @@index([sourceId, createdAt])
+}
+
+/// Immutable copy of the usable sources at a point in time. Verification runs against one of these.
+model ResearchSnapshot {
+  id        String         @id @default(uuid()) @db.Uuid
+  ownerId   String         @db.Uuid
+  owner     User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reportId  String         @db.Uuid
+  report    ResearchReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  version   Int
+  /// Frozen source records (provenance + excerpts), excluded sources left out.
+  sources   Json
+  summary   Json
+  hash      String
+  createdAt DateTime       @default(now())
+
+  @@unique([reportId, version])
+}
+
+// ─── Phase 6: claims, evidence and the verification gate ────────────────────
+
+enum ClaimStatus {
+  VERIFIED
+  PARTIALLY_VERIFIED
+  UNVERIFIED
+  CONTRADICTED
+  OUTDATED
+  NEEDS_HUMAN_REVIEW
+  NOT_APPLICABLE
+}
+
+enum ClaimType {
+  FACTUAL
+  CREATIVE
+}
+
+enum ClaimOrigin {
+  EXTRACTED
+  MANUAL
+}
+
+enum EvidenceStance {
+  SUPPORTS
+  CONTRADICTS
+  CONTEXT
+}
+
+enum ReviewerType {
+  SYSTEM
+  HUMAN
+}
+
+enum ReviewDecision {
+  EVALUATED
+  APPROVE
+  REJECT
+  REMOVE
+  RESTORE
+  EDITED
+}
+
+/// An atomic claim the content may assert. `status` is the effective status (after human decisions).
+model FactClaim {
+  id                 String         @id @default(uuid()) @db.Uuid
+  ownerId            String         @db.Uuid
+  owner              User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reportId           String         @db.Uuid
+  report             ResearchReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  /// The research snapshot the evidence was taken from.
+  researchSnapshotId String         @db.Uuid
+  text               String
+  normalized         String
+  type               ClaimType      @default(FACTUAL)
+  origin             ClaimOrigin    @default(EXTRACTED)
+  status             ClaimStatus
+  /// What the automated policy decided, before any human decision.
+  autoStatus         ClaimStatus
+  reasons            String[]
+  riskLevel          RiskLevel
+  timeSensitive      Boolean        @default(false)
+  mandatory          Boolean        @default(true)
+  /// Removed claims are not asserted by the content and do not block the gate.
+  removed            Boolean        @default(false)
+  /// Increments on every edit; reviews refer to the revision they judged.
+  revision           Int            @default(1)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  evidence ClaimEvidence[]
+  reviews  VerificationReview[]
+
+  @@index([ownerId, reportId])
+}
+
+/// A verbatim sentence from a source that supports, contradicts or gives context to a claim.
+model ClaimEvidence {
+  id        String         @id @default(uuid()) @db.Uuid
+  ownerId   String         @db.Uuid
+  owner     User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  claimId   String         @db.Uuid
+  claim     FactClaim      @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  sourceId  String         @db.Uuid
+  source    Source         @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  stance    EvidenceStance
+  excerpt   String
+  score     Float
+  stale     Boolean        @default(false)
+  flagged   Boolean        @default(false)
+  createdAt DateTime       @default(now())
+
+  @@index([claimId])
+}
+
+/// Append-only decision log: automated evaluations and human reviews with policy version.
+model VerificationReview {
+  id            String         @id @default(uuid()) @db.Uuid
+  ownerId       String         @db.Uuid
+  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  claimId       String         @db.Uuid
+  claim         FactClaim      @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  claimRevision Int
+  reviewerType  ReviewerType
+  reviewerId    String?        @db.Uuid
+  decision      ReviewDecision
+  fromStatus    ClaimStatus?
+  toStatus      ClaimStatus
+  rationale     String
+  policyVersion String
+  /// Source ids the decision considered.
+  sourceIds     String[]
+  createdAt     DateTime       @default(now())
+
+  @@index([claimId, createdAt])
+}
+
+/// Immutable record of the claims and gate result at finalisation. Scripts reference one of these.
+model VerificationSnapshot {
+  id                 String         @id @default(uuid()) @db.Uuid
+  ownerId            String         @db.Uuid
+  owner              User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reportId           String         @db.Uuid
+  report             ResearchReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  contentItemId      String         @db.Uuid
+  researchSnapshotId String         @db.Uuid
+  version            Int
+  claims             Json
+  /// Hash of the active claims' ids, revisions and statuses; any change makes this snapshot stale.
+  claimsHash         String
+  policyVersion      String
+  passed             Boolean
+  issues             Json
+  createdAt          DateTime       @default(now())
+
+  @@unique([reportId, version])
+  @@index([ownerId, contentItemId, createdAt])
+}
+
+// ─── Phase 7: scripts ───────────────────────────────────────────────────────
+
+enum ScriptOrigin {
+  GENERATED
+  TRANSLATED
+  EDITED
+}
+
+/// One script per content item and language. Its versions are immutable.
+model Script {
+  id            String          @id @default(uuid()) @db.Uuid
+  ownerId       String          @db.Uuid
+  owner         User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  contentItemId String          @db.Uuid
+  contentItem   ContentItem     @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  language      String
+  latestVersion Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  versions      ScriptVersion[]
+
+  @@unique([contentItemId, language])
+  @@index([ownerId, contentItemId])
+}
+
+/// Immutable script version. Edits, regenerations and translations always add a new version.
+model ScriptVersion {
+  id                     String           @id @default(uuid()) @db.Uuid
+  ownerId                String           @db.Uuid
+  owner                  User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  scriptId               String           @db.Uuid
+  script                 Script           @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  version                Int
+  language               String
+  origin                 ScriptOrigin
+  parentVersionId        String?          @db.Uuid
+  /// Structured ScriptContent (validated with @uvs/ai-core scriptContentSchema).
+  content                Json
+  contentHash            String
+  /// The assembled generation context and its hash (null for edits, which inherit the parent's).
+  context                Json?
+  contextHash            String?
+  contextSnapshotId      String?          @db.Uuid
+  researchSnapshotId     String?          @db.Uuid
+  verificationSnapshotId String?          @db.Uuid
+  claimIds               String[]
+  /// Traceability and structure issues found when the version was stored.
+  issues                 Json             @default("[]")
+  /// False when any error-level traceability issue exists: such a version cannot go to production.
+  traceable              Boolean          @default(true)
+  needsReview            Boolean          @default(false)
+  notes                  String[]
+  durationSec            Float
+  provider               String?
+  model                  String?
+  createdById            String?          @db.Uuid
+  createdAt              DateTime         @default(now())
+  mediaSelections        MediaSelection[]
+  videos                 Video[]
+
+  @@unique([scriptId, version])
+  @@index([ownerId, scriptId])
+}
+
+// ─── Media assets (Phase 8) ─────────────────────────────────────────────────
+
+enum AssetKind {
+  AUDIO
+  IMAGE
+  VIDEO
+  SUBTITLE
+}
+
+enum AssetOrigin {
+  GENERATED
+  UPLOADED
+}
+
+enum AssetStatus {
+  PENDING_UPLOAD
+  READY
+  FAILED
+  DELETED
+}
+
+enum MediaRole {
+  VOICE
+  VISUAL
+  SUBTITLES
+}
+
+/// A stored media file. Objects live in a private bucket; the browser only ever gets short-lived signed URLs.
+model Asset {
+  id              String       @id @default(uuid()) @db.Uuid
+  ownerId         String       @db.Uuid
+  owner           User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectId       String?      @db.Uuid
+  project         Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  contentItemId   String?      @db.Uuid
+  contentItem     ContentItem? @relation(fields: [contentItemId], references: [id], onDelete: SetNull)
+  kind            AssetKind
+  origin          AssetOrigin
+  status          AssetStatus  @default(PENDING_UPLOAD)
+  storageKey      String       @unique
+  mimeType        String
+  sizeBytes       Int          @default(0)
+  checksum        String?
+  title           String
+  filename        String?
+  tags            String[]
+  durationSec     Float?
+  width           Int?
+  height          Int?
+  language        String?
+  /// Provenance (PRD §7): provider, model, prompt, voice, source/licence and the job that made it.
+  provider        String?
+  model           String?
+  prompt          String?
+  voiceId         String?
+  license         String
+  sourceUrl       String?
+  attribution     String?
+  generationJobId String?      @db.Uuid
+  /// Hash of provider, model and inputs; a READY asset with the same key is reused instead of regenerated.
+  generationKey   String?
+  metadata        Json         @default("{}")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  selections     MediaSelection[]
+  videoOutputs   Video[]          @relation("VideoOutput")
+  videoPosters   Video[]          @relation("VideoPoster")
+  videoSubtitles Video[]          @relation("VideoSubtitles")
+  sceneVisuals   VideoScene[]     @relation("SceneVisual")
+  sceneVoices    VideoScene[]     @relation("SceneVoice")
+
+  @@index([ownerId, kind, status])
+  @@index([ownerId, projectId])
+  @@index([ownerId, generationKey])
+}
+
+/// Which asset a scene of a script version uses. Scene -1 is the whole script (subtitles).
+model MediaSelection {
+  id              String        @id @default(uuid()) @db.Uuid
+  ownerId         String        @db.Uuid
+  owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  scriptVersionId String        @db.Uuid
+  scriptVersion   ScriptVersion @relation(fields: [scriptVersionId], references: [id], onDelete: Cascade)
+  sceneIndex      Int
+  role            MediaRole
+  assetId         String        @db.Uuid
+  asset           Asset         @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([scriptVersionId, sceneIndex, role])
+  @@index([ownerId, assetId])
+}
+
+// ─── Video rendering (Phase 9) ──────────────────────────────────────────────
+
+enum RenderMode {
+  TEMPLATE
+  AI_ANIMATION
+  HYBRID
+}
+
+enum SceneMode {
+  TEMPLATE
+  AI_ANIMATION
+}
+
+enum VideoStatus {
+  QUEUED
+  RENDERING
+  READY
+  FAILED
+}
+
+/// One render of a script version. Each render is a new revision; inputs are frozen when it is requested.
+model Video {
+  id              String        @id @default(uuid()) @db.Uuid
+  ownerId         String        @db.Uuid
+  owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  contentItemId   String        @db.Uuid
+  contentItem     ContentItem   @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  scriptVersionId String        @db.Uuid
+  scriptVersion   ScriptVersion @relation(fields: [scriptVersionId], references: [id], onDelete: Restrict)
+  revision        Int
+  language        String
+  mode            RenderMode
+  status          VideoStatus   @default(QUEUED)
+  /// Output settings and options (size, fps, subtitles burned in, title card) as requested.
+  settings        Json
+  outputAssetId   String?       @db.Uuid
+  outputAsset     Asset?        @relation("VideoOutput", fields: [outputAssetId], references: [id], onDelete: Restrict)
+  posterAssetId   String?       @db.Uuid
+  posterAsset     Asset?        @relation("VideoPoster", fields: [posterAssetId], references: [id], onDelete: Restrict)
+  subtitleAssetId String?       @db.Uuid
+  subtitleAsset   Asset?        @relation("VideoSubtitles", fields: [subtitleAssetId], references: [id], onDelete: Restrict)
+  /// SHA-256 of the MP4; approval (Phase 10) is tied to this exact file.
+  checksum        String?
+  durationSec     Float?
+  sizeBytes       Int?
+  /// Technical checks on the output (P09-WK-06).
+  validation      Json?
+  error           String?
+  generationJobId String?       @db.Uuid
+  createdById     String?       @db.Uuid
+  createdAt       DateTime      @default(now())
+  completedAt     DateTime?
+
+  scenes      VideoScene[]
+  approvals   Approval[]
+  publishJobs PublishJob[]
+
+  @@unique([contentItemId, revision])
+  @@index([ownerId, contentItemId])
+}
+
+/// A scene as rendered: frozen asset choices, mode and timing.
+model VideoScene {
+  id            String    @id @default(uuid()) @db.Uuid
+  videoId       String    @db.Uuid
+  video         Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  index         Int
+  mode          SceneMode
+  kind          String
+  transition    String
+  onScreenText  String
+  narration     String
+  motionPrompt  String
+  plannedSec    Float
+  startSec      Float?
+  durationSec   Float?
+  visualAssetId String    @db.Uuid
+  visualAsset   Asset     @relation("SceneVisual", fields: [visualAssetId], references: [id], onDelete: Restrict)
+  voiceAssetId  String?   @db.Uuid
+  voiceAsset    Asset?    @relation("SceneVoice", fields: [voiceAssetId], references: [id], onDelete: Restrict)
+  /// The AI-animated clip used for this scene, when one was generated.
+  clipAssetId   String?   @db.Uuid
+
+  @@unique([videoId, index])
+}
+
+enum ApprovalDecision {
+  APPROVED
+  REJECTED
+}
+
+/// A review decision on one exact video revision (PRD §8). Rows are never edited, except that an
+/// approval is revoked (revokedAt) when a newer revision is rendered; approval never transfers.
+model Approval {
+  id                   String           @id @default(uuid()) @db.Uuid
+  ownerId              String           @db.Uuid
+  owner                User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  contentItemId        String           @db.Uuid
+  contentItem          ContentItem      @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  videoId              String           @db.Uuid
+  video                Video            @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  revision             Int
+  /// SHA-256 of the exact MP4 that was reviewed.
+  checksum             String
+  decision             ApprovalDecision
+  comment              String
+  reviewerId           String           @db.Uuid
+  createdAt            DateTime         @default(now())
+  revokedAt            DateTime?
+  revokedReason        String?
+  supersededByRevision Int?
+
+  @@index([ownerId, contentItemId, createdAt])
+  @@index([videoId])
+}
+
+enum SocialPlatform {
+  YOUTUBE
+  INSTAGRAM
+  TIKTOK
+}
+
+enum SocialAccountStatus {
+  CONNECTED
+  /// Connected, but a required permission was not granted.
+  NEEDS_PERMISSIONS
+  /// The token expired and could not be refreshed; reconnect.
+  EXPIRED
+  /// The user removed our access on the platform.
+  REVOKED
+  ERROR
+  DISCONNECTED
+}
+
+/// A connected social account (PRD §13). Tokens are AES-256-GCM encrypted (enc:v1:<keyId>:...).
+model SocialAccount {
+  id               String              @id @default(uuid()) @db.Uuid
+  ownerId          String              @db.Uuid
+  owner            User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  platform         SocialPlatform
+  remoteId         String
+  displayName      String
+  handle           String?
+  accountType      String?
+  avatarUrl        String?
+  accessTokenEnc   String?
+  refreshTokenEnc  String?
+  tokenExpiresAt   DateTime?
+  refreshExpiresAt DateTime?
+  scopes           String[]
+  status           SocialAccountStatus @default(CONNECTED)
+  lastError        String?
+  lastCheckedAt    DateTime?
+  connectedAt      DateTime            @default(now())
+  disconnectedAt   DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  publishJobs PublishJob[]
+  projects    ProjectSocialAccount[]
+
+  @@unique([ownerId, platform, remoteId])
+  @@index([ownerId, status])
+}
+
+/// Which channels a project posts to (Phase 19). A video can only be published to accounts linked
+/// to its project. One account can serve several projects; a project can have several per platform.
+model ProjectSocialAccount {
+  id              String        @id @default(uuid()) @db.Uuid
+  ownerId         String        @db.Uuid
+  projectId       String        @db.Uuid
+  project         Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  socialAccountId String        @db.Uuid
+  socialAccount   SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  /// Pre-selected when publishing from this project.
+  isDefault       Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+
+  @@unique([projectId, socialAccountId])
+  @@index([ownerId, socialAccountId])
+}
+
+/// One OAuth attempt: the state is stored hashed, single-use and short-lived (P11-BE-01).
+model OAuthState {
+  id          String         @id @default(uuid()) @db.Uuid
+  ownerId     String         @db.Uuid
+  owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  platform    SocialPlatform
+  stateHash   String         @unique
+  verifierEnc String
+  redirectUri String
+  /// Started from a project: the new account is linked to it (Phase 19). Checked at connect time.
+  projectId   String?        @db.Uuid
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime       @default(now())
+
+  @@index([expiresAt])
+}
+
+enum PublishStatus {
+  SCHEDULED
+  QUEUED
+  UPLOADING
+  PROCESSING
+  PUBLISHED
+  FAILED
+  CANCELLED
+}
+
+/// One confirmed publish action (one or more destinations), keyed for idempotency (P12-BE-04).
+model PublishRequest {
+  id             String       @id @default(uuid()) @db.Uuid
+  ownerId        String       @db.Uuid
+  owner          User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  videoId        String       @db.Uuid
+  revision       Int
+  checksum       String
+  approvalId     String       @db.Uuid
+  idempotencyKey String
+  /// SHA-256 of the normalized request; a reused key with a different request is refused.
+  payloadHash    String
+  scheduledAt    DateTime?
+  timezone       String?
+  confirmedAt    DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  jobs           PublishJob[]
+
+  @@unique([ownerId, idempotencyKey])
+}
+
+/// One destination of a publish request, tracked on its own (P12-BE-06).
+model PublishJob {
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerId         String         @db.Uuid
+  owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  requestId       String         @db.Uuid
+  request         PublishRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  contentItemId   String         @db.Uuid
+  videoId         String         @db.Uuid
+  video           Video          @relation(fields: [videoId], references: [id], onDelete: Restrict)
+  revision        Int
+  checksum        String
+  approvalId      String         @db.Uuid
+  socialAccountId String         @db.Uuid
+  socialAccount   SocialAccount  @relation(fields: [socialAccountId], references: [id], onDelete: Restrict)
+  platform        SocialPlatform
+  /// Title, caption, hashtags, privacy, cover and thumbnail as confirmed.
+  metadata        Json
+  scheduledAt     DateTime?
+  timezone        String?
+  status          PublishStatus
+  /// Hidden tag used to find this post again if a response is lost (reconciliation).
+  marker          String         @unique
+  /// Upload handle (YouTube video id, Instagram container id, TikTok publish id).
+  remoteId        String?
+  remotePostId    String?
+  remoteUrl       String?
+  attempts        Int            @default(0)
+  polls           Int            @default(0)
+  error           String?
+  errorKind       String?
+  startedAt       DateTime?
+  publishedAt     DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  logs            PublishLog[]
+
+  @@index([ownerId, status])
+  @@index([ownerId, videoId])
+  @@index([ownerId, contentItemId])
+}
+
+model PublishLog {
+  id           String     @id @default(uuid()) @db.Uuid
+  publishJobId String     @db.Uuid
+  job          PublishJob @relation(fields: [publishJobId], references: [id], onDelete: Cascade)
+  at           DateTime   @default(now())
+  level        String
+  event        String
+  message      String
+  data         Json?
+
+  @@index([publishJobId, at])
+}
+
+// ─── Usage and cost (Phase 13) ──────────────────────────────────────────────
+
+enum UsageKind {
+  LLM
+  VOICE
+  IMAGE
+  MOTION
+  RENDER
+  PUBLISH
+}
+
+/// One provider call or unit of work, attributed to its project and job (P13-BE-03, AC-13.3).
+/// Costs are estimates from a price table; the provider's bill is the source of truth.
+model UsageEvent {
+  id              String    @id @default(uuid()) @db.Uuid
+  ownerId         String    @db.Uuid
+  owner           User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  kind            UsageKind
+  provider        String
+  model           String?
+  quantity        Float
+  /// tokens, characters, images, seconds or uploads
+  unit            String
+  inputTokens     Int?
+  outputTokens    Int?
+  costUsd         Decimal?  @db.Decimal(12, 6)
+  estimated       Boolean   @default(true)
+  projectId       String?   @db.Uuid
+  contentItemId   String?   @db.Uuid
+  generationJobId String?   @db.Uuid
+  publishJobId    String?   @db.Uuid
+  createdAt       DateTime  @default(now())
+
+  @@index([ownerId, createdAt])
+  @@index([ownerId, projectId])
+  @@index([generationJobId])
+}

@@ -1,0 +1,251 @@
+import { randomUUID } from 'node:crypto';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { parseScriptContent } from '@uvs/ai-core';
+import type { PrismaClient } from '@uvs/database';
+import { type GenerateMedia, type MediaJobPayload, VIDEO_JOBS } from '@uvs/validation';
+import {
+  buildCues,
+  createMediaAdapters,
+  MediaProviderError,
+  toSrt,
+  type Voice,
+  type VoiceAdapter,
+} from '@uvs/video-core';
+import { type AssetView, AssetsService } from '../assets/assets.service.js';
+import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
+import { fileStem } from '../common/download.js';
+import { AppError, conflict } from '../common/errors.js';
+import { assertFound } from '../common/owner-scope.js';
+import { QueueService } from '../infra/queue.service.js';
+import { PRISMA } from '../infra/tokens.js';
+import { toJobView } from '../jobs/jobs.service.js';
+import { VerificationGateService } from '../verification/verification-gate.service.js';
+
+export const MEDIA_ENTITY = 'script_version_media';
+const ACTIVE = ['QUEUED', 'RUNNING'] as const;
+const VOICE_CACHE_MS = 10 * 60 * 1000;
+type Role = 'VOICE' | 'VISUAL' | 'SUBTITLES';
+/** Which asset kinds can fill each role. */
+const ROLE_KINDS: Record<Role, string[]> = {
+  VOICE: ['AUDIO'],
+  VISUAL: ['IMAGE', 'VIDEO'],
+  SUBTITLES: ['SUBTITLE'],
+};
+
+const unprocessable = (code: string, message: string, details?: unknown) =>
+  new AppError(HttpStatus.UNPROCESSABLE_ENTITY, code, message, details);
+
+@Injectable()
+export class MediaService {
+  private readonly voice: VoiceAdapter;
+  private voiceCache: { at: number; voices: Voice[] } | null = null;
+
+  constructor(
+    @Inject(PRISMA) private readonly prisma: PrismaClient,
+    @Inject(API_CONFIG) config: ApiConfig,
+    private readonly assets: AssetsService,
+    private readonly gate: VerificationGateService,
+    private readonly queues: QueueService,
+  ) {
+    // Only the voice adapter is used here (to list voices); the key never leaves the server.
+    this.voice = createMediaAdapters(config).voice;
+  }
+
+  async voices(): Promise<{ provider: string; voices: Voice[] }> {
+    if (!this.voiceCache || Date.now() - this.voiceCache.at > VOICE_CACHE_MS) {
+      try {
+        this.voiceCache = { at: Date.now(), voices: await this.voice.listVoices() };
+      } catch (err) {
+        throw new AppError(
+          HttpStatus.BAD_GATEWAY,
+          'VOICE_PROVIDER_UNAVAILABLE',
+          err instanceof MediaProviderError ? err.message : 'Voices could not be loaded',
+        );
+      }
+    }
+    return { provider: this.voice.provider, voices: this.voiceCache.voices };
+  }
+
+  private async version(ownerId: string, id: string) {
+    const v = assertFound(
+      await this.prisma.scriptVersion.findFirst({
+        where: { id, ownerId },
+        include: { script: { include: { contentItem: true } } },
+      }),
+      'Script version',
+    );
+    const content = parseScriptContent(v.content);
+    if (!content.success)
+      throw unprocessable('INVALID_SCRIPT', 'This script version cannot be read');
+    return {
+      ...v,
+      scenes: content.data.scenes,
+      music: content.data.music,
+      item: v.script.contentItem,
+    };
+  }
+
+  /**
+   * 202. Media is made only from a script version without blocking issues, and for factual
+   * content only while the verification it was written from is still current.
+   */
+  /**
+   * Shared by media and rendering: the version must have no blocking issues and, for factual
+   * content, the verification it was written from must still be current (server-side gate).
+   */
+  async producibleVersion(ownerId: string, versionId: string) {
+    const v = await this.version(ownerId, versionId);
+    if (v.item.status === 'ARCHIVED')
+      throw conflict('ITEM_ARCHIVED', 'This content item is archived');
+    if (!v.traceable)
+      throw unprocessable(
+        'SCRIPT_NOT_TRACEABLE',
+        'This script version has blocking issues; fix them and save a new version first',
+      );
+    if (v.item.contentType !== 'FICTIONAL') {
+      if (!v.verificationSnapshotId)
+        throw unprocessable(
+          'SCRIPT_NOT_VERIFIED',
+          'This script was not written from verified claims',
+        );
+      await this.gate.assertAllowed(ownerId, v.item.id, v.verificationSnapshotId);
+    }
+    return v;
+  }
+
+  async generate(ownerId: string, versionId: string, dto: GenerateMedia, requestId?: string) {
+    const v = await this.producibleVersion(ownerId, versionId);
+    if (dto.include.voice) {
+      const { voices } = await this.voices();
+      if (!voices.some((x) => x.id === dto.voiceId))
+        throw unprocessable('UNKNOWN_VOICE', 'Choose one of the available voices');
+    }
+    const busy = await this.prisma.generationJob.count({
+      where: { ownerId, entityType: MEDIA_ENTITY, entityId: v.id, status: { in: [...ACTIVE] } },
+    });
+    if (busy)
+      throw conflict('MEDIA_IN_PROGRESS', 'Media is already being generated for this version');
+
+    const correlationId = requestId ?? randomUUID();
+    const job = await this.prisma.generationJob.create({
+      data: {
+        ownerId,
+        type: VIDEO_JOBS.media,
+        entityType: MEDIA_ENTITY,
+        entityId: v.id,
+        correlationId,
+      },
+    });
+    const payload: MediaJobPayload = {
+      schemaVersion: 1,
+      correlationId,
+      ownerId,
+      entityId: v.id,
+      generationJobId: job.id,
+      data: { scriptVersionId: v.id, ...dto },
+    };
+    try {
+      await this.queues.enqueue('video', VIDEO_JOBS.media, payload);
+    } catch (err) {
+      await this.prisma.generationJob.update({
+        where: { id: job.id },
+        data: { status: 'FAILED', error: 'Could not be queued', finishedAt: new Date() },
+      });
+      throw err;
+    }
+    return { job: toJobView(job) };
+  }
+
+  /** The media plan of a version: per scene its narration and visual, plus the subtitle track. */
+  async get(ownerId: string, versionId: string) {
+    const v = await this.version(ownerId, versionId);
+    const [selections, job] = await Promise.all([
+      this.prisma.mediaSelection.findMany({
+        where: { ownerId, scriptVersionId: v.id },
+        include: { asset: true },
+      }),
+      this.prisma.generationJob.findFirst({
+        where: { ownerId, entityType: MEDIA_ENTITY, entityId: v.id },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+    const view = async (i: number, role: Role): Promise<AssetView | null> => {
+      const s = selections.find((x) => x.sceneIndex === i && x.role === role);
+      return s && s.asset.status === 'READY' ? this.assets.withPreview(s.asset) : null;
+    };
+    return {
+      scriptVersionId: v.id,
+      language: v.language,
+      traceable: v.traceable,
+      /** The script's music mood, or null when it has none. */
+      music: v.music.mood === 'NONE' ? null : v.music.mood,
+      scenes: await Promise.all(
+        v.scenes.map(async (s, i) => ({
+          index: i,
+          kind: s.kind,
+          narration: s.narration,
+          visualPrompt: s.visualPrompt,
+          motionPrompt: s.motionPrompt,
+          durationSec: s.durationSec,
+          sfx: s.sfx,
+          shade: s.shade,
+          voice: await view(i, 'VOICE'),
+          visual: await view(i, 'VISUAL'),
+        })),
+      ),
+      subtitles: await view(-1, 'SUBTITLES'),
+      job: job ? toJobView(job) : null,
+    };
+  }
+
+  /**
+   * SubRip subtitles for a script version before it is rendered. Timing is planned: each scene
+   * lasts its narration (when voiced) or its planned length. A rendered video has exact timing.
+   */
+  async plannedSrt(ownerId: string, versionId: string) {
+    const v = await this.version(ownerId, versionId);
+    const voices = await this.prisma.mediaSelection.findMany({
+      where: { ownerId, scriptVersionId: v.id, role: 'VOICE' },
+      include: { asset: { select: { durationSec: true, status: true } } },
+    });
+    let at = 0;
+    const segments = v.scenes.map((s, i) => {
+      const voiced = voices.find((x) => x.sceneIndex === i && x.asset.status === 'READY');
+      const spoken = voiced?.asset.durationSec ?? null;
+      const seg = { start: at, duration: spoken ?? s.durationSec, text: s.narration };
+      at += Math.max(s.durationSec, spoken ?? 0);
+      return seg;
+    });
+    return {
+      body: toSrt(buildCues(segments.filter((s) => s.text.trim()))),
+      filename: `${fileStem(v.item.title)}-v${String(v.version)}.srt`,
+    };
+  }
+
+  /** Reuse: put any of the owner's ready assets of the right kind into a scene. */
+  async select(
+    ownerId: string,
+    versionId: string,
+    sceneIndex: number,
+    role: Role,
+    assetId: string,
+  ) {
+    const v = await this.version(ownerId, versionId);
+    const valid =
+      role === 'SUBTITLES' ? sceneIndex === -1 : sceneIndex >= 0 && sceneIndex < v.scenes.length;
+    if (!valid) throw unprocessable('INVALID_SCENE', 'That scene does not exist in this version');
+    const asset = await this.assets.getOwned(ownerId, assetId);
+    if (asset.status !== 'READY') throw unprocessable('ASSET_NOT_READY', 'This asset is not ready');
+    if (!ROLE_KINDS[role].includes(asset.kind))
+      throw unprocessable(
+        'WRONG_ASSET_KIND',
+        `A ${role.toLowerCase()} needs ${ROLE_KINDS[role].join(' or ').toLowerCase()}`,
+      );
+    await this.prisma.mediaSelection.upsert({
+      where: { scriptVersionId_sceneIndex_role: { scriptVersionId: v.id, sceneIndex, role } },
+      create: { ownerId, scriptVersionId: v.id, sceneIndex, role, assetId },
+      update: { assetId },
+    });
+    return this.get(ownerId, versionId);
+  }
+}

@@ -1,428 +1,49 @@
-/**
- * Content worker — Phases 4, 5 and 7:
- *   classify → prompt understanding and clarification
- *   research → research plan, source retrieval, claim extraction, evidence linking
- *   script   → gated, context-assembled, schema-validated structured scripts
- */
-import './tracing';
-import { randomUUID } from 'node:crypto';
-import { assembleContext, createSearchProvider, fitSceneDurations, createTextProvider, type ExtractedClaim, type SearchProvider } from '@avs/ai-core';
-import { loadConfig } from '@avs/config';
-import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
-import { createLogger } from '@avs/logger';
-import { createRedis, createWorker, enqueueAutopilot, QUEUES, QueueClient, type Job, type JobMap } from '@avs/queue';
-import {
-  dedupeSources,
-  extractText,
-  fingerprint,
-  isCreatorPlatformUrl,
-  PAGE_TEXT_MAX,
-  passageHashes,
-  rankSources,
-  relevantExcerpt,
-  safeFetch,
-} from '@avs/research-core';
-import type { AutopilotPayload, ClassifyPayload, ContentCategory, ContentType, ResearchPayload, ScriptPayload } from '@avs/shared-types';
-import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
-import { runAutopilot, stopAutopilot, type AutopilotDeps } from './autopilot';
-import { deeperQueries } from './research-plan';
-import { copiedFromSources, CopiedWordingError, ORIGINALITY_RULES, rewriteRule, storedPassages } from './originality';
-import { prismaResearchReportStore, trackResearch } from './research-status';
+import { createLlmAdapter } from '@uvs/ai-core';
+import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
+import { createLogger } from '@uvs/logger';
+import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
+import { safeFetch, WikipediaSearchAdapter } from '@uvs/research-core';
+import { CONTENT_JOBS } from '@uvs/validation';
+import { loadWorkerConfig } from './config.js';
+import { ping } from './handlers/ping.js';
+import { createResearchHandler } from './handlers/research.js';
+import { createScriptHandler } from './handlers/script.js';
+import { createUnderstandHandler } from './handlers/understand.js';
 
-const cfg = loadConfig();
-const log = createLogger('content-worker');
-const db = getPrisma();
-const ai = createTextProvider(cfg);
-// The writing AI suggests pages; each is opened through the SSRF-safe fetcher and only pages that
-// load count (Wikipedia is the fallback). Nothing is ever fabricated: with none, evidence is added by hand.
-const search: SearchProvider = createSearchProvider(cfg, { ai, openPage });
+const config = loadWorkerConfig();
+const logger = createLogger({
+  service: 'content-worker',
+  level: config.LOG_LEVEL,
+  pretty: config.NODE_ENV === 'development',
+});
+const prisma = createPrismaClient(config.DATABASE_URL);
+const llm = createLlmAdapter(config);
+logger.info({ provider: llm.provider, model: llm.model }, 'AI provider configured');
 
-async function openPage(url: string) {
-  // Other creators' platforms are never sources (their videos and posts are their work).
-  if (isCreatorPlatformUrl(url)) return { accessible: false, url, title: undefined, text: '' };
-  const page = await safeFetch(url);
-  const html = page.contentType?.includes('html') ?? false;
-  const title = html ? /<title[^>]*>([^<]{1,300})<\/title>/i.exec(page.text)?.[1]?.trim() : undefined;
-  return {
-    accessible: page.accessible && (html || (page.contentType?.startsWith('text/') ?? false)),
-    url: page.url,
-    title,
-    text: html ? extractText(page.text, PAGE_TEXT_MAX) : page.text.slice(0, PAGE_TEXT_MAX),
-  };
-}
-const reports = prismaResearchReportStore(db);
-const redis = createRedis(cfg.REDIS_URL);
-const queue = new QueueClient(createRedis(cfg.REDIS_URL));
-
-/* ------------------------------- classify ------------------------------- */
-
-async function classify(p: ClassifyPayload, ctx: JobContext) {
-  const item = await db.contentItem.findUniqueOrThrow({
-    where: { id: p.entityId },
-    include: { project: { include: { audienceProfile: true } }, conversations: { include: { messages: { orderBy: { createdAt: 'asc' } } } } },
-  });
-  const conv = item.conversations[0];
-  const userText =
-    conv?.messages
-      .filter((m) => m.role === 'USER')
-      .map((m) => m.content)
-      .join('\n') ?? item.prompt;
-  const projectContext = JSON.stringify({ name: item.project.name, category: item.project.category, audience: item.project.audienceProfile?.name });
-
-  await ctx.progress(20, 'Understanding the request');
-  const c = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'classify', projectId: item.projectId }, () =>
-    ai.classify(userText, projectContext),
-  );
-
-  await db.contentItem.update({
-    where: { id: item.id },
-    data: {
-      topic: c.topic,
-      contentType: c.contentType,
-      category: c.category,
-      riskLevel: c.riskLevel,
-      timeSensitive: c.timeSensitive,
-      audience: c.audience,
-      // Auto mode never waits for an answer: it goes ahead with the AI's best reading of the idea.
-      status: c.needsClarification && item.mode !== 'AUTO' ? 'DRAFT' : 'CLASSIFIED',
-      // The safety review never auto-passes: in manual mode it is ticked after classification;
-      // in auto mode the owner attested to it when choosing auto mode.
-      safetyChecked: item.mode === 'AUTO' ? item.safetyChecked : false,
-    },
-  });
-  if (conv) {
-    const text =
-      c.needsClarification && item.mode === 'AUTO'
-        ? `Auto mode: going ahead with my best reading of your idea — a ${c.contentType.toLowerCase()} video about “${c.topic}” for ${c.audience}. Edit the idea and re-create it if that is not what you meant.`
-        : c.needsClarification
-          ? 'I need a bit more detail before researching. What topic, audience and angle do you want for this video?'
-          : `Understood: a ${c.contentType.toLowerCase()} video about “${c.topic}” for ${c.audience}. Risk: ${c.riskLevel.toLowerCase()}${c.timeSensitive ? ', time-sensitive' : ''}.` +
-            (c.contentType === 'FICTIONAL' ? ' Story events will skip factual sourcing but still need a safety review.' : ' Next step: run research.');
-    await db.message.create({ data: { conversationId: conv.id, role: 'ASSISTANT', content: text, attachments: { classification: { ...c } } } });
-  }
-}
-
-/* ------------------------------- research ------------------------------- */
-
-async function research(p: ResearchPayload, ctx: JobContext) {
-  const report = await db.researchReport.findUniqueOrThrow({ where: { id: p.reportId }, include: { contentItem: true } });
-  const item = report.contentItem;
-
-  const classification = {
-    contentType: (item.contentType ?? 'FACTUAL') as ContentType,
-    category: (item.category ?? 'OTHER') as ContentCategory,
-    audience: item.audience ?? 'general',
-    language: (item.languages[0] ?? 'en') as 'en' | 'ne',
-    timeSensitive: item.timeSensitive,
-    riskLevel: item.riskLevel ?? 'LOW',
-    topic: item.topic ?? item.prompt.slice(0, 80),
-    needsClarification: false,
-  };
-
-  // A retry or a deeper round works on the claims this report already has (with their evidence):
-  // extracting again would add the same facts in new words.
-  const stored = await db.factClaim.findMany({ where: { reportId: report.id } });
-  await ctx.progress(10, stored.length ? 'Using the facts found before' : 'Extracting claims');
-  const claims: ExtractedClaim[] = stored.length
-    ? stored.filter((c) => !c.removed)
-    : await timed(ctx, { provider: ai.name, model: ai.model, operation: 'extract_claims', projectId: item.projectId }, () =>
-        ai.extractClaims(item.prompt, classification),
-      );
-  const existing = new Map(stored.map((c) => [c.normalizedText, c]));
-  const seen = new Set<string>();
-  const created = [];
-  for (const c of claims) {
-    const norm = normalizeClaim(c.text);
-    if (!norm || seen.has(norm)) continue;
-    seen.add(norm);
-    const prior = existing.get(norm);
-    if (prior) {
-      created.push(prior);
-      continue;
-    }
-    created.push(
-      await db.factClaim.create({
-        data: {
-          reportId: report.id,
-          text: c.text,
-          normalizedText: norm,
-          type: c.type,
-          mandatory: c.mandatory,
-          riskLevel: c.riskLevel,
-          timeSensitive: c.timeSensitive,
-          status: c.type === 'CREATIVE' ? 'NOT_APPLICABLE' : 'UNVERIFIED',
-        },
-      }),
-    );
-  }
-
-  const factual = created.filter((c) => c.type !== 'CREATIVE');
-  if (factual.length) {
-    await ctx.progress(30, 'Planning research');
-    const planned = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'plan_research', projectId: item.projectId }, () =>
-      ai.planResearch(claims),
-    );
-    // Deeper round (auto mode, when few facts were backed): also search every still-unbacked fact
-    // on its own, plus the topic, and keep the queries already tried out of it.
-    const tried = new Set(Array.isArray(report.researchPlan) ? (report.researchPlan as unknown[]).filter((q): q is string => typeof q === 'string') : []);
-    const plan = p.deeper ? deeperQueries(planned, factual, classification.topic, tried) : planned;
-    await db.researchReport.update({ where: { id: report.id }, data: { researchPlan: p.deeper ? [...tried, ...plan] : plan } });
-
-    let done = 0;
-    for (const query of plan) {
-      await ctx.progress(30 + (50 * done++) / Math.max(1, plan.length), `Searching: ${query.slice(0, 60)}`);
-      const found = rankSources(
-        dedupeSources(await timed(ctx, { provider: search.name, operation: 'search', projectId: item.projectId }, () => search.search(query))).filter(
-          (src) => !isCreatorPlatformUrl(src.url),
-        ),
-        classification.category,
-      );
-      for (const src of found.slice(0, 5)) {
-        // Retrieve through the SSRF-safe fetcher; record inaccessible sources instead of dropping them.
-        let accessible = true;
-        let excerpt = src.excerpt;
-        if (!src.retrieved) {
-          try {
-            const page = await safeFetch(src.url);
-            accessible = page.accessible;
-            if (page.accessible && !src.excerptComplete && page.contentType?.includes('html')) excerpt = extractText(page.text, PAGE_TEXT_MAX) || excerpt;
-          } catch {
-            accessible = false;
-          }
-        }
-        const source = await db.source.upsert({
-          where: { ownerId_fingerprint: { ownerId: p.ownerId, fingerprint: fingerprint(src.url) } },
-          // Fingerprints of the wording (not the text) so scripts can be checked for copied passages.
-          update: { accessible, retrievedAt: new Date(), metadata: { query, passages: passageHashes(excerpt ?? '') } },
-          create: {
-            ownerId: p.ownerId,
-            url: src.url,
-            title: src.title,
-            publisher: src.publisher,
-            author: src.author,
-            type: src.type,
-            accessible,
-            publishedAt: src.publishedAt ? new Date(src.publishedAt) : null,
-            fingerprint: fingerprint(src.url),
-            metadata: { query, passages: passageHashes(excerpt ?? '') },
-          },
-        });
-        if (!accessible) continue;
-        for (const claim of factual) {
-          // The parts of the page about this claim (menus at the top no longer crowd out the article).
-          const j = await timed(ctx, { provider: ai.name, model: ai.model, operation: 'judge_evidence', projectId: item.projectId }, () =>
-            ai.judgeEvidence(claim.text, { ...src, excerpt: relevantExcerpt(excerpt ?? '', claim.text) }),
-          );
-          await db.claimEvidence.upsert({
-            where: { claimId_sourceId: { claimId: claim.id, sourceId: source.id } },
-            update: { relation: j.relation, summary: j.summary, locator: j.locator },
-            create: { claimId: claim.id, sourceId: source.id, relation: j.relation, summary: j.summary, locator: j.locator },
-          });
-        }
-      }
-    }
-  }
-
-  // Hand off to the verification worker.
-  const vjob = await db.generationJob.create({
-    data: { ownerId: p.ownerId, type: 'VERIFY', entityType: 'ResearchReport', entityId: report.id, correlationId: p.correlationId },
-  });
-  await queue.enqueue('verify', {
-    schemaVersion: 1,
-    correlationId: p.correlationId,
-    ownerId: p.ownerId,
-    entityId: report.id,
-    jobId: vjob.id,
-    reportId: report.id,
-  });
-  // Only after the hand-off: if enqueueing fails, the attempt fails and the report says so.
-  await db.researchReport.update({ where: { id: report.id }, data: { status: 'AWAITING_REVIEW' } });
-  await db.contentItem.update({ where: { id: item.id }, data: { status: 'VERIFYING' } });
-}
-
-/* -------------------------------- script -------------------------------- */
-
-async function script(p: ScriptPayload, ctx: JobContext) {
-  const item = await db.contentItem.findUniqueOrThrow({
-    where: { id: p.entityId },
-    include: { project: { include: { audienceProfile: true, ruleOverrides: true } } },
-  });
-  const report = await db.researchReport.findFirst({
-    where: { contentItemId: item.id },
-    orderBy: { createdAt: 'desc' },
-    include: { claims: { include: { reviews: { where: { reviewerType: 'HUMAN' }, select: { id: true } } } } },
-  });
-
-  // Defense in depth: re-evaluate the gate here and reject stale snapshots.
-  if (report && p.reportId && report.id !== p.reportId) throw new Error('Research snapshot is stale; a newer research report exists');
-  const gate = evaluateScriptGate({
-    contentType: (item.contentType ?? 'FACTUAL') as ContentType,
-    reportFinalized: report?.status === 'FINALIZED',
-    snapshotId: report?.snapshotId ?? null,
-    safetyChecksPassed: item.safetyChecked,
-    claims: (report?.claims ?? []).map((c) => ({
-      id: c.id,
-      text: c.text,
-      type: c.type,
-      status: c.status,
-      mandatory: c.mandatory,
-      removed: c.removed,
-      riskLevel: c.riskLevel,
-      hasHumanDecision: c.reviews.length > 0,
-    })),
-  });
-  if (!gate.allowed) throw new Error(`Verification gate not satisfied: ${gate.blockers.map((b) => b.reason).join('; ')}`);
-
-  const verified = (report?.claims ?? [])
-    .filter((c) => !c.removed && c.type !== 'CREATIVE' && c.status === 'VERIFIED')
-    .map((c) => ({ id: c.id, text: c.text }));
-  const ruleSets = await db.contentRuleSet.findMany({ where: { ownerId: p.ownerId, active: true } });
-  const aud = item.project.audienceProfile;
-  const ctxAssembled = assembleContext({
-    globalRuleSets: ruleSets.map((r) => ({ id: r.id, name: r.name, version: r.version, rules: r.rules as string[] })),
-    verificationPolicyVersion: POLICY_VERSION,
-    audience: aud && { ...aud, safetyRules: aud.safetyRules as string[] },
-    project: {
-      id: item.project.id,
-      name: item.project.name,
-      category: item.project.category,
-      tone: item.project.tone,
-      visualStyle: item.project.visualStyle,
-      settings: item.project.settings as Record<string, unknown>,
-    },
-    overrides: item.project.ruleOverrides.map((o) => ({ ruleSetId: o.ruleSetId, version: o.version, override: o.override as Record<string, unknown> })),
-    topic: item.topic ?? item.prompt,
-    item: { targetDurationSec: item.targetDurationSec },
-    researchSnapshotId: report?.snapshotId ?? null,
-    verifiedClaims: verified,
-    prompt: item.prompt,
-    language: p.language,
-    outputSchemaVersion: 'script.v1',
-    provider: { name: ai.name, model: ai.model },
-  });
-
-  const targetDurationSec = Number(ctxAssembled.settings.targetDurationSec) || 60;
-  await ctx.progress(30, `Writing ${p.language === 'ne' ? 'Nepali' : 'English'} script`);
-  const write = (extraRules: string[]) =>
-    timed(ctx, { provider: ai.name, model: ai.model, operation: 'generate_script', projectId: item.projectId }, () =>
-      ai.generateScript({
-        prompt: item.prompt,
-        topic: item.topic ?? item.prompt,
-        language: p.language,
-        audience: aud?.name ?? item.audience ?? 'general',
-        tone: String(ctxAssembled.settings.tone),
-        targetDurationSec,
-        verifiedClaims: verified,
-        rules: [...ctxAssembled.rules, ...ORIGINALITY_RULES, ...extraRules],
-      }),
-    );
-  let out = await write([]);
-
-  // Facts are free to use; their wording is not. Rewrite once if a source is repeated word for word.
-  const sources = report
-    ? await db.source.findMany({ where: { ownerId: p.ownerId, evidence: { some: { claim: { reportId: report.id } } } }, select: { metadata: true } })
-    : [];
-  const hashes = new Set(sources.flatMap((s) => storedPassages(s.metadata)));
-  let copied = copiedFromSources(out, hashes);
-  if (copied.length) {
-    await ctx.progress(60, 'Rewriting lines that matched a source word for word');
-    out = await write([rewriteRule(copied)]);
-    copied = copiedFromSources(out, hashes);
-    if (copied.length) throw new CopiedWordingError(copied);
-  }
-
-  // Hold the script to the requested length whatever the model returned.
-  out.scenes = fitSceneDurations(out.scenes, targetDurationSec);
-
-  // Model output may only cite verified claims from this snapshot.
-  const allowed = new Set(verified.map((c) => c.id));
-  for (const s of out.scenes) s.claimIds = s.claimIds.filter((id) => allowed.has(id));
-
-  const scriptRow = (await db.script.findFirst({ where: { contentItemId: item.id } })) ?? (await db.script.create({ data: { contentItemId: item.id } }));
-  const last = await db.scriptVersion.findFirst({ where: { scriptId: scriptRow.id, language: p.language }, orderBy: { version: 'desc' } });
-  await db.scriptVersion.create({
-    data: {
-      scriptId: scriptRow.id,
-      version: (last?.version ?? 0) + 1,
-      language: p.language,
-      content: JSON.parse(JSON.stringify(out)),
-      researchReportId: report?.id,
-      generationContext: JSON.parse(JSON.stringify({ ...ctxAssembled.snapshot, generationId: randomUUID() })),
-    },
-  });
-  await db.contentItem.update({ where: { id: item.id }, data: { status: 'SCRIPTED' } });
-}
-
-/* ------------------------------ auto mode ------------------------------- */
-
-const autopilotDeps: AutopilotDeps = {
-  db,
-  async start(name, type, ownerId, entity, extra) {
-    const correlationId = randomUUID();
-    const job = await db.generationJob.create({ data: { ownerId, type, entityType: entity.type, entityId: entity.id, correlationId } });
-    const payload = { schemaVersion: 1 as const, correlationId, ownerId, entityId: entity.id, jobId: job.id, ...extra } as JobMap[typeof name];
-    await queue.enqueue(name, payload);
+// The runtime handles SIGTERM/SIGINT: in-flight jobs finish, then the process exits.
+startWorkerRuntime({
+  queue: QUEUE_NAMES.content,
+  redisUrl: config.REDIS_URL,
+  concurrency: config.CONTENT_WORKER_CONCURRENCY,
+  logger,
+  healthPort: config.HEALTH_PORT ?? 4101,
+  onDeadLetter: async (data) => {
+    await markDeadLetterFailed(prisma, data);
   },
-};
-
-/** After a step finishes: in auto mode, ask the autopilot for the next one. */
-async function kickAutopilot(itemId: string, ownerId: string, correlationId: string) {
-  const item = await db.contentItem.findUnique({ where: { id: itemId }, select: { mode: true } });
-  if (item?.mode !== 'AUTO') return;
-  await enqueueAutopilot(
-    queue,
-    ownerId,
-    itemId,
-    (cid) => db.generationJob.create({ data: { ownerId, type: 'AUTOPILOT', entityType: 'ContentItem', entityId: itemId, correlationId: cid } }),
-    correlationId,
-  );
-}
-
-/* --------------------------------- main --------------------------------- */
-
-createWorker(
-  QUEUES.CONTENT,
-  async (job: Job) => {
-    const p = job.data as ClassifyPayload & Partial<ResearchPayload & ScriptPayload>;
-    const l = log.child({ jobId: p.jobId, correlationId: p.correlationId, name: job.name });
-    l.info('job started');
-    const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
-    const onFinalFailure = async (e: unknown) => {
-      if (!lastAttempt) return;
-      const what =
-        ({ classify: 'Understanding the idea', research: 'Research', script: 'Writing the script', autopilot: 'Auto mode' } as Record<string, string>)[
-          job.name
-        ] ?? 'A step';
-      const itemId =
-        job.name === 'research'
-          ? (await db.researchReport.findUnique({ where: { id: (p as ResearchPayload).reportId }, select: { contentItemId: true } }))?.contentItemId
-          : p.entityId;
-      if (itemId) await stopAutopilot(db, itemId, what, e);
-    };
-    await trackJob(db, p.jobId, p.ownerId, async (ctx) => {
-      if (job.name === 'classify') {
-        await classify(p, ctx);
-        return kickAutopilot(p.entityId, p.ownerId, p.correlationId);
-      }
-      if (job.name === 'autopilot') {
-        const r = await runAutopilot((p as AutopilotPayload).entityId, autopilotDeps);
-        l.info('autopilot', { itemId: p.entityId, action: r.action });
-        await ctx.progress(100, r.action === 'stopped' ? 'Auto mode stopped' : `Auto mode: ${r.action}`);
-        return;
-      }
-      if (job.name === 'research') return void (await trackResearch(reports, (p as ResearchPayload).reportId, () => research(p as ResearchPayload, ctx)));
-      if (job.name === 'script') {
-        await script(p as ScriptPayload, ctx);
-        return kickAutopilot(p.entityId, p.ownerId, p.correlationId);
-      }
-      throw new Error(`Unknown job ${job.name}`);
-    }).catch(async (e: unknown) => {
-      await onFinalFailure(e).catch((err: Error) => l.warn('could not record auto mode stop', { err: err.message }));
-      throw e;
-    });
-    l.info('job finished');
+  handlers: {
+    ping,
+    [CONTENT_JOBS.understand]: createUnderstandHandler({ prisma, llm, logger }),
+    [CONTENT_JOBS.script]: createScriptHandler({ prisma, llm, logger }),
+    // Untrusted URLs only go through safeFetch (SSRF guard, size and time limits).
+    [CONTENT_JOBS.research]: createResearchHandler({
+      prisma,
+      logger,
+      search: new WikipediaSearchAdapter(),
+      fetchPage: (url) =>
+        safeFetch(url, {
+          timeoutMs: config.RESEARCH_FETCH_TIMEOUT_MS,
+          maxBytes: config.RESEARCH_MAX_PAGE_BYTES,
+        }),
+    }),
   },
-  redis,
-  cfg.CONTENT_WORKER_CONCURRENCY,
-);
-log.info('content worker ready', { concurrency: cfg.CONTENT_WORKER_CONCURRENCY, search: search.name });
+});
