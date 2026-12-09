@@ -7,7 +7,7 @@ import {
   checkExactScript,
   generateScript,
 } from './generate.js';
-import { heuristicScript } from './heuristic.js';
+import { heuristicScript, storyGoal } from './heuristic.js';
 import {
   normalizeScriptContent,
   parseScriptContent,
@@ -387,5 +387,24 @@ describe('stored scripts from before Phase 15', () => {
     });
     expect(normalizeScriptContent(null)).toBeNull();
     expect(parseScriptContent({ ...old, scenes: 'nope' }).success).toBe(false);
+  });
+});
+
+describe('story goal from the prompt (offline writer)', () => {
+  it('turns a "who/that" clause into a base-form action', () => {
+    expect(storyGoal('A bedtime story about a brave little turtle who learns to swim.')).toBe(
+      'learn to swim',
+    );
+    expect(storyGoal('a fox that finds a lost star, and brings it home')).toBe('find a lost star');
+    expect(storyGoal('a bee who flies to the moon')).toBe('fly to the moon');
+    expect(storyGoal('a robot who goes to school')).toBe('go to school');
+  });
+
+  it('ignores clauses it cannot use', () => {
+    expect(storyGoal('A story about a turtle')).toBeNull();
+    expect(storyGoal('a turtle who is brave')).toBeNull();
+    expect(storyGoal('a girl who loves cats')).toBeNull();
+    expect(storyGoal('a story that I wrote')).toBeNull();
+    expect(storyGoal('a dragon who sings')).toBeNull();
   });
 });

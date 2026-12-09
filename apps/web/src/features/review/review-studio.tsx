@@ -192,7 +192,7 @@ function Decision({ itemId, video }: { itemId: string; video: VideoDetail }) {
           ) : null}
         </p>
       ) : null}
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
         <dt className="text-zinc-500">Revision</dt>
         <dd>{video.revision}</dd>
         <dt className="text-zinc-500">SHA-256</dt>

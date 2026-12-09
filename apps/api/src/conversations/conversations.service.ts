@@ -8,6 +8,7 @@ import {
   type createConversationSchema,
   type PaginationQuery,
   type SendMessage,
+  sendMessageSchema,
   type UnderstandJobPayload,
   type z,
 } from '@uvs/validation';
@@ -219,6 +220,43 @@ export class ConversationsService {
     });
     const job = await this.startJob(ownerId, c.id, message.id, requestId ?? randomUUID());
     return { message: toMessageView(message, job), job: toJobView(job) };
+  }
+
+  /**
+   * Classify an item made from a form (not from chat): its title and prompt go through the same
+   * understanding job as a chat message, in a conversation linked to the item, and the worker then
+   * sets the item's content type, risk and topic. Nobody sets the content type by hand, so fiction
+   * cannot be declared to skip verification.
+   */
+  async classify(ownerId: string, itemId: string, requestId?: string) {
+    const item = assertFound(
+      await this.prisma.contentItem.findFirst({ where: ownedById(itemId, ownerId) }),
+      'Content item',
+    );
+    if (item.status === 'ARCHIVED')
+      throw conflict('ITEM_ARCHIVED', 'This content item is archived');
+    const content = [item.title, item.prompt]
+      .filter((t) => t.trim())
+      .join('\n\n')
+      .slice(0, 4000);
+    const existing = await this.prisma.conversation.findFirst({
+      where: { ownerId, contentItemId: item.id },
+      orderBy: { createdAt: 'asc' },
+    });
+    const conversation =
+      existing ??
+      (await this.create(ownerId, item.projectId, {
+        title: item.title.slice(0, 80),
+        contentItemId: item.id,
+      }));
+    const language = item.languages[0];
+    const sent = await this.send(
+      ownerId,
+      conversation.id,
+      sendMessageSchema.parse({ content, ...(language ? { language } : {}) }),
+      requestId,
+    );
+    return { conversationId: conversation.id, ...sent };
   }
 
   async retry(ownerId: string, conversationId: string, messageId: string, requestId?: string) {

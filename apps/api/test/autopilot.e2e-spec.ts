@@ -225,4 +225,86 @@ describe('Autopilot (e2e)', () => {
       .set('x-csrf-token', other.csrf)
       .expect(404);
   });
+  it('reports each step from research to publishing for the item page (progress)', async () => {
+    type P = { current: string | null; steps: { key: string; state: string; detail: string }[] };
+    const progress = async (id: string) =>
+      (await get(`/content-items/${id}/progress`).expect(200)).body as P;
+    const states = (p: P) => Object.fromEntries(p.steps.map((s) => [s.key, s.state]));
+
+    const fact = await progress(await item('How tides work', 'FACTUAL', false));
+    expect(states(fact)).toMatchObject({ research: 'todo', verify: 'todo', script: 'todo' });
+    expect(fact.current).toBe('research');
+
+    const id = await item('The lost kite', 'FICTIONAL', false);
+    let p = await progress(id);
+    expect(p.steps.map((s) => s.key)).toEqual([
+      'research',
+      'verify',
+      'script',
+      'media',
+      'video',
+      'review',
+      'publish',
+    ]);
+    expect(states(p)).toMatchObject({ research: 'skipped', verify: 'skipped', script: 'todo' });
+    expect(p.current).toBe('script');
+
+    const { versionId, scenes } = await writeScript(id);
+    await makeMedia(versionId, scenes);
+    await t.prisma.generationJob.create({
+      data: {
+        ownerId,
+        type: 'video.media',
+        entityType: 'script_version_media',
+        entityId: versionId,
+        status: 'SUCCEEDED',
+        correlationId: crypto.randomUUID(),
+      },
+    });
+    p = await progress(id);
+    expect(states(p)).toMatchObject({ script: 'done', media: 'done', video: 'todo' });
+    expect(p.current).toBe('video');
+
+    const video = await t.prisma.video.create({
+      data: {
+        ownerId,
+        contentItemId: id,
+        scriptVersionId: versionId,
+        revision: 1,
+        status: 'RENDERING',
+        language: 'en',
+        mode: 'TEMPLATE',
+        settings: {},
+      },
+    });
+    expect(states(await progress(id)).video).toBe('working');
+    await t.prisma.video.update({
+      where: { id: video.id },
+      data: { status: 'READY', checksum: 'c' },
+    });
+    p = await progress(id);
+    expect(states(p)).toMatchObject({ video: 'done', review: 'todo', publish: 'todo' });
+    expect(p.current).toBe('review');
+
+    await t.prisma.approval.create({
+      data: {
+        ownerId,
+        contentItemId: id,
+        videoId: video.id,
+        revision: 1,
+        checksum: 'c',
+        decision: 'APPROVED',
+        comment: '',
+        reviewerId: ownerId,
+      },
+    });
+    p = await progress(id);
+    expect(states(p).review).toBe('done');
+    expect(p.steps.find((s) => s.key === 'publish')?.detail).toBe('Choose where to post');
+    expect(p.current).toBe('publish');
+
+    await createUser(t.prisma, 'other@example.com');
+    const other = await loginAgent(t.app, 'other@example.com');
+    await other.agent.get(`/api/v1/content-items/${id}/progress`).expect(404);
+  });
 });

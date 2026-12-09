@@ -16,16 +16,17 @@ Questions waiting for you: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 | 14    | Per-service deploys with rollback, security scans, route security sweep, backups and a tested restore, retention, key rotation, smoke test, runbooks                       | merged |
 | 15    | Six video types, original music, effects and shades, SRT downloads, autopilot to review, video-type wizard and brief editing ([details](features/phase-15-video-modes.md)) | merged |
 | 16    | Originality check: scripts that copy source text are flagged, and long copies block production ([details](features/phase-16-originality.md))                               | merged |
+| 17    | Progress stepper, automatic classification of form-made ideas, phone layout fixes, full UI flow test ([details](features/phase-17-ui-polish.md))                           | merged |
 
 ## In progress
 
-- UI pass and complete testing of every flow, automatic and manual.
+- Nothing. All requested work is merged; deployment waits on the decisions below.
 
 ## Next
 
 - Requirements coverage is written up in [REQUIREMENTS-COVERAGE.md](REQUIREMENTS-COVERAGE.md): every PRD
   acceptance criterion and each of your 8 requirements, with the code and the tests behind it.
-- UI pass and full flow testing continue.
+- Deployment: waiting for your hosting choice and secrets (open questions 11–13).
 
 ## Suggested new features
 

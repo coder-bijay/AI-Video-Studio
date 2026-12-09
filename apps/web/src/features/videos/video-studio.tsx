@@ -517,7 +517,7 @@ function RevisionDetail({ id }: { id: string }) {
   if (v.isError) return <ErrorState message="Could not load this revision." />;
   const d = v.data;
   return (
-    <div className="grid gap-4 border-t border-zinc-200 p-3 md:grid-cols-[minmax(0,20rem)_1fr] dark:border-zinc-800">
+    <div className="grid grid-cols-1 gap-4 border-t border-zinc-200 p-3 md:grid-cols-[minmax(0,20rem)_1fr] dark:border-zinc-800">
       <div>
         <VideoPlayer video={d} />
         <div className="mt-2 flex flex-wrap gap-3 text-sm">
@@ -575,7 +575,7 @@ function RevisionDetail({ id }: { id: string }) {
                   <span aria-hidden>{c.passed ? '✓' : '✗'}</span>{' '}
                   <span className="sr-only">{c.passed ? 'Passed:' : 'Failed:'}</span>
                   <span className="font-medium">{c.name}</span> —{' '}
-                  <span className="text-zinc-500">{c.detail}</span>
+                  <span className="break-all text-zinc-500">{c.detail}</span>
                 </li>
               ))}
             </ul>
