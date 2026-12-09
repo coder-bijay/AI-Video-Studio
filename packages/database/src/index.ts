@@ -3,8 +3,23 @@ import { PrismaClient } from './generated/prisma/client.js';
 
 export * from './generated/prisma/client.js';
 
+/**
+ * A `?schema=<name>` parameter (as Prisma Migrate understands it) puts the tables in that
+ * PostgreSQL schema, so the app can share a database with other data. Default: `public`.
+ */
 export function createPrismaClient(databaseUrl: string): PrismaClient {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  const schema = schemaOf(databaseUrl);
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl }, schema ? { schema } : undefined),
+  });
+}
+
+export function schemaOf(databaseUrl: string): string | undefined {
+  try {
+    return new URL(databaseUrl).searchParams.get('schema') ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Cheap readiness probe used by /health/ready endpoints. */

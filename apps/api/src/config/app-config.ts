@@ -41,6 +41,8 @@ export const apiEnvSchema = baseEnvSchema
     /** Defaults to true in production. Secure cookies also get __Host- / __Secure- prefixes. */
     COOKIE_SECURE: bool.optional(),
     TRUST_PROXY: z.string().default('loopback'),
+    /** Number of proxies in front of the API (e.g. 2 for Vercel → Render). Wins over TRUST_PROXY. */
+    TRUST_PROXY_HOPS: blank(z.coerce.number().int().min(0).max(10).optional()),
     /** Login attempts per IP per minute. */
     AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(10),
     /** Used server-side only, to list voices. Blank means the mock voices. */
@@ -49,6 +51,8 @@ export const apiEnvSchema = baseEnvSchema
       z.string().min(1).optional(),
     ),
     ELEVENLABS_MODEL: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+    /** Must match the video worker: `espeak` lists the free voices without an ElevenLabs key. */
+    VOICE_PROVIDER: blank(z.enum(['elevenlabs', 'espeak']).optional()),
     /** Must match the video worker: whether AI animation (image-to-video) can be offered. */
     MOTION_PROVIDER: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['mock']).optional()),
     /** 32 bytes (base64 or hex) for encrypting OAuth tokens at rest. Required in production. */

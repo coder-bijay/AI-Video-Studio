@@ -1,0 +1,234 @@
+# Render Blueprint, PAID plans: web app, API and four separate always-on workers on Render.
+# The default (free) setup is /render.yaml with the web app on Vercel; see docs/deploy-vercel-render.md.
+# To use this file: Render → New → Blueprint → set the Blueprint path to deploy/render/render.paid.yaml.
+# Render → New → Blueprint → pick this repository. Values marked `sync: false` are asked for once
+# when the Blueprint is created; generated secrets are created by Render and never leave it.
+# Written without access to Render's docs from the build environment: check field names against
+# https://render.com/docs/blueprint-spec if Render reports an error.
+#
+# Object storage is not on Render: use Cloudflare R2, AWS S3 or Backblaze B2 (S3_* values).
+# Deploys are started by GitHub Actions after the image scan and migrations (autoDeploy off), via
+# each service's deploy hook (DEPLOY_WEBHOOK_URL_<SERVICE> secrets).
+
+envVarGroups:
+  - name: avs-shared
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Encrypts social account tokens. Shared by the API and the publishing worker; back it up.
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_PUBLIC_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: SOCIAL_PROVIDER_MODE
+        value: live
+      - key: TEMP_STORAGE_PATH
+        value: /tmp/universal-video
+
+  - name: avs-ai
+    envVars:
+      - key: AI_PROVIDER
+        value: openai
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-5-mini
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: IMAGE_PROVIDER
+        value: openai
+      - key: IMAGE_PROVIDER_API_KEY
+        sync: false
+      - key: IMAGE_MODEL
+        value: gpt-image-1
+
+  - name: avs-social
+    envVars:
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: INSTAGRAM_CLIENT_ID
+        sync: false
+      - key: INSTAGRAM_CLIENT_SECRET
+        sync: false
+      - key: TIKTOK_CLIENT_KEY
+        sync: false
+      - key: TIKTOK_CLIENT_SECRET
+        sync: false
+
+services:
+  - type: web
+    name: avs-web
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./infrastructure/docker/web.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      # Build-time: where the web server forwards /api/v1 (Render's private network).
+      - key: API_INTERNAL_URL
+        fromService:
+          type: web
+          name: avs-api
+          property: hostport
+
+  - type: web
+    name: avs-api
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./infrastructure/docker/node-service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeploy: false
+    envVars:
+      - fromGroup: avs-shared
+      - fromGroup: avs-ai
+      - fromGroup: avs-social
+      - key: APP
+        value: api
+      - key: DATABASE_URL
+        fromDatabase:
+          name: avs-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: avs-redis
+          property: connectionString
+      # The public address of avs-web (or your own domain), e.g. https://avs-web.onrender.com
+      - key: WEB_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # Requests reach the API through Render's proxy and the web server on the private network.
+      - key: TRUST_PROXY
+        value: loopback, linklocal, uniquelocal
+
+  - type: worker
+    name: avs-content-worker
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./infrastructure/docker/node-service.Dockerfile
+    dockerContext: .
+    autoDeploy: false
+    envVars:
+      - fromGroup: avs-shared
+      - fromGroup: avs-ai
+      - key: APP
+        value: content-worker
+      - key: DATABASE_URL
+        fromDatabase:
+          name: avs-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: avs-redis
+          property: connectionString
+
+  - type: worker
+    name: avs-verification-worker
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./infrastructure/docker/node-service.Dockerfile
+    dockerContext: .
+    autoDeploy: false
+    envVars:
+      - fromGroup: avs-shared
+      - fromGroup: avs-ai
+      - key: APP
+        value: verification-worker
+      - key: DATABASE_URL
+        fromDatabase:
+          name: avs-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: avs-redis
+          property: connectionString
+
+  # Rendering needs memory and CPU: FFmpeg and a headless browser run here.
+  - type: worker
+    name: avs-video-worker
+    runtime: docker
+    plan: standard
+    region: oregon
+    dockerfilePath: ./infrastructure/docker/video-worker.Dockerfile
+    dockerContext: .
+    autoDeploy: false
+    envVars:
+      - fromGroup: avs-shared
+      - fromGroup: avs-ai
+      - key: DATABASE_URL
+        fromDatabase:
+          name: avs-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: avs-redis
+          property: connectionString
+      - key: VIDEO_WORKER_CONCURRENCY
+        value: '1'
+
+  - type: worker
+    name: avs-publishing-worker
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./infrastructure/docker/node-service.Dockerfile
+    dockerContext: .
+    autoDeploy: false
+    envVars:
+      - fromGroup: avs-shared
+      - fromGroup: avs-social
+      - key: APP
+        value: publishing-worker
+      - key: DATABASE_URL
+        fromDatabase:
+          name: avs-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: avs-redis
+          property: connectionString
+
+  # BullMQ needs noeviction, or queued jobs can be dropped under memory pressure.
+  - type: keyvalue
+    name: avs-redis
+    plan: starter
+    region: oregon
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+
+databases:
+  - name: avs-db
+    plan: basic-256mb
+    region: oregon
+    databaseName: universal_video
+    postgresMajorVersion: '16'
+    # GitHub Actions applies migrations over the external URL (password and TLS required).
+    # Tighten this if you run migrations from somewhere with a fixed address.
+    ipAllowList:
+      - source: 0.0.0.0/0
+        description: migrations from GitHub Actions
