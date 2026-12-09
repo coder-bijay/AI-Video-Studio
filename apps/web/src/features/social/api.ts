@@ -29,6 +29,8 @@ export interface PlatformInfo {
   docsUrl: string;
   configured: boolean;
   mode: 'live' | 'mock' | null;
+  /** The callback to register in the platform's developer console. */
+  redirectUri: string;
 }
 
 export interface SocialAccount {
@@ -47,9 +49,20 @@ export interface SocialAccount {
   connectedAt: string;
 }
 
+/** An account with the projects it posts for. */
+export interface SocialAccountWithProjects extends SocialAccount {
+  projects: { id: string; name: string; archived: boolean; isDefault: boolean }[];
+}
+
+/** An account as one project sees it. */
+export interface ProjectAccount extends SocialAccount {
+  isDefault: boolean;
+}
+
 export const socialKeys = {
   platforms: ['social-platforms'] as const,
   accounts: ['social-accounts'] as const,
+  project: (projectId: string) => ['social-accounts', 'project', projectId] as const,
 };
 
 export function usePlatforms() {
@@ -63,15 +76,54 @@ export function usePlatforms() {
 export function useSocialAccounts() {
   return useQuery({
     queryKey: socialKeys.accounts,
-    queryFn: () => api.get<SocialAccount[]>('/social-accounts'),
+    queryFn: () => api.get<SocialAccountWithProjects[]>('/social-accounts'),
   });
 }
 
-/** Sends the browser to the platform's consent page. */
+/** The channels one project posts to. */
+export function useProjectAccounts(projectId: string | undefined) {
+  return useQuery({
+    queryKey: socialKeys.project(projectId ?? ''),
+    queryFn: () => api.get<ProjectAccount[]>(`/projects/${projectId ?? ''}/social-accounts`),
+    enabled: !!projectId,
+  });
+}
+
+export function useLinkAccount(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ accountId, isDefault }: { accountId: string; isDefault: boolean }) =>
+      api.put<ProjectAccount>(`/projects/${projectId}/social-accounts/${accountId}`, {
+        isDefault,
+      }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: socialKeys.accounts });
+    },
+  });
+}
+
+export function useUnlinkAccount(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (accountId: string) =>
+      api.delete<undefined>(`/projects/${projectId}/social-accounts/${accountId}`),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: socialKeys.accounts });
+    },
+  });
+}
+
+/**
+ * Sends the browser to the platform's consent page. Started from a project, the new account is
+ * linked to that project when it comes back.
+ */
 export function useConnect() {
   return useMutation({
-    mutationFn: (platform: SocialPlatform) =>
-      api.post<{ authorizeUrl: string }>(`/social-accounts/${platform.toLowerCase()}/connect`),
+    mutationFn: ({ platform, projectId }: { platform: SocialPlatform; projectId?: string }) =>
+      api.post<{ authorizeUrl: string }>(
+        `/social-accounts/${platform.toLowerCase()}/connect`,
+        projectId ? { projectId } : {},
+      ),
     onSuccess: ({ authorizeUrl }) => {
       window.location.assign(authorizeUrl);
     },
@@ -86,7 +138,11 @@ export function useFinishConnect(platform: string) {
       state: string;
       error?: string;
       errorDescription?: string;
-    }) => api.post<SocialAccount>(`/social-accounts/${platform}/callback`, body),
+    }) =>
+      api.post<SocialAccount & { linkedProjectId: string | null }>(
+        `/social-accounts/${platform}/callback`,
+        body,
+      ),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: socialKeys.accounts });
     },

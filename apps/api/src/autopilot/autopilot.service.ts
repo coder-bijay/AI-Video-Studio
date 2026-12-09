@@ -85,23 +85,35 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     }
   }
 
-  /** One sweep over every autopilot item. Returns how many took a step. */
-  async run(limit = 50): Promise<number> {
-    const items = await this.prisma.contentItem.findMany({
-      where: {
-        brief: { path: ['autopilot'], equals: true },
-        status: { notIn: [...CLOSED] as ContentItem['status'][] },
-      },
-      orderBy: { updatedAt: 'asc' },
-      take: limit,
-    });
+  /**
+   * One sweep over every autopilot item, a page at a time. Items waiting for a person (for example
+   * at review) never change, so a single "oldest N" page would starve newer items behind them.
+   * Returns how many took a step.
+   */
+  async run(pageSize = 50, maxItems = 2000): Promise<number> {
     let advanced = 0;
-    for (const item of items) {
-      try {
-        if ((await this.step(item)).acted) advanced++;
-      } catch (err) {
-        this.logger.warn({ err, contentItemId: item.id }, 'autopilot step failed');
+    let seen = 0;
+    let cursor: string | undefined;
+    while (seen < maxItems) {
+      const items = await this.prisma.contentItem.findMany({
+        where: {
+          brief: { path: ['autopilot'], equals: true },
+          status: { notIn: [...CLOSED] as ContentItem['status'][] },
+        },
+        orderBy: { id: 'asc' },
+        take: pageSize,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      for (const item of items) {
+        try {
+          if ((await this.step(item)).acted) advanced++;
+        } catch (err) {
+          this.logger.warn({ err, contentItemId: item.id }, 'autopilot step failed');
+        }
       }
+      seen += items.length;
+      if (items.length < pageSize) break;
+      cursor = items[items.length - 1]?.id;
     }
     return advanced;
   }

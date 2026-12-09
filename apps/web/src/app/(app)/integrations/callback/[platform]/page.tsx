@@ -29,7 +29,13 @@ export default function OAuthCallbackPage() {
       },
       {
         onSuccess: (a) => {
-          router.replace(`/integrations?connected=${encodeURIComponent(a.displayName)}`);
+          const name = encodeURIComponent(a.displayName);
+          // Started from a project: back to that project's channels, where it is now listed.
+          router.replace(
+            a.linkedProjectId
+              ? `/projects/${a.linkedProjectId}/settings?connected=${name}#channels`
+              : `/integrations?connected=${name}`,
+          );
         },
       },
     );

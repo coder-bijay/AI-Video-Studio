@@ -16,3 +16,13 @@ export const oauthCallbackSchema = z
   })
   .refine((v) => !!v.code || !!v.error, { error: 'A code or an error is required' });
 export type OAuthCallback = z.output<typeof oauthCallbackSchema>;
+
+/** Starting a connection from a project links the new account to it (Phase 19). */
+export const connectSocialSchema = z.strictObject({ projectId: z.uuid().optional() }).default({});
+export type ConnectSocial = z.output<typeof connectSocialSchema>;
+
+/** Link an account to a project, or change whether it is pre-selected there. */
+export const linkProjectAccountSchema = z
+  .strictObject({ isDefault: z.boolean().default(false) })
+  .default({ isDefault: false });
+export type LinkProjectAccount = z.output<typeof linkProjectAccountSchema>;

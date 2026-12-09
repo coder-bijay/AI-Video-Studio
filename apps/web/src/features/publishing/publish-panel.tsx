@@ -2,7 +2,7 @@
 
 import { ApiError } from '@uvs/api-client';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonClass } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/states';
@@ -11,8 +11,9 @@ import {
   type SocialAccount,
   useCheckAccount,
   usePlatforms,
-  useSocialAccounts,
+  useProjectAccounts,
 } from '@/features/social/api';
+import { useContentItem } from '@/features/projects/api';
 import { privacyLabel } from '@/features/social/integrations';
 import type { VideoDetail } from '@/features/videos/api';
 import {
@@ -57,6 +58,24 @@ const inAnHour = () => {
   return `${String(d.getFullYear())}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
+/** A destination prefilled from the script's suggested metadata. */
+function draftFor(
+  a: SocialAccount,
+  d: { title: string; description: string; caption: string; hashtags: string[] },
+): Draft {
+  return {
+    socialAccountId: a.id,
+    title: a.platform === 'YOUTUBE' ? d.title : '',
+    caption: a.platform === 'YOUTUBE' ? d.description : d.caption,
+    hashtags: d.hashtags.map((h) => `#${h}`).join(' '),
+    // YouTube starts private (unreviewed apps can only post private); TikTok has no default.
+    privacy: a.platform === 'YOUTUBE' ? 'private' : null,
+    coverTimeSec: null,
+    thumbnailAssetId: null,
+    madeForKids: false,
+  };
+}
+
 const toTags = (s: string) =>
   s
     .split(/[\s,]+/)
@@ -69,7 +88,10 @@ const toTags = (s: string) =>
  * every check; this panel only helps the user get it right the first time.
  */
 export function PublishPanel({ video }: { video: VideoDetail }) {
-  const accounts = useSocialAccounts();
+  // Only the channels of the video's own project are offered (the API enforces the same rule).
+  const item = useContentItem(video.contentItemId);
+  const projectId = item.data?.projectId;
+  const accounts = useProjectAccounts(projectId);
   const platforms = usePlatforms();
   const defaults = usePublishDefaults(video.id);
   const history = usePublishJobs({ videoId: video.id });
@@ -96,13 +118,35 @@ export function PublishPanel({ video }: { video: VideoDetail }) {
   const info = (p: SocialAccount['platform']): PlatformInfo | undefined =>
     platforms.data?.find((x) => x.platform === p);
 
+  const loadTiktokPrivacy = (id: string) => {
+    check.mutate(id, {
+      onSuccess: (r) => {
+        setTiktokPrivacy((cur) => ({ ...cur, [id]: r.limits?.privacy ?? [] }));
+      },
+    });
+  };
+
+  // The project's pre-selected channels start ticked, once, when everything has loaded.
+  const preselected = useRef(false);
+  useEffect(() => {
+    if (preselected.current || !accounts.data || !defaults.data) return;
+    preselected.current = true;
+    const picks = accounts.data.filter((a) => a.isDefault && a.status === 'CONNECTED');
+    if (!picks.length) return;
+    const dd = defaults.data;
+    setDrafts(Object.fromEntries(picks.map((a) => [a.id, draftFor(a, dd)])));
+    // TikTok's visibility choices come from the account; at most one lookup at a time.
+    const tiktok = picks.find((a) => a.platform === 'TIKTOK');
+    if (tiktok) loadTiktokPrivacy(tiktok.id);
+  }, [accounts.data, defaults.data]);
+
   // Any change after a check means the summary is stale.
   useEffect(() => {
     setChecked(null);
     setConfirmed(false);
   }, [drafts, when, localTime, timezone]);
 
-  if (accounts.isPending || platforms.isPending || defaults.isPending)
+  if (item.isPending || accounts.isPending || platforms.isPending || defaults.isPending)
     return <LoadingState label="Loading publishing options" />;
   if (!defaults.data) return null;
   const d = defaults.data;
@@ -114,27 +158,9 @@ export function PublishPanel({ video }: { video: VideoDetail }) {
         const { [a.id]: _gone, ...rest } = cur;
         return rest;
       }
-      return {
-        ...cur,
-        [a.id]: {
-          socialAccountId: a.id,
-          title: a.platform === 'YOUTUBE' ? d.title : '',
-          caption: a.platform === 'YOUTUBE' ? d.description : d.caption,
-          hashtags: d.hashtags.map((h) => `#${h}`).join(' '),
-          // YouTube starts private (unreviewed apps can only post private); TikTok has no default.
-          privacy: a.platform === 'YOUTUBE' ? 'private' : null,
-          coverTimeSec: null,
-          thumbnailAssetId: null,
-          madeForKids: false,
-        },
-      };
+      return { ...cur, [a.id]: draftFor(a, d) };
     });
-    if (a.platform === 'TIKTOK' && !tiktokPrivacy[a.id])
-      check.mutate(a.id, {
-        onSuccess: (r) => {
-          setTiktokPrivacy((cur) => ({ ...cur, [a.id]: r.limits?.privacy ?? [] }));
-        },
-      });
+    if (a.platform === 'TIKTOK' && !tiktokPrivacy[a.id]) loadTiktokPrivacy(a.id);
   };
   const patch = (id: string, p: Partial<Draft>) => {
     setDrafts((cur) => {
@@ -216,15 +242,21 @@ export function PublishPanel({ video }: { video: VideoDetail }) {
 
       {!usable.length ? (
         <p className="rounded bg-zinc-100 p-3 dark:bg-zinc-800">
-          No accounts connected yet.{' '}
-          <Link href="/integrations" className={link}>
-            Connect YouTube, Instagram or TikTok
+          This project has no channels yet.{' '}
+          <Link href={`/projects/${projectId ?? ''}/settings#channels`} className={link}>
+            Add YouTube, Instagram or TikTok accounts to this project
           </Link>{' '}
           to publish.
         </p>
       ) : (
         <fieldset>
           <legend className="mb-2 font-medium">Where to post</legend>
+          <p className="mb-2 text-xs text-zinc-500">
+            This project&apos;s channels.{' '}
+            <Link href={`/projects/${projectId ?? ''}/settings#channels`} className={link}>
+              Change them
+            </Link>
+          </p>
           <div className="flex flex-wrap gap-2">
             {usable.map((a) => {
               const on = !!drafts[a.id];

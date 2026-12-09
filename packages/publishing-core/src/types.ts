@@ -82,7 +82,13 @@ export class PlatformError extends Error {
 export interface SocialAdapter {
   readonly platform: Platform;
   readonly mode: 'live' | 'mock';
-  authorizeUrl(p: { state: string; codeChallenge: string; redirectUri: string }): string;
+  /** `demoChannel` is only read by the mock adapter (one stand-in channel per project). */
+  authorizeUrl(p: {
+    state: string;
+    codeChallenge: string;
+    redirectUri: string;
+    demoChannel?: string;
+  }): string;
   exchangeCode(p: { code: string; codeVerifier: string; redirectUri: string }): Promise<TokenSet>;
   refresh(p: { refreshToken: string | null; accessToken: string }): Promise<TokenSet>;
   account(accessToken: string): Promise<RemoteAccount>;

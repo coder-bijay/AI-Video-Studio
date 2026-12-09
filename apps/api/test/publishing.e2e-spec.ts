@@ -10,6 +10,7 @@ describe('Publishing (e2e)', () => {
   let csrf: string;
   let ownerId: string;
   let itemId: string;
+  let projectId: string;
   let versionId: string;
   let sceneCount: number;
 
@@ -65,7 +66,7 @@ describe('Publishing (e2e)', () => {
     t.queue.jobs = [];
     ownerId = (await createUser(t.prisma, 'owner@example.com')).id;
     ({ agent, csrf } = await loginAgent(t.app, 'owner@example.com'));
-    const projectId = (
+    projectId = (
       await post('/projects', { name: 'Cat Facts', category: 'ANIMALS_NATURE' }).expect(201)
     ).body.id;
     itemId = (
@@ -175,10 +176,11 @@ describe('Publishing (e2e)', () => {
       code: string | null;
     };
 
-  /** Connects a stand-in account through the real OAuth endpoints. */
+  /** Connects a stand-in account through the real OAuth endpoints, from the video's project. */
   async function account(platform: 'youtube' | 'instagram' | 'tiktok', code?: string) {
-    const { authorizeUrl } = (await post(`/social-accounts/${platform}/connect`).expect(200))
-      .body as {
+    const { authorizeUrl } = (
+      await post(`/social-accounts/${platform}/connect`, { projectId }).expect(200)
+    ).body as {
       authorizeUrl: string;
     };
     const u = new URL(authorizeUrl);
@@ -411,6 +413,125 @@ describe('Publishing (e2e)', () => {
       ).body.code,
     ).toBe('ACCOUNT_NOT_FOUND');
     expect(await t.prisma.publishJob.count()).toBe(0);
+  });
+
+  it("only publishes to the video's own project channels (Phase 19)", async () => {
+    const v = await approvedVideo();
+    const put = (path: string, body: object = {}) =>
+      agent.put(`/api/v1${path}`).set('x-csrf-token', csrf).send(body);
+    const del = (path: string) => agent.delete(`/api/v1${path}`).set('x-csrf-token', csrf);
+
+    // A second project with its own YouTube channel, connected from that project.
+    const kids = (
+      await post('/projects', { name: 'Kids Science', category: 'CHILDRENS_EDUCATION' }).expect(201)
+    ).body.id as string;
+    const { authorizeUrl } = (
+      await post('/social-accounts/youtube/connect', { projectId: kids }).expect(200)
+    ).body as { authorizeUrl: string };
+    const u = new URL(authorizeUrl);
+    const kidsYt = (
+      await post('/social-accounts/youtube/callback', {
+        state: u.searchParams.get('state'),
+        code: u.searchParams.get('code'),
+      }).expect(201)
+    ).body as { id: string; displayName: string; linkedProjectId: string };
+    expect(kidsYt.id).not.toBe(yt);
+    expect(kidsYt).toMatchObject({
+      displayName: 'Demo Channel kidsscience',
+      linkedProjectId: kids,
+    });
+
+    const own = (await get(`/projects/${projectId}/social-accounts`).expect(200)).body as {
+      id: string;
+      isDefault: boolean;
+    }[];
+    expect(own.map((a) => a.id).sort()).toEqual([yt, ig, tt].sort());
+    expect(own.every((a) => a.isDefault)).toBe(true); // first of each platform in the project
+    const kidsList = (await get(`/projects/${kids}/social-accounts`).expect(200)).body as {
+      id: string;
+    }[];
+    expect(kidsList.map((a) => a.id)).toEqual([kidsYt.id]);
+    const all = (await get('/social-accounts').expect(200)).body as {
+      id: string;
+      projects: { id: string; name: string }[];
+    }[];
+    expect(all.find((a) => a.id === kidsYt.id)?.projects.map((p) => p.name)).toEqual([
+      'Kids Science',
+    ]);
+
+    // The cat video cannot go to the kids' channel.
+    const publish = (socialAccountId: string) =>
+      post(`/videos/${v.id}/publish/preview`, {
+        revision: v.revision,
+        checksum: v.checksum,
+        confirm: true,
+        idempotencyKey: key(),
+        destinations: [{ socialAccountId, title: 'Cats', privacy: 'private' }],
+      });
+    const refused = await publish(kidsYt.id).expect(422);
+    expect(refused.body.code).toBe('ACCOUNT_NOT_IN_PROJECT');
+    expect(refused.body.message).toMatch(/not one of this project's accounts/);
+
+    // Linking it to the cat project allows it; the link is idempotent.
+    await put(`/projects/${projectId}/social-accounts/${kidsYt.id}`).expect(200);
+    await put(`/projects/${projectId}/social-accounts/${kidsYt.id}`, { isDefault: true }).expect(
+      200,
+    );
+    await publish(kidsYt.id).expect(200);
+
+    // Unlinking is refused while a post from this project waits on the account.
+    const when = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 16);
+    const sched = (
+      await post(`/videos/${v.id}/schedule`, {
+        revision: v.revision,
+        checksum: v.checksum,
+        confirm: true,
+        idempotencyKey: key(),
+        destinations: [{ socialAccountId: kidsYt.id, title: 'Cats', privacy: 'private' }],
+        schedule: { localTime: when, timezone: 'UTC' },
+      }).expect(202)
+    ).body as { jobs: Job[] };
+    const blocked = await del(`/projects/${projectId}/social-accounts/${kidsYt.id}`).expect(409);
+    expect(blocked.body.code).toBe('ACCOUNT_HAS_PENDING_POSTS');
+    await post(`/publish-jobs/${sched.jobs[0]?.id ?? ''}/cancel`).expect(200);
+    await del(`/projects/${projectId}/social-accounts/${kidsYt.id}`).expect(204);
+    await del(`/projects/${projectId}/social-accounts/${kidsYt.id}`).expect(404);
+    expect((await publish(kidsYt.id).expect(422)).body.code).toBe('ACCOUNT_NOT_IN_PROJECT');
+
+    // Archived projects take no new links; unknown ids are 404.
+    await t.prisma.project.update({ where: { id: kids }, data: { status: 'ARCHIVED' } });
+    expect((await put(`/projects/${kids}/social-accounts/${yt}`).expect(409)).body.code).toBe(
+      'PROJECT_ARCHIVED',
+    );
+    expect(
+      (await post('/social-accounts/youtube/connect', { projectId: kids }).expect(409)).body.code,
+    ).toBe('PROJECT_ARCHIVED');
+    await put(`/projects/${projectId}/social-accounts/${crypto.randomUUID()}`).expect(404);
+    await post('/social-accounts/youtube/connect', { projectId: crypto.randomUUID() }).expect(404);
+  });
+
+  it("keeps each owner's project channels private", async () => {
+    await createUser(t.prisma, 'other@example.com');
+    const other = await loginAgent(t.app, 'other@example.com');
+    const as = (m: 'get' | 'put' | 'delete', path: string) =>
+      other.agent[m](`/api/v1${path}`).set('x-csrf-token', other.csrf).send({});
+    await as('get', `/projects/${projectId}/social-accounts`).expect(404);
+    await as('put', `/projects/${projectId}/social-accounts/${yt}`).expect(404);
+    await as('delete', `/projects/${projectId}/social-accounts/${yt}`).expect(404);
+    const mine = (
+      await other.agent
+        .post('/api/v1/projects')
+        .set('x-csrf-token', other.csrf)
+        .send({ name: 'Mine', category: 'OTHER' })
+        .expect(201)
+    ).body.id as string;
+    // Someone else's account cannot be linked to my project, nor connected into it.
+    await as('put', `/projects/${mine}/social-accounts/${yt}`).expect(404);
+    await other.agent
+      .post('/api/v1/social-accounts/youtube/connect')
+      .set('x-csrf-token', other.csrf)
+      .send({ projectId })
+      .expect(404);
   });
 
   it('schedules in the user’s time zone, refuses impossible times, and cancels (P12-QA-04, P12-FE-03/04)', async () => {

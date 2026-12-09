@@ -35,9 +35,24 @@ export class MockSocialAdapter implements SocialAdapter {
 
   constructor(readonly platform: Platform) {}
 
-  authorizeUrl(p: { state: string; redirectUri: string }) {
-    const q = new URLSearchParams({ code: `mock-${randomUUID()}`, state: p.state });
+  authorizeUrl(p: { state: string; redirectUri: string; demoChannel?: string }) {
+    const channel = p.demoChannel
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 20);
+    const code = `mock-${channel ? `channel_${channel}-` : ''}${randomUUID()}`;
+    const q = new URLSearchParams({ code, state: p.state });
     return `${p.redirectUri}?${q.toString()}`;
+  }
+
+  /**
+   * Which stand-in account a code or token stands for: "limited" (missing a permission), a named
+   * extra channel (`channel_kids` in the code: one per project in demos and tests), or the default.
+   */
+  private static seedOf(text: string) {
+    if (text.includes('limited')) return 'limited';
+    const channel = /channel_([a-z0-9]{1,20})/.exec(text)?.[1];
+    return channel ? `channel_${channel}` : 'user';
   }
 
   private tokens(seed: string, limited: boolean): TokenSet {
@@ -55,7 +70,7 @@ export class MockSocialAdapter implements SocialAdapter {
     if (!p.code.startsWith('mock-'))
       return Promise.reject(new PlatformError('INVALID', 'Unknown code'));
     return Promise.resolve(
-      this.tokens(p.code.includes('limited') ? 'limited' : 'user', p.code.includes('limited')),
+      this.tokens(MockSocialAdapter.seedOf(p.code), p.code.includes('limited')),
     );
   }
 
@@ -63,20 +78,20 @@ export class MockSocialAdapter implements SocialAdapter {
     const t = p.refreshToken ?? p.accessToken;
     if (t.includes('revoked'))
       return Promise.reject(new PlatformError('AUTH', 'Access was revoked; reconnect'));
-    return Promise.resolve(
-      this.tokens(t.includes('limited') ? 'limited' : 'user', t.includes('limited')),
-    );
+    return Promise.resolve(this.tokens(MockSocialAdapter.seedOf(t), t.includes('limited')));
   }
 
   account(accessToken: string) {
     if (accessToken.includes('revoked'))
       return Promise.reject(new PlatformError('AUTH', 'Access was revoked; reconnect'));
-    const name = { YOUTUBE: 'Demo Channel', INSTAGRAM: 'demo.studio', TIKTOK: 'demostudio' }[
+    const base = { YOUTUBE: 'Demo Channel', INSTAGRAM: 'demo.studio', TIKTOK: 'demostudio' }[
       this.platform
     ];
+    const channel = /channel_([a-z0-9]{1,20})/.exec(accessToken)?.[1];
+    const name = channel ? `${base} ${channel}` : base;
     return Promise.resolve({
-      // A limited grant is a different (second) account, so both can be connected side by side.
-      remoteId: `mock-${this.platform.toLowerCase()}-account${accessToken.includes('limited') ? '-limited' : ''}`,
+      // A limited grant or a named channel is a different account, so they sit side by side.
+      remoteId: `mock-${this.platform.toLowerCase()}-account${accessToken.includes('limited') ? '-limited' : ''}${channel ? `-${channel}` : ''}`,
       displayName: name,
       handle: name.replace(/\s/g, '').toLowerCase(),
       accountType: this.platform === 'INSTAGRAM' ? 'BUSINESS' : 'creator',
