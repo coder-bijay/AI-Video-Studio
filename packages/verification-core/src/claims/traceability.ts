@@ -1,3 +1,8 @@
+import {
+  checkOriginality,
+  type OriginalityIssue,
+  type OriginalityReference,
+} from './originality.js';
 import type { ClaimStatus } from '@uvs/shared-types';
 import { coverage, numbersIn } from './text.js';
 
@@ -155,7 +160,7 @@ export interface CheckableScript {
   metadata: { title: string; description: string; caption: string; thumbnailText: string };
 }
 
-export type ScriptIssue = TraceIssue | SafetyIssue;
+export type ScriptIssue = TraceIssue | SafetyIssue | OriginalityIssue;
 
 /** Every check a stored script version goes through; error-level issues block production. */
 export function scriptIssues(
@@ -165,6 +170,8 @@ export function scriptIssues(
     compareWording: boolean;
     factualPath: boolean;
     rules: { disallowedTopics: readonly string[]; bannedPhrases: readonly string[] };
+    /** Texts the script must not copy (source excerpts). */
+    references?: readonly OriginalityReference[];
   },
 ): ScriptIssue[] {
   const texts = [
@@ -186,6 +193,11 @@ export function scriptIssues(
       compareWording: opts.compareWording,
     }),
     ...checkScriptSafety(texts, opts.rules),
+    ...checkOriginality(s.scenes, opts.references ?? [], {
+      claimText: new Map(
+        (opts.factualPath ? opts.claims : []).filter((c) => !c.removed).map((c) => [c.id, c.text]),
+      ),
+    }),
   ];
 }
 

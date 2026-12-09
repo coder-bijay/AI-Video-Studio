@@ -292,6 +292,41 @@ describe('Script Studio (e2e)', () => {
     expect(res.issues[0].code).toBe('DISALLOWED_TOPIC');
   });
 
+  it('flags text copied from a source on edit, but allows the cited claim wording (originality)', async () => {
+    const v = await verified();
+    const passage =
+      'Domestic cats often purr while they rest in a warm sunny spot, and many owners say the gentle sound helps them relax after a long and tiring day at work in the busy city centre.';
+    await t.prisma.source.create({
+      data: {
+        ownerId,
+        reportId: v.reportId,
+        url: 'https://example.org/cat-life',
+        normalizedUrl: 'example.org/cat-life',
+        fingerprint: 'c'.repeat(64),
+        site: 'example.org',
+        title: 'Cat life',
+        retrievedAt: new Date(),
+        status: 'OK',
+        excerpts: [passage],
+        query: 'q',
+        provider: 'static',
+        duplicates: [],
+      },
+    });
+    const { content, versionId } = await storedVersion(v.claimId, v.snapId);
+    const factualIdx = content.scenes.findIndex((s) => s.factual);
+    const otherIdx = content.scenes.findIndex((s) => !s.factual);
+    const c = structuredClone(content);
+    c.scenes[factualIdx]!.narration = FACT; // The verified claim's own wording is fine.
+    c.scenes[otherIdx]!.narration = passage;
+    const res = (await patch(`/script-versions/${versionId}`, { content: c }).expect(201)).body;
+    expect(res.traceable).toBe(false);
+    const copied = res.issues.filter((i: { code: string }) => i.code === 'COPIED_TEXT');
+    expect(copied).toEqual([
+      expect.objectContaining({ severity: 'error', scene: otherIdx, reference: 'Cat life' }),
+    ]);
+  });
+
   it('lets fiction through without research (AC-06.4)', async () => {
     await t.prisma.contentItem.update({
       where: { id: itemId },

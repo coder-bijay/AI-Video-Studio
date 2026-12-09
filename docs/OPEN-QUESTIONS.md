@@ -42,3 +42,12 @@ Work continues while these are open. Each question lists the default used until 
     `DEPLOY_WEBHOOK_URL_<SERVICE>` (your platform's deploy hook), `DEPLOY_WEBHOOK_TOKEN`, `DATABASE_URL`
     (for migrations) and `API_HEALTHCHECK_URL` / `WEB_HEALTHCHECK_URL`. Until they are set, images are built,
     scanned and pushed, but not deployed. _Default: leave unset until you choose hosting (question 11)._
+14. **Originality beyond sources.** Scripts are compared with their research sources (Phase 16). Checking
+    against other creators' videos, songs or lyrics needs a licensed service (audio fingerprinting or a
+    lyrics database). Do you want one, and which? _Default: sources only; the kids-rhyme writer always
+    writes its own verses and uses the reference link only for style._
+15. **Posters in the asset picker.** Video posters (thumbnails made from your uploaded videos) currently
+    appear next to your photos when you pick brief assets. Should they be hidden? _Default: show them,
+    labelled; easy to hide._
+16. **Brand kit.** Should we build a per-project brand kit (logo watermark, colours, fonts, intro and
+    outro cards)? _Default: not built until you confirm._

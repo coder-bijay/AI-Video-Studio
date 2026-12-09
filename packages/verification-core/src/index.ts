@@ -13,3 +13,4 @@ export * from './claims/extract.js';
 export * from './claims/gate.js';
 export * from './claims/inputs.js';
 export * from './claims/traceability.js';
+export * from './claims/originality.js';
