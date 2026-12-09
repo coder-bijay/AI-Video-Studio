@@ -30,10 +30,15 @@ Instagram. Existing features stay as they are; each item adds to them.
       leans the music tempo the same way. Autopilot renders in the reference's frame (9:16, 16:9,
       1:1 or 4:5). Narration is never cut short; a suggestion says when a
       line outlasts its shot.
-- [ ] **P24-04 Timeline editing.** Scenes on a timeline: move, duplicate, delete, add, change
+- [x] **P24-04 Timeline editing.** Scenes on a timeline: move, duplicate, delete, add, change
       lengths, transitions and visuals, undo and redo; saved as a new script version.
-- [ ] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
-      found are fixed.
+      The script editor shows the scenes as a strip sized by length (click one to jump to it).
+      Each scene has move up and down, duplicate, add after, delete, and "Use my media" to show one
+      of your own images or clips (or go back to a generated picture). Undo and redo cover every
+      change (Ctrl+Z, Ctrl+Shift+Z); typing in one field is one step. Saving still adds a new
+      version, re-checked like any edit; the old one is never changed.
+- [x] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
+      found are fixed. Results and fixes: [phase-24-live-run.md](phase-24-live-run.md).
 
 ## Tests
 
@@ -50,3 +55,7 @@ Instagram. Existing features stay as they are; each item adds to them.
   (footage scenes follow the reference's shots; the reference is never placed in the video),
   `apps/api/test/assets.e2e-spec.ts` and `apps/api/test/video-modes.e2e-spec.ts` (upload queues the
   analysis; only the owner's own ready video can be a reference).
+- P24-04: `apps/web/src/features/scripts/timeline.test.ts` (move, duplicate, add and delete within
+  the script's limits, lengths kept between 1 and 120 s, undo and redo, typing merged into one
+  step); checked in a browser (duplicate, delete, move, two undos and a redo give the expected
+  scenes, with no page errors).

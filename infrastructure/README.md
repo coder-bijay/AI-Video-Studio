@@ -70,7 +70,10 @@ skipped and that exact image goes out again. Rollbacks never run migrations.
 
 ### Migrations
 
-Migrations run once, from the API workflow, **before** the new API is deployed. Workers deploy
+Migrations run once, from the API workflow, **before** the new API is deployed. If neither
+`DATABASE_URL` nor the API deploy hook is set, the workflow only publishes images and skips this
+step with a warning (the Render all-in-one service applies migrations at start-up). A deploy hook
+without `DATABASE_URL` fails the run, so new code never goes out against an old schema. Workers deploy
 independently, so every migration must be **expand-only** (backwards compatible with the code
 already running):
 
