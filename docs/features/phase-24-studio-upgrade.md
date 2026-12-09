@@ -31,6 +31,8 @@ Instagram. Existing features stay as they are; each item adds to them.
       of your own images or clips (or go back to a generated picture). Undo and redo cover every
       change (Ctrl+Z, Ctrl+Shift+Z); typing in one field is one step. Saving still adds a new
       version, re-checked like any edit; the old one is never changed.
+      **Quick edits** (Tighter, Faster pace, Calmer, No music) rewrite timing, transitions and music
+      in one click, never the words, and undo like any other change.
 - [ ] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
       found are fixed.
 
@@ -46,3 +48,5 @@ Instagram. Existing features stay as they are; each item adds to them.
   the script's limits, lengths kept between 1 and 120 s, undo and redo, typing merged into one
   step); checked in a browser (duplicate, delete, move, two undos and a redo give the expected
   scenes, with no page errors).
+- Quick edits: `apps/web/src/features/scripts/quick-edits.test.ts` (valid scripts, no spoken word
+  changed, lengths and tempo stay in their limits however often an edit is applied).

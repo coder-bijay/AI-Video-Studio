@@ -25,6 +25,7 @@ import {
   useVersion,
   useVersions,
 } from './api';
+import { applyQuickEdit, QUICK_EDITS, type QuickEdit } from './quick-edits';
 import {
   addSceneAfter,
   deleteScene,
@@ -511,6 +512,27 @@ function Editor({
         onRedo={doRedo}
       />
 
+      <div
+        className="flex flex-wrap items-center gap-1 text-xs"
+        role="toolbar"
+        aria-label="Quick edits"
+      >
+        <span className="mr-1 text-zinc-500">Quick edits:</span>
+        {(Object.keys(QUICK_EDITS) as QuickEdit[]).map((k) => (
+          <SceneAction
+            key={k}
+            label={QUICK_EDITS[k].label}
+            hint={QUICK_EDITS[k].hint}
+            onClick={() => {
+              change((c) => applyQuickEdit(c, k));
+            }}
+          >
+            {QUICK_EDITS[k].label}
+          </SceneAction>
+        ))}
+        <span className="ml-1 text-zinc-500">Words never change; undo brings it back.</span>
+      </div>
+
       <ol className="space-y-3" aria-label="Scenes">
         {draft.scenes.map((s, i) => (
           <li
@@ -948,11 +970,14 @@ function Timeline({
 
 function SceneAction({
   label,
+  hint,
   disabled,
   onClick,
   children,
 }: {
   label: string;
+  /** Longer explanation shown on hover; defaults to the label. */
+  hint?: string;
   disabled?: boolean;
   onClick: () => void;
   children: React.ReactNode;
@@ -961,7 +986,7 @@ function SceneAction({
     <button
       type="button"
       aria-label={label}
-      title={label}
+      title={hint ?? label}
       disabled={disabled}
       onClick={onClick}
       className="rounded border border-zinc-300 px-1.5 py-0.5 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800"
