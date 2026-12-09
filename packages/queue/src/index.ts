@@ -76,6 +76,22 @@ export const JOB_PRIORITY: Record<JobName, number> = {
   research: 6,
 };
 
+/** The queued job that runs each kind of tracked step (GenerationJob.type → job name). */
+export const JOB_NAME_FOR_TYPE: Readonly<Record<string, JobName>> = {
+  CLASSIFY: 'classify',
+  RESEARCH: 'research',
+  VERIFY: 'verify',
+  SCRIPT: 'script',
+  PRODUCE: 'produce',
+  RENDER: 'render',
+  PUBLISH: 'publish',
+  IMPORT_ASSET: 'import-asset',
+  AUTOPILOT: 'autopilot',
+};
+
+/** The every-minute auto-mode sweep (content queue; no GenerationJob row). */
+export const AUTOPILOT_SWEEP_JOB = 'autopilot-sweep';
+
 export const DEFAULT_JOB_OPTIONS: JobsOptions = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 5_000 },
@@ -131,6 +147,14 @@ export class QueueClient {
     return producerSpan(JOB_QUEUE[name], name, payload, (p) =>
       this.queue(JOB_QUEUE[name]).add(name, p, { jobId: payload.jobId, priority: JOB_PRIORITY[name], ...opts }),
     );
+  }
+
+  /** "alive" while the queue still holds the job (waiting, delayed, prioritized or running); "gone" once it ended or was lost. */
+  async state(name: JobName, jobId: string): Promise<'alive' | 'gone'> {
+    const job = await this.queue(JOB_QUEUE[name]).getJob(jobId);
+    if (!job) return 'gone';
+    const s = await job.getState();
+    return s === 'completed' || s === 'failed' || s === 'unknown' ? 'gone' : 'alive';
   }
 
   async close() {
@@ -215,7 +239,7 @@ export function retryDelayMs(error: unknown, retriesSoFar: number): number | nul
     return ((Number.isFinite(hours) && hours > 0 ? Math.min(hours, 24) : 1) * 60 + 10) * 60_000;
   }
   const passing =
-    /status (408|425|429|500|502|503|504)\b|overloaded|unavailable|high demand|try again later|fetch failed|timed? ?out|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|socket hang up|network/i.test(
+    /status (408|425|429|500|502|503|504)\b|overloaded|unavailable|high demand|try again later|stalled|stopped without finishing|fetch failed|timed? ?out|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|socket hang up|network/i.test(
       m,
     );
   if (!passing || retriesSoFar >= TEMPORARY_DELAYS_MIN.length) return null;

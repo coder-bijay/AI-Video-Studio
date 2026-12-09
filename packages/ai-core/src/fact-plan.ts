@@ -23,7 +23,12 @@ export function requestedFactCount(prompt: string): number | null {
 export interface FactBriefOptions {
   /** The request is the person's finished script: check what it says, nothing more. */
   ownScript?: boolean;
+  /** Check only the key figures (specifications, prices, dates, records), at most KEY_FACT_LIMIT. */
+  keyFactsOnly?: boolean;
 }
+
+/** The most claims a "key facts only" check makes. */
+export const KEY_FACT_LIMIT = 8;
 
 /** The extraction instructions for this request (what to look for and how many). */
 export function factBrief(prompt: string, opts: FactBriefOptions = {}): string {
@@ -32,7 +37,12 @@ export function factBrief(prompt: string, opts: FactBriefOptions = {}): string {
     'Each claim must stand on its own: name the subject instead of "it", "they" or "this", so it can be searched by itself.',
     'One checkable fact per claim (split "A and B" into two). Keep numbers, dates and names exactly as the request gives them.',
   ];
-  if (opts.ownScript) {
+  if (opts.keyFactsOnly) {
+    rules.push(
+      `Check only the key figures the request states: specifications, measurements, prices, dates and records, worded as the request words them. ` +
+        `Return at most ${KEY_FACT_LIMIT} claims, the most important first. Leave out descriptions, opinions, comparisons and general statements.`,
+    );
+  } else if (opts.ownScript) {
     rules.push(
       'The request is the person\'s own finished script. Extract every factual statement the script makes, in the script\'s own wording ' +
         '(only pronouns replaced by the subject), and nothing the script does not say. Greetings, opinions and calls to action are not facts.',
@@ -43,6 +53,18 @@ export function factBrief(prompt: string, opts: FactBriefOptions = {}): string {
     if (n) rules.push(`The request asks for ${n}. Return ${n + 2} factual claims (two spare in case some cannot be backed), the strongest first.`);
   }
   return rules.join(' ');
+}
+
+/**
+ * "Key facts only": at most KEY_FACT_LIMIT claims, figures first, in the order given. A figure is a
+ * number other than the subject's own name ("250" in "KTM 250 Adventure" is not one). A guard for
+ * when the AI returns more than it was asked for.
+ */
+export function keyFacts<T extends { text: string }>(claims: readonly T[], topic = ''): T[] {
+  const word = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}.]/gu, '').replace(/\.$/, '');
+  const name = new Set(topic.split(/\s+/).map(word));
+  const figure = (c: T) => c.text.split(/\s+/).some((w) => /\d/.test(w) && !name.has(word(w)));
+  return [...claims.filter(figure), ...claims.filter((c) => !figure(c))].slice(0, KEY_FACT_LIMIT);
 }
 
 const PRONOUN_START = /^(it|its|they|them|their|these|those|this|that|he|she|his|her)\b/i;

@@ -28,6 +28,51 @@ const NOW: Record<string, string> = {
   PUBLISHED: 'Posted.',
 };
 
+/** The step names the owner sees (GenerationJob types). */
+const STEP_NAME: Record<string, string> = {
+  CLASSIFY: 'Understanding the idea',
+  RESEARCH: 'Finding sources',
+  VERIFY: 'Checking the facts',
+  SCRIPT: 'Writing the script',
+  PRODUCE: 'Making voice and pictures',
+  RENDER: 'Rendering',
+};
+/** Which worker runs each step (to say what may be down when a step never starts). */
+const WORKER: Record<string, string> = {
+  CLASSIFY: 'content worker',
+  RESEARCH: 'content worker',
+  SCRIPT: 'content worker',
+  VERIFY: 'verification worker',
+  PRODUCE: 'video worker',
+  RENDER: 'video worker',
+};
+/** Seconds without any change before the banner says something is slow. */
+const SLOW_AFTER = { QUEUED: 180, RUNNING: 600, IDLE: 120 } as const;
+
+const minutes = (sec: number) => `${Math.max(1, Math.round(sec / 60))} minute${Math.round(sec / 60) === 1 ? '' : 's'}`;
+
+/**
+ * Taking longer than usual: a step not picked up, a step with no progress, or nothing running at all.
+ * Returns what to tell the owner, and whether "Continue automatically" is safe (only with nothing running).
+ */
+export function slowStep(a: ContentItem['autoActivity']): { text: string; canContinue: boolean } | null {
+  if (!a) return null;
+  const j = a.job;
+  if (j?.status === 'QUEUED' && j.sinceSec >= SLOW_AFTER.QUEUED)
+    return {
+      text: `“${STEP_NAME[j.type] ?? 'A step'}” has waited ${minutes(j.sinceSec)} to start. If this lasts, the ${WORKER[j.type] ?? 'worker'} may not be running.`,
+      canContinue: false,
+    };
+  if (j?.status === 'RUNNING' && j.sinceSec >= SLOW_AFTER.RUNNING)
+    return {
+      text: `“${STEP_NAME[j.type] ?? 'A step'}” has shown no progress for ${minutes(j.sinceSec)}. If its worker stopped, auto mode notices within about 10 minutes and says why.`,
+      canContinue: false,
+    };
+  if (!j && a.idleSec >= SLOW_AFTER.IDLE)
+    return { text: `Nothing has run for ${minutes(a.idleSec)}. Press “Continue automatically” to carry on.`, canContinue: true };
+  return null;
+}
+
 /** Banner for auto mode: where it is, why it stopped, and how to continue or switch to manual. */
 export function AutoModeBar({ item, onChange }: { item: ContentItem; onChange: () => void }) {
   const toast = useUI((s) => s.toast);
@@ -75,6 +120,8 @@ export function AutoModeBar({ item, onChange }: { item: ContentItem; onChange: (
   const current = steps.findIndex((s) => s.statuses.includes(item.status));
   const nowText = !item.factCheck && ['CLASSIFIED', 'READY_FOR_SCRIPT'].includes(item.status) ? 'Writing the script…' : NOW[item.status];
   const stopped = item.autoStage === 'stopped';
+  const job = !stopped && !finished ? item.autoActivity?.job : null;
+  const slow = !stopped && !finished && item.status !== 'IN_REVIEW' ? slowStep(item.autoActivity) : null;
   return (
     <section aria-label="Auto mode" className={`rounded-xl border px-4 py-3 ${stopped ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -83,7 +130,7 @@ export function AutoModeBar({ item, onChange }: { item: ContentItem; onChange: (
           {stopped ? 'Auto mode paused: it needs you.' : (nowText ?? 'Working…')}
         </p>
         <div className="flex gap-2">
-          {stopped && (
+          {(stopped || slow?.canContinue) && (
             <Button loading={resume.isPending} onClick={() => resume.mutate({})}>
               Continue automatically
             </Button>
@@ -96,6 +143,18 @@ export function AutoModeBar({ item, onChange }: { item: ContentItem; onChange: (
         </div>
       </div>
       {stopped && item.autoError && <p className="mt-2 text-sm text-amber-900">{item.autoError}</p>}
+      {job && (
+        <p className="mt-2 text-sm text-emerald-900" aria-live="polite">
+          {STEP_NAME[job.type] ?? 'Working'}
+          {job.status === 'QUEUED' ? ': waiting to start' : job.message ? `: ${job.message}` : ''}
+          {job.status === 'RUNNING' && job.progress > 0 ? ` (${job.progress}%)` : ''}
+        </p>
+      )}
+      {slow && (
+        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
+          This is taking longer than usual. {slow.text}
+        </p>
+      )}
       <p className="mt-2 text-xs text-muted">
         You can open any step below and change it — facts, script, photos, timing. Save an edited script or finish the fact check, and auto mode carries on from
         there with a new voice and video.

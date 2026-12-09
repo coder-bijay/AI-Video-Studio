@@ -15,11 +15,23 @@ import {
   readBrief,
   storyboardRules,
   createSearchProvider,
-  fitSceneDurations, createTextProvider, type ExtractedClaim, type SearchProvider } from '@avs/ai-core';
+  fitSceneDurations, createTextProvider, keyFacts, type ExtractedClaim, type SearchProvider } from '@avs/ai-core';
 import { loadConfig } from '@avs/config';
 import { getPrisma, timed, trackJob, type JobContext } from '@avs/database';
 import { createLogger } from '@avs/logger';
-import { AUTO_RETRY_MARK, createRedis, createWorker, enqueueAutopilot, QUEUES, QueueClient, type Job, type JobMap } from '@avs/queue';
+import {
+  AUTO_RETRY_MARK,
+  AUTOPILOT_SWEEP_JOB,
+  createRedis,
+  createWorker,
+  enqueueAutopilot,
+  JOB_NAME_FOR_TYPE,
+  QUEUES,
+  QueueClient,
+  scheduleRepeating,
+  type Job,
+  type JobMap,
+} from '@avs/queue';
 import {
   dedupeSources,
   extractText,
@@ -43,7 +55,7 @@ import {
   type ScriptPayload,
 } from '@avs/shared-types';
 import { evaluateScriptGate, normalizeClaim, POLICY_VERSION } from '@avs/verification-core';
-import { runAutopilot, stopOrRetry, type AutopilotDeps } from './autopilot';
+import { runAutopilot, stopOrRetry, sweepAutopilot, type AutopilotDeps, type SweepDeps } from './autopilot';
 import { finishOwnScript } from './own-script';
 import { deeperQueries } from './research-plan';
 import { CAREFUL_FACT_RULES, copiedFromSources, CopiedWordingError, ORIGINALITY_RULES, rewriteRule, storedPassages } from './originality';
@@ -144,14 +156,16 @@ async function research(p: ResearchPayload, ctx: JobContext) {
 
   // A retry or a deeper round works on the claims this report already has (with their evidence):
   // extracting again would add the same facts in new words.
+  // "Key facts only": the figures (specs, prices, dates), not every sentence of a long script.
+  const keyFactsOnly = item.factScope === 'KEY';
   const stored = await db.factClaim.findMany({ where: { reportId: report.id } });
   await ctx.progress(10, stored.length ? 'Using the facts found before' : 'Extracting claims');
   const claims: ExtractedClaim[] = stored.length
     ? stored.filter((c) => !c.removed)
     : await timed(ctx, { provider: ai.name, model: ai.model, operation: 'extract_claims', projectId: item.projectId }, () =>
         // A finished script: check what it says. A plan with gaps: also the facts its open steps need.
-        ai.extractClaims(item.prompt, classification, { ownScript: item.ownScript && requestBrief.kind === 'script' }),
-      );
+        ai.extractClaims(item.prompt, classification, { ownScript: item.ownScript && requestBrief.kind === 'script', keyFactsOnly }),
+      ).then((found) => (keyFactsOnly ? keyFacts(found, subject) : found));
   const existing = new Map(stored.map((c) => [c.normalizedText, c]));
   const seen = new Set<string>();
   const created = [];
@@ -446,6 +460,14 @@ const autopilotDeps: AutopilotDeps = {
   },
 };
 
+const sweepDeps: SweepDeps = {
+  ...autopilotDeps,
+  async queueState(type, jobId) {
+    const name = JOB_NAME_FOR_TYPE[type];
+    return name ? queue.state(name, jobId) : 'gone';
+  },
+};
+
 /** After a step finishes: in auto mode, ask the autopilot for the next one. */
 async function kickAutopilot(itemId: string, ownerId: string, correlationId: string) {
   const item = await db.contentItem.findUnique({ where: { id: itemId }, select: { mode: true } });
@@ -464,6 +486,12 @@ async function kickAutopilot(itemId: string, ownerId: string, correlationId: str
 createWorker(
   QUEUES.CONTENT,
   async (job: Job) => {
+    if (job.name === AUTOPILOT_SWEEP_JOB) {
+      const r = await sweepAutopilot(sweepDeps);
+      for (const e of r.errors) log.warn('autopilot sweep: item failed', { itemId: e.itemId, err: e.error instanceof Error ? e.error.message : String(e.error) });
+      if (r.released || r.advanced) log.info('autopilot sweep', { released: r.released, advanced: r.advanced });
+      return;
+    }
     const p = job.data as ClassifyPayload & Partial<ResearchPayload & ScriptPayload>;
     const l = log.child({ jobId: p.jobId, correlationId: p.correlationId, name: job.name });
     l.info('job started');
@@ -501,9 +529,20 @@ createWorker(
       await onFinalFailure(e).catch((err: Error) => l.warn('could not record auto mode stop', { err: err.message }));
       throw e;
     });
+    // Research hands the facts to the fact check, which wakes auto mode when it ends. Wake it here
+    // too, after this job is recorded as finished: a fact check that ended first saw research still
+    // running and waited for a wake-up that would otherwise never come.
+    if (job.name === 'research') {
+      const report = await db.researchReport.findUnique({ where: { id: (p as ResearchPayload).reportId }, select: { contentItemId: true } });
+      if (report) await kickAutopilot(report.contentItemId, p.ownerId, p.correlationId);
+    }
     l.info('job finished');
   },
   redis,
   cfg.CONTENT_WORKER_CONCURRENCY,
+);
+// Every minute: wake auto items a missed message left waiting, and release steps whose worker died.
+void scheduleRepeating(QUEUES.CONTENT, 'autopilot-sweep', AUTOPILOT_SWEEP_JOB, cfg.AUTOPILOT_SWEEP_INTERVAL_SEC * 1000, redis).catch((err: Error) =>
+  log.warn('could not schedule the auto-mode sweep', { err: err.message }),
 );
 log.info('content worker ready', { concurrency: cfg.CONTENT_WORKER_CONCURRENCY, search: search.name });

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { retryDelayMs, retryWait } from '@avs/queue';
+import { LOST_STEP } from './autopilot';
 
 test('passing failures wait 2, 10, then 30 minutes; then the owner decides', () => {
   for (const m of [
@@ -35,4 +36,9 @@ test('failures that need the owner are never retried by themselves', () => {
 test('the wait reads naturally', () => {
   assert.equal(retryWait(2 * 60_000), 'Auto mode tries again by itself in about 2 minutes');
   assert.equal(retryWait(310 * 60_000), 'Auto mode tries again by itself in about 5 hours');
+});
+
+test('a step whose worker died (lost or stalled) is a passing failure: retried by itself', () => {
+  assert.equal(retryDelayMs(new Error(LOST_STEP), 0), 2 * 60_000);
+  assert.equal(retryDelayMs(new Error('job stalled more than allowable limit'), 0), 2 * 60_000);
 });

@@ -63,6 +63,8 @@ function CreateVideo() {
   const [safe, setSafe] = useState(false);
   // Optional: back every fact with a web source before the script (slower). Off: the AI writes the facts.
   const [factCheck, setFactCheck] = useState(false);
+  // With fact check on: every fact, or only the key figures (much faster for a long script).
+  const [keyFactsOnly, setKeyFactsOnly] = useState(false);
   const [music, setMusic] = useState<MusicPick>('auto');
   // null = not chosen yet: follow what the text looks like (a long or labelled text is a script or plan to follow).
   const [ownScriptChoice, setOwnScript] = useState<boolean | null>(null);
@@ -97,6 +99,7 @@ function CreateVideo() {
         attachmentAssetIds: media,
         mode,
         factCheck,
+        factScope: factCheck && keyFactsOnly ? 'KEY' : 'ALL',
         ownScript,
         music: musicChoice(music),
         ...(mode === 'AUTO' ? { autoPost, safetyConfirmed: safe } : {}),
@@ -250,6 +253,14 @@ function CreateVideo() {
                     : 'Off: the AI writes the facts itself from what it knows (well-known facts only), and you review the finished video.'}
                 </span>
               </label>
+              {factCheck && (
+                <label className="ml-6 mt-2 flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-0.5" checked={keyFactsOnly} onChange={(e) => setKeyFactsOnly(e.target.checked)} />
+                  <span>
+                    <b>Check only the key figures</b> (specifications, prices, dates; at most 8). Much faster for a long script; the rest is used as written.
+                  </span>
+                </label>
+              )}
               {mode === 'AUTO' && (
                 <div className="mt-3 space-y-2 rounded-lg border border-line p-3 text-sm">
                   <p className="text-xs text-muted">

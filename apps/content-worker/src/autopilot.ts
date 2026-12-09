@@ -27,8 +27,8 @@ import type { ContentType, Language } from '@avs/shared-types';
 import { requestedFactCount } from '@avs/ai-core';
 import { evaluateScriptGate, needsFactualSupport, POLICY_VERSION } from '@avs/verification-core';
 
-type StartableJob = 'classify' | 'research' | 'script' | 'produce';
-type JobTypeFor = { classify: 'CLASSIFY'; research: 'RESEARCH'; script: 'SCRIPT'; produce: 'PRODUCE' };
+type StartableJob = 'classify' | 'research' | 'verify' | 'script' | 'produce';
+type JobTypeFor = { classify: 'CLASSIFY'; research: 'RESEARCH'; verify: 'VERIFY'; script: 'SCRIPT'; produce: 'PRODUCE' };
 type Extra<N extends StartableJob> = Omit<JobMap[N], 'schemaVersion' | 'correlationId' | 'ownerId' | 'entityId' | 'jobId'>;
 
 export interface AutopilotDeps {
@@ -76,9 +76,11 @@ export interface AutopilotOptions {
 }
 
 export type AutopilotResult =
-  { action: 'none' | 'waiting' | 'review' } | { action: 'classify' | 'research' | 'script' | 'produce'; id: string } | { action: 'stopped'; reason: string };
+  { action: 'none' | 'waiting' | 'review' } | { action: 'classify' | 'research' | 'verify' | 'script' | 'produce'; id: string } | { action: 'stopped'; reason: string };
 
 export const AUTO_STOPPED = 'stopped';
+/** autoStage of checking the facts again after the fact check failed (on resume or a scheduled retry). */
+export const VERIFY_AGAIN = 'verify-again';
 /** autoStage of the one deeper research round per run. */
 export const DEEPER_RESEARCH = 'research-deeper';
 const LEFT_OUT = 'Auto mode: left out of the script because no source backed it. Add a source and approve it to use it.';
@@ -181,6 +183,21 @@ export async function runAutopilot(itemId: string, deps: AutopilotDeps, opts: Au
         where: { entityType: 'ResearchReport', entityId: report.id, type: { in: ['RESEARCH', 'VERIFY'] }, status: { in: ['QUEUED', 'RUNNING'] } },
       });
       if (busy) return { action: 'waiting' };
+      // The fact check failed for good (its own retries used up, or the worker stopped mid-way).
+      const lastVerify = await db.generationJob.findFirst({
+        where: { entityType: 'ResearchReport', entityId: report.id, type: 'VERIFY' },
+        orderBy: { createdAt: 'desc' },
+        select: { status: true, error: true },
+      });
+      if (lastVerify?.status === 'FAILED') {
+        // Resumed (by the owner or a scheduled retry): check the facts again.
+        if (item.autoStage === null) {
+          if (!(await claim(VERIFY_AGAIN))) return { action: 'none' };
+          await deps.start('verify', 'VERIFY', ownerId, { type: 'ResearchReport', id: report.id }, { reportId: report.id });
+          return { action: 'verify', id: report.id };
+        }
+        return stopOrRetry(deps, item.id, ownerId, 'Checking the facts', new Error(lastVerify.error ?? 'unknown error'));
+      }
       // Too few facts backed: one more, deeper round on the same report before leaving facts out.
       if (item.autoStage !== DEEPER_RESEARCH && (await needsDeeperResearch(db, report.id, item.ownScript ? null : requestedFactCount(item.prompt))) && (await claim(DEEPER_RESEARCH))) {
         await db.researchReport.update({ where: { id: report.id }, data: { status: 'PENDING' } });
@@ -347,4 +364,84 @@ export async function settleFacts(
   });
   if (finalized.count) await db.contentItem.update({ where: { id: itemId }, data: { status: 'READY_FOR_SCRIPT' } });
   return { ok: true };
+}
+
+/* ------------------------- the sweep: nothing waits forever ------------------------- */
+
+/** How long a step may go without any progress before the sweep asks the queue whether it is alive. */
+export const STALE_JOB_MS = 10 * 60_000;
+/** Auto items untouched for longer than this are left alone by the sweep. */
+const SWEEP_WINDOW_MS = 14 * 24 * 3600_000;
+const SWEPT_STEPS = ['CLASSIFY', 'RESEARCH', 'VERIFY', 'SCRIPT', 'PRODUCE', 'RENDER'] as const;
+const MOVING = ['DRAFT', 'CLASSIFIED', 'RESEARCHING', 'VERIFYING', 'READY_FOR_SCRIPT', 'SCRIPTED', 'PRODUCING'] as const;
+export const LOST_STEP = 'The step stopped without finishing (its worker restarted or ran out of memory)';
+
+export interface SweepDeps extends AutopilotDeps {
+  /** "alive" while the queue still holds the job (waiting, delayed or running); "gone" once it ended or was lost. */
+  queueState(type: string, jobId: string): Promise<'alive' | 'gone'>;
+}
+
+/**
+ * Runs every minute. (1) A step whose worker died without recording it (a crash, out of memory, a
+ * restart on its last attempt) is marked failed, so nothing waits on it. (2) Every auto item that
+ * is not paused is looked at again, so a missed "step finished" message never leaves it waiting:
+ * runAutopilot's claims make an extra look harmless.
+ */
+export async function sweepAutopilot(
+  deps: SweepDeps,
+  now = new Date(),
+  limit = 100,
+  /** Only this owner's items and steps (tests; the worker sweeps everyone). */
+  ownerId?: string,
+): Promise<{ released: number; advanced: number; errors: { itemId: string; error: unknown }[] }> {
+  const { db } = deps;
+  const stale = await db.generationJob.findMany({
+    where: {
+      status: { in: ['QUEUED', 'RUNNING'] },
+      type: { in: [...SWEPT_STEPS] },
+      updatedAt: { lt: new Date(now.getTime() - STALE_JOB_MS) },
+      ...(ownerId ? { ownerId } : {}),
+    },
+    select: { id: true, type: true, entityId: true },
+    orderBy: { updatedAt: 'asc' },
+    take: limit,
+  });
+  let released = 0;
+  for (const j of stale) {
+    if ((await deps.queueState(j.type, j.id)) === 'alive') continue;
+    const r = await db.generationJob.updateMany({ where: { id: j.id, status: { in: ['QUEUED', 'RUNNING'] } }, data: { status: 'FAILED', error: LOST_STEP } });
+    if (!r.count) continue;
+    released++;
+    if (j.type === 'RESEARCH') {
+      // As research-status does for a failed attempt: the report says why, the idea goes back a step.
+      const report = await db.researchReport.findUnique({ where: { id: j.entityId }, select: { contentItemId: true } });
+      const moved = await db.researchReport.updateMany({ where: { id: j.entityId, status: { in: ['PENDING', 'RUNNING'] } }, data: { status: 'FAILED', error: LOST_STEP } });
+      if (report && moved.count)
+        await db.contentItem.updateMany({ where: { id: report.contentItemId, status: 'RESEARCHING' }, data: { status: 'CLASSIFIED' } });
+    }
+  }
+
+  const items = await db.contentItem.findMany({
+    where: {
+      mode: 'AUTO',
+      OR: [{ autoStage: null }, { autoStage: { not: AUTO_STOPPED } }],
+      status: { in: [...MOVING] },
+      updatedAt: { gt: new Date(now.getTime() - SWEEP_WINDOW_MS) },
+      ...(ownerId ? { project: { ownerId } } : {}),
+    },
+    select: { id: true },
+    orderBy: { updatedAt: 'desc' },
+    take: limit,
+  });
+  let advanced = 0;
+  const errors: { itemId: string; error: unknown }[] = [];
+  for (const it of items) {
+    try {
+      const r = await runAutopilot(it.id, deps);
+      if (r.action !== 'none' && r.action !== 'waiting') advanced++;
+    } catch (error) {
+      errors.push({ itemId: it.id, error }); // one broken item never stops the others
+    }
+  }
+  return { released, advanced, errors };
 }
