@@ -1,0 +1,94 @@
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { assText } from './ass.js';
+import { ffmpeg, type RunOptions } from './ffmpeg.js';
+
+/** Longest side of a thumbnail: YouTube's recommended 1280 px, well under its 2 MB limit as JPEG. */
+export const THUMBNAIL_MAX_SIDE = 1280;
+
+/** Thumbnail size for a video frame: the same shape, the long side capped, both sides even. */
+export function thumbnailSize(width: number, height: number): { width: number; height: number } {
+  const scale = Math.min(1, THUMBNAIL_MAX_SIDE / Math.max(width, height));
+  const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
+  return { width: even(width), height: even(height) };
+}
+
+/**
+ * Big, outlined headline in the lower third (where it reads at small sizes and stays clear of a
+ * face in the middle). Text is data: braces and backslashes are removed, never interpreted.
+ */
+export function thumbnailAss(input: {
+  width: number;
+  height: number;
+  text: string;
+  font?: string;
+}): string {
+  const font = input.font ?? 'Noto Sans';
+  const short = Math.min(input.width, input.height);
+  // Larger text for wide frames, where the thumbnail is shown smallest.
+  const fontSize = Math.round(short * (input.width >= input.height ? 0.13 : 0.085));
+  const side = Math.round(input.width * 0.06);
+  const marginV = Math.round(input.height * 0.08);
+  const outline = Math.max(3, Math.round(fontSize * 0.09));
+  return [
+    '[Script Info]',
+    'ScriptType: v4.00+',
+    `PlayResX: ${String(input.width)}`,
+    `PlayResY: ${String(input.height)}`,
+    'WrapStyle: 0',
+    'ScaledBorderAndShadow: yes',
+    '',
+    '[V4+ Styles]',
+    'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
+    // Warm yellow-white on a thick black outline with a soft shadow.
+    `Style: Head,${font},${String(fontSize)},&H0040F0FF,&H0040F0FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${String(outline)},${String(Math.round(outline / 2))},2,${String(side)},${String(side)},${String(marginV)},1`,
+    '',
+    '[Events]',
+    'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
+    `Dialogue: 0,0:00:00.00,0:00:10.00,Head,,0,0,0,,${assText(input.text.toUpperCase())}`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Makes a thumbnail from a still frame: cropped to size, a little more contrast and colour, and the
+ * headline on top. Writes `thumb.ass` next to the output and runs in that folder, so no path is
+ * ever placed inside the filter string.
+ */
+export async function renderThumbnail(
+  input: {
+    /** File name of the still frame inside `dir`. */
+    frame: string;
+    /** File name to write inside `dir` (JPEG). */
+    out: string;
+    dir: string;
+    width: number;
+    height: number;
+    text: string;
+    font?: string;
+  },
+  opts: RunOptions = {},
+): Promise<void> {
+  const { width, height } = thumbnailSize(input.width, input.height);
+  const text = input.text.trim();
+  if (text)
+    await writeFile(
+      join(input.dir, 'thumb.ass'),
+      thumbnailAss({
+        width,
+        height,
+        text,
+        ...(input.font ? { font: input.font } : {}),
+      }),
+    );
+  const filters = [
+    `scale=${String(width)}:${String(height)}:force_original_aspect_ratio=increase`,
+    `crop=${String(width)}:${String(height)}`,
+    'eq=contrast=1.08:saturation=1.2',
+    ...(text ? ['ass=thumb.ass'] : []),
+  ];
+  await ffmpeg(
+    ['-i', input.frame, '-vf', filters.join(','), '-frames:v', '1', '-q:v', '2', input.out],
+    { ...opts, cwd: input.dir },
+  );
+}

@@ -4139,6 +4139,7 @@ export const VideoScalarFieldEnum = {
   settings: 'settings',
   outputAssetId: 'outputAssetId',
   posterAssetId: 'posterAssetId',
+  thumbnailAssetId: 'thumbnailAssetId',
   subtitleAssetId: 'subtitleAssetId',
   checksum: 'checksum',
   durationSec: 'durationSec',

@@ -30,12 +30,14 @@ type FormatWithAssets = VideoFormat & { outputAsset: Asset; posterAsset: Asset |
 type VideoWithAssets = Video & {
   outputAsset: Asset | null;
   posterAsset: Asset | null;
+  thumbnailAsset: Asset | null;
   subtitleAsset: Asset | null;
   formats: FormatWithAssets[];
 };
 const WITH_ASSETS = {
   outputAsset: true,
   posterAsset: true,
+  thumbnailAsset: true,
   subtitleAsset: true,
   formats: { include: { outputAsset: true, posterAsset: true }, orderBy: { createdAt: 'asc' } },
 } as const;
@@ -92,6 +94,9 @@ export class VideosService {
       completedAt: v.completedAt?.toISOString() ?? null,
       videoUrl: await this.sign(v.outputAsset),
       posterUrl: await this.sign(v.posterAsset),
+      /** The designed thumbnail (P24-06), used for YouTube unless another image is chosen. */
+      thumbnailUrl: await this.sign(v.thumbnailAsset),
+      thumbnailAssetId: v.thumbnailAssetId,
       subtitlesUrl: await this.sign(v.subtitleAsset),
       // Extra formats of this revision; each file has its own checksum and is approved together.
       formats: await Promise.all(
