@@ -33,6 +33,10 @@ Instagram. Existing features stay as they are; each item adds to them.
       version, re-checked like any edit; the old one is never changed.
 - [ ] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
       found are fixed.
+- [x] **P24-07 Templates library.** Eight ready-made starting points on the new-item form (how-to
+      in steps, top 5 list, quick explainer, bedtime story, kids sing-along, announcement, product
+      launch, photo memories). One click fills the mode, title, prompt and brief with an example to
+      edit; nothing is made until the item is added.
 
 ## Tests
 
@@ -46,3 +50,6 @@ Instagram. Existing features stay as they are; each item adds to them.
   the script's limits, lengths kept between 1 and 120 s, undo and redo, typing merged into one
   step); checked in a browser (duplicate, delete, move, two undos and a redo give the expected
   scenes, with no page errors).
+- P24-07: `apps/web/src/features/briefs/templates.test.ts` (every template is a valid brief, ready to
+  add except photo memories, which asks for media; every mode covered); checked in a browser (a
+  template fills the form and the item is saved with its brief).

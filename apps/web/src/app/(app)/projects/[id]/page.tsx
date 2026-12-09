@@ -9,9 +9,10 @@ import { Field } from '@/components/ui/field';
 import { TextareaField } from '@/components/ui/select';
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { ApiError } from '@uvs/api-client';
-import { EMPTY_BRIEF } from '@uvs/validation';
+import { EMPTY_BRIEF, videoBriefSchema } from '@uvs/validation';
 import { type BriefDraft, BriefEditor, briefErrors } from '@/features/briefs/brief-editor';
 import { MODE_INFO } from '@/features/briefs/modes';
+import { VIDEO_TEMPLATES } from '@/features/briefs/templates';
 import { FactCheckSwitch } from '@/features/briefs/fact-check-switch';
 import { useContentItems, useCreateContentItem, useProject } from '@/features/projects/api';
 import { CATEGORY_LABELS, formatDate, LANGUAGE_LABELS, STATUS_LABELS } from '@/lib/labels';
@@ -58,6 +59,31 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
         );
       }}
     >
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Start from a template (optional)</legend>
+        <div className="flex flex-wrap gap-2">
+          {VIDEO_TEMPLATES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              title={t.description}
+              onClick={() => {
+                setTitle(t.title);
+                setPrompt(t.prompt);
+                setDraft({ mode: t.mode, brief: videoBriefSchema.parse(t.brief) });
+                setError(null);
+                if (create.error) create.reset();
+              }}
+              className="rounded-full border border-zinc-300 px-3 py-1 text-xs hover:border-indigo-400 hover:bg-indigo-50 dark:border-zinc-700 dark:hover:bg-indigo-950"
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-zinc-500">
+          Fills the form with an example to edit. Nothing is made until you add it.
+        </p>
+      </fieldset>
       <Field
         label="Title"
         placeholder="e.g. Why do cats purr?"
