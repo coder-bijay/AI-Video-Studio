@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@uvs/api-client';
 import type { Language } from '@uvs/shared-types';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states';
@@ -11,6 +11,8 @@ import { useLiveJob } from '@/lib/jobs';
 import { formatDate, LANGUAGE_LABELS } from '@/lib/labels';
 import { type Claim, useClaims, useGate } from '@/features/verification/api';
 import { GateBanner } from '@/features/verification/verification-studio';
+import { useAsset } from '@/features/media/api';
+import { AssetPicker } from '@/features/media/library';
 import {
   type Scene,
   type ScriptContent,
@@ -23,6 +25,17 @@ import {
   useVersion,
   useVersions,
 } from './api';
+import {
+  addSceneAfter,
+  deleteScene,
+  duplicateScene,
+  MAX_SCENES,
+  moveScene,
+  record,
+  redo,
+  startHistory,
+  undo,
+} from './timeline';
 
 const TRANSITIONS = ['CUT', 'FADE', 'SLIDE', 'ZOOM', 'NONE'] as const;
 const ORIGIN: Record<VersionView['origin'], string> = {
@@ -309,17 +322,77 @@ function Editor({
   claims: Map<string, Claim>;
   onSaved: (id: string) => void;
 }) {
-  const [draft, setDraft] = useState<ScriptContent>(version.content);
+  // Undo/redo history around the draft (P24-04). Typing in one field is a single step.
+  const [hist, setHist] = useState(() => startHistory(version.content));
+  const draft = hist.present;
   const save = useSaveVersion(itemId, scriptId);
+  const [picking, setPicking] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
   useEffect(() => {
-    setDraft(version.content);
+    setHist(startHistory(version.content));
   }, [version.content]);
   const dirty = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(version.content),
     [draft, version.content],
   );
+  /** A change to the draft. Edits to one top-level field merge into one undo step. */
+  const setDraft = (next: ScriptContent, key?: string) => {
+    setHist((h) => {
+      const changed = (Object.keys(next) as (keyof ScriptContent)[]).filter(
+        (k) => next[k] !== h.present[k],
+      );
+      const auto = changed.length === 1 && changed[0] !== 'scenes' ? String(changed[0]) : null;
+      return record(h, next, key ?? auto);
+    });
+  };
   const setScene = (i: number, patch: Partial<Scene>) => {
-    setDraft((d) => ({ ...d, scenes: d.scenes.map((s, n) => (n === i ? { ...s, ...patch } : s)) }));
+    setHist((h) =>
+      record(
+        h,
+        {
+          ...h.present,
+          scenes: h.present.scenes.map((s, n) => (n === i ? { ...s, ...patch } : s)),
+        },
+        `scene:${String(i)}:${Object.keys(patch).join(',')}`,
+      ),
+    );
+  };
+  /** Structural changes (move, copy, delete, add) are always their own undo step. */
+  const change = (fn: (c: ScriptContent) => ScriptContent, focus?: number) => {
+    setHist((h) => record(h, fn(h.present)));
+    if (focus !== undefined) setSelected(focus);
+  };
+  const doUndo = useCallback(() => {
+    setHist(undo);
+  }, []);
+  const doRedo = useCallback(() => {
+    setHist(redo);
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      // Text fields keep their own undo; the shortcut works everywhere else on the page.
+      const t = e.target as HTMLElement | null;
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (k === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        doUndo();
+      } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+        e.preventDefault();
+        doRedo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [doUndo, doRedo]);
+  const focusScene = (i: number) => {
+    setSelected(i);
+    document
+      .getElementById(`scene-${String(i)}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const meta = draft.metadata;
 
@@ -428,9 +501,102 @@ function Editor({
         ) : null}
       </fieldset>
 
+      <Timeline
+        scenes={draft.scenes}
+        selected={selected}
+        onSelect={focusScene}
+        canUndo={hist.past.length > 0}
+        canRedo={hist.future.length > 0}
+        onUndo={doUndo}
+        onRedo={doRedo}
+      />
+
       <ol className="space-y-3" aria-label="Scenes">
         {draft.scenes.map((s, i) => (
-          <li key={i} className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+          <li
+            key={i}
+            id={`scene-${String(i)}`}
+            className={`scroll-mt-4 rounded-lg border p-3 ${
+              selected === i
+                ? 'border-indigo-400 dark:border-indigo-600'
+                : 'border-zinc-200 dark:border-zinc-800'
+            }`}
+          >
+            <div
+              className="mb-2 flex flex-wrap items-center gap-1 text-xs"
+              role="toolbar"
+              aria-label={`Scene ${String(i + 1)} actions`}
+            >
+              <SceneAction
+                label="Move up"
+                disabled={i === 0}
+                onClick={() => {
+                  change((c) => moveScene(c, i, i - 1), i - 1);
+                }}
+              >
+                ↑
+              </SceneAction>
+              <SceneAction
+                label="Move down"
+                disabled={i === draft.scenes.length - 1}
+                onClick={() => {
+                  change((c) => moveScene(c, i, i + 1), i + 1);
+                }}
+              >
+                ↓
+              </SceneAction>
+              <SceneAction
+                label="Duplicate"
+                disabled={draft.scenes.length >= MAX_SCENES}
+                onClick={() => {
+                  change((c) => duplicateScene(c, i), i + 1);
+                }}
+              >
+                Duplicate
+              </SceneAction>
+              <SceneAction
+                label="Add a scene after this one"
+                disabled={draft.scenes.length >= MAX_SCENES}
+                onClick={() => {
+                  change((c) => addSceneAfter(c, i), i + 1);
+                }}
+              >
+                + Scene after
+              </SceneAction>
+              <SceneAction
+                label="Delete"
+                disabled={draft.scenes.length <= 1}
+                onClick={() => {
+                  change((c) => deleteScene(c, i), Math.max(0, i - 1));
+                }}
+              >
+                Delete
+              </SceneAction>
+              <span className="mx-1 h-4 w-px bg-zinc-200 dark:bg-zinc-800" aria-hidden />
+              <SceneMedia
+                assetId={s.assetId}
+                onPick={() => {
+                  setPicking(i);
+                }}
+                onClear={() => {
+                  setScene(i, { assetId: null });
+                }}
+              />
+            </div>
+            {picking === i ? (
+              <div className="mb-2">
+                <AssetPicker
+                  kinds={['IMAGE', 'VIDEO']}
+                  onCancel={() => {
+                    setPicking(null);
+                  }}
+                  onPick={(a) => {
+                    setScene(i, { assetId: a.id });
+                    setPicking(null);
+                  }}
+                />
+              </div>
+            ) : null}
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
               <span className="font-semibold">Scene {i + 1}</span>
               <Badge tone={s.kind === 'POINT' ? 'indigo' : 'neutral'}>{s.kind.toLowerCase()}</Badge>
@@ -684,7 +850,7 @@ function Editor({
           variant="secondary"
           disabled={!dirty}
           onClick={() => {
-            setDraft(version.content);
+            setHist(startHistory(version.content));
           }}
         >
           Discard changes
@@ -699,6 +865,141 @@ function Editor({
         ) : null}
       </div>
     </div>
+  );
+}
+
+const KIND_COLOR: Record<Scene['kind'], string> = {
+  HOOK: 'bg-amber-200 dark:bg-amber-900',
+  INTRO: 'bg-sky-200 dark:bg-sky-900',
+  POINT: 'bg-indigo-200 dark:bg-indigo-900',
+  CTA: 'bg-emerald-200 dark:bg-emerald-900',
+  ENDING: 'bg-zinc-300 dark:bg-zinc-700',
+};
+
+/** The scenes laid out by length (P24-04). Click one to jump to it. */
+function Timeline({
+  scenes,
+  selected,
+  onSelect,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+}: {
+  scenes: Scene[];
+  selected: number | null;
+  onSelect: (i: number) => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+}) {
+  const total = scenes.reduce((n, s) => n + s.durationSec, 0);
+  let at = 0;
+  return (
+    <section aria-label="Timeline" className="space-y-1">
+      <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
+        <span className="font-semibold text-zinc-900 dark:text-zinc-100">Timeline</span>
+        <span className="flex items-center gap-1">
+          <Button variant="secondary" disabled={!canUndo} onClick={onUndo} title="Undo (Ctrl+Z)">
+            Undo
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={!canRedo}
+            onClick={onRedo}
+            title="Redo (Ctrl+Shift+Z)"
+          >
+            Redo
+          </Button>
+        </span>
+      </div>
+      <ol className="flex h-12 w-full overflow-hidden rounded-md border border-zinc-200 dark:border-zinc-800">
+        {scenes.map((s, i) => {
+          const start = at;
+          at += s.durationSec;
+          return (
+            <li key={i} style={{ flexGrow: s.durationSec, flexBasis: 0 }} className="min-w-6">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelect(i);
+                }}
+                aria-current={selected === i ? 'true' : undefined}
+                title={`Scene ${String(i + 1)} · ${s.kind.toLowerCase()} · ${String(s.durationSec)} s · from ${start.toFixed(1)} s`}
+                className={`flex h-full w-full flex-col items-start justify-center overflow-hidden border-r border-white px-1 text-left text-[10px] leading-tight text-zinc-800 last:border-r-0 dark:border-zinc-950 dark:text-zinc-100 ${KIND_COLOR[s.kind]} ${
+                  selected === i ? 'ring-2 ring-indigo-500 ring-inset' : ''
+                }`}
+              >
+                <span className="font-semibold">{i + 1}</span>
+                <span>{s.durationSec}s</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-xs text-zinc-500">
+        {scenes.length} scenes · {Math.round(total)} s planned. Scenes stretch to fit narration, so
+        the rendered length can be a little longer.
+      </p>
+    </section>
+  );
+}
+
+function SceneAction({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="rounded border border-zinc-300 px-1.5 py-0.5 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800"
+    >
+      {children}
+    </button>
+  );
+}
+
+/** The scene's picture: one of your own images or clips, or a generated one. */
+function SceneMedia({
+  assetId,
+  onPick,
+  onClear,
+}: {
+  assetId: string | null;
+  onPick: () => void;
+  onClear: () => void;
+}) {
+  const a = useAsset(assetId);
+  return (
+    <span className="flex items-center gap-1">
+      {assetId ? (
+        <>
+          <span className="max-w-40 truncate text-zinc-600 dark:text-zinc-300">
+            {a.data
+              ? `${a.data.kind === 'VIDEO' ? 'Clip' : 'Image'}: ${a.data.title}`
+              : 'Your media'}
+          </span>
+          <SceneAction label="Use a generated picture instead" onClick={onClear}>
+            Use generated
+          </SceneAction>
+        </>
+      ) : null}
+      <SceneAction label="Show one of your images or clips" onClick={onPick}>
+        {assetId ? 'Change media' : 'Use my media'}
+      </SceneAction>
+    </span>
   );
 }
 
