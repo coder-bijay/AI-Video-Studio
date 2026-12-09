@@ -713,10 +713,6 @@ export type SocialAccountCreatescopesInput = {
   set: string[]
 }
 
-export type EnumSocialPlatformFieldUpdateOperationsInput = {
-  set?: $Enums.SocialPlatform
-}
-
 export type SocialAccountUpdatescopesInput = {
   set?: string[]
   push?: string | string[]

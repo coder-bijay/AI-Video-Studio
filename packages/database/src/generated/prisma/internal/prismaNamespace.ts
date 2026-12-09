@@ -431,6 +431,7 @@ export const ModelName = {
   VideoScene: 'VideoScene',
   VideoFormat: 'VideoFormat',
   Approval: 'Approval',
+  PlatformAppCredential: 'PlatformAppCredential',
   SocialAccount: 'SocialAccount',
   ProjectSocialAccount: 'ProjectSocialAccount',
   OAuthState: 'OAuthState',
@@ -453,7 +454,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "videoFormat" | "approval" | "socialAccount" | "projectSocialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "videoFormat" | "approval" | "platformAppCredential" | "socialAccount" | "projectSocialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2973,6 +2974,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PlatformAppCredential: {
+      payload: Prisma.$PlatformAppCredentialPayload<ExtArgs>
+      fields: Prisma.PlatformAppCredentialFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PlatformAppCredentialFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PlatformAppCredentialFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload>
+        }
+        findFirst: {
+          args: Prisma.PlatformAppCredentialFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PlatformAppCredentialFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload>
+        }
+        findMany: {
+          args: Prisma.PlatformAppCredentialFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload>[]
+        }
+        create: {
+          args: Prisma.PlatformAppCredentialCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload>
+        }
+        createMany: {
+          args: Prisma.PlatformAppCredentialCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PlatformAppCredentialCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload>[]
+        }
+        delete: {
+          args: Prisma.PlatformAppCredentialDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload>
+        }
+        update: {
+          args: Prisma.PlatformAppCredentialUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload>
+        }
+        deleteMany: {
+          args: Prisma.PlatformAppCredentialDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PlatformAppCredentialUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PlatformAppCredentialUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload>[]
+        }
+        upsert: {
+          args: Prisma.PlatformAppCredentialUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAppCredentialPayload>
+        }
+        aggregate: {
+          args: Prisma.PlatformAppCredentialAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePlatformAppCredential>
+        }
+        groupBy: {
+          args: Prisma.PlatformAppCredentialGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlatformAppCredentialGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PlatformAppCredentialCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlatformAppCredentialCountAggregateOutputType> | number
+        }
+      }
+    }
     SocialAccount: {
       payload: Prisma.$SocialAccountPayload<ExtArgs>
       fields: Prisma.SocialAccountFieldRefs
@@ -4139,6 +4214,18 @@ export const ApprovalScalarFieldEnum = {
 export type ApprovalScalarFieldEnum = (typeof ApprovalScalarFieldEnum)[keyof typeof ApprovalScalarFieldEnum]
 
 
+export const PlatformAppCredentialScalarFieldEnum = {
+  platform: 'platform',
+  clientId: 'clientId',
+  clientSecretEnc: 'clientSecretEnc',
+  updatedById: 'updatedById',
+  updatedAt: 'updatedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PlatformAppCredentialScalarFieldEnum = (typeof PlatformAppCredentialScalarFieldEnum)[keyof typeof PlatformAppCredentialScalarFieldEnum]
+
+
 export const SocialAccountScalarFieldEnum = {
   id: 'id',
   ownerId: 'ownerId',
@@ -5029,6 +5116,7 @@ export type GlobalOmitConfig = {
   videoScene?: Prisma.VideoSceneOmit
   videoFormat?: Prisma.VideoFormatOmit
   approval?: Prisma.ApprovalOmit
+  platformAppCredential?: Prisma.PlatformAppCredentialOmit
   socialAccount?: Prisma.SocialAccountOmit
   projectSocialAccount?: Prisma.ProjectSocialAccountOmit
   oAuthState?: Prisma.OAuthStateOmit

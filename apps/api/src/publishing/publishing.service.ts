@@ -224,7 +224,9 @@ export class PublishingService {
         try {
           const { accessToken } = await this.social.token(a);
           limits =
-            (await this.social.adapters.TIKTOK?.limits({
+            (await (
+              await this.social.adapters()
+            ).TIKTOK?.limits({
               accessToken,
               account: { remoteId: a.remoteId, handle: a.handle },
             })) ?? null;

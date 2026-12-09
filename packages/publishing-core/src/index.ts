@@ -54,3 +54,4 @@ export const needsRefresh = (expiresAt: Date | null, now = new Date()) =>
   !!expiresAt && expiresAt.getTime() - now.getTime() < REFRESH_MARGIN_MS;
 export * from './vault.js';
 export * from './validate.js';
+export * from './app-credentials.js';
