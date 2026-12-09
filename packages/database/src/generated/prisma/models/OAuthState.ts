@@ -31,6 +31,7 @@ export type OAuthStateMinAggregateOutputType = {
   stateHash: string | null
   verifierEnc: string | null
   redirectUri: string | null
+  projectId: string | null
   expiresAt: Date | null
   usedAt: Date | null
   createdAt: Date | null
@@ -43,6 +44,7 @@ export type OAuthStateMaxAggregateOutputType = {
   stateHash: string | null
   verifierEnc: string | null
   redirectUri: string | null
+  projectId: string | null
   expiresAt: Date | null
   usedAt: Date | null
   createdAt: Date | null
@@ -55,6 +57,7 @@ export type OAuthStateCountAggregateOutputType = {
   stateHash: number
   verifierEnc: number
   redirectUri: number
+  projectId: number
   expiresAt: number
   usedAt: number
   createdAt: number
@@ -69,6 +72,7 @@ export type OAuthStateMinAggregateInputType = {
   stateHash?: true
   verifierEnc?: true
   redirectUri?: true
+  projectId?: true
   expiresAt?: true
   usedAt?: true
   createdAt?: true
@@ -81,6 +85,7 @@ export type OAuthStateMaxAggregateInputType = {
   stateHash?: true
   verifierEnc?: true
   redirectUri?: true
+  projectId?: true
   expiresAt?: true
   usedAt?: true
   createdAt?: true
@@ -93,6 +98,7 @@ export type OAuthStateCountAggregateInputType = {
   stateHash?: true
   verifierEnc?: true
   redirectUri?: true
+  projectId?: true
   expiresAt?: true
   usedAt?: true
   createdAt?: true
@@ -178,6 +184,7 @@ export type OAuthStateGroupByOutputType = {
   stateHash: string
   verifierEnc: string
   redirectUri: string
+  projectId: string | null
   expiresAt: Date
   usedAt: Date | null
   createdAt: Date
@@ -211,6 +218,7 @@ export type OAuthStateWhereInput = {
   stateHash?: Prisma.StringFilter<"OAuthState"> | string
   verifierEnc?: Prisma.StringFilter<"OAuthState"> | string
   redirectUri?: Prisma.StringFilter<"OAuthState"> | string
+  projectId?: Prisma.UuidNullableFilter<"OAuthState"> | string | null
   expiresAt?: Prisma.DateTimeFilter<"OAuthState"> | Date | string
   usedAt?: Prisma.DateTimeNullableFilter<"OAuthState"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"OAuthState"> | Date | string
@@ -224,6 +232,7 @@ export type OAuthStateOrderByWithRelationInput = {
   stateHash?: Prisma.SortOrder
   verifierEnc?: Prisma.SortOrder
   redirectUri?: Prisma.SortOrder
+  projectId?: Prisma.SortOrderInput | Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   usedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -240,6 +249,7 @@ export type OAuthStateWhereUniqueInput = Prisma.AtLeast<{
   platform?: Prisma.EnumSocialPlatformFilter<"OAuthState"> | $Enums.SocialPlatform
   verifierEnc?: Prisma.StringFilter<"OAuthState"> | string
   redirectUri?: Prisma.StringFilter<"OAuthState"> | string
+  projectId?: Prisma.UuidNullableFilter<"OAuthState"> | string | null
   expiresAt?: Prisma.DateTimeFilter<"OAuthState"> | Date | string
   usedAt?: Prisma.DateTimeNullableFilter<"OAuthState"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"OAuthState"> | Date | string
@@ -253,6 +263,7 @@ export type OAuthStateOrderByWithAggregationInput = {
   stateHash?: Prisma.SortOrder
   verifierEnc?: Prisma.SortOrder
   redirectUri?: Prisma.SortOrder
+  projectId?: Prisma.SortOrderInput | Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   usedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -271,6 +282,7 @@ export type OAuthStateScalarWhereWithAggregatesInput = {
   stateHash?: Prisma.StringWithAggregatesFilter<"OAuthState"> | string
   verifierEnc?: Prisma.StringWithAggregatesFilter<"OAuthState"> | string
   redirectUri?: Prisma.StringWithAggregatesFilter<"OAuthState"> | string
+  projectId?: Prisma.UuidNullableWithAggregatesFilter<"OAuthState"> | string | null
   expiresAt?: Prisma.DateTimeWithAggregatesFilter<"OAuthState"> | Date | string
   usedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"OAuthState"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"OAuthState"> | Date | string
@@ -282,6 +294,7 @@ export type OAuthStateCreateInput = {
   stateHash: string
   verifierEnc: string
   redirectUri: string
+  projectId?: string | null
   expiresAt: Date | string
   usedAt?: Date | string | null
   createdAt?: Date | string
@@ -295,6 +308,7 @@ export type OAuthStateUncheckedCreateInput = {
   stateHash: string
   verifierEnc: string
   redirectUri: string
+  projectId?: string | null
   expiresAt: Date | string
   usedAt?: Date | string | null
   createdAt?: Date | string
@@ -306,6 +320,7 @@ export type OAuthStateUpdateInput = {
   stateHash?: Prisma.StringFieldUpdateOperationsInput | string
   verifierEnc?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUri?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   usedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -319,6 +334,7 @@ export type OAuthStateUncheckedUpdateInput = {
   stateHash?: Prisma.StringFieldUpdateOperationsInput | string
   verifierEnc?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUri?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   usedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -331,6 +347,7 @@ export type OAuthStateCreateManyInput = {
   stateHash: string
   verifierEnc: string
   redirectUri: string
+  projectId?: string | null
   expiresAt: Date | string
   usedAt?: Date | string | null
   createdAt?: Date | string
@@ -342,6 +359,7 @@ export type OAuthStateUpdateManyMutationInput = {
   stateHash?: Prisma.StringFieldUpdateOperationsInput | string
   verifierEnc?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUri?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   usedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -354,6 +372,7 @@ export type OAuthStateUncheckedUpdateManyInput = {
   stateHash?: Prisma.StringFieldUpdateOperationsInput | string
   verifierEnc?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUri?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   usedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -376,6 +395,7 @@ export type OAuthStateCountOrderByAggregateInput = {
   stateHash?: Prisma.SortOrder
   verifierEnc?: Prisma.SortOrder
   redirectUri?: Prisma.SortOrder
+  projectId?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   usedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -388,6 +408,7 @@ export type OAuthStateMaxOrderByAggregateInput = {
   stateHash?: Prisma.SortOrder
   verifierEnc?: Prisma.SortOrder
   redirectUri?: Prisma.SortOrder
+  projectId?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   usedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -400,6 +421,7 @@ export type OAuthStateMinOrderByAggregateInput = {
   stateHash?: Prisma.SortOrder
   verifierEnc?: Prisma.SortOrder
   redirectUri?: Prisma.SortOrder
+  projectId?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   usedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -453,6 +475,7 @@ export type OAuthStateCreateWithoutOwnerInput = {
   stateHash: string
   verifierEnc: string
   redirectUri: string
+  projectId?: string | null
   expiresAt: Date | string
   usedAt?: Date | string | null
   createdAt?: Date | string
@@ -464,6 +487,7 @@ export type OAuthStateUncheckedCreateWithoutOwnerInput = {
   stateHash: string
   verifierEnc: string
   redirectUri: string
+  projectId?: string | null
   expiresAt: Date | string
   usedAt?: Date | string | null
   createdAt?: Date | string
@@ -505,6 +529,7 @@ export type OAuthStateScalarWhereInput = {
   stateHash?: Prisma.StringFilter<"OAuthState"> | string
   verifierEnc?: Prisma.StringFilter<"OAuthState"> | string
   redirectUri?: Prisma.StringFilter<"OAuthState"> | string
+  projectId?: Prisma.UuidNullableFilter<"OAuthState"> | string | null
   expiresAt?: Prisma.DateTimeFilter<"OAuthState"> | Date | string
   usedAt?: Prisma.DateTimeNullableFilter<"OAuthState"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"OAuthState"> | Date | string
@@ -516,6 +541,7 @@ export type OAuthStateCreateManyOwnerInput = {
   stateHash: string
   verifierEnc: string
   redirectUri: string
+  projectId?: string | null
   expiresAt: Date | string
   usedAt?: Date | string | null
   createdAt?: Date | string
@@ -527,6 +553,7 @@ export type OAuthStateUpdateWithoutOwnerInput = {
   stateHash?: Prisma.StringFieldUpdateOperationsInput | string
   verifierEnc?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUri?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   usedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -538,6 +565,7 @@ export type OAuthStateUncheckedUpdateWithoutOwnerInput = {
   stateHash?: Prisma.StringFieldUpdateOperationsInput | string
   verifierEnc?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUri?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   usedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -549,6 +577,7 @@ export type OAuthStateUncheckedUpdateManyWithoutOwnerInput = {
   stateHash?: Prisma.StringFieldUpdateOperationsInput | string
   verifierEnc?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUri?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   usedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -563,6 +592,7 @@ export type OAuthStateSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   stateHash?: boolean
   verifierEnc?: boolean
   redirectUri?: boolean
+  projectId?: boolean
   expiresAt?: boolean
   usedAt?: boolean
   createdAt?: boolean
@@ -576,6 +606,7 @@ export type OAuthStateSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   stateHash?: boolean
   verifierEnc?: boolean
   redirectUri?: boolean
+  projectId?: boolean
   expiresAt?: boolean
   usedAt?: boolean
   createdAt?: boolean
@@ -589,6 +620,7 @@ export type OAuthStateSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   stateHash?: boolean
   verifierEnc?: boolean
   redirectUri?: boolean
+  projectId?: boolean
   expiresAt?: boolean
   usedAt?: boolean
   createdAt?: boolean
@@ -602,12 +634,13 @@ export type OAuthStateSelectScalar = {
   stateHash?: boolean
   verifierEnc?: boolean
   redirectUri?: boolean
+  projectId?: boolean
   expiresAt?: boolean
   usedAt?: boolean
   createdAt?: boolean
 }
 
-export type OAuthStateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "platform" | "stateHash" | "verifierEnc" | "redirectUri" | "expiresAt" | "usedAt" | "createdAt", ExtArgs["result"]["oAuthState"]>
+export type OAuthStateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "platform" | "stateHash" | "verifierEnc" | "redirectUri" | "projectId" | "expiresAt" | "usedAt" | "createdAt", ExtArgs["result"]["oAuthState"]>
 export type OAuthStateInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -630,6 +663,10 @@ export type $OAuthStatePayload<ExtArgs extends runtime.Types.Extensions.Internal
     stateHash: string
     verifierEnc: string
     redirectUri: string
+    /**
+     * Started from a project: the new account is linked to it (Phase 19). Checked at connect time.
+     */
+    projectId: string | null
     expiresAt: Date
     usedAt: Date | null
     createdAt: Date
@@ -1063,6 +1100,7 @@ export interface OAuthStateFieldRefs {
   readonly stateHash: Prisma.FieldRef<"OAuthState", 'String'>
   readonly verifierEnc: Prisma.FieldRef<"OAuthState", 'String'>
   readonly redirectUri: Prisma.FieldRef<"OAuthState", 'String'>
+  readonly projectId: Prisma.FieldRef<"OAuthState", 'String'>
   readonly expiresAt: Prisma.FieldRef<"OAuthState", 'DateTime'>
   readonly usedAt: Prisma.FieldRef<"OAuthState", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"OAuthState", 'DateTime'>

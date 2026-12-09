@@ -431,6 +431,7 @@ export const ModelName = {
   VideoScene: 'VideoScene',
   Approval: 'Approval',
   SocialAccount: 'SocialAccount',
+  ProjectSocialAccount: 'ProjectSocialAccount',
   OAuthState: 'OAuthState',
   PublishRequest: 'PublishRequest',
   PublishJob: 'PublishJob',
@@ -451,7 +452,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "approval" | "socialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "approval" | "socialAccount" | "projectSocialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2971,6 +2972,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ProjectSocialAccount: {
+      payload: Prisma.$ProjectSocialAccountPayload<ExtArgs>
+      fields: Prisma.ProjectSocialAccountFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ProjectSocialAccountFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ProjectSocialAccountFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload>
+        }
+        findFirst: {
+          args: Prisma.ProjectSocialAccountFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ProjectSocialAccountFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload>
+        }
+        findMany: {
+          args: Prisma.ProjectSocialAccountFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload>[]
+        }
+        create: {
+          args: Prisma.ProjectSocialAccountCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload>
+        }
+        createMany: {
+          args: Prisma.ProjectSocialAccountCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ProjectSocialAccountCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload>[]
+        }
+        delete: {
+          args: Prisma.ProjectSocialAccountDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload>
+        }
+        update: {
+          args: Prisma.ProjectSocialAccountUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload>
+        }
+        deleteMany: {
+          args: Prisma.ProjectSocialAccountDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ProjectSocialAccountUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ProjectSocialAccountUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload>[]
+        }
+        upsert: {
+          args: Prisma.ProjectSocialAccountUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectSocialAccountPayload>
+        }
+        aggregate: {
+          args: Prisma.ProjectSocialAccountAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProjectSocialAccount>
+        }
+        groupBy: {
+          args: Prisma.ProjectSocialAccountGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProjectSocialAccountGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ProjectSocialAccountCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProjectSocialAccountCountAggregateOutputType> | number
+        }
+      }
+    }
     OAuthState: {
       payload: Prisma.$OAuthStatePayload<ExtArgs>
       fields: Prisma.OAuthStateFieldRefs
@@ -3994,6 +4069,18 @@ export const SocialAccountScalarFieldEnum = {
 export type SocialAccountScalarFieldEnum = (typeof SocialAccountScalarFieldEnum)[keyof typeof SocialAccountScalarFieldEnum]
 
 
+export const ProjectSocialAccountScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  socialAccountId: 'socialAccountId',
+  isDefault: 'isDefault',
+  createdAt: 'createdAt'
+} as const
+
+export type ProjectSocialAccountScalarFieldEnum = (typeof ProjectSocialAccountScalarFieldEnum)[keyof typeof ProjectSocialAccountScalarFieldEnum]
+
+
 export const OAuthStateScalarFieldEnum = {
   id: 'id',
   ownerId: 'ownerId',
@@ -4001,6 +4088,7 @@ export const OAuthStateScalarFieldEnum = {
   stateHash: 'stateHash',
   verifierEnc: 'verifierEnc',
   redirectUri: 'redirectUri',
+  projectId: 'projectId',
   expiresAt: 'expiresAt',
   usedAt: 'usedAt',
   createdAt: 'createdAt'
@@ -4844,6 +4932,7 @@ export type GlobalOmitConfig = {
   videoScene?: Prisma.VideoSceneOmit
   approval?: Prisma.ApprovalOmit
   socialAccount?: Prisma.SocialAccountOmit
+  projectSocialAccount?: Prisma.ProjectSocialAccountOmit
   oAuthState?: Prisma.OAuthStateOmit
   publishRequest?: Prisma.PublishRequestOmit
   publishJob?: Prisma.PublishJobOmit

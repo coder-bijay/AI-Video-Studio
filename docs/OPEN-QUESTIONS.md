@@ -59,3 +59,9 @@ Work continues while these are open. Each question lists the default used until 
     script may then state no checkable facts at all (any number or fact becomes an error);
     (c) owner-attested claims, shown as "according to <you>". _Default: (a) only, until you choose;
     the gate is not weakened._
+18. **Privacy policy and terms.** Google, Meta and TikTok all ask for public privacy policy and terms
+    pages before app review. Do you have them, or should we add simple pages to the web app for you to
+    edit? _Until then: none; see `docs/SOCIAL-SETUP.md` for the full list of what each review asks._
+19. **Channels per project.** Which accounts belong to which project (for example Kids Science → its own
+    YouTube channel, Instagram and TikTok)? _Until then: every existing account is linked to every
+    project; remove the ones a project should not use in project Settings → Channels._

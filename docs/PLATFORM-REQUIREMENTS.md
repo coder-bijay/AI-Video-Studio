@@ -36,4 +36,8 @@ Integrations page.
   daily cap.
 - Disconnecting revokes access at the platform where possible (Google and TikTok; Instagram has no API for
   this) and deletes the tokens.
+- Accounts belong to projects. Connecting with a `projectId` links the account to that project after
+  consent; one account can be linked to several projects, each with its own pre-select flag
+  (`/projects/:id/social-accounts`). Publishing refuses accounts not linked to the video's project
+  (`ACCOUNT_NOT_IN_PROJECT`). Step-by-step app setup: `docs/SOCIAL-SETUP.md`.
 - `SOCIAL_PROVIDER_MODE=mock` uses stand-in platforms for development and tests. Production refuses it.

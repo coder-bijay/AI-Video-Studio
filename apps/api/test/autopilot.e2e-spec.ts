@@ -211,6 +211,14 @@ describe('Autopilot (e2e)', () => {
     expect(t.queue.jobs).toHaveLength(1);
   });
 
+  it('reaches new items however many others are waiting', async () => {
+    // Items waiting for a person never change; the sweep must still get past them.
+    for (const n of [1, 2, 3, 4, 5]) await item(`Fact ${n}`, 'FACTUAL');
+    await item('A new story', 'FICTIONAL');
+    expect(await t.app.get(AutopilotService).run(2)).toBe(1);
+    expect(t.queue.jobs.map((j) => j.name)).toEqual(['content.script']);
+  });
+
   it('does nothing when off, and is owner-scoped', async () => {
     const id = await item('Manual', 'FICTIONAL', false);
     expect(await advance(id)).toMatchObject({ enabled: false, stage: 'OFF' });

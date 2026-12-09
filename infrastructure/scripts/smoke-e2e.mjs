@@ -256,11 +256,14 @@ try {
   if (SKIP_PUBLISH) {
     console.log('  (SMOKE_SKIP_PUBLISH=1: stopping before publishing)');
   } else {
-    await step('connect a mock YouTube account', async () => {
-      const { authorizeUrl } = await post('/social-accounts/YOUTUBE/connect');
+    await step("connect a mock YouTube account as the project's channel", async () => {
+      const { authorizeUrl } = await post('/social-accounts/YOUTUBE/connect', {
+        projectId: ctx.projectId,
+      });
       const state = new URL(authorizeUrl).searchParams.get('state');
       const a = await post('/social-accounts/YOUTUBE/callback', { code: 'mock-smoke', state });
       show('account', a);
+      if (a.linkedProjectId !== ctx.projectId) throw new Error('account not linked to the project');
       ctx.accountId = a.id;
     });
     await step('publish and wait for the platform', async () => {

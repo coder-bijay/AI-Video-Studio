@@ -1,6 +1,7 @@
 'use client';
 
 import { ApiError } from '@uvs/api-client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import { formatDate } from '@/lib/labels';
 import {
   type AccountStatus,
   type PlatformInfo,
-  type SocialAccount,
+  type SocialAccountWithProjects,
   useCheckAccount,
   useConnect,
   useDisconnect,
@@ -45,6 +46,13 @@ const mb = (b: number) =>
   b >= 1024 ** 3
     ? `${String(Math.round(b / 1024 ** 3))} GB`
     : `${String(Math.round(b / 1024 ** 2))} MB`;
+/** Server settings each platform's app needs (see docs/SOCIAL-SETUP.md). */
+const SETUP_ENV: Record<PlatformInfo['platform'], string[]> = {
+  YOUTUBE: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
+  INSTAGRAM: ['INSTAGRAM_CLIENT_ID', 'INSTAGRAM_CLIENT_SECRET'],
+  TIKTOK: ['TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET'],
+};
+
 const dur = (s: number) => (s >= 60 ? `${String(Math.round(s / 60))} min` : `${String(s)} s`);
 
 /** Integrations (PRD §9): connected social accounts, their status and each platform's rules. */
@@ -83,7 +91,13 @@ export function Integrations({ notice }: { notice?: string | null }) {
   );
 }
 
-function PlatformCard({ info, accounts }: { info: PlatformInfo; accounts: SocialAccount[] }) {
+function PlatformCard({
+  info,
+  accounts,
+}: {
+  info: PlatformInfo;
+  accounts: SocialAccountWithProjects[];
+}) {
   const connect = useConnect();
   const c = info.capabilities;
   return (
@@ -104,7 +118,7 @@ function PlatformCard({ info, accounts }: { info: PlatformInfo; accounts: Social
             variant={accounts.length ? 'secondary' : 'primary'}
             disabled={connect.isPending}
             onClick={() => {
-              connect.mutate(info.platform);
+              connect.mutate({ platform: info.platform });
             }}
           >
             {accounts.length ? 'Connect another account' : `Connect ${info.label}`}
@@ -120,6 +134,37 @@ function PlatformCard({ info, accounts }: { info: PlatformInfo; accounts: Social
             : 'Could not start connecting.'}
         </p>
       ) : null}
+
+      <details className="mt-3 text-sm" open={!info.configured}>
+        <summary className="cursor-pointer font-medium">Developer app setup</summary>
+        <div className="mt-2 space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+          <p>
+            Register this exact redirect address in the {info.label} developer console:{' '}
+            <code className="rounded bg-zinc-100 px-1 break-all dark:bg-zinc-800">
+              {info.redirectUri}
+            </code>
+          </p>
+          <p>
+            Then set{' '}
+            {SETUP_ENV[info.platform].map((e, i) => (
+              <span key={e}>
+                {i ? ' and ' : ''}
+                <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{e}</code>
+              </span>
+            ))}{' '}
+            on the API and publishing worker, plus{' '}
+            <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">ENCRYPTION_KEY</code>.
+            Step-by-step guide: <code>docs/SOCIAL-SETUP.md</code>.
+          </p>
+          <p>
+            {info.configured
+              ? info.mode === 'mock'
+                ? 'Status: test mode (stand-in accounts, nothing is posted).'
+                : 'Status: set up.'
+              : 'Status: not set up yet.'}
+          </p>
+        </div>
+      </details>
 
       {accounts.length ? (
         <ul className="mt-4 space-y-2">
@@ -186,11 +231,13 @@ function PlatformCard({ info, accounts }: { info: PlatformInfo; accounts: Social
   );
 }
 
-function AccountRow({ account: a }: { account: SocialAccount }) {
+function AccountRow({ account: a }: { account: SocialAccountWithProjects }) {
   const check = useCheckAccount();
   const disconnect = useDisconnect();
   const connect = useConnect();
   const [confirming, setConfirming] = useState(false);
+  const [allProjects, setAllProjects] = useState(false);
+  const shownProjects = allProjects ? a.projects : a.projects.slice(0, 5);
   const s = ACCOUNT_STATUS[a.status];
   const reconnect =
     a.status === 'EXPIRED' || a.status === 'REVOKED' || a.status === 'NEEDS_PERMISSIONS';
@@ -208,7 +255,7 @@ function AccountRow({ account: a }: { account: SocialAccount }) {
             <Button
               type="button"
               onClick={() => {
-                connect.mutate(a.platform);
+                connect.mutate({ platform: a.platform });
               }}
               disabled={connect.isPending}
             >
@@ -268,6 +315,40 @@ function AccountRow({ account: a }: { account: SocialAccount }) {
         </p>
       ) : null}
       {a.lastError ? <p className="mt-1 text-red-700 dark:text-red-300">{a.lastError}</p> : null}
+      <p className="mt-1 text-xs">
+        {a.projects.length ? (
+          <>
+            Posts for:{' '}
+            {shownProjects.map((p, i) => (
+              <span key={p.id}>
+                {i ? ', ' : ''}
+                <Link
+                  href={`/projects/${p.id}/settings#channels`}
+                  className="text-indigo-700 hover:underline dark:text-indigo-300"
+                >
+                  {p.name}
+                </Link>
+                {p.archived ? ' (archived)' : ''}
+              </span>
+            ))}
+            {a.projects.length > shownProjects.length ? (
+              <button
+                type="button"
+                className="ml-1 text-indigo-700 hover:underline dark:text-indigo-300"
+                onClick={() => {
+                  setAllProjects(true);
+                }}
+              >
+                and {a.projects.length - shownProjects.length} more
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <span className="text-amber-800 dark:text-amber-300">
+            Not used by any project yet. Add it in a project&apos;s settings under Channels.
+          </span>
+        )}
+      </p>
       <p className="mt-1 text-xs text-zinc-500">
         Connected {formatDate(a.connectedAt)}
         {a.lastCheckedAt ? ` · checked ${formatDate(a.lastCheckedAt)}` : ''}

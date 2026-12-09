@@ -85,6 +85,7 @@ export const ModelName = {
   VideoScene: 'VideoScene',
   Approval: 'Approval',
   SocialAccount: 'SocialAccount',
+  ProjectSocialAccount: 'ProjectSocialAccount',
   OAuthState: 'OAuthState',
   PublishRequest: 'PublishRequest',
   PublishJob: 'PublishJob',
@@ -722,6 +723,18 @@ export const SocialAccountScalarFieldEnum = {
 export type SocialAccountScalarFieldEnum = (typeof SocialAccountScalarFieldEnum)[keyof typeof SocialAccountScalarFieldEnum]
 
 
+export const ProjectSocialAccountScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  projectId: 'projectId',
+  socialAccountId: 'socialAccountId',
+  isDefault: 'isDefault',
+  createdAt: 'createdAt'
+} as const
+
+export type ProjectSocialAccountScalarFieldEnum = (typeof ProjectSocialAccountScalarFieldEnum)[keyof typeof ProjectSocialAccountScalarFieldEnum]
+
+
 export const OAuthStateScalarFieldEnum = {
   id: 'id',
   ownerId: 'ownerId',
@@ -729,6 +742,7 @@ export const OAuthStateScalarFieldEnum = {
   stateHash: 'stateHash',
   verifierEnc: 'verifierEnc',
   redirectUri: 'redirectUri',
+  projectId: 'projectId',
   expiresAt: 'expiresAt',
   usedAt: 'usedAt',
   createdAt: 'createdAt'

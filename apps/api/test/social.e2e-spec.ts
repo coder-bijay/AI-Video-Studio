@@ -43,8 +43,15 @@ describe('Social accounts (e2e)', () => {
       requiredScopes: string[];
       requirements: string[];
       capabilities: { maxDurationSec: number };
+      redirectUri: string;
     }[];
     expect(list.map((p) => p.platform)).toEqual(['YOUTUBE', 'INSTAGRAM', 'TIKTOK']);
+    // The exact callback to register in each developer console.
+    expect(list.map((p) => new URL(p.redirectUri).pathname)).toEqual([
+      '/integrations/callback/youtube',
+      '/integrations/callback/instagram',
+      '/integrations/callback/tiktok',
+    ]);
     for (const p of list) {
       expect(p.configured).toBe(true);
       expect(p.requiredScopes.length).toBeGreaterThan(0);

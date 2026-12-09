@@ -254,6 +254,7 @@ export type ProjectWhereInput = {
   assets?: Prisma.AssetListRelationFilter
   contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
   conversations?: Prisma.ConversationListRelationFilter
+  socialAccounts?: Prisma.ProjectSocialAccountListRelationFilter
 }
 
 export type ProjectOrderByWithRelationInput = {
@@ -279,6 +280,7 @@ export type ProjectOrderByWithRelationInput = {
   assets?: Prisma.AssetOrderByRelationAggregateInput
   contextSnapshots?: Prisma.ContextSnapshotOrderByRelationAggregateInput
   conversations?: Prisma.ConversationOrderByRelationAggregateInput
+  socialAccounts?: Prisma.ProjectSocialAccountOrderByRelationAggregateInput
 }
 
 export type ProjectWhereUniqueInput = Prisma.AtLeast<{
@@ -307,6 +309,7 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<{
   assets?: Prisma.AssetListRelationFilter
   contextSnapshots?: Prisma.ContextSnapshotListRelationFilter
   conversations?: Prisma.ConversationListRelationFilter
+  socialAccounts?: Prisma.ProjectSocialAccountListRelationFilter
 }, "id">
 
 export type ProjectOrderByWithAggregationInput = {
@@ -370,6 +373,7 @@ export type ProjectCreateInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateInput = {
@@ -393,6 +397,7 @@ export type ProjectUncheckedCreateInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUpdateInput = {
@@ -416,6 +421,7 @@ export type ProjectUpdateInput = {
   assets?: Prisma.AssetUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateInput = {
@@ -439,6 +445,7 @@ export type ProjectUncheckedUpdateInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateManyInput = {
@@ -754,6 +761,20 @@ export type ProjectUpdateOneWithoutAssetsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutAssetsInput, Prisma.ProjectUpdateWithoutAssetsInput>, Prisma.ProjectUncheckedUpdateWithoutAssetsInput>
 }
 
+export type ProjectCreateNestedOneWithoutSocialAccountsInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutSocialAccountsInput, Prisma.ProjectUncheckedCreateWithoutSocialAccountsInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutSocialAccountsInput
+  connect?: Prisma.ProjectWhereUniqueInput
+}
+
+export type ProjectUpdateOneRequiredWithoutSocialAccountsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutSocialAccountsInput, Prisma.ProjectUncheckedCreateWithoutSocialAccountsInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutSocialAccountsInput
+  upsert?: Prisma.ProjectUpsertWithoutSocialAccountsInput
+  connect?: Prisma.ProjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutSocialAccountsInput, Prisma.ProjectUpdateWithoutSocialAccountsInput>, Prisma.ProjectUncheckedUpdateWithoutSocialAccountsInput>
+}
+
 export type ProjectCreateWithoutOwnerInput = {
   id?: string
   name: string
@@ -774,6 +795,7 @@ export type ProjectCreateWithoutOwnerInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutOwnerInput = {
@@ -796,6 +818,7 @@ export type ProjectUncheckedCreateWithoutOwnerInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutOwnerInput = {
@@ -864,6 +887,7 @@ export type ProjectCreateWithoutContentItemsInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutContentItemsInput = {
@@ -886,6 +910,7 @@ export type ProjectUncheckedCreateWithoutContentItemsInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutContentItemsInput = {
@@ -924,6 +949,7 @@ export type ProjectUpdateWithoutContentItemsInput = {
   assets?: Prisma.AssetUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutContentItemsInput = {
@@ -946,6 +972,7 @@ export type ProjectUncheckedUpdateWithoutContentItemsInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutMotorcyclesInput = {
@@ -968,6 +995,7 @@ export type ProjectCreateWithoutMotorcyclesInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutMotorcyclesInput = {
@@ -990,6 +1018,7 @@ export type ProjectUncheckedCreateWithoutMotorcyclesInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutMotorcyclesInput = {
@@ -1028,6 +1057,7 @@ export type ProjectUpdateWithoutMotorcyclesInput = {
   assets?: Prisma.AssetUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutMotorcyclesInput = {
@@ -1050,6 +1080,7 @@ export type ProjectUncheckedUpdateWithoutMotorcyclesInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutAudienceProfileInput = {
@@ -1072,6 +1103,7 @@ export type ProjectCreateWithoutAudienceProfileInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutAudienceProfileInput = {
@@ -1094,6 +1126,7 @@ export type ProjectUncheckedCreateWithoutAudienceProfileInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutAudienceProfileInput = {
@@ -1142,6 +1175,7 @@ export type ProjectCreateWithoutRuleOverridesInput = {
   assets?: Prisma.AssetCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutRuleOverridesInput = {
@@ -1164,6 +1198,7 @@ export type ProjectUncheckedCreateWithoutRuleOverridesInput = {
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutRuleOverridesInput = {
@@ -1202,6 +1237,7 @@ export type ProjectUpdateWithoutRuleOverridesInput = {
   assets?: Prisma.AssetUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutRuleOverridesInput = {
@@ -1224,6 +1260,7 @@ export type ProjectUncheckedUpdateWithoutRuleOverridesInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutContextSnapshotsInput = {
@@ -1246,6 +1283,7 @@ export type ProjectCreateWithoutContextSnapshotsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
   assets?: Prisma.AssetCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutContextSnapshotsInput = {
@@ -1268,6 +1306,7 @@ export type ProjectUncheckedCreateWithoutContextSnapshotsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutContextSnapshotsInput = {
@@ -1306,6 +1345,7 @@ export type ProjectUpdateWithoutContextSnapshotsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
   assets?: Prisma.AssetUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutContextSnapshotsInput = {
@@ -1328,6 +1368,7 @@ export type ProjectUncheckedUpdateWithoutContextSnapshotsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutConversationsInput = {
@@ -1350,6 +1391,7 @@ export type ProjectCreateWithoutConversationsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
   assets?: Prisma.AssetCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutConversationsInput = {
@@ -1372,6 +1414,7 @@ export type ProjectUncheckedCreateWithoutConversationsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutConversationsInput = {
@@ -1410,6 +1453,7 @@ export type ProjectUpdateWithoutConversationsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
   assets?: Prisma.AssetUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutConversationsInput = {
@@ -1432,6 +1476,7 @@ export type ProjectUncheckedUpdateWithoutConversationsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutAssetsInput = {
@@ -1454,6 +1499,7 @@ export type ProjectCreateWithoutAssetsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutAssetsInput = {
@@ -1476,6 +1522,7 @@ export type ProjectUncheckedCreateWithoutAssetsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutProjectInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutAssetsInput = {
@@ -1514,6 +1561,7 @@ export type ProjectUpdateWithoutAssetsInput = {
   ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutAssetsInput = {
@@ -1534,6 +1582,115 @@ export type ProjectUncheckedUpdateWithoutAssetsInput = {
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutProjectNestedInput
   motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutProjectNestedInput
   ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectCreateWithoutSocialAccountsInput = {
+  id?: string
+  name: string
+  description?: string
+  category: $Enums.ContentCategory
+  defaultLanguage?: string
+  languages?: Prisma.ProjectCreatelanguagesInput | string[]
+  visualStyle?: string
+  status?: $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutProjectsInput
+  audienceProfile?: Prisma.AudienceProfileCreateNestedOneWithoutProjectsInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutProjectInput
+  motorcycles?: Prisma.MotorcycleCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideCreateNestedManyWithoutProjectInput
+  assets?: Prisma.AssetCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotCreateNestedManyWithoutProjectInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectUncheckedCreateWithoutSocialAccountsInput = {
+  id?: string
+  ownerId: string
+  name: string
+  description?: string
+  category: $Enums.ContentCategory
+  audienceProfileId?: string | null
+  defaultLanguage?: string
+  languages?: Prisma.ProjectCreatelanguagesInput | string[]
+  visualStyle?: string
+  status?: $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutProjectInput
+  motorcycles?: Prisma.MotorcycleUncheckedCreateNestedManyWithoutProjectInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedCreateNestedManyWithoutProjectInput
+  assets?: Prisma.AssetUncheckedCreateNestedManyWithoutProjectInput
+  contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutProjectInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectCreateOrConnectWithoutSocialAccountsInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutSocialAccountsInput, Prisma.ProjectUncheckedCreateWithoutSocialAccountsInput>
+}
+
+export type ProjectUpsertWithoutSocialAccountsInput = {
+  update: Prisma.XOR<Prisma.ProjectUpdateWithoutSocialAccountsInput, Prisma.ProjectUncheckedUpdateWithoutSocialAccountsInput>
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutSocialAccountsInput, Prisma.ProjectUncheckedCreateWithoutSocialAccountsInput>
+  where?: Prisma.ProjectWhereInput
+}
+
+export type ProjectUpdateToOneWithWhereWithoutSocialAccountsInput = {
+  where?: Prisma.ProjectWhereInput
+  data: Prisma.XOR<Prisma.ProjectUpdateWithoutSocialAccountsInput, Prisma.ProjectUncheckedUpdateWithoutSocialAccountsInput>
+}
+
+export type ProjectUpdateWithoutSocialAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.ProjectUpdatelanguagesInput | string[]
+  visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
+  audienceProfile?: Prisma.AudienceProfileUpdateOneWithoutProjectsNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutProjectNestedInput
+  motorcycles?: Prisma.MotorcycleUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUpdateManyWithoutProjectNestedInput
+  assets?: Prisma.AssetUpdateManyWithoutProjectNestedInput
+  contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateWithoutSocialAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumContentCategoryFieldUpdateOperationsInput | $Enums.ContentCategory
+  audienceProfileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultLanguage?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.ProjectUpdatelanguagesInput | string[]
+  visualStyle?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutProjectNestedInput
+  motorcycles?: Prisma.MotorcycleUncheckedUpdateManyWithoutProjectNestedInput
+  ruleOverrides?: Prisma.ProjectRuleOverrideUncheckedUpdateManyWithoutProjectNestedInput
+  assets?: Prisma.AssetUncheckedUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutProjectNestedInput
 }
@@ -1574,6 +1731,7 @@ export type ProjectUpdateWithoutOwnerInput = {
   assets?: Prisma.AssetUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutOwnerInput = {
@@ -1596,6 +1754,7 @@ export type ProjectUncheckedUpdateWithoutOwnerInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateManyWithoutOwnerInput = {
@@ -1650,6 +1809,7 @@ export type ProjectUpdateWithoutAudienceProfileInput = {
   assets?: Prisma.AssetUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutAudienceProfileInput = {
@@ -1672,6 +1832,7 @@ export type ProjectUncheckedUpdateWithoutAudienceProfileInput = {
   assets?: Prisma.AssetUncheckedUpdateManyWithoutProjectNestedInput
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutProjectNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutProjectNestedInput
+  socialAccounts?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateManyWithoutAudienceProfileInput = {
@@ -1702,6 +1863,7 @@ export type ProjectCountOutputType = {
   assets: number
   contextSnapshots: number
   conversations: number
+  socialAccounts: number
 }
 
 export type ProjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1711,6 +1873,7 @@ export type ProjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   assets?: boolean | ProjectCountOutputTypeCountAssetsArgs
   contextSnapshots?: boolean | ProjectCountOutputTypeCountContextSnapshotsArgs
   conversations?: boolean | ProjectCountOutputTypeCountConversationsArgs
+  socialAccounts?: boolean | ProjectCountOutputTypeCountSocialAccountsArgs
 }
 
 /**
@@ -1765,6 +1928,13 @@ export type ProjectCountOutputTypeCountConversationsArgs<ExtArgs extends runtime
   where?: Prisma.ConversationWhereInput
 }
 
+/**
+ * ProjectCountOutputType without action
+ */
+export type ProjectCountOutputTypeCountSocialAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectSocialAccountWhereInput
+}
+
 
 export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1789,6 +1959,7 @@ export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   assets?: boolean | Prisma.Project$assetsArgs<ExtArgs>
   contextSnapshots?: boolean | Prisma.Project$contextSnapshotsArgs<ExtArgs>
   conversations?: boolean | Prisma.Project$conversationsArgs<ExtArgs>
+  socialAccounts?: boolean | Prisma.Project$socialAccountsArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["project"]>
 
@@ -1857,6 +2028,7 @@ export type ProjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   assets?: boolean | Prisma.Project$assetsArgs<ExtArgs>
   contextSnapshots?: boolean | Prisma.Project$contextSnapshotsArgs<ExtArgs>
   conversations?: boolean | Prisma.Project$conversationsArgs<ExtArgs>
+  socialAccounts?: boolean | Prisma.Project$socialAccountsArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProjectIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1879,6 +2051,7 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     assets: Prisma.$AssetPayload<ExtArgs>[]
     contextSnapshots: Prisma.$ContextSnapshotPayload<ExtArgs>[]
     conversations: Prisma.$ConversationPayload<ExtArgs>[]
+    socialAccounts: Prisma.$ProjectSocialAccountPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2300,6 +2473,7 @@ export interface Prisma__ProjectClient<T, Null = never, ExtArgs extends runtime.
   assets<T extends Prisma.Project$assetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$assetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   contextSnapshots<T extends Prisma.Project$contextSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$contextSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContextSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   conversations<T extends Prisma.Project$conversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$conversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  socialAccounts<T extends Prisma.Project$socialAccountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$socialAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectSocialAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2904,6 +3078,30 @@ export type Project$conversationsArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.ConversationScalarFieldEnum | Prisma.ConversationScalarFieldEnum[]
+}
+
+/**
+ * Project.socialAccounts
+ */
+export type Project$socialAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectSocialAccount
+   */
+  select?: Prisma.ProjectSocialAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectSocialAccount
+   */
+  omit?: Prisma.ProjectSocialAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectSocialAccountInclude<ExtArgs> | null
+  where?: Prisma.ProjectSocialAccountWhereInput
+  orderBy?: Prisma.ProjectSocialAccountOrderByWithRelationInput | Prisma.ProjectSocialAccountOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectSocialAccountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectSocialAccountScalarFieldEnum | Prisma.ProjectSocialAccountScalarFieldEnum[]
 }
 
 /**

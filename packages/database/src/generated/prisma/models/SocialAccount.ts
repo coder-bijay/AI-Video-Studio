@@ -300,6 +300,7 @@ export type SocialAccountWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"SocialAccount"> | Date | string
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   publishJobs?: Prisma.PublishJobListRelationFilter
+  projects?: Prisma.ProjectSocialAccountListRelationFilter
 }
 
 export type SocialAccountOrderByWithRelationInput = {
@@ -325,6 +326,7 @@ export type SocialAccountOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   owner?: Prisma.UserOrderByWithRelationInput
   publishJobs?: Prisma.PublishJobOrderByRelationAggregateInput
+  projects?: Prisma.ProjectSocialAccountOrderByRelationAggregateInput
 }
 
 export type SocialAccountWhereUniqueInput = Prisma.AtLeast<{
@@ -354,6 +356,7 @@ export type SocialAccountWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"SocialAccount"> | Date | string
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   publishJobs?: Prisma.PublishJobListRelationFilter
+  projects?: Prisma.ProjectSocialAccountListRelationFilter
 }, "id" | "ownerId_platform_remoteId">
 
 export type SocialAccountOrderByWithAggregationInput = {
@@ -430,6 +433,7 @@ export type SocialAccountCreateInput = {
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutSocialAccountsInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutSocialAccountInput
+  projects?: Prisma.ProjectSocialAccountCreateNestedManyWithoutSocialAccountInput
 }
 
 export type SocialAccountUncheckedCreateInput = {
@@ -454,6 +458,7 @@ export type SocialAccountUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutSocialAccountInput
+  projects?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutSocialAccountInput
 }
 
 export type SocialAccountUpdateInput = {
@@ -478,6 +483,7 @@ export type SocialAccountUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutSocialAccountsNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutSocialAccountNestedInput
+  projects?: Prisma.ProjectSocialAccountUpdateManyWithoutSocialAccountNestedInput
 }
 
 export type SocialAccountUncheckedUpdateInput = {
@@ -502,6 +508,7 @@ export type SocialAccountUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutSocialAccountNestedInput
+  projects?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutSocialAccountNestedInput
 }
 
 export type SocialAccountCreateManyInput = {
@@ -719,6 +726,20 @@ export type EnumSocialAccountStatusFieldUpdateOperationsInput = {
   set?: $Enums.SocialAccountStatus
 }
 
+export type SocialAccountCreateNestedOneWithoutProjectsInput = {
+  create?: Prisma.XOR<Prisma.SocialAccountCreateWithoutProjectsInput, Prisma.SocialAccountUncheckedCreateWithoutProjectsInput>
+  connectOrCreate?: Prisma.SocialAccountCreateOrConnectWithoutProjectsInput
+  connect?: Prisma.SocialAccountWhereUniqueInput
+}
+
+export type SocialAccountUpdateOneRequiredWithoutProjectsNestedInput = {
+  create?: Prisma.XOR<Prisma.SocialAccountCreateWithoutProjectsInput, Prisma.SocialAccountUncheckedCreateWithoutProjectsInput>
+  connectOrCreate?: Prisma.SocialAccountCreateOrConnectWithoutProjectsInput
+  upsert?: Prisma.SocialAccountUpsertWithoutProjectsInput
+  connect?: Prisma.SocialAccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SocialAccountUpdateToOneWithWhereWithoutProjectsInput, Prisma.SocialAccountUpdateWithoutProjectsInput>, Prisma.SocialAccountUncheckedUpdateWithoutProjectsInput>
+}
+
 export type SocialAccountCreateNestedOneWithoutPublishJobsInput = {
   create?: Prisma.XOR<Prisma.SocialAccountCreateWithoutPublishJobsInput, Prisma.SocialAccountUncheckedCreateWithoutPublishJobsInput>
   connectOrCreate?: Prisma.SocialAccountCreateOrConnectWithoutPublishJobsInput
@@ -754,6 +775,7 @@ export type SocialAccountCreateWithoutOwnerInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutSocialAccountInput
+  projects?: Prisma.ProjectSocialAccountCreateNestedManyWithoutSocialAccountInput
 }
 
 export type SocialAccountUncheckedCreateWithoutOwnerInput = {
@@ -777,6 +799,7 @@ export type SocialAccountUncheckedCreateWithoutOwnerInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutSocialAccountInput
+  projects?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutSocialAccountInput
 }
 
 export type SocialAccountCreateOrConnectWithoutOwnerInput = {
@@ -831,6 +854,118 @@ export type SocialAccountScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"SocialAccount"> | Date | string
 }
 
+export type SocialAccountCreateWithoutProjectsInput = {
+  id?: string
+  platform: $Enums.SocialPlatform
+  remoteId: string
+  displayName: string
+  handle?: string | null
+  accountType?: string | null
+  avatarUrl?: string | null
+  accessTokenEnc?: string | null
+  refreshTokenEnc?: string | null
+  tokenExpiresAt?: Date | string | null
+  refreshExpiresAt?: Date | string | null
+  scopes?: Prisma.SocialAccountCreatescopesInput | string[]
+  status?: $Enums.SocialAccountStatus
+  lastError?: string | null
+  lastCheckedAt?: Date | string | null
+  connectedAt?: Date | string
+  disconnectedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutSocialAccountsInput
+  publishJobs?: Prisma.PublishJobCreateNestedManyWithoutSocialAccountInput
+}
+
+export type SocialAccountUncheckedCreateWithoutProjectsInput = {
+  id?: string
+  ownerId: string
+  platform: $Enums.SocialPlatform
+  remoteId: string
+  displayName: string
+  handle?: string | null
+  accountType?: string | null
+  avatarUrl?: string | null
+  accessTokenEnc?: string | null
+  refreshTokenEnc?: string | null
+  tokenExpiresAt?: Date | string | null
+  refreshExpiresAt?: Date | string | null
+  scopes?: Prisma.SocialAccountCreatescopesInput | string[]
+  status?: $Enums.SocialAccountStatus
+  lastError?: string | null
+  lastCheckedAt?: Date | string | null
+  connectedAt?: Date | string
+  disconnectedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutSocialAccountInput
+}
+
+export type SocialAccountCreateOrConnectWithoutProjectsInput = {
+  where: Prisma.SocialAccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.SocialAccountCreateWithoutProjectsInput, Prisma.SocialAccountUncheckedCreateWithoutProjectsInput>
+}
+
+export type SocialAccountUpsertWithoutProjectsInput = {
+  update: Prisma.XOR<Prisma.SocialAccountUpdateWithoutProjectsInput, Prisma.SocialAccountUncheckedUpdateWithoutProjectsInput>
+  create: Prisma.XOR<Prisma.SocialAccountCreateWithoutProjectsInput, Prisma.SocialAccountUncheckedCreateWithoutProjectsInput>
+  where?: Prisma.SocialAccountWhereInput
+}
+
+export type SocialAccountUpdateToOneWithWhereWithoutProjectsInput = {
+  where?: Prisma.SocialAccountWhereInput
+  data: Prisma.XOR<Prisma.SocialAccountUpdateWithoutProjectsInput, Prisma.SocialAccountUncheckedUpdateWithoutProjectsInput>
+}
+
+export type SocialAccountUpdateWithoutProjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
+  remoteId?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  handle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessTokenEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refreshTokenEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refreshExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  scopes?: Prisma.SocialAccountUpdatescopesInput | string[]
+  status?: Prisma.EnumSocialAccountStatusFieldUpdateOperationsInput | $Enums.SocialAccountStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  connectedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  disconnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutSocialAccountsNestedInput
+  publishJobs?: Prisma.PublishJobUpdateManyWithoutSocialAccountNestedInput
+}
+
+export type SocialAccountUncheckedUpdateWithoutProjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  platform?: Prisma.EnumSocialPlatformFieldUpdateOperationsInput | $Enums.SocialPlatform
+  remoteId?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  handle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accountType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessTokenEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refreshTokenEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refreshExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  scopes?: Prisma.SocialAccountUpdatescopesInput | string[]
+  status?: Prisma.EnumSocialAccountStatusFieldUpdateOperationsInput | $Enums.SocialAccountStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  connectedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  disconnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutSocialAccountNestedInput
+}
+
 export type SocialAccountCreateWithoutPublishJobsInput = {
   id?: string
   platform: $Enums.SocialPlatform
@@ -852,6 +987,7 @@ export type SocialAccountCreateWithoutPublishJobsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutSocialAccountsInput
+  projects?: Prisma.ProjectSocialAccountCreateNestedManyWithoutSocialAccountInput
 }
 
 export type SocialAccountUncheckedCreateWithoutPublishJobsInput = {
@@ -875,6 +1011,7 @@ export type SocialAccountUncheckedCreateWithoutPublishJobsInput = {
   disconnectedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  projects?: Prisma.ProjectSocialAccountUncheckedCreateNestedManyWithoutSocialAccountInput
 }
 
 export type SocialAccountCreateOrConnectWithoutPublishJobsInput = {
@@ -914,6 +1051,7 @@ export type SocialAccountUpdateWithoutPublishJobsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutSocialAccountsNestedInput
+  projects?: Prisma.ProjectSocialAccountUpdateManyWithoutSocialAccountNestedInput
 }
 
 export type SocialAccountUncheckedUpdateWithoutPublishJobsInput = {
@@ -937,6 +1075,7 @@ export type SocialAccountUncheckedUpdateWithoutPublishJobsInput = {
   disconnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  projects?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutSocialAccountNestedInput
 }
 
 export type SocialAccountCreateManyOwnerInput = {
@@ -982,6 +1121,7 @@ export type SocialAccountUpdateWithoutOwnerInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   publishJobs?: Prisma.PublishJobUpdateManyWithoutSocialAccountNestedInput
+  projects?: Prisma.ProjectSocialAccountUpdateManyWithoutSocialAccountNestedInput
 }
 
 export type SocialAccountUncheckedUpdateWithoutOwnerInput = {
@@ -1005,6 +1145,7 @@ export type SocialAccountUncheckedUpdateWithoutOwnerInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutSocialAccountNestedInput
+  projects?: Prisma.ProjectSocialAccountUncheckedUpdateManyWithoutSocialAccountNestedInput
 }
 
 export type SocialAccountUncheckedUpdateManyWithoutOwnerInput = {
@@ -1036,10 +1177,12 @@ export type SocialAccountUncheckedUpdateManyWithoutOwnerInput = {
 
 export type SocialAccountCountOutputType = {
   publishJobs: number
+  projects: number
 }
 
 export type SocialAccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   publishJobs?: boolean | SocialAccountCountOutputTypeCountPublishJobsArgs
+  projects?: boolean | SocialAccountCountOutputTypeCountProjectsArgs
 }
 
 /**
@@ -1057,6 +1200,13 @@ export type SocialAccountCountOutputTypeDefaultArgs<ExtArgs extends runtime.Type
  */
 export type SocialAccountCountOutputTypeCountPublishJobsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.PublishJobWhereInput
+}
+
+/**
+ * SocialAccountCountOutputType without action
+ */
+export type SocialAccountCountOutputTypeCountProjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectSocialAccountWhereInput
 }
 
 
@@ -1083,6 +1233,7 @@ export type SocialAccountSelect<ExtArgs extends runtime.Types.Extensions.Interna
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   publishJobs?: boolean | Prisma.SocialAccount$publishJobsArgs<ExtArgs>
+  projects?: boolean | Prisma.SocialAccount$projectsArgs<ExtArgs>
   _count?: boolean | Prisma.SocialAccountCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["socialAccount"]>
 
@@ -1161,6 +1312,7 @@ export type SocialAccountOmit<ExtArgs extends runtime.Types.Extensions.InternalA
 export type SocialAccountInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   publishJobs?: boolean | Prisma.SocialAccount$publishJobsArgs<ExtArgs>
+  projects?: boolean | Prisma.SocialAccount$projectsArgs<ExtArgs>
   _count?: boolean | Prisma.SocialAccountCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SocialAccountIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1175,6 +1327,7 @@ export type $SocialAccountPayload<ExtArgs extends runtime.Types.Extensions.Inter
   objects: {
     owner: Prisma.$UserPayload<ExtArgs>
     publishJobs: Prisma.$PublishJobPayload<ExtArgs>[]
+    projects: Prisma.$ProjectSocialAccountPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1593,6 +1746,7 @@ export interface Prisma__SocialAccountClient<T, Null = never, ExtArgs extends ru
   readonly [Symbol.toStringTag]: "PrismaPromise"
   owner<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   publishJobs<T extends Prisma.SocialAccount$publishJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SocialAccount$publishJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PublishJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  projects<T extends Prisma.SocialAccount$projectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SocialAccount$projectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectSocialAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2064,6 +2218,30 @@ export type SocialAccount$publishJobsArgs<ExtArgs extends runtime.Types.Extensio
   take?: number
   skip?: number
   distinct?: Prisma.PublishJobScalarFieldEnum | Prisma.PublishJobScalarFieldEnum[]
+}
+
+/**
+ * SocialAccount.projects
+ */
+export type SocialAccount$projectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectSocialAccount
+   */
+  select?: Prisma.ProjectSocialAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectSocialAccount
+   */
+  omit?: Prisma.ProjectSocialAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectSocialAccountInclude<ExtArgs> | null
+  where?: Prisma.ProjectSocialAccountWhereInput
+  orderBy?: Prisma.ProjectSocialAccountOrderByWithRelationInput | Prisma.ProjectSocialAccountOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectSocialAccountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectSocialAccountScalarFieldEnum | Prisma.ProjectSocialAccountScalarFieldEnum[]
 }
 
 /**

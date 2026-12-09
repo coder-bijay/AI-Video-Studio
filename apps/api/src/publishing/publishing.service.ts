@@ -128,20 +128,37 @@ export class PublishingService {
     };
   }
 
-  private async accountsFor(ownerId: string, ds: Destination[]) {
+  /**
+   * The chosen accounts, each connected and linked to the video's project (Phase 19): a kids'
+   * channel never receives another project's video.
+   */
+  private async accountsFor(ownerId: string, contentItemId: string, ds: Destination[]) {
+    const { projectId } = await this.prisma.contentItem.findFirstOrThrow({
+      where: { id: contentItemId, ownerId },
+      select: { projectId: true },
+    });
     const accounts = await this.prisma.socialAccount.findMany({
       where: {
         ownerId,
         id: { in: ds.map((d) => d.socialAccountId) },
         status: { not: 'DISCONNECTED' },
       },
+      include: { projects: { where: { projectId }, select: { id: true } } },
     });
-    for (const d of ds)
-      if (!accounts.some((a) => a.id === d.socialAccountId))
+    for (const d of ds) {
+      const a = accounts.find((x) => x.id === d.socialAccountId);
+      if (!a)
         throw unprocessable('ACCOUNT_NOT_FOUND', 'One of the chosen accounts is not connected', {
           socialAccountId: d.socialAccountId,
         });
-    return accounts;
+      if (!a.projects.length)
+        throw unprocessable(
+          'ACCOUNT_NOT_IN_PROJECT',
+          `${a.displayName} is not one of this project's accounts. Add it in the project's settings first.`,
+          { socialAccountId: a.id },
+        );
+    }
+    return accounts.map(({ projects: _, ...a }) => a);
   }
 
   /** Validates destinations against platform rules and the accounts' live limits (P12-BE-02). */
@@ -229,7 +246,7 @@ export class PublishingService {
       dto.revision,
       dto.checksum,
     );
-    const accounts = await this.accountsFor(ownerId, dto.destinations);
+    const accounts = await this.accountsFor(ownerId, video.contentItemId, dto.destinations);
     const warnings = await this.checkAll(ownerId, dto.destinations, accounts, this.facts(video));
     const at = 'schedule' in dto ? this.scheduleTime(dto.schedule) : null;
     return {
@@ -301,7 +318,7 @@ export class PublishingService {
       dto.revision,
       dto.checksum,
     );
-    const accounts = await this.accountsFor(ownerId, dto.destinations);
+    const accounts = await this.accountsFor(ownerId, video.contentItemId, dto.destinations);
     const warnings = await this.checkAll(ownerId, dto.destinations, accounts, this.facts(video));
     const scheduledAt = schedule ? this.scheduleTime(schedule) : null;
 

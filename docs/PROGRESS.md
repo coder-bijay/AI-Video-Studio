@@ -18,6 +18,7 @@ Questions waiting for you: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 | 16    | Originality check: scripts that copy source text are flagged, and long copies block production ([details](features/phase-16-originality.md))                                             | merged |
 | 17    | Progress stepper, automatic classification of form-made ideas, phone layout fixes, full UI flow test ([details](features/phase-17-ui-polish.md))                                         | merged |
 | 18    | Live scenario tests of all eight video types (automatic and manual) and 40 edge cases; 8 bugs fixed; your own pages as research sources ([details](features/phase-18-scenario-tests.md)) | merged |
+| 19    | Social channels per project (connect, share, pre-select, enforced when publishing) and the platform setup guide ([details](features/phase-19-project-social-accounts.md))                | merged |
 
 ## In progress
 
