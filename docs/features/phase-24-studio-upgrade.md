@@ -44,6 +44,10 @@ Instagram. Existing features stay as they are; each item adds to them.
       and the script's thumbnail text as a large outlined headline. It is the main revision's
       default YouTube thumbnail (an image picked when publishing still wins; extra formats keep
       their poster), and is shown on the video page. A failure here never fails the render.
+- [x] **P24-07 Templates library.** Eight ready-made starting points on the new-item form (how-to
+      in steps, top 5 list, quick explainer, bedtime story, kids sing-along, announcement, product
+      launch, photo memories). One click fills the mode, title, prompt and brief with an example to
+      edit; nothing is made until the item is added.
 - [x] **P24-08 Brand kit.** Project settings hold an accent colour (title, end card and thumbnail
       headline), a caption style (white with an outline, white on a dark box, or the accent
       colour) and an optional end card over the last seconds. Each new render freezes the kit into
@@ -73,6 +77,9 @@ Instagram. Existing features stay as they are; each item adds to them.
   text, real FFmpeg output), `apps/video-worker/src/handlers/render.test.ts` (a thumbnail is stored
   with each render), `apps/publishing-worker/src/handlers/publish.test.ts` (the designed thumbnail
   is preferred over the poster).
+- P24-07: `apps/web/src/features/briefs/templates.test.ts` (every template is a valid brief, ready to
+  add except photo memories, which asks for media; every mode covered); checked in a browser (a
+  template fills the form and the item is saved with its brief).
 - P24-08: `packages/video-core/src/render/render.test.ts` (colour conversion, accent title and
   captions, dark box, end card as plain text, no change without a kit),
   `packages/video-core/src/render/thumbnail.test.ts` (accent headline),
