@@ -7,7 +7,7 @@ import {
   checkExactScript,
   generateScript,
 } from './generate.js';
-import { heuristicScript, storyGoal } from './heuristic.js';
+import { heuristicScript, promptLines, storyGoal } from './heuristic.js';
 import {
   normalizeScriptContent,
   parseScriptContent,
@@ -177,6 +177,47 @@ describe('BRIEF', () => {
       }),
     );
     expect(s.scenes.filter((x) => x.factual)).toEqual([]);
+  });
+});
+
+describe('BRIEF from the request alone', () => {
+  it('turns a listed request into one scene per item (content only)', () => {
+    const prompt =
+      'Content only: five calm habits - pause before replying, walk daily, single-task, sleep on a schedule, write things down.';
+    expect(promptLines(prompt, 'Five habits of calm people')).toEqual([
+      'Five calm habits.',
+      'Pause before replying.',
+      'Walk daily.',
+      'Single-task.',
+      'Sleep on a schedule.',
+      'Write things down.',
+    ]);
+    const s = valid(
+      ctx({ mode: 'BRIEF', item: { ...ctx().item, title: 'Five habits of calm people', prompt } }),
+    );
+    expect(s.scenes.filter((x) => x.kind === 'POINT')).toHaveLength(6);
+    expect(s.suggestions.join(' ')).toMatch(/written from the content in your request/);
+  });
+
+  it('uses a little knowledge as narration, and still flags unverified facts', () => {
+    const prompt =
+      'A little knowledge: at sunset light travels through more air, so blue light scatters away and reds and oranges are left.';
+    expect(promptLines(prompt, 'Why the sky turns orange')).toEqual([
+      'at sunset light travels through more air, so blue light scatters away and reds and oranges are left.',
+    ]);
+    const fiction = valid(
+      ctx({ mode: 'BRIEF', item: { ...ctx().item, title: 'Why the sky turns orange', prompt } }),
+    );
+    expect(fiction.scenes.map((x) => x.narration).join(' ')).toMatch(/blue light scatters away/);
+  });
+
+  it('ignores a request that only restates the title, and expands the topic instead', () => {
+    expect(promptLines('Paper boat', 'Paper boat')).toEqual([]);
+    // A short request is a request, not content.
+    expect(promptLines('A video about brushing teeth', 'Brushing teeth')).toEqual([]);
+    const s = valid(ctx({ mode: 'BRIEF', item: { ...ctx().item, prompt: 'Paper boat' } }));
+    expect(s.scenes.filter((x) => x.kind === 'POINT').length).toBeGreaterThan(2);
+    expect(s.suggestions[0]).toMatch(/the topic was expanded/);
   });
 });
 
