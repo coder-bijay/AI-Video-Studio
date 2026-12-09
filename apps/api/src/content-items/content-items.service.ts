@@ -153,6 +153,20 @@ export class ContentItemsService {
 
   /** The brief's assets must be the owner's own, uploaded or generated, images or clips. */
   private async checkedBrief(ownerId: string, brief: VideoBrief): Promise<VideoBrief> {
+    const refId = brief.reference.assetId;
+    if (refId) {
+      const ref = await this.prisma.asset.findFirst({
+        where: { id: refId, ownerId, deletedAt: null, status: 'READY', kind: 'VIDEO' },
+        select: { id: true },
+      });
+      if (!ref)
+        throw new AppError(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_FAILED',
+          'Reference: Choose one of your uploaded videos',
+          [{ path: 'brief.reference.assetId', message: 'Choose one of your uploaded videos' }],
+        );
+    }
     if (!brief.assetIds.length) return brief;
     const found = await this.prisma.asset.findMany({
       where: {

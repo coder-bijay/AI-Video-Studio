@@ -21,13 +21,24 @@ Instagram. Existing features stay as they are; each item adds to them.
       `ENCRYPTION_KEY` (bound to its platform) and never sent back; the API and publishing worker
       pick the keys up within 30 s without a restart (`SocialAdapterRegistry`). Keys in the
       environment still take priority.
-- [ ] **P24-03 Reference-based editing.** Upload a reference video: its length, frame, cuts and scene
+- [x] **P24-03 Reference-based editing.** Upload a reference video: its length, frame, cuts and scene
       lengths are measured with FFmpeg, and a new video is cut from your own photos and clips to the
       same rhythm. The reference footage is never reused.
-- [ ] **P24-04 Timeline editing.** Scenes on a timeline: move, duplicate, delete, add, change
+      Every uploaded video is measured by the video worker (`video.analyse`): its true length and
+      size, and its cut rhythm in `metadata.rhythm`. The brief's `reference.assetId` picks one; the
+      script step then re-times scenes to its shot lengths, cuts hard or fades by its pace, and
+      leans the music tempo the same way. Autopilot renders in the reference's frame (9:16, 16:9,
+      1:1 or 4:5). Narration is never cut short; a suggestion says when a
+      line outlasts its shot.
+- [x] **P24-04 Timeline editing.** Scenes on a timeline: move, duplicate, delete, add, change
       lengths, transitions and visuals, undo and redo; saved as a new script version.
-- [ ] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
-      found are fixed.
+      The script editor shows the scenes as a strip sized by length (click one to jump to it).
+      Each scene has move up and down, duplicate, add after, delete, and "Use my media" to show one
+      of your own images or clips (or go back to a generated picture). Undo and redo cover every
+      change (Ctrl+Z, Ctrl+Shift+Z); typing in one field is one step. Saving still adds a new
+      version, re-checked like any edit; the old one is never changed.
+- [x] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
+      found are fixed. Results and fixes: [phase-24-live-run.md](phase-24-live-run.md).
 - [x] **P24-06 Designed thumbnails.** Each render also makes a thumbnail: a clean frame from the
       first point of the video (before any text is burned in), a little more contrast and colour,
       and the script's thumbnail text as a large outlined headline. It is the main revision's
@@ -42,6 +53,17 @@ Instagram. Existing features stay as they are; each item adds to them.
   only for its platform, refresh and invalidate, database outage) and
   `apps/api/test/app-credentials.e2e-spec.ts` (admin only, secret never returned or stored in
   plain text, bad input refused).
+- P24-03: `packages/video-core/src/render/analyse.test.ts` (cuts found in a real three-shot video,
+  shot and pace maths), `apps/video-worker/src/handlers/analyse.test.ts` (rhythm, length and size
+  stored; unreadable file marked failed; other owners skipped),
+  `packages/ai-core/src/scripts/rhythm.test.ts`, `apps/content-worker/src/handlers/script.test.ts`
+  (footage scenes follow the reference's shots; the reference is never placed in the video),
+  `apps/api/test/assets.e2e-spec.ts` and `apps/api/test/video-modes.e2e-spec.ts` (upload queues the
+  analysis; only the owner's own ready video can be a reference).
+- P24-04: `apps/web/src/features/scripts/timeline.test.ts` (move, duplicate, add and delete within
+  the script's limits, lengths kept between 1 and 120 s, undo and redo, typing merged into one
+  step); checked in a browser (duplicate, delete, move, two undos and a redo give the expected
+  scenes, with no page errors).
 - P24-06: `packages/video-core/src/render/thumbnail.test.ts` (size and shape, headline is plain
   text, real FFmpeg output), `apps/video-worker/src/handlers/render.test.ts` (a thumbnail is stored
   with each render), `apps/publishing-worker/src/handlers/publish.test.ts` (the designed thumbnail

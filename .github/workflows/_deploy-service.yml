@@ -104,8 +104,16 @@ jobs:
       - name: Apply migrations (expand-only; see infrastructure/README.md#migrations)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          HOOK: ${{ secrets.DEPLOY_WEBHOOK_URL }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then echo "::error::DATABASE_URL secret is not set"; exit 1; fi
+          if [ -z "$DATABASE_URL" ]; then
+            # Without a deploy hook this workflow only publishes images (the Render all-in-one
+            # service applies migrations itself at start-up), so there is nothing to migrate for.
+            # With a hook, new code must never go out against an old schema.
+            if [ -n "$HOOK" ]; then echo "::error::DATABASE_URL secret is not set"; exit 1; fi
+            echo "::warning::DATABASE_URL is not set and no deploy hook is configured; migrations skipped."
+            exit 0
+          fi
           pnpm db:deploy
 
   deploy:

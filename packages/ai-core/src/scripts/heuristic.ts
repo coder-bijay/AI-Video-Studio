@@ -439,14 +439,53 @@ function userLines(ctx: ScriptContext, h: Helpers, lines: string[], kind: Scene[
   return { scenes, unverified };
 }
 
+/**
+ * The user's own content when it was written into the request itself ("A little knowledge: …",
+ * "five habits - pause, walk daily, …"). A short label before a colon is dropped; a list after a
+ * dash or colon becomes one line per item. A prompt that only restates the title gives nothing.
+ */
+export function promptLines(prompt: string, title: string): string[] {
+  let text = prompt.trim();
+  if (words(text) < 6 || text.toLowerCase() === title.trim().toLowerCase()) return [];
+  const label = /^([^:.!?\n]{1,40}):\s+([\s\S]+)$/.exec(text);
+  if (label?.[1] && label[2] && words(label[1]) <= 4) text = label[2].trim();
+  const list = /^([^,;\n]{3,80}?)\s+[-–—:]\s+([\s\S]+)$/.exec(text);
+  if (list?.[1] && list[2]) {
+    const items = list[2]
+      .split(/\s*[,;\n]\s*/)
+      .map((x) =>
+        x
+          .replace(/^(?:and|or)\s+/i, '')
+          .replace(/[.!?]+$/, '')
+          .trim(),
+      )
+      .filter((x) => words(x) >= 1);
+    if (items.length >= 3)
+      return [`${capital(list[1].trim())}.`, ...items.slice(0, 20).map((x) => `${capital(x)}.`)];
+  }
+  return blocks(text, 12);
+}
+
 const writeBrief: Writer = (ctx, h) => {
   const b = ctx.brief;
   const suggestions: string[] = [];
+  const fromPrompt = b.script || b.steps.length ? [] : promptLines(ctx.item.prompt, ctx.item.title);
   const lines = b.script
     ? blocks(b.script)
     : b.steps.length
       ? b.steps.map((s, i) => h.p.step(i + 1, s))
-      : [];
+      : fromPrompt;
+  // Nothing to go on and nothing verified: expand the topic like an idea rather than an empty video.
+  if (!lines.length && !ctx.claims.some((c) => c.type === 'FACTUAL')) {
+    const idea = writeIdea(ctx, h);
+    return {
+      ...idea,
+      suggestions: [
+        'Add your script or steps to shape the video; the topic was expanded for now.',
+        ...idea.suggestions,
+      ],
+    };
+  }
   const { scenes: body, unverified } = userLines(ctx, h, lines);
   const facts = lines.length ? [] : h.claimScenes();
   const hook = b.hook || (b.steps.length ? h.p.stepsHook(h.topic) : h.p.hook(h.topic));
@@ -456,6 +495,10 @@ const writeBrief: Writer = (ctx, h) => {
   if (!lines.length)
     suggestions.push(
       'Add your script or steps to shape the video; the topic was expanded for now.',
+    );
+  else if (fromPrompt.length)
+    suggestions.push(
+      'Scenes were written from the content in your request. Add a script or steps to control each scene.',
     );
   const visualScenes = body.length + facts.length;
   if (ctx.assets.length < visualScenes)

@@ -197,6 +197,52 @@ describe('Autopilot (e2e)', () => {
     expect(await t.prisma.generationJob.count({ where: { entityId: v2.id } })).toBe(1);
   });
 
+  it("renders in a reference video's frame (P24-03)", async () => {
+    const ref = await t.prisma.asset.create({
+      data: {
+        ownerId,
+        kind: 'VIDEO',
+        origin: 'UPLOADED',
+        status: 'READY',
+        storageKey: 'k/ref',
+        mimeType: 'video/mp4',
+        title: 'Reference',
+        license: 'own',
+        metadata: {
+          rhythmStatus: 'READY',
+          rhythm: {
+            durationSec: 4,
+            width: 1080,
+            height: 1080,
+            fps: 30,
+            aspect: '1:1',
+            cuts: [2],
+            shotLengths: [2, 2],
+            avgShotSec: 2,
+            medianShotSec: 2,
+            pace: 'FAST',
+            analysedSec: 4,
+          },
+        },
+      },
+    });
+    const id = await item('The lost kite', 'FICTIONAL');
+    await t.prisma.contentItem.update({
+      where: { id },
+      data: { brief: { autopilot: true, reference: { url: null, notes: '', assetId: ref.id } } },
+    });
+    await advance(id);
+    await finishJobs();
+    const { versionId, scenes } = await writeScript(id);
+    await advance(id);
+    await finishJobs();
+    await makeMedia(versionId, scenes);
+    expect(await status(id)).toMatchObject({ stage: 'RENDER' });
+    await advance(id);
+    const video = await t.prisma.video.findFirstOrThrow({ where: { scriptVersionId: versionId } });
+    expect(video.settings).toMatchObject({ preset: 'square-1080', width: 1080, height: 1080 });
+  });
+
   it('waits at the verification gate for factual items and at a failed step', async () => {
     const id = await item('How tides work', 'FACTUAL');
     const s = await advance(id);

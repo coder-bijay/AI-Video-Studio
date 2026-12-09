@@ -48,8 +48,13 @@ export const videoBriefSchema = z.strictObject({
     .strictObject({
       url: httpUrl.nullable().default(null),
       notes: z.string().trim().max(1000).default(''),
+      /**
+       * An uploaded reference video whose editing rhythm (cut lengths, pace) the new video follows
+       * (P24-03). Only its measurements are used; its footage is never shown.
+       */
+      assetId: uuid.nullable().default(null),
     })
-    .default({ url: null, notes: '' }),
+    .default({ url: null, notes: '', assetId: null }),
   product: productSchema.nullable().default(null),
   /** Kids rhymes: an original mascot. Left empty, one is invented for the topic. */
   character: z
