@@ -22,6 +22,29 @@ Questions waiting for you: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 
 - Nothing. All requested work is merged; deployment waits on the decisions below.
 
+## Deploy readiness (checked on 9 Dec 2026)
+
+The production images were built with the real Dockerfiles and run together with Docker Compose
+(API in strict production mode, migrations on an empty database). The smoke test passed in 72 s
+(chat → gate → research → script → media → render → approval → autopilot), and the web app logged
+in and played the video in a browser. This found and fixed two bugs that would have broken every
+deploy:
+
+- **Images pinned Node 22.12**, on which the password-hashing library (argon2) crashes. Now 22.23,
+  the version used in development and tests.
+- **The web image proxied the API to `localhost`** instead of `api:4000`, so sign-in failed: Turbo
+  dropped `API_INTERNAL_URL` during the build. It is now declared for the web build.
+
+CI now also runs on `rebuild/**` pushes, so these branches get the same checks and image builds as
+`main` and `develop` (before, they were never built by CI).
+
+Not checked here: the video-worker runtime image, because this sandbox cannot reach Debian's package
+mirrors to install FFmpeg and Chromium. Its build stage passed, and CI builds the full image.
+
+**To deploy** (needs you): choose hosting (open question 11), add the deploy secrets to the
+`production` environment on GitHub (question 13), then merge `rebuild/develop` into `main`
+(question 12). Each push to `main` deploys the changed services.
+
 ## Next
 
 - Requirements coverage is written up in [REQUIREMENTS-COVERAGE.md](REQUIREMENTS-COVERAGE.md): every PRD

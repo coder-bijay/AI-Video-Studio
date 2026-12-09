@@ -31,6 +31,12 @@
     },
     "@uvs/web#typecheck": {
       "dependsOn": ["^build", "@uvs/web#build"]
+    },
+    "@uvs/web#build": {
+      "dependsOn": ["^build", "db:generate"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.test.ts", "!**/*.spec.ts"],
+      "outputs": [".next/**", "!.next/cache/**"],
+      "env": ["API_INTERNAL_URL", "NEXT_PUBLIC_*"]
     }
   }
 }
