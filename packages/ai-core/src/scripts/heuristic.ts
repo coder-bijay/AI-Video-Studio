@@ -17,13 +17,22 @@ const PHRASES = {
     ending: 'Thanks for watching.',
     story: 'And so the story goes on.',
     storyHook: (t: string) => `Tonight's story: ${t}.`,
-    storyBeats: (t: string) => [
+    storyBeats: (t: string, goal: string | null = null) => [
       /^(a|an|the|one|two|three)\s/i.test(t)
         ? `Once upon a time, there was ${t}.`
         : `Once upon a time, there was a tale about ${t}.`,
-      'Every day brought something new, and a little problem began to grow.',
-      'Then came a moment of courage, kindness and a brand new idea.',
-      'In the end, everyone learned something worth keeping.',
+      ...(goal
+        ? [
+            `More than anything, they wanted to ${goal}.`,
+            'At first it felt hard, and a little worry began to grow.',
+            'Then came a moment of courage, a helping friend and a brand new idea.',
+            `In the end, they found the courage to ${goal}, and learned something worth keeping.`,
+          ]
+        : [
+            'Every day brought something new, and a little problem began to grow.',
+            'Then came a moment of courage, kindness and a brand new idea.',
+            'In the end, everyone learned something worth keeping.',
+          ]),
     ],
     stepsHook: (t: string) => `${capital(t)}, step by step.`,
     step: (n: number, s: string) => `Step ${String(n)}: ${s}`,
@@ -54,7 +63,8 @@ const PHRASES = {
     ending: 'हेर्नुभएकोमा धन्यवाद।',
     story: 'र कथा यसरी अगाडि बढ्छ।',
     storyHook: (t: string) => `आजको कथा: ${t}।`,
-    storyBeats: (t: string) => [
+    // The goal phrase is English; Nepali keeps its general beats.
+    storyBeats: (t: string, _goal: string | null = null) => [
       `एक समयको कुरा हो, ${t} बारे एउटा कथा थियो।`,
       'हरेक दिन केही नयाँ हुन्थ्यो, र एउटा सानो समस्या बढ्दै गयो।',
       'त्यसपछि साहस, दया र नयाँ विचारको क्षण आयो।',
@@ -109,6 +119,32 @@ function subjectOf(item: ScriptContext['item']): string {
   const about = /\babout\s+(.+?)(?:[.!?;]|,\s|$)/i.exec(item.prompt)?.[1]?.trim();
   if (about && words(about) <= 12) return bareTopic(about);
   return inSentence(bareTopic(item.title).replace(FORMAT_WORDS, '') || bareTopic(item.title));
+}
+/** Base form of a present-tense verb: "learns" → "learn", "goes" → "go", "flies" → "fly". */
+function baseVerb(w: string): string {
+  if (/ies$/i.test(w) && w.length > 4) return w.slice(0, -3) + 'y';
+  if (/(sses|shes|ches|xes|zes|oes)$/i.test(w)) return w.slice(0, -2);
+  if (/[^s]s$/i.test(w)) return w.slice(0, -1);
+  return w;
+}
+/**
+ * What the main character does in the prompt, as a base-form phrase for story beats: "a turtle who
+ * learns to swim" → "learn to swim". Only a short "who/that …" clause in English; null otherwise.
+ */
+export function storyGoal(prompt: string): string | null {
+  const m =
+    /\b(?:who|that)\s+([a-z][a-z' -]{2,60}?)(?:[.!?;,]|\s+(?:and|but|while|because)\s|$)/i.exec(
+      prompt,
+    );
+  const phrase = m?.[1]?.trim().toLowerCase();
+  if (!phrase) return null;
+  const ws = phrase.split(/\s+/);
+  if (ws.length < 2 || ws.length > 8) return null;
+  const [first = '', ...rest] = ws;
+  // Only a present-tense action ("learns", "finds"); not "is", "was", "has", "can", "will" ...
+  if (!/s$/.test(first) || /^(is|was|has|does|lives|loves)$/.test(first)) return null;
+  if (/\b(i|me|my|we|us|our|you|your)\b/.test(phrase)) return null;
+  return [baseVerb(first), ...rest].join(' ');
 }
 /** File names and system titles say nothing to a viewer ("IMG_2041.jpg", "Poster · … · revision 3"). */
 const MACHINE_TITLE =
@@ -326,6 +362,8 @@ interface Helpers {
   topic: string;
   /** What the video is about, ready to sit inside a sentence. */
   subject: string;
+  /** What the main character does (fiction), from the prompt; null when unclear. */
+  goal: string | null;
   scene: (kind: Scene['kind'], narration: string, extra?: Partial<Scene>) => Scene;
   claimScenes: (fx?: Partial<Scene>) => Scene[];
   fx: (s: SoundEffect) => SoundEffect | null;
@@ -339,8 +377,8 @@ const writeIdea: Writer = (ctx, h) => {
   const cta = ctx.brief.cta || ctx.rules.style.callToAction || (fictional ? h.p.storyCta : h.p.cta);
   const creative = ctx.claims.filter((c) => c.type === 'CREATIVE' && c.text);
   const body = fictional
-    ? (creative.length ? creative.map((c) => c.text) : h.p.storyBeats(h.subject)).map((t, i) =>
-        h.scene('POINT', t, { transition: i % 2 ? 'SLIDE' : 'FADE' }),
+    ? (creative.length ? creative.map((c) => c.text) : h.p.storyBeats(h.subject, h.goal)).map(
+        (t, i) => h.scene('POINT', t, { transition: i % 2 ? 'SLIDE' : 'FADE' }),
       )
     : h.claimScenes();
   const intro = fictional ? '' : h.p.intro(inSentence(h.topic));
@@ -729,6 +767,7 @@ export function heuristicScript(ctx: ScriptContext): ScriptContent {
     p,
     topic,
     subject: subjectOf(ctx.item),
+    goal: storyGoal(ctx.item.prompt),
     fx: (s) => (sfxOn ? s : null),
     scene: (kind, narration, extra = {}) => ({
       kind,

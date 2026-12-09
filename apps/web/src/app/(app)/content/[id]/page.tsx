@@ -6,7 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { buttonClass } from '@/components/ui/button';
 import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { BriefPanel } from '@/features/briefs/brief-panel';
+import { PipelineStepper } from '@/features/progress/pipeline-stepper';
 import { useContentItem } from '@/features/projects/api';
+import { ClassifyNotice } from '@/features/projects/classify-notice';
 import { ResearchStudio } from '@/features/research/research-studio';
 import { VerificationStudio } from '@/features/verification/verification-studio';
 import { CATEGORY_LABELS, LANGUAGE_LABELS, STATUS_LABELS } from '@/lib/labels';
@@ -56,6 +58,8 @@ export default function ContentItemPage() {
           <Badge key={l}>{LANGUAGE_LABELS[l]}</Badge>
         ))}
       </div>
+      <ClassifyNotice item={c} />
+      <PipelineStepper itemId={c.id} stamp={`${c.contentType ?? ''}:${c.status}`} />
       {c.prompt ? (
         <section className="mb-6 max-w-3xl">
           <h2 className="mb-1 text-sm font-semibold">Prompt</h2>
@@ -64,7 +68,22 @@ export default function ContentItemPage() {
       ) : null}
       <BriefPanel item={c} />
       <div className="space-y-10">
-        <ResearchStudio itemId={c.id} />
+        {c.contentType === 'FICTIONAL' ? (
+          // Fiction needs no sources; research stays available but out of the way.
+          <details className="group rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+            <summary className="cursor-pointer text-sm font-medium">
+              Research (optional for fiction)
+              <span className="ml-2 font-normal text-zinc-500">
+                Not needed to write the script. Open it if you want sources anyway.
+              </span>
+            </summary>
+            <div className="mt-4">
+              <ResearchStudio itemId={c.id} />
+            </div>
+          </details>
+        ) : (
+          <ResearchStudio itemId={c.id} />
+        )}
         <VerificationStudio itemId={c.id} />
       </div>
     </>

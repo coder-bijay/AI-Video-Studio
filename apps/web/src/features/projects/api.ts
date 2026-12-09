@@ -127,7 +127,12 @@ export function useCreateContentItem(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { title: string; prompt: string; mode?: VideoMode; brief?: VideoBrief }) =>
-      api.post<ContentItem>(`/projects/${projectId}/content-items`, input),
+      api.post<ContentItem>(`/projects/${projectId}/content-items`, input).then(async (item) => {
+        // Classify it right away through the understanding job. If that cannot start now, the item
+        // page offers the same action, so creation still succeeds.
+        await api.post(`/content-items/${item.id}/classify`, {}).catch(() => undefined);
+        return item;
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: projectKeys.items(projectId) });
       void qc.invalidateQueries({ queryKey: projectKeys.detail(projectId) });
@@ -139,5 +144,21 @@ export function useContentItem(id: string) {
   return useQuery({
     queryKey: projectKeys.item(id),
     queryFn: () => api.get<ContentItem>(`/content-items/${id}`),
+    // While the item is being classified, follow it until the type arrives.
+    refetchInterval: (q) =>
+      q.state.data &&
+      !q.state.data.contentType &&
+      q.state.data.status === 'DRAFT' &&
+      q.state.dataUpdateCount < 40
+        ? 3000
+        : false,
+  });
+}
+
+export function useClassifyItem(itemId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post(`/content-items/${itemId}/classify`, {}),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['content-items', itemId] }),
   });
 }

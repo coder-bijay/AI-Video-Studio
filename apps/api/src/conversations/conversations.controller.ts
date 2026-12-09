@@ -66,6 +66,13 @@ export class ConversationsController {
     return this.svc.retry(auth.userId, id, messageId, req.requestId);
   }
 
+  /** 202: classify a form-made item through the understanding job (see the service). */
+  @Post('content-items/:id/classify')
+  @HttpCode(202)
+  classify(@CurrentUser() auth: AuthContext, @Param('id', idPipe) id: string, @Req() req: Request) {
+    return this.svc.classify(auth.userId, id, req.requestId);
+  }
+
   @Post('conversations/:id/messages/:messageId/content-item')
   async createContentItem(
     @CurrentUser() auth: AuthContext,

@@ -6,11 +6,13 @@ import { VerificationModule } from '../verification/verification.module.js';
 import { VideosModule } from '../videos/videos.module.js';
 import { AutopilotController } from './autopilot.controller.js';
 import { AutopilotService } from './autopilot.service.js';
+import { ProgressController } from './progress.controller.js';
+import { ProgressService } from './progress.service.js';
 
 @Module({
   imports: [ContentItemsModule, VerificationModule, ScriptsModule, MediaModule, VideosModule],
-  controllers: [AutopilotController],
-  providers: [AutopilotService],
+  controllers: [AutopilotController, ProgressController],
+  providers: [AutopilotService, ProgressService],
   exports: [AutopilotService],
 })
 export class AutopilotModule {}

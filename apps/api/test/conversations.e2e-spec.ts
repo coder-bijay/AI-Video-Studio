@@ -278,4 +278,41 @@ describe('Project chat (e2e)', () => {
     );
     expect(res.body.code).toBe('PROJECT_ARCHIVED');
   });
+  it('classifies a form-made item through the same understanding job (no manual type)', async () => {
+    const item = (
+      await post(`/projects/${projectId}/content-items`, {
+        title: 'The brave little turtle',
+        prompt: 'A bedtime story about a turtle who learns to swim.',
+      }).expect(201)
+    ).body;
+    expect(item.contentType).toBeNull();
+    // The content type cannot be set by hand.
+    await agent
+      .patch(`/api/v1/content-items/${item.id}`)
+      .set('x-csrf-token', csrf)
+      .send({ contentType: 'FICTIONAL' })
+      .expect(400);
+
+    const res = (await post(`/content-items/${item.id}/classify`).expect(202)).body;
+    expect(res.message.content).toBe(
+      'The brave little turtle\n\nA bedtime story about a turtle who learns to swim.',
+    );
+    expect(t.queue.jobs.map((j) => j.name)).toEqual(['content.understand']);
+    const conv = await t.prisma.conversation.findUniqueOrThrow({
+      where: { id: res.conversationId },
+    });
+    expect(conv.contentItemId).toBe(item.id);
+    // One analysis at a time; the same conversation is reused.
+    await post(`/content-items/${item.id}/classify`).expect(409);
+    await workerReplies(res.message.id, intent({ contentType: 'FICTIONAL' }));
+    const again = (await post(`/content-items/${item.id}/classify`).expect(202)).body;
+    expect(again.conversationId).toBe(res.conversationId);
+
+    await createUser(t.prisma, 'other@example.com');
+    const other = await loginAgent(t.app, 'other@example.com');
+    await other.agent
+      .post(`/api/v1/content-items/${item.id}/classify`)
+      .set('x-csrf-token', other.csrf)
+      .expect(404);
+  });
 });

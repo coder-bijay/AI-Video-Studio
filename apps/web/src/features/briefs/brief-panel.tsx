@@ -41,7 +41,9 @@ function AutopilotCard({ item }: { item: ContentItem }) {
       <span className="font-medium">Autopilot</span>
       <Badge tone={stage.tone}>{stage.label}</Badge>
       {s.stage === 'WORKING' ? <Spinner /> : null}
-      <span className="min-w-0 flex-1 text-zinc-700 dark:text-zinc-300">{s.message}</span>
+      <span className="min-w-0 basis-full text-zinc-700 sm:basis-0 sm:flex-1 dark:text-zinc-300">
+        {s.message}
+      </span>
       {canStep ? (
         <Button
           variant="secondary"
@@ -90,7 +92,7 @@ function Summary({ item }: { item: ContentItem }) {
   facts.push(['Music', MUSIC_LABELS[b.music]]);
   facts.push(['Sound effects', b.soundEffects ? 'On' : 'Off']);
   return (
-    <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
       {facts.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-zinc-500">{k}</dt>
@@ -119,7 +121,7 @@ export function BriefPanel({ item }: { item: ContentItem }) {
         </h2>
         {draft ? null : (
           <Button
-            variant="ghost"
+            variant="secondary"
             onClick={() => {
               save.reset();
               setDraft({ mode: item.mode, brief: item.brief });
