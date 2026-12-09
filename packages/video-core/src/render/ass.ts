@@ -16,7 +16,27 @@ export interface AssInput {
   font?: string;
   /** A short text watermark in a bottom corner, for the whole video. */
   watermark?: { text: string; position: 'BOTTOM_LEFT' | 'BOTTOM_RIGHT'; end: number } | null;
+  /** The project's brand kit; left out, the plain white look is used. */
+  brand?: {
+    /** `#RRGGBB`: the title and end card. */
+    accentColor: string;
+    captionStyle: 'OUTLINE' | 'BOX' | 'ACCENT';
+    /** A closing line over the last seconds, centred like the title. */
+    endCard: { text: string; start: number; end: number } | null;
+  } | null;
 }
+
+/** `#RRGGBB` (and 0–255 transparency) as an ASS colour, which is `&HAABBGGRR`. */
+export function assColour(hex: string, alpha = 0): string {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+  if (!m) throw new Error(`Not a #RRGGBB colour: ${hex}`);
+  const a = Math.max(0, Math.min(255, Math.round(alpha)))
+    .toString(16)
+    .padStart(2, '0');
+  return `&H${a}${m[3] ?? ''}${m[2] ?? ''}${m[1] ?? ''}`.toUpperCase();
+}
+
+const WHITE = '&H00FFFFFF';
 
 /** Watermarks sit in the corner below the captions: 4 % in from the side and the bottom. */
 export const WATERMARK_MARGIN = 0.04;
@@ -60,8 +80,27 @@ export function buildAss(i: AssInput): {
     marginV: number,
     back: string,
     border: number,
+    primary = WHITE,
   ) =>
-    `Style: ${name},${font},${String(fontSize)},&H00FFFFFF,&H00FFFFFF,&H00101010,${back},${String(bold)},0,0,0,100,100,0,0,${String(border)},${border === 3 ? '0' : '3'},0,${String(align)},${String(side)},${String(side)},${String(marginV)},1`;
+    `Style: ${name},${font},${String(fontSize)},${primary},${primary},&H00101010,${back},${String(bold)},0,0,0,100,100,0,0,${String(border)},${border === 3 ? '0' : '3'},0,${String(align)},${String(side)},${String(side)},${String(marginV)},1`;
+  const brand = i.brand ?? null;
+  const accent = brand ? assColour(brand.accentColor) : WHITE;
+  const captionSize = size(0.036);
+  // A dark box (BorderStyle 3 draws the box in the outline colour; the outline width pads it).
+  const captionStyle =
+    brand?.captionStyle === 'BOX'
+      ? `Style: Caption,${font},${String(captionSize)},${WHITE},${WHITE},&H50000000,&H00000000,-1,0,0,0,100,100,0,0,3,${String(Math.max(4, Math.round(captionSize * 0.22)))},0,2,${String(side)},${String(side)},${String(bottom)},1`
+      : style(
+          'Caption',
+          captionSize,
+          -1,
+          2,
+          bottom,
+          '&H00000000',
+          1,
+          brand?.captionStyle === 'ACCENT' ? accent : WHITE,
+        );
+  const endCard = brand?.endCard && assText(brand.endCard.text) ? brand.endCard : null;
   const events = [
     ...(i.title && i.title.text
       ? [
@@ -77,6 +116,11 @@ export function buildAss(i: AssInput): {
     ...i.captions.map(
       (c) => `Dialogue: 0,${stamp(c.start)},${stamp(c.end)},Caption,,0,0,0,,${assText(c.text)}`,
     ),
+    ...(endCard && endCard.end > endCard.start
+      ? [
+          `Dialogue: 2,${stamp(endCard.start)},${stamp(endCard.end)},EndCard,,0,0,0,,{\\fad(300,200)}${assText(endCard.text)}`,
+        ]
+      : []),
     ...(i.watermark && assText(i.watermark.text)
       ? [
           `Dialogue: 3,${stamp(0)},${stamp(i.watermark.end)},${i.watermark.position === 'BOTTOM_LEFT' ? 'MarkLeft' : 'MarkRight'},,0,0,0,,${assText(i.watermark.text).replace(/\\N/g, ' ')}`,
@@ -98,9 +142,10 @@ export function buildAss(i: AssInput): {
     '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    style('Title', size(0.055), -1, 5, 0, '&H64000000', 1),
+    style('Title', size(0.055), -1, 5, 0, '&H64000000', 1, accent),
     style('OnScreen', size(0.034), -1, 8, top, '&H96000000', 1),
-    style('Caption', size(0.036), -1, 2, bottom, '&H00000000', 1),
+    captionStyle,
+    style('EndCard', size(0.06), -1, 5, 0, '&H64000000', 1, accent),
     mark('MarkLeft', 1),
     mark('MarkRight', 3),
     '',

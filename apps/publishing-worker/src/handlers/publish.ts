@@ -310,7 +310,10 @@ export function createPublishHandler(deps: PublishDeps): JobHandler {
       await writeFile(file, bytes);
       let thumbnail: PublishMetadata['thumbnail'] = null;
       if (PLATFORM_INFO[platform].capabilities.customThumbnail) {
-        const thumbId = meta.thumbnailAssetId ?? format?.posterAssetId ?? job.video.posterAssetId;
+        // The user's pick, else the designed thumbnail of the main format (P24-06), else a poster.
+        const thumbId =
+          meta.thumbnailAssetId ??
+          (format ? format.posterAssetId : (job.video.thumbnailAssetId ?? job.video.posterAssetId));
         const thumb = thumbId
           ? await prisma.asset.findFirst({ where: { id: thumbId, ownerId, status: 'READY' } })
           : null;

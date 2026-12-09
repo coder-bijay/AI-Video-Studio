@@ -45,6 +45,16 @@ Instagram. Existing features stay as they are; each item adds to them.
       invents words; an instruction it cannot follow is explained and nothing is changed.
 - [x] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
       found are fixed. Results and fixes: [phase-24-live-run.md](phase-24-live-run.md).
+- [x] **P24-06 Designed thumbnails.** Each render also makes a thumbnail: a clean frame from the
+      first point of the video (before any text is burned in), a little more contrast and colour,
+      and the script's thumbnail text as a large outlined headline. It is the main revision's
+      default YouTube thumbnail (an image picked when publishing still wins; extra formats keep
+      their poster), and is shown on the video page. A failure here never fails the render.
+- [x] **P24-08 Brand kit.** Project settings hold an accent colour (title, end card and thumbnail
+      headline), a caption style (white with an outline, white on a dark box, or the accent
+      colour) and an optional end card over the last seconds. Each new render freezes the kit into
+      its revision (autopilot too); videos already made keep their look. A kit that no longer
+      reads renders the plain look instead of failing.
 
 ## Tests
 
@@ -71,3 +81,15 @@ Instagram. Existing features stay as they are; each item adds to them.
   numbers and words, swaps, several steps in order, user's text kept as typed, unknown or
   impossible instructions explained with nothing half-applied); checked in a browser (an unclear
   instruction explained; three steps applied; one undo restores all three; no page errors).
+- P24-06: `packages/video-core/src/render/thumbnail.test.ts` (size and shape, headline is plain
+  text, real FFmpeg output), `apps/video-worker/src/handlers/render.test.ts` (a thumbnail is stored
+  with each render), `apps/publishing-worker/src/handlers/publish.test.ts` (the designed thumbnail
+  is preferred over the poster).
+- P24-08: `packages/video-core/src/render/render.test.ts` (colour conversion, accent title and
+  captions, dark box, end card as plain text, no change without a kit),
+  `packages/video-core/src/render/thumbnail.test.ts` (accent headline),
+  `apps/video-worker/src/handlers/render.test.ts` (renders with a kit and with a malformed one),
+  `apps/api/test/videos.e2e-spec.ts` (bad colour refused, kit frozen per revision),
+  `apps/web/src/features/projects/brand-draft.test.ts`; checked live (autopilot video with a blue
+  title, boxed captions, "Follow for more" end card and a blue thumbnail headline) and in a
+  browser (bad colour explained, kit saved, no page errors).

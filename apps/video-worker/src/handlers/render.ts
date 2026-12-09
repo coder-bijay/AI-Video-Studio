@@ -10,7 +10,7 @@ import {
   UnrecoverableError,
 } from '@uvs/queue';
 import { buildObjectKey, sha256 } from '@uvs/storage';
-import { renderJobPayloadSchema } from '@uvs/validation';
+import { brandKitSchema, renderJobPayloadSchema } from '@uvs/validation';
 import {
   type Alignment,
   buildAss,
@@ -18,6 +18,8 @@ import {
   composeVideo,
   decodeCheck,
   extractPoster,
+  renderThumbnail,
+  thumbnailSize,
   FfmpegError,
   generationKey,
   type MediaAdapters,
@@ -62,8 +64,13 @@ interface RenderSettings {
     | { kind: 'TEXT'; text: string; position: WatermarkCorner }
     | { kind: 'LOGO'; assetId: string; position: WatermarkCorner }
     | null;
+  /** Read through `renderBrandSchema`. */
+  brand?: unknown;
 }
 type WatermarkCorner = 'BOTTOM_LEFT' | 'BOTTOM_RIGHT';
+
+/** The project's brand kit when the revision was queued; missing on older videos. */
+const renderBrandSchema = brandKitSchema.nullable().optional();
 
 /** One output file of the revision: the main file, or an extra format in its own folder. */
 interface Target {
@@ -165,6 +172,9 @@ export function createRenderHandler({
     const content = parseScriptContent(video.scriptVersion.content);
     if (!content.success) return fail('The script version could not be read');
     const settings = video.settings as unknown as RenderSettings;
+    // Checked again here: a malformed brand kit renders the plain look rather than failing.
+    const brandParsed = renderBrandSchema.safeParse(settings.brand);
+    const brand = brandParsed.success ? (brandParsed.data ?? null) : null;
     const output = { width: settings.width, height: settings.height, fps: settings.fps };
     const targets: Target[] = [
       { preset: settings.preset ?? 'main', output, dir, up: '' },
@@ -403,6 +413,20 @@ export function createRenderHandler({
             settings.watermark?.kind === 'TEXT'
               ? { ...settings.watermark, end: timeline.total }
               : null,
+          brand: brand
+            ? {
+                accentColor: brand.accentColor,
+                captionStyle: brand.captionStyle,
+                // The last 2.5 s (never more than half of a short video).
+                endCard: brand.endCard
+                  ? {
+                      text: brand.endCard,
+                      start: Math.max(0, timeline.total - Math.min(2.5, timeline.total / 2)),
+                      end: timeline.total,
+                    }
+                  : null,
+              }
+            : null,
         }),
       );
       // A logo is checked again here: still the owner's own, ready image.
@@ -528,6 +552,58 @@ export function createRenderHandler({
           metadata: { videoId: video.id },
         },
       );
+      // A designed thumbnail (P24-06): the poster frame with the script's thumbnail text. It is a
+      // nice-to-have, so a failure here is logged and never fails the render.
+      const thumbText = (content.data.metadata.thumbnailText || content.data.title).trim();
+      let thumbnailAssetId: string | null = null;
+      try {
+        // A clean frame: scene clips have no burned-in text yet (that is added when composing),
+        // so the headline is the only text. The first point of the video, else the first scene.
+        const pick = Math.max(
+          0,
+          content.data.scenes.findIndex((x) => x.kind === 'POINT'),
+        );
+        let frame = 'poster.jpg';
+        try {
+          await extractPoster(
+            join(dir, `scene_${String(pick)}.mp4`),
+            Math.min(1.5, (timeline.scenes[pick]?.duration ?? 2) / 2),
+            join(dir, 'thumb-frame.jpg'),
+          );
+          frame = 'thumb-frame.jpg';
+        } catch {
+          // Keep the poster.
+        }
+        await renderThumbnail({
+          frame,
+          out: 'thumbnail.jpg',
+          dir,
+          width: output.width,
+          height: output.height,
+          text: thumbText,
+          ...(brand ? { color: brand.accentColor } : {}),
+        });
+        const size = thumbnailSize(output.width, output.height);
+        const thumb = await store(
+          new Uint8Array(await readFile(join(dir, 'thumbnail.jpg'))),
+          'image/jpeg',
+          'IMAGE',
+          {
+            title: `Thumbnail · ${label}`,
+            tags: ['thumbnail'],
+            projectId,
+            width: size.width,
+            height: size.height,
+            provider: 'uvs',
+            model: 'ffmpeg-thumbnail-1',
+            license: 'Frame from the rendered video with the script’s thumbnail text',
+            metadata: { videoId: video.id, text: thumbText },
+          },
+        );
+        thumbnailAssetId = thumb.id;
+      } catch (err) {
+        logger.warn({ videoId: video.id, reason: (err as Error).message }, 'thumbnail not made');
+      }
       // Extra formats: their own file and poster, same revision, same subtitles.
       const formats: Prisma.VideoFormatCreateManyInput[] = [];
       for (const { tg, result: checks } of finals.slice(1)) {
@@ -602,6 +678,7 @@ export function createRenderHandler({
             status: 'READY',
             outputAssetId: out.id,
             posterAssetId: poster.id,
+            thumbnailAssetId,
             subtitleAssetId: subs.id,
             checksum,
             durationSec: timeline.total,
