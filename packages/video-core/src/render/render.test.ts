@@ -64,6 +64,23 @@ describe('templates', () => {
     expect(ass).toContain('Dialogue: 0,0:00:00.50,0:00:02.00,Caption,,0,0,0,,बिरालो किन घुर्घुराउँछ?');
     expect(margins.bottom).toBe(Math.round(1920 * SAFE_AREA.captionBottom));
   });
+
+  it('puts a text watermark in the chosen bottom corner for the whole video', () => {
+    const base = { width: 1080, height: 1920, title: null, overlays: [], captions: [] };
+    const right = buildAss({
+      ...base,
+      watermark: { text: '{\\b1}@MyChannel', position: 'BOTTOM_RIGHT', end: 12 },
+    }).ass;
+    expect(right).toContain('Dialogue: 3,0:00:00.00,0:00:12.00,MarkRight,,0,0,0,,b1@MyChannel');
+    // Right-aligned at the bottom (alignment 3), 4 % from the edges, 70 % opaque.
+    expect(right).toMatch(/Style: MarkRight,Noto Sans,46,&H4DFFFFFF,.*,3,43,43,77,1/);
+    const left = buildAss({
+      ...base,
+      watermark: { text: 'Kids Science', position: 'BOTTOM_LEFT', end: 5 },
+    }).ass;
+    expect(left).toContain(',MarkLeft,,0,0,0,,Kids Science');
+    expect(buildAss(base).ass).not.toContain('Dialogue: 3,');
+  });
 });
 
 describe('render (real FFmpeg, small output)', () => {
@@ -230,6 +247,59 @@ describe('render (real FFmpeg, small output)', () => {
       await decodeCheck(file),
     );
     expect(r.checks.filter((c) => !c.passed)).toEqual([]);
+  }, 60_000);
+
+  it('overlays a logo in a bottom corner without changing size or length', async () => {
+    const t = planTimeline([{ durationSec: 1, voiceDurationSec: 0.8, transition: 'CUT' }], o.fps);
+    // A dark scene and a pure white logo: the corner gets bright, the opposite corner stays dark.
+    await writeFile(
+      join(dir, 'dark.png'),
+      encodePng(90, 160, () => [10, 10, 10]),
+    );
+    await writeFile(
+      join(dir, 'logo.png'),
+      encodePng(60, 30, () => [255, 255, 255]),
+    );
+    await renderSceneClip(
+      { kind: 'image', path: join(dir, 'dark.png') },
+      t.scenes[0]?.duration ?? 0,
+      'still',
+      join(dir, 'd0.mp4'),
+      o,
+    );
+    await composeVideo({
+      clips: ['d0.mp4'],
+      timeline: t,
+      narration: [{ file: 'n1.wav', start: t.scenes[0]?.narrationStart ?? 0 }],
+      ass: null,
+      logo: { file: 'logo.png', position: 'BOTTOM_RIGHT' },
+      out: 'logo.mp4',
+      output: o,
+      cwd: dir,
+    });
+    const file = join(dir, 'logo.mp4');
+    const r = validateOutput(
+      await probe(file),
+      { ...o, durationSec: t.total, cues: [], margins: null },
+      await decodeCheck(file),
+    );
+    expect(r.checks.filter((c) => !c.passed)).toEqual([]);
+    await extractPoster(file, 0.5, join(dir, 'logo.png.jpg'));
+    const { ffmpeg } = await import('./ffmpeg.js');
+    await ffmpeg([
+      '-i',
+      join(dir, 'logo.png.jpg'),
+      '-vf',
+      'format=gray',
+      '-f',
+      'rawvideo',
+      join(dir, 'logo.gray'),
+    ]);
+    const px = await readFile(join(dir, 'logo.gray'));
+    const at = (x: number, y: number) => px[y * o.width + x] ?? 0;
+    // Logo: 14 % of 180 = 25 px wide, 7 px in from the right and bottom edges.
+    expect(at(o.width - 7 - 12, o.height - 7 - 6)).toBeGreaterThan(120);
+    expect(at(7 + 12, o.height - 7 - 6)).toBeLessThan(40);
   }, 60_000);
 
   it('builds music and grades from plain settings', () => {

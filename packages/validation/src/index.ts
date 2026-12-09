@@ -13,3 +13,4 @@ export * from './time.js';
 export * from './publishing.js';
 export * from './operations.js';
 export * from './brief.js';
+export * from './watermark.js';

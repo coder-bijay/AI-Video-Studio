@@ -52,7 +52,13 @@ interface RenderSettings {
   soundEffects?: boolean;
   /** More formats of the same revision (Phase 22); missing on older videos. */
   extraOutputs?: { preset: string; width: number; height: number }[];
+  /** A text or logo mark in a bottom corner; missing on older videos. */
+  watermark?:
+    | { kind: 'TEXT'; text: string; position: WatermarkCorner }
+    | { kind: 'LOGO'; assetId: string; position: WatermarkCorner }
+    | null;
 }
+type WatermarkCorner = 'BOTTOM_LEFT' | 'BOTTOM_RIGHT';
 
 /** One output file of the revision: the main file, or an extra format in its own folder. */
 interface Target {
@@ -388,8 +394,29 @@ export function createRenderHandler({
             };
           }),
           captions: settings.burnSubtitles ? cues : [],
+          watermark:
+            settings.watermark?.kind === 'TEXT'
+              ? { ...settings.watermark, end: timeline.total }
+              : null,
         }),
       );
+      // A logo is checked again here: still the owner's own, ready image.
+      let logo: { file: string; position: WatermarkCorner } | null = null;
+      if (settings.watermark?.kind === 'LOGO') {
+        const asset = await prisma.asset.findFirst({
+          where: {
+            id: settings.watermark.assetId,
+            ownerId,
+            kind: 'IMAGE',
+            status: 'READY',
+            deletedAt: null,
+          },
+        });
+        if (!asset) return await fail('The watermark logo is no longer one of your ready images');
+        const file = `logo.${EXT[asset.mimeType] ?? 'png'}`;
+        await writeFile(join(dir, file), await storage.getBytes(asset.storageKey));
+        logo = { file, position: settings.watermark.position };
+      }
       for (const [ti, tg] of targets.entries())
         await writeFile(join(tg.dir, 'text.ass'), layers[ti]?.ass ?? '');
 
@@ -429,6 +456,7 @@ export function createRenderHandler({
             ass: 'text.ass',
             music: music ? { ...music, file: tg.up + music.file } : null,
             sfx: sfx.map((x) => ({ ...x, file: tg.up + x.file })),
+            logo: logo ? { ...logo, file: tg.up + logo.file } : null,
             out: 'final.mp4',
             output: tg.output,
             cwd: tg.dir,

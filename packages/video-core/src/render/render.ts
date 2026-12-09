@@ -85,6 +85,8 @@ export interface ComposeInput {
   music?: { file: string; volume: number } | null;
   /** Sound effects placed at given times. */
   sfx?: { file: string; start: number }[];
+  /** The owner's logo in a bottom corner for the whole video, under the captions. */
+  logo?: { file: string; position: 'BOTTOM_LEFT' | 'BOTTOM_RIGHT' } | null;
   out: string;
   output: OutputSettings;
   cwd: string;
@@ -102,6 +104,8 @@ export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Prom
   if (c.music) args.push('-i', c.music.file);
   const sfxIn = c.clips.length + c.narration.length + 1 + (c.music ? 1 : 0);
   for (const e of sfx) args.push('-i', e.file);
+  const logoIn = sfxIn + sfx.length;
+  if (c.logo) args.push('-loop', '1', '-t', sec(timeline.total), '-i', c.logo.file);
 
   const f: string[] = [];
   // Video: chain each scene onto the previous one, by cut (concat) or transition (xfade).
@@ -122,6 +126,18 @@ export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Prom
       accDur += sc.duration;
     }
     acc = label;
+  }
+  if (c.logo) {
+    // 14 % of the width (at most 18 % of the height), 70 % opaque, 4 % in from the corner.
+    const w = Math.round(output.width * 0.14);
+    const maxH = Math.round(output.height * 0.18);
+    const m = Math.round(Math.min(output.width, output.height) * 0.04);
+    const x = c.logo.position === 'BOTTOM_LEFT' ? s(m) : `W-w-${s(m)}`;
+    f.push(
+      `[${s(logoIn)}:v]scale=w=${s(w)}:h=${s(maxH)}:force_original_aspect_ratio=decrease,format=rgba,colorchannelmixer=aa=0.7[logo]`,
+    );
+    f.push(`${acc}[logo]overlay=x=${x}:y=H-h-${s(m)}:format=auto:eof_action=pass[vmark]`);
+    acc = '[vmark]';
   }
   f.push(`${acc}${c.ass ? `ass=${c.ass},` : ''}fps=${s(output.fps)},format=yuv420p,setsar=1[vout]`);
 

@@ -15,8 +15,16 @@ with ducking, autopilot) are not ported again.
       to 20,000 characters (`PROMPT_MAX`), and the whole text reaches the model. A rejected form says
       what is wrong ("Script: Too long (at most 20,000 characters)") instead of "Request validation
       failed"; the message box counts characters near the limit.
-- [ ] **P23-02 Watermark.** Optional text or logo in a bottom corner, with a project default.
-- [ ] **P23-03 AI failover.** OpenAI → the free Gemini models → Claude, benching a used-up provider.
+- [x] **P23-02 Watermark.** Optional text (up to 40 characters, drawn by libass) or one of the
+      owner's images as a logo (14 % of the width, overlaid), bottom left or right, 70 % opaque,
+      below the captions, for the whole video. A render can choose its own, none, or leave it out to
+      use the project default (`settings.watermark`), which autopilot renders also get. A logo must
+      be the owner's ready image: the API checks it when saving and rendering, the worker again.
+- [x] **P23-03 AI failover.** Every text AI with a key is used in order: OpenAI, each Gemini model
+      (`GEMINI_MODELS`, default the two free flash models), then Claude (`ANTHROPIC_API_KEY`,
+      `claude-opus-5-5` through the official SDK, structured output, server-side refusal fallback).
+      A rate-limited provider sits out 1 minute, a rejected key 1 hour, an outage 30 seconds;
+      `AI_PROVIDER` moves one to the front. When all fail, the job is told plainly and retried.
 - [ ] **P23-04 Kids voices and voice outages.** Kids voices in the picker; a provider outage is not
       reported as a missing key.
 - [ ] **P23-05 Claim-safe media.** Public-domain photos only (CC0 / public domain mark); camera
@@ -36,4 +44,9 @@ with ducking, autopilot) are not ported again.
 ## Tests
 
 - P23-01: `packages/validation/src/limits.test.ts` (limits and plain error messages).
+- P23-02: `video-core` render tests (ASS mark style and corner, logo pixels in the right corner);
+  `video-worker` render handler (text, own logo, another owner's logo refused); API videos e2e
+  (project default, own choice, none, foreign logo refused on save and render, text length).
+- P23-03: `ai-core` `failover.test.ts` (hand-over, cooldowns, all busy, cancel, factory order,
+  Claude request shape and errors); content-worker config.
 - P23-11: `apps/api/test/autopilot.e2e-spec.ts` (lost steps released, retried once, lost render fails its video).

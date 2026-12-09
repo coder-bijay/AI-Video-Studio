@@ -1,0 +1,81 @@
+import type { z } from 'zod';
+import {
+  type GenerationUsage,
+  type LlmAdapter,
+  LlmError,
+  type StructuredGenerationRequest,
+} from '../llm.js';
+
+/** How long a provider sits out after a failure that will not clear right away. */
+export const COOLDOWN_MS = {
+  /** Rate limit or used-up allowance. */
+  rateLimit: 60_000,
+  /** Rejected key: wait long, the key will not fix itself. */
+  credentials: 60 * 60_000,
+  /** Server error, timeout or unreachable. */
+  unavailable: 30_000,
+} as const;
+
+const cooldownFor = (e: LlmError): number => {
+  if (e.status === 429) return COOLDOWN_MS.rateLimit;
+  if (e.status === 401 || e.status === 403) return COOLDOWN_MS.credentials;
+  if (e.retryable && !/JSON|structure|incomplete|no output/.test(e.message))
+    return COOLDOWN_MS.unavailable;
+  return 0;
+};
+
+/**
+ * Tries each provider in order (for example OpenAI, then the free Gemini models, then Claude).
+ * A provider that fails is skipped for the next one; one that is rate limited, rejects its key or
+ * is down sits out for a while, so later requests go straight to one that works. When every
+ * provider fails, the error says so plainly and is retryable if any failure was.
+ */
+export class FailoverLlmAdapter implements LlmAdapter {
+  readonly provider = 'failover';
+  private readonly benchedUntil = new Map<LlmAdapter, number>();
+
+  constructor(
+    private readonly adapters: readonly LlmAdapter[],
+    private readonly now: () => number = Date.now,
+  ) {
+    if (!adapters.length) throw new LlmError('No AI provider is configured', false);
+  }
+
+  get model(): string {
+    return this.adapters.map((a) => `${a.provider}:${a.model}`).join(' → ');
+  }
+
+  async generateStructured<T extends z.ZodType>(
+    req: StructuredGenerationRequest<T>,
+  ): Promise<{ output: z.infer<T>; usage: GenerationUsage }> {
+    const t = this.now();
+    const ready = this.adapters.filter((a) => (this.benchedUntil.get(a) ?? 0) <= t);
+    // When everyone is benched, try them all anyway rather than fail without asking.
+    const order = ready.length ? ready : this.adapters;
+    let retryable = false;
+    let last: LlmError | null = null;
+    for (const a of order) {
+      if (req.signal?.aborted) throw new LlmError('Cancelled', false);
+      try {
+        const r = await a.generateStructured(req);
+        this.benchedUntil.delete(a);
+        return r;
+      } catch (err) {
+        const e = err instanceof LlmError ? err : new LlmError('AI provider error', true);
+        if (e.message === 'Cancelled') throw e;
+        retryable ||= e.retryable;
+        last = e;
+        const cool = cooldownFor(e);
+        if (cool) this.benchedUntil.set(a, this.now() + cool);
+      }
+    }
+    if (order.length === 1 && last) throw last;
+    throw new LlmError(
+      retryable
+        ? 'Every AI provider is busy or unavailable right now; it will be tried again'
+        : `No AI provider could answer: ${last?.message ?? 'unknown error'}`,
+      retryable,
+      last?.status,
+    );
+  }
+}

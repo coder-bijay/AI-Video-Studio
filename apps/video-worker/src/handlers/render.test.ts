@@ -386,6 +386,72 @@ describe('video.render handler (P09-WK-01..07)', () => {
     expect(starts.filter((t) => t < durationSec - 0.6)).toEqual([]);
   }, 60_000);
 
+  it("adds a text or logo watermark, and refuses a logo that is not the owner's (Phase 23)", async () => {
+    const storage = new MemoryStorage();
+    const base = { width: 180, height: 320, fps: 30, burnSubtitles: true, showTitle: true };
+    const render = async (watermark: Record<string, string>) => {
+      const s = await seed(storage, ['TEMPLATE']);
+      await prisma.video.update({
+        where: { id: s.video.id },
+        data: { settings: { ...base, watermark } },
+      });
+      await createRenderHandler({ prisma, storage, adapters: adapters(), logger, tempDir })(
+        fakeJob(s.payload(s.gj.id)),
+        undefined,
+      ).catch(() => undefined);
+      return { s, v: await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } }) };
+    };
+    const text = await render({ kind: 'TEXT', text: '@cats', position: 'BOTTOM_LEFT' });
+    expect(text.v.status).toBe('READY');
+
+    // A logo from another owner's library is never drawn.
+    const other = await seed(storage, ['TEMPLATE']);
+    const img = await new MockImageAdapter().generate({ prompt: 'logo', width: 64, height: 32 });
+    const key = `owners/${other.user.id}/logo`;
+    await storage.put(key, img.image, img.mimeType);
+    const foreign = await prisma.asset.create({
+      data: {
+        ownerId: other.user.id,
+        kind: 'IMAGE',
+        origin: 'UPLOADED',
+        status: 'READY',
+        storageKey: key,
+        mimeType: img.mimeType,
+        sizeBytes: img.image.byteLength,
+        checksum: sha256(img.image),
+        title: 'logo',
+        license: 'own',
+        metadata: {},
+      },
+    });
+    const refused = await render({ kind: 'LOGO', assetId: foreign.id, position: 'BOTTOM_RIGHT' });
+    expect(refused.v.status).toBe('FAILED');
+    expect(refused.v.error).toContain('watermark logo');
+
+    // The owner's own logo is drawn: hand the same image to the next video's owner.
+    const s = await seed(storage, ['TEMPLATE']);
+    const own = await prisma.asset.update({
+      where: { id: foreign.id },
+      data: { ownerId: s.user.id },
+    });
+    await prisma.video.update({
+      where: { id: s.video.id },
+      data: {
+        settings: {
+          ...base,
+          watermark: { kind: 'LOGO', assetId: own.id, position: 'BOTTOM_RIGHT' },
+        },
+      },
+    });
+    await createRenderHandler({ prisma, storage, adapters: adapters(), logger, tempDir })(
+      fakeJob(s.payload(s.gj.id)),
+      undefined,
+    );
+    const v = await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } });
+    expect(v.error).toBeNull();
+    expect(v.status).toBe('READY');
+  }, 90_000);
+
   it('animates AI scenes in hybrid mode and reuses the clip next time (AC-09.2)', async () => {
     const storage = new MemoryStorage();
     const s = await seed(storage, ['AI_ANIMATION', 'TEMPLATE']);

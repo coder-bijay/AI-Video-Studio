@@ -14,7 +14,12 @@ export interface AssInput {
   captions: Cue[];
   /** Font family; fontconfig falls back per glyph (e.g. Devanagari). */
   font?: string;
+  /** A short text watermark in a bottom corner, for the whole video. */
+  watermark?: { text: string; position: 'BOTTOM_LEFT' | 'BOTTOM_RIGHT'; end: number } | null;
 }
+
+/** Watermarks sit in the corner below the captions: 4 % in from the side and the bottom. */
+export const WATERMARK_MARGIN = 0.04;
 
 /**
  * Safe areas for vertical video: platform buttons and captions sit at the bottom and right, so
@@ -72,7 +77,17 @@ export function buildAss(i: AssInput): {
     ...i.captions.map(
       (c) => `Dialogue: 0,${stamp(c.start)},${stamp(c.end)},Caption,,0,0,0,,${assText(c.text)}`,
     ),
+    ...(i.watermark && assText(i.watermark.text)
+      ? [
+          `Dialogue: 3,${stamp(0)},${stamp(i.watermark.end)},${i.watermark.position === 'BOTTOM_LEFT' ? 'MarkLeft' : 'MarkRight'},,0,0,0,,${assText(i.watermark.text).replace(/\\N/g, ' ')}`,
+        ]
+      : []),
   ];
+  const markSide = Math.round(i.width * WATERMARK_MARGIN);
+  const markBottom = Math.round(i.height * WATERMARK_MARGIN);
+  // 70 % opaque white with a soft outline, small enough not to compete with captions.
+  const mark = (name: string, align: number) =>
+    `Style: ${name},${font},${String(size(0.024))},&H4DFFFFFF,&H4DFFFFFF,&H80101010,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,${String(align)},${String(markSide)},${String(markSide)},${String(markBottom)},1`;
   const ass = [
     '[Script Info]',
     'ScriptType: v4.00+',
@@ -86,6 +101,8 @@ export function buildAss(i: AssInput): {
     style('Title', size(0.055), -1, 5, 0, '&H64000000', 1),
     style('OnScreen', size(0.034), -1, 8, top, '&H96000000', 1),
     style('Caption', size(0.036), -1, 2, bottom, '&H00000000', 1),
+    mark('MarkLeft', 1),
+    mark('MarkRight', 3),
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',

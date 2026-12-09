@@ -7,6 +7,7 @@ import {
   videoModeSchema,
 } from './brief.js';
 import { languageSchema, PROMPT_MAX, tooLong } from './common.js';
+import { watermarkSchema } from './watermark.js';
 
 export const PROJECT_STATUSES = ['ACTIVE', 'ARCHIVED'] as const;
 export const CONTENT_ITEM_STATUSES = [
@@ -37,6 +38,8 @@ export const projectSettingsSchema = z
     targetDurationSec: z.number().int().min(10).max(600).optional(),
     tone: z.string().max(200).optional(),
     customInstructions: z.string().max(4000).optional(),
+    /** Used by every render of the project that does not choose its own (autopilot too). */
+    watermark: watermarkSchema.nullable().optional(),
   })
   .strict();
 

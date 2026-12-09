@@ -11,6 +11,7 @@ describe('Video rendering (e2e)', () => {
   let itemId: string;
   let versionId: string;
   let sceneCount: number;
+  let projectId: string;
 
   const post = (path: string, body: object = {}) =>
     agent.post(`/api/v1${path}`).set('x-csrf-token', csrf).send(body);
@@ -64,7 +65,7 @@ describe('Video rendering (e2e)', () => {
     t.queue.jobs = [];
     ownerId = (await createUser(t.prisma, 'owner@example.com')).id;
     ({ agent, csrf } = await loginAgent(t.app, 'owner@example.com'));
-    const projectId = (
+    projectId = (
       await post('/projects', { name: 'Cat Facts', category: 'ANIMALS_NATURE' }).expect(201)
     ).body.id;
     itemId = (
@@ -159,6 +160,65 @@ describe('Video rendering (e2e)', () => {
     ]);
   });
 
+  it("uses the project watermark unless the render chooses its own; logos must be the owner's (Phase 23)", async () => {
+    await allMedia();
+    const patch = (body: object) =>
+      agent.patch(`/api/v1/projects/${projectId}`).set('x-csrf-token', csrf).send(body);
+    const other = await createUser(t.prisma, 'other@example.com');
+    const foreign = await t.prisma.asset.create({
+      data: {
+        ownerId: other.id,
+        kind: 'IMAGE',
+        origin: 'UPLOADED',
+        status: 'READY',
+        storageKey: `owners/${other.id}/logo`,
+        mimeType: 'image/png',
+        title: 'logo',
+        license: 'own',
+      },
+    });
+    const foreignLogo = { kind: 'LOGO', assetId: foreign.id, position: 'BOTTOM_LEFT' };
+    const bad = await patch({ settings: { watermark: foreignLogo } }).expect(400);
+    expect(bad.body.message).toBe('Watermark: Choose one of your own ready images as the logo');
+
+    const logo = await asset('IMAGE');
+    await patch({
+      settings: { watermark: { kind: 'LOGO', assetId: logo.id, position: 'BOTTOM_LEFT' } },
+    }).expect(200);
+    const byDefault = await post(`/script-versions/${versionId}/videos`).expect(202);
+    expect(byDefault.body.video.settings.watermark).toEqual({
+      kind: 'LOGO',
+      assetId: logo.id,
+      position: 'BOTTOM_LEFT',
+    });
+    await t.prisma.video.updateMany({ data: { status: 'READY' } });
+
+    const own = await post(`/script-versions/${versionId}/videos`, {
+      watermark: { kind: 'TEXT', text: '@catfacts' },
+    }).expect(202);
+    expect(own.body.video.settings.watermark).toEqual({
+      kind: 'TEXT',
+      text: '@catfacts',
+      position: 'BOTTOM_RIGHT',
+    });
+    await t.prisma.video.updateMany({ data: { status: 'READY' } });
+
+    const none = await post(`/script-versions/${versionId}/videos`, { watermark: null }).expect(
+      202,
+    );
+    expect(none.body.video.settings.watermark).toBeNull();
+    await t.prisma.video.updateMany({ data: { status: 'READY' } });
+
+    const refused = await post(`/script-versions/${versionId}/videos`, {
+      watermark: foreignLogo,
+    }).expect(422);
+    expect(refused.body.code).toBe('WATERMARK_LOGO_INVALID');
+    const long = await post(`/script-versions/${versionId}/videos`, {
+      watermark: { kind: 'TEXT', text: 'x'.repeat(41) },
+    }).expect(400);
+    expect(long.body.message).toBe('Text: Too long (at most 40 characters)');
+  });
+
   it('queues a new revision with frozen scenes, defaulting to 1080×1920 at 30 fps (AC-09.4, P09-WK-05)', async () => {
     await allMedia();
     const res = await post(`/script-versions/${versionId}/videos`).expect(202);
@@ -173,6 +233,7 @@ describe('Video rendering (e2e)', () => {
       music: true,
       musicVolume: 0.35,
       soundEffects: true,
+      watermark: null,
       extraOutputs: [],
     });
     expect(res.body.video.formats).toEqual([]);

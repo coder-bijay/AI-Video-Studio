@@ -1,0 +1,176 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { createLlmAdapter, geminiModels } from '../factory.js';
+import { type LlmAdapter, LlmError } from '../llm.js';
+import { AnthropicAdapter } from './anthropic.js';
+import { COOLDOWN_MS, FailoverLlmAdapter } from './failover.js';
+
+const schema = z.strictObject({ answer: z.string() });
+const req = { system: 'S', input: 'I', schema, schemaName: 'x' };
+const usage = (provider: string) => ({
+  provider,
+  model: 'm',
+  inputTokens: 1,
+  outputTokens: 1,
+  latencyMs: 1,
+});
+
+/** A provider that answers or fails as told, and counts its calls. */
+function fake(provider: string, behave: () => Promise<unknown>) {
+  const calls = vi.fn(behave);
+  const a: LlmAdapter = {
+    provider,
+    model: `${provider}-model`,
+    generateStructured: async () => ({ output: await calls(), usage: usage(provider) }) as never,
+  };
+  return { a, calls };
+}
+const ok = (answer: string) => () => Promise.resolve({ answer });
+const fail = (e: LlmError) => () => Promise.reject(e);
+
+describe('FailoverLlmAdapter', () => {
+  it('hands over to the next provider and benches a rate-limited one for a while', async () => {
+    let now = 1_000;
+    const openai = fake('openai', fail(new LlmError('AI provider rate limit reached', true, 429)));
+    const gemini = fake('gemini', ok('from gemini'));
+    const llm = new FailoverLlmAdapter([openai.a, gemini.a], () => now);
+
+    const r = await llm.generateStructured(req);
+    expect(r.output).toEqual({ answer: 'from gemini' });
+    expect(r.usage.provider).toBe('gemini');
+    // Benched: the next request goes straight to Gemini.
+    await llm.generateStructured(req);
+    expect(openai.calls).toHaveBeenCalledTimes(1);
+    // After the cooldown OpenAI is tried first again.
+    now += COOLDOWN_MS.rateLimit + 1;
+    await llm.generateStructured(req);
+    expect(openai.calls).toHaveBeenCalledTimes(2);
+    expect(llm.model).toBe('openai:openai-model → gemini:gemini-model');
+  });
+
+  it('moves on after a rejected key or a declined answer, without benching for a bad answer', async () => {
+    const now = 0;
+    const openai = fake(
+      'openai',
+      fail(new LlmError('AI provider rejected the credentials', false, 401)),
+    );
+    const gemini = fake('gemini', fail(new LlmError('AI response was not valid JSON', true)));
+    const claude = fake('anthropic', ok('from claude'));
+    const llm = new FailoverLlmAdapter([openai.a, gemini.a, claude.a], () => now);
+    expect((await llm.generateStructured(req)).output).toEqual({ answer: 'from claude' });
+    await llm.generateStructured(req);
+    expect(openai.calls).toHaveBeenCalledTimes(1); // bad key: benched
+    expect(gemini.calls).toHaveBeenCalledTimes(2); // bad JSON once: still tried
+  });
+
+  it('says plainly when every provider is busy, and keeps it retryable', async () => {
+    const busy = new LlmError('AI provider rate limit reached', true, 429);
+    const llm = new FailoverLlmAdapter([
+      fake('openai', fail(busy)).a,
+      fake('gemini', fail(busy)).a,
+    ]);
+    const err = await llm.generateStructured(req).catch((e: unknown) => e);
+    expect(err).toMatchObject({ name: 'LlmError', retryable: true });
+    expect((err as Error).message).toBe(
+      'Every AI provider is busy or unavailable right now; it will be tried again',
+    );
+    // All benched: they are still asked rather than failing without trying.
+    const again = await llm.generateStructured(req).catch((e: unknown) => e);
+    expect(again).toBeInstanceOf(LlmError);
+  });
+
+  it('stops at once when the job is cancelled', async () => {
+    const ctrl = new AbortController();
+    ctrl.abort();
+    const a = fake('openai', ok('x'));
+    const llm = new FailoverLlmAdapter([a.a, fake('gemini', ok('y')).a]);
+    await expect(llm.generateStructured({ ...req, signal: ctrl.signal })).rejects.toThrow(
+      'Cancelled',
+    );
+    expect(a.calls).not.toHaveBeenCalled();
+  });
+});
+
+describe('createLlmAdapter failover order', () => {
+  const base = { OPENAI_MODEL: 'gpt-5-mini' };
+  it('chains OpenAI, every Gemini model, then Claude; AI_PROVIDER goes first', () => {
+    const all = {
+      ...base,
+      OPENAI_API_KEY: 'sk',
+      GEMINI_API_KEY: 'g',
+      ANTHROPIC_API_KEY: 'a',
+    };
+    expect(createLlmAdapter({ ...all, AI_PROVIDER: 'openai' }).model).toBe(
+      'openai:gpt-5-mini → gemini:gemini-2.5-flash → gemini:gemini-2.5-flash-lite → anthropic:claude-opus-5-5',
+    );
+    expect(createLlmAdapter({ ...all, AI_PROVIDER: 'anthropic' }).model).toMatch(
+      /^anthropic:claude-opus-5-5 → openai:gpt-5-mini → gemini:/,
+    );
+    expect(createLlmAdapter({ ...base, AI_PROVIDER: 'mock' }).provider).toBe('mock');
+    expect(() => createLlmAdapter({ ...base, AI_PROVIDER: 'openai' })).toThrow(/No API key/);
+  });
+  it('reads the Gemini models from settings without repeats', () => {
+    expect(geminiModels({ GEMINI_MODEL: 'b', GEMINI_MODELS: 'a, b ,c' })).toEqual(['b', 'a', 'c']);
+    expect(geminiModels({})).toEqual(['gemini-2.5-flash', 'gemini-2.5-flash-lite']);
+  });
+});
+
+describe('AnthropicAdapter', () => {
+  const client = (reply: unknown) => {
+    const create = vi
+      .fn()
+      .mockImplementation(() =>
+        reply instanceof Error ? Promise.reject(reply) : Promise.resolve(reply),
+      );
+    return {
+      create,
+      client: { beta: { messages: { create } } } as unknown as Pick<Anthropic, 'beta'>,
+    };
+  };
+  const message = (text: string, stop = 'end_turn') => ({
+    model: 'claude-opus-5-5',
+    stop_reason: stop,
+    content: [
+      { type: 'thinking', thinking: '' },
+      { type: 'text', text },
+    ],
+    usage: { input_tokens: 12, output_tokens: 4 },
+  });
+
+  it('asks for structured output with effort (no temperature) and checks the answer', async () => {
+    const c = client(message('{"answer":"hi"}'));
+    const a = new AnthropicAdapter({ apiKey: '', client: c.client });
+    const r = await a.generateStructured({ ...req, temperature: 0.2 });
+    expect(r.output).toEqual({ answer: 'hi' });
+    expect(r.usage).toMatchObject({
+      provider: 'anthropic',
+      model: 'claude-opus-5-5',
+      inputTokens: 12,
+    });
+    const body = c.create.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(body).toMatchObject({
+      model: 'claude-opus-5-5',
+      system: 'S',
+      messages: [{ role: 'user', content: 'I' }],
+      fallbacks: 'default',
+      output_config: { effort: 'medium', format: { type: 'json_schema' } },
+    });
+    expect(body).not.toHaveProperty('temperature');
+    expect(body).not.toHaveProperty('thinking');
+  });
+
+  it('treats a decline, a cut-off and a wrong shape as errors', async () => {
+    const run = (m: unknown): Promise<LlmError> =>
+      new AnthropicAdapter({ apiKey: '', client: client(m).client }).generateStructured(req).then(
+        () => {
+          throw new Error('expected a failure');
+        },
+        (e: unknown) => e as LlmError,
+      );
+    expect(await run(message('', 'refusal'))).toMatchObject({ retryable: false });
+    expect((await run(message('{"answer":', 'max_tokens'))).message).toMatch(/incomplete/);
+    expect((await run(message('{"answer":3}'))).message).toMatch(/expected structure/);
+    expect((await run(new Error('boom'))).message).toBe('AI provider error');
+  });
+});
