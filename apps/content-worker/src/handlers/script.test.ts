@@ -332,6 +332,53 @@ describe('content.script handler (P07-BE-02..06)', () => {
       expect(Math.abs(v.durationSec - 20)).toBeLessThanOrEqual(4);
     });
 
+    it('footage with a reference video: scenes follow its measured shot lengths', async () => {
+      const seeded = await seed({ contentType: 'FICTIONAL' });
+      const a = await asset(seeded.user.id, 'Harbour at dawn');
+      const b = await asset(seeded.user.id, 'Fishing boats');
+      const ref = await asset(seeded.user.id, 'Reference edit', {
+        kind: 'VIDEO',
+        mimeType: 'video/mp4',
+        metadata: {
+          rhythmStatus: 'READY',
+          rhythm: {
+            durationSec: 6,
+            width: 1080,
+            height: 1920,
+            fps: 30,
+            aspect: '9:16',
+            cuts: [1.5, 3.5],
+            shotLengths: [1.5, 2, 2.5],
+            avgShotSec: 2,
+            medianShotSec: 2,
+            pace: 'FAST',
+            analysedSec: 6,
+          },
+        },
+      });
+      await prisma.contentItem.update({
+        where: { id: seeded.item.id },
+        data: {
+          mode: 'FOOTAGE',
+          brief: { assetIds: [a.id, b.id], reference: { assetId: ref.id } },
+        },
+      });
+      const data = { ...seeded.data, data: { ...seeded.data.data, languages: ['en'] as ['en'] } };
+      await createScriptHandler({ prisma, llm: createMockLlm(), logger })(fakeJob(data), undefined);
+      const v = await prisma.scriptVersion.findFirstOrThrow();
+      const content = v.content as {
+        scenes: { durationSec: number; transition: string; assetId: string | null }[];
+        suggestions: string[];
+      };
+      expect(content.scenes.map((x) => x.durationSec)).toEqual(
+        content.scenes.map((_, i) => [1.5, 2, 2.5][i % 3]),
+      );
+      expect(content.scenes.slice(1).every((x) => x.transition === 'CUT')).toBe(true);
+      expect(content.suggestions[0]).toMatch(/Paced like your reference/);
+      // The reference itself is never placed in the video.
+      expect(content.scenes.some((x) => x.assetId === ref.id)).toBe(false);
+    });
+
     it('footage without usable assets and exact brief without a script fail clearly', async () => {
       const f = await withBrief('FOOTAGE', {});
       await expect(

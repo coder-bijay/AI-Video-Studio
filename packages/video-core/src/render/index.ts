@@ -5,3 +5,4 @@ export * from './ass.js';
 export * from './render.js';
 export * from './mock-motion.js';
 export * from './sound.js';
+export * from './analyse.js';

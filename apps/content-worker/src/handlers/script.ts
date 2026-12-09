@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  applyReferenceRhythm,
   assembleScriptContext,
   generateScript,
   type LlmAdapter,
@@ -21,7 +22,7 @@ import {
   UnrecoverableError,
 } from '@uvs/queue';
 import type { Language } from '@uvs/shared-types';
-import { scriptJobPayloadSchema, videoBriefSchema } from '@uvs/validation';
+import { rhythmOf, scriptJobPayloadSchema, videoBriefSchema } from '@uvs/validation';
 import {
   claimsHash,
   hasBlockingIssue,
@@ -165,6 +166,20 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
           ]
         : [];
     });
+    // A reference video (P24-03): only its measured rhythm is used, never its footage.
+    const referenceAsset = brief.reference.assetId
+      ? await prisma.asset.findFirst({
+          where: {
+            id: brief.reference.assetId,
+            ownerId,
+            deletedAt: null,
+            status: 'READY',
+            kind: 'VIDEO',
+          },
+          select: { metadata: true },
+        })
+      : null;
+    const rhythm = referenceAsset ? rhythmOf(referenceAsset.metadata).rhythm : null;
     if (item.mode === 'FOOTAGE' && !assets.length)
       return fail('Add at least one image or clip to the brief first');
     if (item.mode === 'EXACT_BRIEF' && !brief.script)
@@ -196,8 +211,15 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
         character: brief.character,
         music: brief.music,
         soundEffects: brief.soundEffects,
-        referenceNotes: brief.reference.notes,
-        hasReference: !!brief.reference.url || !!brief.reference.notes,
+        referenceNotes: [
+          brief.reference.notes,
+          rhythm
+            ? `Match a reference edit: ${String(rhythm.shotLengths.length)} shots of about ${String(rhythm.avgShotSec)} s, ${rhythm.pace.toLowerCase()} cutting. Keep each scene's narration short enough for its shot.`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        hasReference: !!brief.reference.url || !!brief.reference.notes || !!rhythm,
       },
       assets,
       item: {
@@ -326,6 +348,7 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
       );
     try {
       const written = await generateScript(llm, context, signal);
+      if (rhythm) written.content = applyReferenceRhythm(written.content, rhythm);
       await used(written.usage);
       const first = await store(written.content, 'GENERATED', null, []);
       versionIds.push(first.id);
