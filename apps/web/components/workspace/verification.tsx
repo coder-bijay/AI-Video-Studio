@@ -94,7 +94,8 @@ export function VerificationPanel({
   const todo = (gate.data?.blockers ?? []).filter((b) => b.kind !== 'lock' && !/finalized research report/i.test(b.reason));
   const factNo = new Map(r.claims.map((c, i) => [c.id, i + 1]));
   // The card already shows the fact's text, so name it by number and keep only what is wrong.
-  const todoText = (b: Gate['blockers'][number]) => (b.claimId && factNo.has(b.claimId) ? `Fact ${factNo.get(b.claimId)} ${b.reason.replace(/^".*?" /, '')}` : b.reason);
+  const todoText = (b: Gate['blockers'][number]) =>
+    b.claimId && factNo.has(b.claimId) ? `Fact ${factNo.get(b.claimId)} ${b.reason.replace(/^".*?" /, '')}` : b.reason;
 
   return (
     <div className="space-y-5">
@@ -110,32 +111,41 @@ export function VerificationPanel({
         </div>
       )}
 
-      <Card
-        title="Check the facts"
-        actions={gate.data && <Badge tone={gate.data.allowed ? 'green' : 'amber'}>{gate.data.allowed ? 'OPEN' : 'BLOCKED'}</Badge>}
-      >
+      <Card title="Check the facts" actions={gate.data && <Badge tone={gate.data.allowed ? 'green' : 'amber'}>{gate.data.allowed ? 'OPEN' : 'BLOCKED'}</Badge>}>
         <p className="text-sm text-muted">
-          The video only says things you can back up. Nothing is invented: for each fact below, add a link that proves it, change the wording, or
-          remove it from the video.
+          The video only says things you can back up. Nothing is invented: for each fact below, add a link that proves it, change the wording, or remove it from
+          the video.
         </p>
         <ol className="mt-4 space-y-2">
           <CheckRow done={factsDone} n={1} title={`Back up each fact: ${okFacts} of ${facts.length} done`}>
             {!locked && !factsDone && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {!searchOff && (
-                  <Button variant="secondary" loading={verify.isPending || (!!progress && !['COMPLETED', 'FAILED'].includes(progress.status))} onClick={() => verify.mutate()}>
+                  <Button
+                    variant="secondary"
+                    loading={verify.isPending || (!!progress && !['COMPLETED', 'FAILED'].includes(progress.status))}
+                    onClick={() => verify.mutate()}
+                  >
                     🔍 Search for sources automatically
                   </Button>
                 )}
                 <span className="text-xs text-muted">
-                  {searchOff ? 'Automatic search is off on this server. Open each fact below and paste a link.' : 'or open a fact below and paste a link yourself'}
+                  {searchOff
+                    ? 'Automatic search is off on this server. Open each fact below and paste a link.'
+                    : 'or open a fact below and paste a link yourself'}
                 </span>
               </div>
             )}
           </CheckRow>
           <CheckRow done={item.safetyChecked} n={2} title="Safety review" keepChildren>
             <label className="mt-1 flex items-start gap-2 text-sm text-muted">
-              <input type="checkbox" className="mt-0.5" checked={item.safetyChecked} disabled={locked || safety.isPending} onChange={(e) => safety.mutate(e.target.checked)} />
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={item.safetyChecked}
+                disabled={locked || safety.isPending}
+                onChange={(e) => safety.mutate(e.target.checked)}
+              />
               It is safe, suits the audience, is original, and I have the rights to everything used
             </label>
           </CheckRow>
@@ -231,7 +241,14 @@ function ClaimCard({
     mutationFn: ({ decision, why }: { decision: 'APPROVE' | 'REMOVE' | 'REWORD'; why: string }) => review(decision, why),
     onSuccess: (_r, v) => {
       setRationale('');
-      toast('success', v.decision === 'APPROVE' ? `Fact ${n} approved` : v.decision === 'REMOVE' ? `Fact ${n} removed from the video` : `Fact ${n} reworded; add a source for the new wording`);
+      toast(
+        'success',
+        v.decision === 'APPROVE'
+          ? `Fact ${n} approved`
+          : v.decision === 'REMOVE'
+            ? `Fact ${n} removed from the video`
+            : `Fact ${n} reworded; add a source for the new wording`,
+      );
       if (v.decision === 'REWORD') setMode('source');
       onChange();
     },
@@ -255,7 +272,10 @@ function ClaimCard({
     },
     onSuccess: (confirms) => {
       setSrc({ url: '', summary: '', publisher: '', confirms: true });
-      toast(confirms ? 'success' : 'info', confirms ? `Fact ${n} backed by your source and approved` : `Saved. That source disagrees, so reword fact ${n} or remove it.`);
+      toast(
+        confirms ? 'success' : 'info',
+        confirms ? `Fact ${n} backed by your source and approved` : `Saved. That source disagrees, so reword fact ${n} or remove it.`,
+      );
       if (!confirms) setMode('reword');
       onChange();
     },
@@ -364,7 +384,9 @@ function ClaimCard({
                         addSource.mutate();
                       }}
                     >
-                      <p className="text-sm text-muted md:col-span-2">Paste a page that states this fact, e.g. National Geographic, a museum, an encyclopedia or a .gov/.edu site.</p>
+                      <p className="text-sm text-muted md:col-span-2">
+                        Paste a page that states this fact, e.g. National Geographic, a museum, an encyclopedia or a .gov/.edu site.
+                      </p>
                       <label className="block md:col-span-2">
                         <span className="label">Link</span>
                         <input

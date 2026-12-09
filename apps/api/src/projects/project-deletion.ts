@@ -97,7 +97,9 @@ export async function deleteProject(db: PrismaClient, storage: KeyDeleter, owner
     // Scenes of this project's own videos may point at these assets; the project cascade removes them.
     db.project.delete({ where: { id } }),
     db.asset.deleteMany({ where: { id: { in: own.map((a) => a.id) }, ownerId } }),
-    db.auditEvent.create({ data: { ownerId, entityType: 'Project', entityId: id, action: 'deleted', detail: { videos: videos.length, files, keptMedia: shared.length } } }),
+    db.auditEvent.create({
+      data: { ownerId, entityType: 'Project', entityId: id, action: 'deleted', detail: { videos: videos.length, files, keptMedia: shared.length } },
+    }),
   ]);
   return { deleted: true, videos: videos.length, files, keptMedia: shared.length };
 }

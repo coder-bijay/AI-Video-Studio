@@ -14,7 +14,17 @@ interface Result {
 }
 
 /** Permanent project deletion. The owner types the project's name; nothing is removed until they do. */
-export function DeleteProjectDialog({ open, onClose, project, videoCount }: { open: boolean; onClose: () => void; project: { id: string; name: string }; videoCount: number }) {
+export function DeleteProjectDialog({
+  open,
+  onClose,
+  project,
+  videoCount,
+}: {
+  open: boolean;
+  onClose: () => void;
+  project: { id: string; name: string };
+  videoCount: number;
+}) {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useUI((s) => s.toast);
@@ -67,7 +77,8 @@ export function DeleteProjectDialog({ open, onClose, project, videoCount }: { op
         <div id={bodyId} className="space-y-2 text-muted">
           <p>
             This erases <strong className="text-ink">{project.name}</strong> and its {videoCount} video idea{videoCount === 1 ? '' : 's'}: research, facts,
-            scripts, voice, rendered videos, approvals and posting history, plus the photos and clips uploaded to it. <strong className="text-ink">This cannot be undone.</strong>
+            scripts, voice, rendered videos, approvals and posting history, plus the photos and clips uploaded to it.{' '}
+            <strong className="text-ink">This cannot be undone.</strong>
           </p>
           <p>Posts already on YouTube, Instagram or TikTok stay there; remove them on the platform. Media another project still uses is kept.</p>
           <p>Only want to hide it? Use Archive instead: nothing is lost.</p>

@@ -317,7 +317,10 @@ export function musicMoodFor(text: string | null | undefined, fallback: MusicMoo
 
 /** False when the brief says no music ("Music: none", "no background music"). */
 export function musicWanted(text: string | null | undefined): boolean {
-  const t = (text ?? '').trim().toLowerCase().replace(/[.!]+$/, '');
+  const t = (text ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[.!]+$/, '');
   if (/^(no|none|off|silent|silence|nothing|n\/a)$/.test(t)) return false;
   return !/\b(no\s+(background\s+)?music|without\s+(any\s+)?music|music\s*:\s*(no|none|off))\b/.test(t);
 }

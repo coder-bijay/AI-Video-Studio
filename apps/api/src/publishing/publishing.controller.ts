@@ -24,7 +24,6 @@ import { ownedVideo } from '../common/ownership';
 import { assignChannel } from '../channels/channels.controller';
 import { ownerAdapters, redirectUri, toPlatform } from './platform-apps';
 
-
 @Controller()
 export class PublishingController {
   constructor(
@@ -166,7 +165,8 @@ export class PublishingController {
     const latest = video.approvals.find((a) => a.revision === video.revision) ?? null;
     const check = isPublishable(video, latest);
     if (!check.ok) throw new ConflictException(`${check.reason} Approve this revision first.`);
-    if (b.channelId && !(await this.db.client.channel.findFirst({ where: { id: b.channelId, ownerId: u.id } }))) throw new NotFoundException('Channel not found');
+    if (b.channelId && !(await this.db.client.channel.findFirst({ where: { id: b.channelId, ownerId: u.id } })))
+      throw new NotFoundException('Channel not found');
 
     const accounts = await this.db.client.socialAccount.findMany({
       where: { ownerId: u.id, status: 'CONNECTED', ...(b.channelId ? { channelId: b.channelId } : {}), id: { notIn: b.skipAccountIds } },
@@ -209,12 +209,30 @@ export class PublishingController {
           ...(takesThumbnail ? { thumbnailAssetId: thumb.id } : {}),
           confirm: true,
         });
-        results.push({ accountId: a.id, platform: a.platform, account: a.displayName, ok: true as const, publishJobId: r.publishJobId, title: meta.title, hashtags: meta.hashtags });
+        results.push({
+          accountId: a.id,
+          platform: a.platform,
+          account: a.displayName,
+          ok: true as const,
+          publishJobId: r.publishJobId,
+          title: meta.title,
+          hashtags: meta.hashtags,
+        });
       } catch (e) {
-        results.push({ accountId: a.id, platform: a.platform, account: a.displayName, ok: false as const, error: e instanceof Error ? e.message : 'Could not post' });
+        results.push({
+          accountId: a.id,
+          platform: a.platform,
+          account: a.displayName,
+          ok: false as const,
+          error: e instanceof Error ? e.message : 'Could not post',
+        });
       }
     }
-    await audit(this.db.client, u.id, 'Video', video.id, 'publish_all_requested', { revision: video.revision, destinations: results.length, ok: results.filter((r) => r.ok).length });
+    await audit(this.db.client, u.id, 'Video', video.id, 'publish_all_requested', {
+      revision: video.revision,
+      destinations: results.length,
+      ok: results.filter((r) => r.ok).length,
+    });
     return { results };
   }
 
@@ -296,7 +314,8 @@ export class PublishingController {
     if (caps.setup.httpsOnly && !redirectUri(platform).startsWith('https://')) {
       throw new ConflictException(`${platform} only accepts https sign-in addresses; connect from the hosted site, not ${config.WEB_URL}`);
     }
-    if (b.channelId && !(await this.db.client.channel.findFirst({ where: { id: b.channelId, ownerId: u.id } }))) throw new NotFoundException('Channel not found');
+    if (b.channelId && !(await this.db.client.channel.findFirst({ where: { id: b.channelId, ownerId: u.id } })))
+      throw new NotFoundException('Channel not found');
     const { verifier, challenge, state } = pkce();
     await this.db.client.oAuthState.create({
       data: { ownerId: u.id, platform, state, codeVerifier: verifier, channelId: b.channelId ?? null, expiresAt: new Date(Date.now() + 10 * 60_000) },

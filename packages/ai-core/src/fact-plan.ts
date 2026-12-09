@@ -4,17 +4,29 @@
  */
 
 const NUMBER_WORDS: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  eleven: 11, twelve: 12, fifteen: 15, twenty: 20,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  fifteen: 15,
+  twenty: 20,
 };
-const FACT_NOUNS = 'facts?|things|reasons|ways|tips|myths|secrets|truths|questions|lessons|signs|differences|benefits|examples|animals|places|inventions|records';
+const FACT_NOUNS =
+  'facts?|things|reasons|ways|tips|myths|secrets|truths|questions|lessons|signs|differences|benefits|examples|animals|places|inventions|records';
 
 /** "5 surprising facts about owls" / "top ten reasons" / "three things" → 5 / 10 / 3; null when the prompt names no count. */
 export function requestedFactCount(prompt: string): number | null {
   const text = prompt.toLowerCase().slice(0, 2000);
   const num = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).join('|')})`;
-  const m =
-    new RegExp(`\\b${num}\\s+(?:[a-z-]+\\s+){0,3}?(?:${FACT_NOUNS})\\b`).exec(text) ?? new RegExp(`\\btop\\s+${num}\\b`).exec(text);
+  const m = new RegExp(`\\b${num}\\s+(?:[a-z-]+\\s+){0,3}?(?:${FACT_NOUNS})\\b`).exec(text) ?? new RegExp(`\\btop\\s+${num}\\b`).exec(text);
   if (!m) return null;
   const n = /^\d+$/.test(m[1]!) ? Number(m[1]) : NUMBER_WORDS[m[1]!]!;
   return n >= 1 && n <= 30 ? n : null;
@@ -44,7 +56,7 @@ export function factBrief(prompt: string, opts: FactBriefOptions = {}): string {
     );
   } else if (opts.ownScript) {
     rules.push(
-      'The request is the person\'s own finished script. Extract every factual statement the script makes, in the script\'s own wording ' +
+      "The request is the person's own finished script. Extract every factual statement the script makes, in the script's own wording " +
         '(only pronouns replaced by the subject), and nothing the script does not say. Greetings, opinions and calls to action are not facts.',
     );
   } else {
@@ -61,14 +73,20 @@ export function factBrief(prompt: string, opts: FactBriefOptions = {}): string {
  * when the AI returns more than it was asked for.
  */
 export function keyFacts<T extends { text: string }>(claims: readonly T[], topic = ''): T[] {
-  const word = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}.]/gu, '').replace(/\.$/, '');
+  const word = (w: string) =>
+    w
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}.]/gu, '')
+      .replace(/\.$/, '');
   const name = new Set(topic.split(/\s+/).map(word));
   const figure = (c: T) => c.text.split(/\s+/).some((w) => /\d/.test(w) && !name.has(word(w)));
   return [...claims.filter(figure), ...claims.filter((c) => !figure(c))].slice(0, KEY_FACT_LIMIT);
 }
 
 const PRONOUN_START = /^(it|its|they|them|their|these|those|this|that|he|she|his|her)\b/i;
-const STOP = new Set('a an the of to in on for and or about with how why what is are do does facts fact video kids children short explain explained'.split(' '));
+const STOP = new Set(
+  'a an the of to in on for and or about with how why what is are do does facts fact video kids children short explain explained'.split(' '),
+);
 
 /** The words of the topic that name the subject (for checking a query stays on it). */
 export function subjectWords(topic: string): string[] {

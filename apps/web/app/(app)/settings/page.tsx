@@ -88,7 +88,9 @@ export default function SettingsPage() {
             <div>
               <dt className="label">Text AI</dt>
               <dd>
-                {global.data.providers.text.name === 'mock' ? 'Demo mode (no AI key)' : `${global.data.providers.text.name} / ${global.data.providers.text.model}`}
+                {global.data.providers.text.name === 'mock'
+                  ? 'Demo mode (no AI key)'
+                  : `${global.data.providers.text.name} / ${global.data.providers.text.model}`}
               </dd>
             </div>
             <div>

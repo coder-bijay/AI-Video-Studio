@@ -13,7 +13,14 @@ function fakeFetch(routes: Record<string, (c: Call) => unknown | Response>) {
   const calls: Call[] = [];
   globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = String(input);
-    const body = init.body instanceof URLSearchParams ? init.body.toString() : typeof init.body === 'string' ? init.body : init.body ? `<${(init.body as Uint8Array).length} bytes>` : '';
+    const body =
+      init.body instanceof URLSearchParams
+        ? init.body.toString()
+        : typeof init.body === 'string'
+          ? init.body
+          : init.body
+            ? `<${(init.body as Uint8Array).length} bytes>`
+            : '';
     const call: Call = { url, method: init.method ?? 'GET', body, headers: Object.fromEntries(Object.entries((init.headers as Record<string, string>) ?? {})) };
     calls.push(call);
     const path = new URL(url).pathname;
@@ -25,7 +32,15 @@ function fakeFetch(routes: Record<string, (c: Call) => unknown | Response>) {
   return calls;
 }
 
-const req = { videoUrl: 'http://minio:9000/v.mp4', publicVideoUrl: 'https://cdn.example.com/v.mp4', title: 'T', description: 'Lions!', hashtags: ['#lions'], privacy: 'public' as const, idempotencyKey: 'k' };
+const req = {
+  videoUrl: 'http://minio:9000/v.mp4',
+  publicVideoUrl: 'https://cdn.example.com/v.mp4',
+  title: 'T',
+  description: 'Lions!',
+  hashtags: ['#lions'],
+  privacy: 'public' as const,
+  idempotencyKey: 'k',
+};
 
 test('owner keys win over .env keys; .env is the fallback', () => {
   const env = { GOOGLE_CLIENT_ID: 'env-id', GOOGLE_CLIENT_SECRET: 'env-secret' };
@@ -41,7 +56,9 @@ test('owner keys win over .env keys; .env is the fallback', () => {
 
 test('Instagram: sign-in swaps for a 60-day token and names the account', async () => {
   const calls = fakeFetch({
-    'POST /oauth/access_token': () => ({ data: [{ access_token: 'short', user_id: 17841, permissions: 'instagram_business_basic,instagram_business_content_publish' }] }),
+    'POST /oauth/access_token': () => ({
+      data: [{ access_token: 'short', user_id: 17841, permissions: 'instagram_business_basic,instagram_business_content_publish' }],
+    }),
     'GET /access_token': () => ({ access_token: 'long', expires_in: 5184000 }),
     'GET /v22.0/me': () => ({ user_id: '17841', username: 'motoupdates' }),
   });
@@ -108,7 +125,10 @@ test('TikTok: sign-in and refresh', async () => {
   assert.equal(t.displayName, 'MotoUpdates');
   assert.equal(t.refreshToken, 'r1');
   assert.equal((await tt.refresh('r1')).refreshToken, 'r2');
-  assert.match(tt.authorizeUrl('st', 'ch', 'https://x.test/cb'), /^https:\/\/www\.tiktok\.com\/v2\/auth\/authorize\/\?client_key=key&scope=user\.info\.basic%2Cvideo\.publish/);
+  assert.match(
+    tt.authorizeUrl('st', 'ch', 'https://x.test/cb'),
+    /^https:\/\/www\.tiktok\.com\/v2\/auth\/authorize\/\?client_key=key&scope=user\.info\.basic%2Cvideo\.publish/,
+  );
 });
 
 test('TikTok: uploads the file and maps privacy', async () => {
@@ -121,7 +141,10 @@ test('TikTok: uploads the file and maps privacy', async () => {
   });
   const r = await new TikTokAdapter('key', 'secret').publish('tok', { ...req, privacy: 'private' });
   assert.deepEqual(r, { remoteId: 'p1', status: 'PROCESSING' });
-  const init = JSON.parse(calls.find((c) => c.url.includes('/video/init/'))!.body) as { post_info: { privacy_level: string; title: string }; source_info: Record<string, unknown> };
+  const init = JSON.parse(calls.find((c) => c.url.includes('/video/init/'))!.body) as {
+    post_info: { privacy_level: string; title: string };
+    source_info: Record<string, unknown>;
+  };
   assert.equal(init.post_info.privacy_level, 'SELF_ONLY');
   assert.equal(init.post_info.title, 'Lions!\n\n#lions');
   assert.deepEqual(init.source_info, { source: 'FILE_UPLOAD', video_size: 1234, chunk_size: 1234, total_chunk_count: 1 });
@@ -136,7 +159,12 @@ test('TikTok: an unaudited app asked to post publicly gets a clear message', asy
 
 test('TikTok: status maps completion and failure', async () => {
   let state = 'PROCESSING_UPLOAD';
-  fakeFetch({ 'POST /v2/post/publish/status/fetch/': () => ({ data: { status: state, fail_reason: 'duration_check', publicaly_available_post_id: [42] }, error: { code: 'ok' } }) });
+  fakeFetch({
+    'POST /v2/post/publish/status/fetch/': () => ({
+      data: { status: state, fail_reason: 'duration_check', publicaly_available_post_id: [42] },
+      error: { code: 'ok' },
+    }),
+  });
   const tt = new TikTokAdapter('k', 's');
   assert.equal((await tt.status('t', 'p1')).status, 'PROCESSING');
   state = 'PUBLISH_COMPLETE';
@@ -156,7 +184,16 @@ test('TikTok chunking: one chunk up to 64 MB, else 10 MB chunks with the rest in
 });
 
 test('private hosts are recognised', () => {
-  for (const u of ['http://localhost:9000/x', 'http://127.0.0.1/x', 'http://10.1.2.3/x', 'http://192.168.1.5/x', 'http://172.20.0.2/x', 'http://minio:9000/x', 'http://[::1]/x', 'not a url'])
+  for (const u of [
+    'http://localhost:9000/x',
+    'http://127.0.0.1/x',
+    'http://10.1.2.3/x',
+    'http://192.168.1.5/x',
+    'http://172.20.0.2/x',
+    'http://minio:9000/x',
+    'http://[::1]/x',
+    'not a url',
+  ])
     assert.equal(isPrivateHost(u), true, u);
   for (const u of ['https://cdn.example.com/x', 'https://abc.r2.cloudflarestorage.com/x', 'http://8.8.8.8/x']) assert.equal(isPrivateHost(u), false, u);
 });

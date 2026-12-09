@@ -11,7 +11,8 @@ const BUSY = new Set(['QUEUED', 'GENERATING_ASSETS', 'RENDERING', 'VALIDATING'])
  * approved or posted revisions stay exactly as they are; a running render must finish first.
  */
 export function sameBlockedReason(v: Pick<Video, 'revision' | 'renderStatus' | 'approvals' | '_count'>): string | null {
-  if (v.approvals.some((a) => a.revision === v.revision && a.decision === 'APPROVED')) return `Revision ${v.revision} is approved, so it stays exactly as approved.`;
+  if (v.approvals.some((a) => a.revision === v.revision && a.decision === 'APPROVED'))
+    return `Revision ${v.revision} is approved, so it stays exactly as approved.`;
   if ((v._count?.publishJobs ?? 0) > 0) return `Revision ${v.revision} was posted, so it stays as posted.`;
   if (BUSY.has(v.renderStatus)) return `Revision ${v.revision} is still rendering.`;
   return null;
@@ -65,7 +66,9 @@ export function RevisionChoice({
           className="rounded-xl border border-line p-4 text-left hover:bg-slate-50 disabled:opacity-60"
         >
           <span className="block font-medium">Save as revision {nextRevision}</span>
-          <span className="mt-1 block text-sm text-muted">Keeps revision {current?.revision ?? 'the current one'} as it is, so you can compare. The new one needs its own approval.</span>
+          <span className="mt-1 block text-sm text-muted">
+            Keeps revision {current?.revision ?? 'the current one'} as it is, so you can compare. The new one needs its own approval.
+          </span>
         </button>
       </div>
     </Dialog>

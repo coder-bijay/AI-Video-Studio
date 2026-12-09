@@ -86,7 +86,7 @@ export function mergeBrief(own: PastedScript, ai: StructuredScript): StructuredS
       order: i + 1,
       durationSec: narration ? pastedSceneSeconds(narration) : 3,
       narration,
-      ...((s.onScreenText || a?.onScreenText) ? { onScreenText: s.onScreenText || a?.onScreenText } : {}),
+      ...(s.onScreenText || a?.onScreenText ? { onScreenText: s.onScreenText || a?.onScreenText } : {}),
       visualPrompt: s.visualGiven ? s.visualPrompt : a?.visualPrompt || s.visualPrompt,
       ...(a?.motionPrompt ? { motionPrompt: a.motionPrompt } : {}),
       ...(a?.transition ? { transition: a.transition } : {}),

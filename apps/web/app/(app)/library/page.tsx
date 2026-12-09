@@ -37,9 +37,7 @@ export default function LibraryPage() {
           + New video
         </Link>
       </div>
-      {initial && (
-        <VideoLibrary initialStatus={initial.status} initialProjectId={initial.projectId} onProjectChange={keepInUrl} />
-      )}
+      {initial && <VideoLibrary initialStatus={initial.status} initialProjectId={initial.projectId} onProjectChange={keepInUrl} />}
     </div>
   );
 }

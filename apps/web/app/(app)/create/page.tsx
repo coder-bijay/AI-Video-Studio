@@ -68,7 +68,8 @@ function CreateVideo() {
   const [music, setMusic] = useState<MusicPick>('auto');
   // null = not chosen yet: follow what the text looks like (a long or labelled text is a script or plan to follow).
   const [ownScriptChoice, setOwnScript] = useState<boolean | null>(null);
-  const looksLikeScript = prompt.length > 600 || /^\s*(?:\*\*|#+\s*)?(?:scene\s*\d|step\s*\d|hook|narration|voice[\s-]?over|vo|visuals?|storyboard|steps|shot\s*\d)\b/im.test(prompt);
+  const looksLikeScript =
+    prompt.length > 600 || /^\s*(?:\*\*|#+\s*)?(?:scene\s*\d|step\s*\d|hook|narration|voice[\s-]?over|vo|visuals?|storyboard|steps|shot\s*\d)\b/im.test(prompt);
   const ownScript = ownScriptChoice ?? looksLikeScript;
 
   const list = projects.data?.items ?? [];
@@ -149,10 +150,9 @@ function CreateVideo() {
               <label className="mt-1 flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-0.5" checked={ownScript} onChange={(e) => setOwnScript(e.target.checked)} />
                 <span>
-                  <b>Follow my script or plan exactly</b>. Your words, steps, scene order and picture descriptions are kept as written (labels like
-                  Hook, Scene 1, Step 1, Narration, Visual, Style, Duration, CTA and Hashtags are understood); anything you leave out — a scene&apos;s
-                  words, a picture, hashtags — is filled in by the AI. Off: the AI builds the video from your idea, adding related points, facts,
-                  picture ideas and hashtags.
+                  <b>Follow my script or plan exactly</b>. Your words, steps, scene order and picture descriptions are kept as written (labels like Hook, Scene
+                  1, Step 1, Narration, Visual, Style, Duration, CTA and Hashtags are understood); anything you leave out — a scene&apos;s words, a picture,
+                  hashtags — is filled in by the AI. Off: the AI builds the video from your idea, adding related points, facts, picture ideas and hashtags.
                 </span>
               </label>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -267,13 +267,13 @@ function CreateVideo() {
                     {ownScript
                       ? 'Your script is narrated in your own words. '
                       : factCheck
-                      ? 'Only facts that real sources back are used, written in the app’s own words; any other fact is left out, never guessed. '
-                      : 'The AI writes the script, facts and steps itself, in its own words. '}
+                        ? 'Only facts that real sources back are used, written in the app’s own words; any other fact is left out, never guessed. '
+                        : 'The AI writes the script, facts and steps itself, in its own words. '}
                     Scenes without your own photos get a picture made by AI for that scene (when your OpenAI or Gemini key can make images, and only if a second
                     check confirms it shows the topic; the first scenes can also become short AI clips made from those pictures), else public domain photos (no
                     copyright, no credit needed) or an animated background the app draws. Your own photos go on the scenes their file names describe, and
-                    background music is a soft track made for this video (or your own), quieter while the voice speaks. Nothing comes from YouTube, TikTok or Instagram. Auto mode stops at
-                    the review step: nothing is posted until you approve it.
+                    background music is a soft track made for this video (or your own), quieter while the voice speaks. Nothing comes from YouTube, TikTok or
+                    Instagram. Auto mode stops at the review step: nothing is posted until you approve it.
                   </p>
                   <label className="flex items-start gap-2">
                     <input type="checkbox" className="mt-0.5" checked={safe} onChange={(e) => setSafe(e.target.checked)} />

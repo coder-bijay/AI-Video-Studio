@@ -4,7 +4,13 @@ import { placeOwnMedia } from './own-media';
 import { chooseMusic, defaultMood } from './produce';
 import type { PrismaClient } from '@avs/database';
 
-const scene = (order: number, visualPrompt: string, narration = '') => ({ order, visualPrompt, narration, assetId: null as string | null, mode: 'TEMPLATE_MOTION' });
+const scene = (order: number, visualPrompt: string, narration = '') => ({
+  order,
+  visualPrompt,
+  narration,
+  assetId: null as string | null,
+  mode: 'TEMPLATE_MOTION',
+});
 
 test('own uploads go on the scenes they show, then scenes asking for them, then in order', () => {
   const scenes = [
@@ -29,7 +35,13 @@ test('own uploads go on the scenes they show, then scenes asking for them, then 
 });
 
 test('without name tags uploads keep the old order', () => {
-  const out = placeOwnMedia([scene(1, 'x'), scene(2, 'y'), scene(3, 'z')], [{ id: 'a', tags: [] }, { id: 'b', tags: [] }]);
+  const out = placeOwnMedia(
+    [scene(1, 'x'), scene(2, 'y'), scene(3, 'z')],
+    [
+      { id: 'a', tags: [] },
+      { id: 'b', tags: [] },
+    ],
+  );
   assert.deepEqual(
     out.map((s) => s.assetId),
     ['a', 'b', null],

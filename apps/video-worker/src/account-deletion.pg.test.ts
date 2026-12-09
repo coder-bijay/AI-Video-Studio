@@ -83,7 +83,15 @@ describe('account deletion on Postgres', { skip: url ? false : 'TEST_DATABASE_UR
     const report = await db.researchReport.create({ data: { contentItemId: item.id, status: 'FINALIZED' } });
     const claim = await db.factClaim.create({ data: { reportId: report.id, text: 'Cats purr', normalizedText: 'cats purr', status: 'VERIFIED' } });
     await db.verificationReview.create({
-      data: { claimId: claim.id, reviewerType: 'HUMAN', reviewerId: user.id, decision: 'APPROVE', resultingStatus: 'VERIFIED', rationale: 'checked', policyVersion: 'v1' },
+      data: {
+        claimId: claim.id,
+        reviewerType: 'HUMAN',
+        reviewerId: user.id,
+        decision: 'APPROVE',
+        resultingStatus: 'VERIFIED',
+        rationale: 'checked',
+        policyVersion: 'v1',
+      },
     });
     const script = await db.script.create({ data: { contentItemId: item.id } });
     const version = await db.scriptVersion.create({ data: { scriptId: script.id, version: 1, content: {}, researchReportId: report.id } });
@@ -93,7 +101,16 @@ describe('account deletion on Postgres', { skip: url ? false : 'TEST_DATABASE_UR
       data: { ownerId: user.id, platform: 'YOUTUBE', remoteAccountId: randomBytes(6).toString('hex'), displayName: 'Ch', accessTokenEnc: 'enc' },
     });
     const job = await db.publishJob.create({
-      data: { videoId: video.id, revision: 1, platform: 'YOUTUBE', socialAccountId: account.id, idempotencyKey: randomBytes(8).toString('hex'), title: 't', description: 'd', status: 'PUBLISHED' },
+      data: {
+        videoId: video.id,
+        revision: 1,
+        platform: 'YOUTUBE',
+        socialAccountId: account.id,
+        idempotencyKey: randomBytes(8).toString('hex'),
+        title: 't',
+        description: 'd',
+        status: 'PUBLISHED',
+      },
     });
     await db.publishLog.create({ data: { publishJobId: job.id, event: 'published' } });
 

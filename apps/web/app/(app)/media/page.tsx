@@ -47,14 +47,14 @@ const origin = (a: Asset) =>
       ? 'AI clip'
       : 'AI picture'
     : a.provider === 'openverse'
-    ? 'Free stock photo'
-    : a.provider === 'ffmpeg'
-      ? 'Rendered video'
-      : a.provider === 'avs'
-        ? 'Captions file'
-        : a.provider === 'elevenlabs'
-          ? 'Narration'
-          : 'Your upload';
+      ? 'Free stock photo'
+      : a.provider === 'ffmpeg'
+        ? 'Rendered video'
+        : a.provider === 'avs'
+          ? 'Captions file'
+          : a.provider === 'elevenlabs'
+            ? 'Narration'
+            : 'Your upload';
 const usable = (a: Asset) => a.confirmed && (a.scanStatus === 'CLEAN' || a.scanStatus === 'NOT_SCANNED');
 const blocked = (a: Asset) => a.scanStatus === 'INFECTED' || a.scanStatus === 'FAILED';
 const fmtSize = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -246,7 +246,13 @@ export default function MediaPage() {
           ) : shown.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line px-6 py-14 text-center">
               <p className="font-medium">
-                {source.length === 0 ? (tab === 'mine' ? 'No uploads yet' : tab === 'found' ? 'No found or AI pictures yet' : 'Nothing made yet') : 'Nothing matches'}
+                {source.length === 0
+                  ? tab === 'mine'
+                    ? 'No uploads yet'
+                    : tab === 'found'
+                      ? 'No found or AI pictures yet'
+                      : 'Nothing made yet'
+                  : 'Nothing matches'}
               </p>
               <p className="mt-1 text-sm text-muted">
                 {source.length === 0

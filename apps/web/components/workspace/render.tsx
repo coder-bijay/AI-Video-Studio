@@ -46,7 +46,12 @@ export function RenderCard({ item, onStarted }: { item: ContentItem; onStarted: 
   const newest = existing.data?.[0] ?? null;
   const render = useMutation({
     mutationFn: (target: RenderTarget) =>
-      api.post<{ videoId: string; jobId: string; sameRevision?: boolean }>(`/script-versions/${latest!.id}/generate-video`, { ...opts, watermark, target, music: musicChoice(music) ?? null }),
+      api.post<{ videoId: string; jobId: string; sameRevision?: boolean }>(`/script-versions/${latest!.id}/generate-video`, {
+        ...opts,
+        watermark,
+        target,
+        music: musicChoice(music) ?? null,
+      }),
     onSuccess: (r) => {
       setAsking(false);
       if (r.sameRevision) toast('info', 'Updating the existing revision');

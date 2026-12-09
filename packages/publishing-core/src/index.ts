@@ -4,7 +4,15 @@ import type { Platform } from '@avs/shared-types';
 export * from './types';
 import { InstagramAdapter } from './instagram';
 import { TikTokAdapter } from './tiktok';
-import { type AppCredentials, type PlatformAdapter, type PlatformCapabilities, type PublishRequest, type PublishResult, type ThumbnailSpec, type TokenSet } from './types';
+import {
+  type AppCredentials,
+  type PlatformAdapter,
+  type PlatformCapabilities,
+  type PublishRequest,
+  type PublishResult,
+  type ThumbnailSpec,
+  type TokenSet,
+} from './types';
 
 /* ------------------------------- Helpers ------------------------------- */
 
@@ -18,7 +26,6 @@ export function pkce() {
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   return { verifier, challenge, state: randomBytes(24).toString('base64url') };
 }
-
 
 /**
  * Checks a media-library asset against a platform's thumbnail rules before a publish
@@ -272,14 +279,26 @@ const PLATFORM_IDS: Platform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK'];
  * Turns an owner's stored ProviderCredential rows into app keys per platform. A row that no
  * longer decrypts (rotated ENCRYPTION_KEY) or is malformed is skipped, so .env applies instead.
  */
-export function decodeAppCredentials(rows: { provider: string; secretEnc: string }[], decrypt: (enc: string) => string): Partial<Record<Platform, AppCredentials>> {
+export function decodeAppCredentials(
+  rows: { provider: string; secretEnc: string }[],
+  decrypt: (enc: string) => string,
+): Partial<Record<Platform, AppCredentials>> {
   const out: Partial<Record<Platform, AppCredentials>> = {};
   for (const p of PLATFORM_IDS) {
     const row = rows.find((r) => r.provider === appCredentialKey(p));
     if (!row) continue;
     try {
       const v: unknown = JSON.parse(decrypt(row.secretEnc));
-      if (v && typeof v === 'object' && 'clientId' in v && 'clientSecret' in v && typeof v.clientId === 'string' && typeof v.clientSecret === 'string' && v.clientId && v.clientSecret) {
+      if (
+        v &&
+        typeof v === 'object' &&
+        'clientId' in v &&
+        'clientSecret' in v &&
+        typeof v.clientId === 'string' &&
+        typeof v.clientSecret === 'string' &&
+        v.clientId &&
+        v.clientSecret
+      ) {
         out[p] = { clientId: v.clientId, clientSecret: v.clientSecret };
       }
     } catch {

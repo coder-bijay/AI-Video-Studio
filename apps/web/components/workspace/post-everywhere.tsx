@@ -38,7 +38,11 @@ export function PostEverywhereDialog({ open, onClose, video, title }: { open: bo
   const accounts = useQuery({ queryKey: ['social-accounts'], queryFn: () => api.get<ChannelAccount[]>('/social-accounts'), enabled: open });
   const caps = useQuery({ queryKey: ['platforms'], queryFn: () => api.get<Caps[]>('/platforms'), enabled: open });
   const channels = useChannels();
-  const thumb = useQuery({ queryKey: ['thumbnail', video.id, video.revision], queryFn: () => api.get<{ assetId: string | null; url: string | null }>(`/videos/${video.id}/thumbnail`), enabled: open });
+  const thumb = useQuery({
+    queryKey: ['thumbnail', video.id, video.revision],
+    queryFn: () => api.get<{ assetId: string | null; url: string | null }>(`/videos/${video.id}/thumbnail`),
+    enabled: open,
+  });
   const tags = useQuery({
     queryKey: ['hashtags', video.id],
     queryFn: () => api.get<{ platform: PlatformId; hashtags: string[] }[]>(`/videos/${video.id}/hashtags`),
@@ -148,13 +152,13 @@ export function PostEverywhereDialog({ open, onClose, video, title }: { open: bo
               </li>
             );
           })}
-          {!inScope.length && accounts.data?.some((a) => a.status === 'CONNECTED') && <li className="px-3 py-2 text-muted">No connected accounts in this channel.</li>}
+          {!inScope.length && accounts.data?.some((a) => a.status === 'CONNECTED') && (
+            <li className="px-3 py-2 text-muted">No connected accounts in this channel.</li>
+          )}
         </ul>
 
         <div className="flex gap-3 rounded-lg bg-slate-50 p-3">
-          {thumb.data?.url ? (
-            <img src={thumb.data.url} alt="Auto thumbnail" className="h-20 w-36 shrink-0 rounded-md object-cover" />
-          ) : null}
+          {thumb.data?.url ? <img src={thumb.data.url} alt="Auto thumbnail" className="h-20 w-36 shrink-0 rounded-md object-cover" /> : null}
           <div className="min-w-0 text-xs text-muted">
             <p className="text-sm font-medium text-ink">{title}</p>
             <p>Title, caption and hashtags come from the approved script; any image credits are added automatically.</p>
