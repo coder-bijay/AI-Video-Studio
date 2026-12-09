@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { evidenceExcerpts, extractMetadata, htmlToText } from './extract.js';
+import { evidenceExcerpts, extractMetadata, htmlToText, specExcerpts } from './extract.js';
 import { FetchFailedError, type FetchedPage } from './net/safe-fetch.js';
 import { normalizeUrl, siteOf, UnsafeUrlError, urlFingerprint } from './net/url.js';
 import type { ResearchPlan } from './plan.js';
@@ -159,7 +159,10 @@ export async function runResearch(
         modifiedAt: meta?.modifiedAt ?? null,
         contentHash,
         httpStatus: page.status,
-        excerpts: evidenceExcerpts(text, plan.topic),
+        excerpts: [
+          ...evidenceExcerpts(text, plan.topic),
+          ...specExcerpts(text, plan.topic, meta?.title ?? r.title),
+        ],
       };
       // Same content behind different URLs (mirrors, redirects) counts once.
       const dup =

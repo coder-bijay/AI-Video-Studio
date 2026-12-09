@@ -120,3 +120,145 @@ export function evidenceExcerpts(text: string, topic: string, max = 3): string[]
     .sort((a, b) => a.i - b.i)
     .map((x) => x.s);
 }
+
+// Spec sheets are label/value rows ("ENGINE CAPACITY" / "249.07 cc"), not sentences, so the
+// sentence extractor above never sees them. These helpers keep the rows, verbatim.
+const LABEL = /^[\p{L}][\p{L}\p{N} ()/&.'’+-]{0,38}:?$/u;
+const isLabel = (s: string) =>
+  LABEL.test(s) && s.split(/\s+/).length <= 5 && !/[.!?]\s/.test(s) && !/\d{3,}/.test(s);
+const isValue = (s: string) => s.length <= 120 && !/[.!?]\s+\p{Lu}/u.test(s);
+const hasDigit = (s: string) => /\d/.test(s);
+
+interface SpecRow {
+  line: number;
+  /** Last line the row uses (the value line, for two-line rows). */
+  end: number;
+  label: string;
+  value: string;
+}
+
+const CAPS_WORD = /^[\p{Lu}(][\p{Lu}()&/+-]*\)?$/u;
+/** "ENGINE CAPACITY 249.07 cc": an upper-case label run straight into its value. */
+function capsRow(line: string): { label: string; value: string } | null {
+  const words = line.split(/\s+/);
+  let n = 0;
+  while (n < Math.min(4, words.length - 1) && CAPS_WORD.test(words[n] ?? '')) n++;
+  const label = words.slice(0, n).join(' ');
+  const value = words.slice(n).join(' ');
+  if (!n || label.replace(/[^\p{L}]/gu, '').length < 3 || !value || !isValue(value)) return null;
+  return /[\p{Ll}\d]/u.test(words[n] ?? '') ? { label, value } : null;
+}
+
+/**
+ * Rows as pages write them: "Label: value" (or "Label | value") on one line, "LABEL value" with
+ * an upper-case label, or a short label line followed by a value line that starts with a number.
+ */
+function specRows(lines: string[]): SpecRow[] {
+  const rows: SpecRow[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const inline = /^([^:|]{2,40})\s*[:|]\s+(.{1,120})$/.exec(lines[i] ?? '');
+    if (inline?.[1] && inline[2] && isLabel(inline[1].trim()) && isValue(inline[2])) {
+      rows.push({ line: i, end: i, label: inline[1].trim(), value: inline[2].trim() });
+      continue;
+    }
+    const caps = capsRow(lines[i] ?? '');
+    if (caps) {
+      rows.push({ line: i, end: i, ...caps });
+      continue;
+    }
+    const label = lines[i] ?? '';
+    const value = lines[i + 1];
+    if (value !== undefined && isLabel(label) && isValue(value) && /^\d/.test(value)) {
+      rows.push({ line: i, end: i + 1, label: label.replace(/:$/, ''), value });
+      i += 1;
+    } else if (
+      value !== undefined &&
+      isLabel(label) &&
+      label === label.toUpperCase() &&
+      /\p{Lu}/u.test(label) &&
+      isValue(value) &&
+      value.includes(',') &&
+      value !== value.toUpperCase()
+    ) {
+      // ALL-CAPS label with a listed value ("RIDER AIDS" / "Offroad ABS, Ride-by-wire").
+      rows.push({ line: i, end: i + 1, label: label.replace(/:$/, ''), value });
+      i += 1;
+    }
+  }
+  return rows;
+}
+
+/**
+ * Spec-table evidence: each row of a specification table that belongs to the topic's subject,
+ * written as "<heading> – <label>: <value>" where heading, label and value are the page's own
+ * words. Rows are grouped into tables (3+ consecutive rows); a table counts only when the text
+ * just above it (or, failing that, the page title) names the subject, including any model
+ * number in the topic, so a "390" table on the same page never supports a "250" claim.
+ */
+export function specExcerpts(
+  text: string,
+  topic: string,
+  title: string | null,
+  max = 24,
+): string[] {
+  const terms = keywords(topic);
+  const numeric = terms.filter((t) => /\d/.test(t));
+  const names = (s: string) => {
+    const lower = s.toLowerCase();
+    const words = new Set(lower.match(/[\p{L}\p{N}]+/gu) ?? []);
+    const hit = terms.filter((t) => words.has(t)).length;
+    return (
+      hit >= Math.min(2, terms.length) &&
+      hit / terms.length >= 0.34 &&
+      numeric.every((n) => words.has(n))
+    );
+  };
+  const lines = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  // A "row" that names the subject ("KTM 250 Adventure") is the table's heading, not a spec.
+  const rows = specRows(lines).filter((r) => !names(`${r.label} ${r.value}`));
+  const tables: SpecRow[][] = [];
+  for (const r of rows) {
+    const t = tables.at(-1);
+    const last = t?.at(-1);
+    if (t && last && r.line === last.end + 1) t.push(r);
+    else tables.push([r]);
+  }
+  const out: string[] = [];
+  const seen = new Set<string>();
+  let floor = 0;
+  for (const t of tables) {
+    const first = t[0];
+    const top = floor;
+    floor = (t.at(-1)?.end ?? 0) + 1;
+    if (t.length < 3 || !first || t.filter((r) => hasDigit(r.value)).length < 2) continue;
+    // The heading: short lines right above the table (never inside an earlier one), up to 6 back.
+    const above = lines
+      .slice(Math.max(top, first.line - 6), first.line)
+      .filter((l) => l.length <= 60 && !l.startsWith('-'));
+    let heading = '';
+    for (let k = above.length; k > 0; k--) {
+      const candidate = above.slice(above.length - k).join(' ');
+      if (names(candidate)) {
+        // Trim leading lines that do not help name the subject.
+        let start = above.length - k;
+        while (start < above.length - 1 && names(above.slice(start + 1).join(' '))) start++;
+        heading = above.slice(start).join(' ');
+        break;
+      }
+    }
+    // Else the page title, cut to the part that names the subject ("2025 KTM 250 ADVENTURE").
+    if (!heading && title) heading = title.split(/\s+[|–—-]\s+/).find((p) => names(p)) ?? '';
+    if (!heading) continue;
+    for (const r of t) {
+      const s = `${heading} – ${r.label}: ${r.value}`;
+      if (s.length > 400 || seen.has(s)) continue;
+      seen.add(s);
+      out.push(s);
+      if (out.length >= max) return out;
+    }
+  }
+  return out;
+}

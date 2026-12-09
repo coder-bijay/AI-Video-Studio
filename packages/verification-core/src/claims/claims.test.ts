@@ -52,6 +52,22 @@ describe('matchEvidence (P06-BE-03)', () => {
     ).toBe('CONTRADICTS');
   });
 
+  it('needs every figure in the claim, even when a model number matches', () => {
+    // "250" is in both; the power figure is not. Sharing one number must not count as support.
+    const spec = src('k', 'ktm.com', ['2025 KTM 250 ADVENTURE – Power: 31 PS']);
+    expect(matchEvidence("The KTM 250 Adventure's power is 31 PS.", [spec])[0]?.stance).toBe(
+      'SUPPORTS',
+    );
+    expect(matchEvidence("The KTM 250 Adventure's power is 35 PS.", [spec])[0]?.stance).toBe(
+      'CONTRADICTS',
+    );
+    // A close sentence without the claim's figure at all is context, not support.
+    const prose = src('p', 'ktm.com', ['The KTM 250 Adventure has plenty of power.']);
+    expect(matchEvidence("The KTM 250 Adventure's power is 31 PS.", [prose])[0]?.stance).not.toBe(
+      'SUPPORTS',
+    );
+  });
+
   it('ignores sources without readable evidence', () => {
     expect(
       matchEvidence('Cats purr.', [src('x', 'x.org', ['Cats purr.'], { status: 'INACCESSIBLE' })]),

@@ -57,13 +57,15 @@ export function matchEvidence(claim: string, sources: EvidenceSource[]): Evidenc
         const score = coverage(claim, sentence);
         if (score < CONTEXT_MIN) continue;
         const nums = numbersIn(sentence);
-        const numberConflict =
-          claimNums.length > 0 && nums.length > 0 && !claimNums.some((n) => nums.includes(n));
+        // Every figure in the claim must be in the sentence. Sharing one number is not enough:
+        // "KTM 250 … 35 PS" shares "250" with "KTM 250 … Power: 31 PS" and is still wrong.
+        const missingNums = claimNums.filter((n) => !nums.includes(n));
+        const numberConflict = missingNums.length > 0 && nums.some((n) => !claimNums.includes(n));
         const negationConflict = isNegated(sentence) !== claimNeg;
         const stance: EvidenceRelation =
           score >= 0.6 && (numberConflict || negationConflict)
             ? 'CONTRADICTS'
-            : score >= SUPPORT_MIN && !(claimNums.length && !nums.length)
+            : score >= SUPPORT_MIN && missingNums.length === 0
               ? 'SUPPORTS'
               : 'CONTEXT';
         const rank = (m: EvidenceMatch) =>
