@@ -175,6 +175,11 @@ export function scriptIssues(
     claims: TraceClaim[];
     compareWording: boolean;
     factualPath: boolean;
+    /**
+     * false: fact-checking is off for this video, so facts are not traced to claims (the AI wrote
+     * them under careful-fact rules). Safety and originality checks still run.
+     */
+    factCheck?: boolean;
     rules: { disallowedTopics: readonly string[]; bannedPhrases: readonly string[] };
     /** Texts the script must not copy (source excerpts). */
     references?: readonly OriginalityReference[];
@@ -195,9 +200,11 @@ export function scriptIssues(
   ];
   // On the fictional path no claims exist, so any scene marked factual is an error by design.
   return [
-    ...checkScriptTraceability(s.scenes, opts.factualPath ? opts.claims : [], {
-      compareWording: opts.compareWording,
-    }),
+    ...(opts.factCheck === false
+      ? []
+      : checkScriptTraceability(s.scenes, opts.factualPath ? opts.claims : [], {
+          compareWording: opts.compareWording,
+        })),
     ...checkScriptSafety(texts, opts.rules),
     ...checkOriginality(s.scenes, opts.references ?? [], {
       claimText: new Map(

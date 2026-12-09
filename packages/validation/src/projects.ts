@@ -106,6 +106,8 @@ export const createContentItemSchema = z
     languages: languagesSchema.optional(),
     /** Defaults to the project's category when omitted. */
     category: categorySchema.optional(),
+    /** Check facts against sources before the script (off by default). */
+    factCheck: z.boolean().default(false),
     ...modeAndBriefShape,
   })
   .superRefine(refineModeAndBrief);
@@ -121,6 +123,7 @@ export const updateContentItemSchema = z
     mode: videoModeSchema,
     /** Replaces the whole brief; the mode's requirements are checked against the result. */
     brief: videoBriefSchema,
+    factCheck: z.boolean(),
   })
   .partial()
   .refine((p) => Object.keys(p).length > 0, { error: 'Nothing to update' });

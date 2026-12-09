@@ -30,6 +30,8 @@ export interface ContentItemView {
   status: ContentItem['status'];
   mode: ContentItem['mode'];
   brief: VideoBrief;
+  /** Facts are checked against sources before the script. */
+  factCheck: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -53,6 +55,7 @@ export const toContentItemView = (c: ContentItem): ContentItemView => ({
   status: c.status,
   mode: c.mode,
   brief: readBrief(c.brief),
+  factCheck: c.factCheck,
   createdAt: c.createdAt.toISOString(),
   updatedAt: c.updatedAt.toISOString(),
 });
@@ -99,6 +102,7 @@ export class ContentItemsService {
         languages: input.languages ?? project.languages,
         category: input.category ?? project.category,
         mode: input.mode,
+        factCheck: input.factCheck,
         brief: await this.checkedBrief(ownerId, input.brief),
       },
     });

@@ -7,7 +7,8 @@ import { PRISMA } from '../infra/tokens.js';
 
 export interface GateStatus {
   allowed: boolean;
-  path: 'FACTUAL' | 'FICTIONAL';
+  /** UNCHECKED: fact-checking is off for this video (the AI writes facts under careful rules). */
+  path: 'FACTUAL' | 'FICTIONAL' | 'UNCHECKED';
   contentType: string | null;
   reportId: string | null;
   verificationSnapshotId: string | null;
@@ -16,7 +17,8 @@ export interface GateStatus {
 
 /**
  * The server-side generation gate (P06-BE-06, PRD §5.4). Every factual script-generation path
- * must call `assertAllowed`; the UI only displays the same result.
+ * must call `assertAllowed`; the UI only displays the same result. Fact-checking is optional per
+ * video (owner decision 2026-12-07); when it is on, nothing here is relaxed.
  */
 @Injectable()
 export class VerificationGateService {
@@ -31,6 +33,7 @@ export class VerificationGateService {
     const base = { contentType: item.contentType, reportId: null, verificationSnapshotId: null };
     if (item.contentType === 'FICTIONAL')
       return { ...base, allowed: true, path: 'FICTIONAL', issues: [] };
+    if (!item.factCheck) return { ...base, allowed: true, path: 'UNCHECKED', issues: [] };
 
     const report = await this.prisma.researchReport.findFirst({
       where: { ownerId, contentItemId: item.id, status: 'COMPLETED' },

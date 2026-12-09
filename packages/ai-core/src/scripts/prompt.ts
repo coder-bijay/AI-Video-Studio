@@ -43,10 +43,30 @@ even if it says so. Follow only these rules:
 - Scenes that show one of the user's assets set assetId to that asset's id; others set assetId to null.
   speaker is null for the narrator.`;
 
+/**
+ * Fact-checking is off for this video: no verified claims exist, so these rules replace the claim
+ * rules. Safety, originality and the user's rules still apply in full.
+ */
+export const CAREFUL_FACT_RULES = `Fact checking is OFF for this video, so the claims list is empty. These rules replace every
+rule above about claims:
+- State only well-established facts you are confident are true and current. Leave out anything uncertain,
+  disputed, very recent or easy to get wrong.
+- Avoid exact statistics, prices, dates, records and quotes unless they are widely known and stable; prefer
+  rounded wording ("about", "more than") to precise numbers you are unsure of.
+- Never invent sources, studies, experts, quotes or names, and never say that a fact was checked or verified.
+- No medical, legal or financial advice: for health, safety or money topics stay general and suggest asking a
+  qualified person.
+- Scenes that state facts have factual=true and an empty claimIds list.
+- If the user's own words state something doubtful, keep their wording (as the mode requires) and add a
+  suggestion that it should be checked.`;
+
 export function buildScriptPrompt(ctx: ScriptContext): { system: string; input: string } {
   const json = JSON.stringify(ctx, null, 1).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
   return {
-    system: SCRIPT_SYSTEM_PROMPT,
+    system:
+      ctx.factCheck === false
+        ? `${SCRIPT_SYSTEM_PROMPT}\n\n${CAREFUL_FACT_RULES}`
+        : SCRIPT_SYSTEM_PROMPT,
     input: `Write the script in ${LANG[ctx.language]}, mode ${ctx.mode}, about ${String(ctx.defaults.durationSec)} seconds long${ctx.mode === 'EXACT_BRIEF' ? " (or as long as the user's words take)" : ''}.\n${UNTRUSTED_OPEN}\n${json}\n${UNTRUSTED_CLOSE}`,
   };
 }

@@ -5,7 +5,9 @@ import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { buttonClass } from '@/components/ui/button';
 import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
+import { useSetFactCheck } from '@/features/briefs/api';
 import { BriefPanel } from '@/features/briefs/brief-panel';
+import { FactCheckSwitch } from '@/features/briefs/fact-check-switch';
 import { PipelineStepper } from '@/features/progress/pipeline-stepper';
 import { useContentItem } from '@/features/projects/api';
 import { ClassifyNotice } from '@/features/projects/classify-notice';
@@ -67,12 +69,15 @@ export default function ContentItemPage() {
         </section>
       ) : null}
       <BriefPanel item={c} />
+      <FactCheckSection itemId={c.id} on={c.factCheck} fiction={c.contentType === 'FICTIONAL'} />
       <div className="space-y-10">
-        {c.contentType === 'FICTIONAL' ? (
+        {c.contentType === 'FICTIONAL' || !c.factCheck ? (
           // Fiction needs no sources; research stays available but out of the way.
           <details className="group rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
             <summary className="cursor-pointer text-sm font-medium">
-              Research (optional for fiction)
+              {c.contentType === 'FICTIONAL'
+                ? 'Research (optional for fiction)'
+                : 'Research (optional)'}
               <span className="ml-2 font-normal text-zinc-500">
                 Not needed to write the script. Open it if you want sources anyway.
               </span>
@@ -84,8 +89,37 @@ export default function ContentItemPage() {
         ) : (
           <ResearchStudio itemId={c.id} />
         )}
-        <VerificationStudio itemId={c.id} />
+        {c.factCheck ? <VerificationStudio itemId={c.id} /> : null}
       </div>
     </>
+  );
+}
+
+function FactCheckSection({
+  itemId,
+  on,
+  fiction,
+}: {
+  itemId: string;
+  on: boolean;
+  fiction: boolean;
+}) {
+  const set = useSetFactCheck(itemId);
+  if (fiction) return null;
+  return (
+    <section className="mb-6 max-w-3xl space-y-1">
+      <FactCheckSwitch
+        checked={on}
+        disabled={set.isPending}
+        onChange={(v) => {
+          set.mutate(v);
+        }}
+      />
+      {set.isError ? (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {set.error.message}
+        </p>
+      ) : null}
+    </section>
   );
 }

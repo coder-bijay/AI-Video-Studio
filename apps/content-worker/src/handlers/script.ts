@@ -92,7 +92,9 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
     let researchSnapshotId: string | null = null;
     // Source text the script must not copy (originality check).
     let references: OriginalityReference[] = [];
-    const factualPath = item.contentType !== 'FICTIONAL';
+    // Fact-checking is optional per video (owner decision 2026-12-07); when it is on, nothing is relaxed.
+    const factualPath = item.factCheck && item.contentType !== 'FICTIONAL';
+    const unchecked = !item.factCheck && item.contentType !== 'FICTIONAL';
     if (factualPath) {
       if (!data.verificationSnapshotId)
         return fail('Factual content needs a verification snapshot');
@@ -230,6 +232,7 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
           .join('\n'),
       },
       claims: assertable,
+      ...(unchecked ? { factCheck: false } : {}),
       instructions: data.instructions,
       references: {
         contextSnapshotId: ctxSnap.id,
@@ -253,6 +256,7 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
         // Claims are quoted from (English) sources; wording is compared only in that language.
         compareWording: content.language === CLAIMS_LANGUAGE,
         factualPath,
+        ...(unchecked ? { factCheck: false } : {}),
         rules: checkRules,
         references: rules.data.safety.requireOriginality ? references : [],
       });

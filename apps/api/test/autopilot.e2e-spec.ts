@@ -34,6 +34,7 @@ describe('Autopilot (e2e)', () => {
         title,
         mode: 'IDEA',
         brief: { autopilot },
+        factCheck: true,
       }).expect(201)
     ).body.id as string;
     await t.prisma.contentItem.update({ where: { id }, data: { contentType } });

@@ -531,10 +531,6 @@ export type ContentRuleSetUncheckedUpdateManyWithoutOwnerNestedInput = {
   deleteMany?: Prisma.ContentRuleSetScalarWhereInput | Prisma.ContentRuleSetScalarWhereInput[]
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type NullableIntFieldUpdateOperationsInput = {
   set?: number | null
   increment?: number

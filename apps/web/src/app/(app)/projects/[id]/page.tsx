@@ -12,6 +12,7 @@ import { ApiError } from '@uvs/api-client';
 import { EMPTY_BRIEF } from '@uvs/validation';
 import { type BriefDraft, BriefEditor, briefErrors } from '@/features/briefs/brief-editor';
 import { MODE_INFO } from '@/features/briefs/modes';
+import { FactCheckSwitch } from '@/features/briefs/fact-check-switch';
 import { useContentItems, useCreateContentItem, useProject } from '@/features/projects/api';
 import { CATEGORY_LABELS, formatDate, LANGUAGE_LABELS, STATUS_LABELS } from '@/lib/labels';
 
@@ -21,6 +22,7 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
   const [prompt, setPrompt] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<BriefDraft>({ mode: 'IDEA', brief: EMPTY_BRIEF });
+  const [factCheck, setFactCheck] = useState(false);
   const fieldErrors = create.error instanceof ApiError ? briefErrors(create.error.details) : {};
   return (
     <form
@@ -32,12 +34,19 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
           return;
         }
         create.mutate(
-          { title: title.trim(), prompt: prompt.trim(), mode: draft.mode, brief: draft.brief },
+          {
+            title: title.trim(),
+            prompt: prompt.trim(),
+            mode: draft.mode,
+            brief: draft.brief,
+            factCheck,
+          },
           {
             onSuccess: () => {
               setTitle('');
               setPrompt('');
               setDraft({ mode: 'IDEA', brief: EMPTY_BRIEF });
+              setFactCheck(false);
               onDone();
             },
             onError: (err) => {
@@ -63,7 +72,7 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
         label="Prompt"
         hint={
           draft.mode === 'IDEA'
-            ? 'One line is enough, e.g. “a bedtime story about a lost kite”. Factual topics are researched and verified first.'
+            ? 'One line is enough, e.g. “a bedtime story about a lost kite”.'
             : 'Describe the video. The details below shape it.'
         }
         value={prompt}
@@ -80,6 +89,7 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
         errors={fieldErrors}
         projectId={projectId}
       />
+      <FactCheckSwitch checked={factCheck} onChange={setFactCheck} />
       <div className="flex gap-2">
         <Button type="submit" disabled={create.isPending}>
           {create.isPending ? 'Adding…' : 'Add content idea'}

@@ -209,7 +209,7 @@ export class MediaService {
         'SCRIPT_NOT_TRACEABLE',
         'This script version has blocking issues; fix them and save a new version first',
       );
-    if (v.item.contentType !== 'FICTIONAL') {
+    if (v.item.factCheck && v.item.contentType !== 'FICTIONAL') {
       if (!v.verificationSnapshotId)
         throw unprocessable(
           'SCRIPT_NOT_VERIFIED',

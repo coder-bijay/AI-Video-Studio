@@ -11,7 +11,7 @@ import {
   translateScript,
 } from './generate.js';
 import { heuristicScript } from './heuristic.js';
-import { buildScriptPrompt } from './prompt.js';
+import { buildScriptPrompt, CAREFUL_FACT_RULES, SCRIPT_SYSTEM_PROMPT } from './prompt.js';
 import { scriptContentSchema, totalDuration } from './schema.js';
 
 const ctx = (over: Partial<ScriptContext> = {}): ScriptContext => ({
@@ -128,5 +128,32 @@ describe('generateScript / translateScript', () => {
     const en = heuristicScript(ctx());
     const ne = { ...en, scenes: en.scenes.slice(1) };
     expect(checkTranslationConsistency(en, ne)[0]?.code).toBe('STRUCTURE_MISMATCH');
+  });
+});
+
+describe('fact check off (owner decision 2026-12-07)', () => {
+  it('adds the careful-fact rules only when fact checking is off', () => {
+    expect(buildScriptPrompt(ctx()).system).toBe(SCRIPT_SYSTEM_PROMPT);
+    const off = buildScriptPrompt(ctx({ claims: [], factCheck: false })).system;
+    expect(off).toContain(CAREFUL_FACT_RULES);
+    expect(off).toMatch(/Never invent sources/);
+  });
+
+  it('lets factual scenes go without claims, but never accepts an invented claim id', () => {
+    const s = heuristicScript(ctx());
+    const unlinked = {
+      ...s,
+      scenes: s.scenes.map((x) => ({ ...x, claimIds: [] as string[] })),
+    };
+    expect(unlinked.scenes.some((x) => x.factual)).toBe(true);
+    expect(checkClaimReferences(unlinked, new Set())).not.toEqual([]);
+    expect(checkClaimReferences(unlinked, new Set(), false)).toEqual([]);
+    expect(checkClaimReferences(s, new Set(), false).map((i) => i.code)).toContain('UNKNOWN_CLAIM');
+  });
+
+  it('changes the context hash, so a script written either way is told apart', () => {
+    expect(assembleScriptContext(ctx({ claims: [], factCheck: false })).hash).not.toBe(
+      assembleScriptContext(ctx({ claims: [] })).hash,
+    );
   });
 });

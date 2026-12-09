@@ -23,7 +23,9 @@ async function resetDb() {
 
 const FACT = 'Cats purr at frequencies between 25 and 150 hertz.';
 
-async function seed(opts: { contentType?: 'FACTUAL' | 'FICTIONAL'; passed?: boolean } = {}) {
+async function seed(
+  opts: { contentType?: 'FACTUAL' | 'FICTIONAL'; passed?: boolean; factCheck?: boolean } = {},
+) {
   const user = await prisma.user.create({
     data: { email: `u${String(Date.now())}@x.test`, passwordHash: 'x', displayName: 'U' },
   });
@@ -38,6 +40,7 @@ async function seed(opts: { contentType?: 'FACTUAL' | 'FICTIONAL'; passed?: bool
       topic: 'cat purring',
       category: 'ANIMALS_NATURE',
       contentType: opts.contentType ?? 'FACTUAL',
+      factCheck: opts.factCheck ?? true,
       status: 'SCRIPTING',
     },
   });
@@ -178,6 +181,34 @@ describe('content.script handler (P07-BE-02..06)', () => {
     expect((await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } })).status).toBe(
       'SUCCEEDED',
     );
+  });
+
+  it('writes without sources when fact checking is off for the video', async () => {
+    const s = await seed({ factCheck: false });
+    await createScriptHandler({ prisma, llm: createMockLlm(), logger })(
+      fakeJob({ ...s.data, data: { ...s.data.data, verificationSnapshotId: null } }),
+      undefined,
+    );
+    const en = await prisma.scriptVersion.findFirstOrThrow({
+      where: { language: 'en' },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(en.traceable).toBe(true);
+    expect(en.verificationSnapshotId).toBeNull();
+    expect(en.claimIds).toEqual([]); // the verified claim of an old report is not used
+    expect((en.context as { factCheck?: boolean }).factCheck).toBe(false);
+    expect((await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } })).status).toBe(
+      'SUCCEEDED',
+    );
+  });
+
+  it('still refuses a missing snapshot when fact checking is on', async () => {
+    const s = await seed();
+    await createScriptHandler({ prisma, llm: createMockLlm(), logger })(
+      fakeJob({ ...s.data, data: { ...s.data.data, verificationSnapshotId: null } }),
+      undefined,
+    ).catch(() => undefined);
+    expect(await prisma.scriptVersion.count()).toBe(0);
   });
 
   it('never overwrites: regenerating adds version 2 (P07-QA-03)', async () => {

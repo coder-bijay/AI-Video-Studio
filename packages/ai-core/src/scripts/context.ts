@@ -84,6 +84,11 @@ export interface ScriptContext {
   template: { customInstructions: string };
   /** Only claims that may be asserted: verified factual claims and creative elements. */
   claims: ScriptClaim[];
+  /**
+   * false: fact-checking is off for this video (owner decision 2026-12-07); there are no claims and
+   * the AI writes facts under CAREFUL_FACT_RULES. Omitted means on (the strict path).
+   */
+  factCheck?: boolean;
   /** Extra instructions typed for this run (untrusted). */
   instructions: string;
   references: {

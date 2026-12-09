@@ -235,6 +235,9 @@ model ContentItem {
   /// The user's brief, validated by videoBriefSchema: duration, own script or steps, assets, product,
   /// reference (style only), music and autopilot.
   brief       Json              @default("{}")
+  /// Source fact-checking (owner decision 2026-12-07): off by default. When on, the verification
+  /// gate applies unchanged; when off, the AI writes facts under careful-fact rules.
+  factCheck   Boolean           @default(false)
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 

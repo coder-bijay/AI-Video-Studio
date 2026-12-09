@@ -41,6 +41,8 @@ export interface ContentItem {
   status: string;
   mode: VideoMode;
   brief: VideoBrief;
+  /** Facts are checked against sources before the script (off by default). */
+  factCheck: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -155,7 +157,13 @@ export function useContentItems(projectId: string) {
 export function useCreateContentItem(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { title: string; prompt: string; mode?: VideoMode; brief?: VideoBrief }) =>
+    mutationFn: (input: {
+      title: string;
+      prompt: string;
+      mode?: VideoMode;
+      brief?: VideoBrief;
+      factCheck?: boolean;
+    }) =>
       api.post<ContentItem>(`/projects/${projectId}/content-items`, input).then(async (item) => {
         // Classify it right away through the understanding job. If that cannot start now, the item
         // page offers the same action, so creation still succeeds.

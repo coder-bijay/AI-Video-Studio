@@ -115,7 +115,10 @@ describe('Assets and media (e2e)', () => {
       await post('/projects', { name: 'Cat Facts', category: 'ANIMALS_NATURE' }).expect(201)
     ).body.id;
     itemId = (
-      await post(`/projects/${projectId}/content-items`, { title: 'Why cats purr' }).expect(201)
+      await post(`/projects/${projectId}/content-items`, {
+        title: 'Why cats purr',
+        factCheck: true,
+      }).expect(201)
     ).body.id;
     await t.prisma.contentItem.update({
       where: { id: itemId },

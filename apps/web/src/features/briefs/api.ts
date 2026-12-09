@@ -29,6 +29,19 @@ export function useSaveBrief(itemId: string) {
   });
 }
 
+/** Switch source fact-checking on or off for one video. */
+export function useSetFactCheck(itemId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (factCheck: boolean) =>
+      api.patch<ContentItem>(`/content-items/${itemId}`, { factCheck }),
+    onSuccess: (item) => {
+      qc.setQueryData(projectKeys.item(itemId), item);
+      void qc.invalidateQueries({ queryKey: ['content-items', itemId] });
+    },
+  });
+}
+
 export function useAutopilot(itemId: string) {
   return useQuery({
     queryKey: autopilotKey(itemId),

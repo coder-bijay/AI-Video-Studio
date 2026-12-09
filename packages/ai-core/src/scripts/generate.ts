@@ -19,10 +19,14 @@ export interface StructureIssue {
   scene?: number;
 }
 
-/** Claim ids must come from the allowed list; factual scenes must cite at least one (P07-BE-04). */
+/**
+ * Claim ids must come from the allowed list; factual scenes must cite at least one (P07-BE-04),
+ * unless fact-checking is off for the video (`requireClaims` false), when there are no claims.
+ */
 export function checkClaimReferences(
   content: ScriptContent,
   allowed: Set<string>,
+  requireClaims = true,
 ): StructureIssue[] {
   const issues: StructureIssue[] = [];
   content.scenes.forEach((s, i) => {
@@ -33,7 +37,7 @@ export function checkClaimReferences(
           message: `Scene ${String(i + 1)} cites an unknown claim`,
           scene: i,
         });
-    if (s.factual && !s.claimIds.length)
+    if (requireClaims && s.factual && !s.claimIds.length)
       issues.push({
         code: 'FACTUAL_WITHOUT_CLAIM',
         message: `Scene ${String(i + 1)} states facts without a verified claim`,
@@ -117,7 +121,7 @@ export async function generateScript(
   });
   const content: ScriptContent = { ...output, language: ctx.language, mode: ctx.mode };
   const issues = [
-    ...checkClaimReferences(content, new Set(ctx.claims.map((c) => c.id))),
+    ...checkClaimReferences(content, new Set(ctx.claims.map((c) => c.id)), ctx.factCheck !== false),
     ...checkAssetReferences(content, new Set(ctx.assets.map((a) => a.id))),
     ...(ctx.mode === 'EXACT_BRIEF' ? checkExactScript(content, ctx.brief.script) : []),
   ];

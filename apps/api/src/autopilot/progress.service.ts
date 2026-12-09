@@ -52,6 +52,9 @@ export class ProgressService {
     if (gate.path === 'FICTIONAL') {
       add('research', 'Research', 'skipped', 'Not needed for fiction');
       add('verify', 'Verify', 'skipped', 'Not needed for fiction');
+    } else if (gate.path === 'UNCHECKED') {
+      add('research', 'Research', 'skipped', 'Fact check is off for this video');
+      add('verify', 'Verify', 'skipped', 'Fact check is off for this video');
     } else {
       const report = await this.prisma.researchReport.findFirst({
         where: { ownerId, contentItemId: item.id },

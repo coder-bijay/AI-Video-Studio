@@ -140,7 +140,7 @@ export class ScriptsService {
         contentItemId: item.id,
         contextSnapshotId: ctx.id,
         languages,
-        verificationSnapshotId: gate.path === 'FICTIONAL' ? null : gate.verificationSnapshotId,
+        verificationSnapshotId: gate.path === 'FACTUAL' ? gate.verificationSnapshotId : null,
         instructions: input.instructions,
       },
     };
@@ -250,6 +250,10 @@ export class ScriptsService {
       claims: (vs?.claims ?? []) as unknown as TraceClaim[],
       compareWording: content.language === CLAIMS_LANGUAGE,
       factualPath: !!parent.verificationSnapshotId,
+      // Written with fact-checking off: facts are not traced to claims (safety and originality still are).
+      ...((parent.context as { factCheck?: boolean } | null)?.factCheck === false
+        ? { factCheck: false }
+        : {}),
       rules: rules.success
         ? {
             disallowedTopics: rules.data.safety.disallowedTopics,

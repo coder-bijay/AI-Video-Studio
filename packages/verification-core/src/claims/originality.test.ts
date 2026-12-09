@@ -122,4 +122,27 @@ describe('originality check', () => {
       ),
     ).toEqual([expect.objectContaining({ severity: 'error', words: 43 })]);
   });
+
+  it('with fact checking off, does not trace facts to claims but still checks safety and copying', () => {
+    const s = {
+      title: 't',
+      hook: 'h',
+      intro: '',
+      keyPoints: [],
+      scenes: [{ ...scene('Cats purr at 25 hertz.'), claimIds: [], factual: true }],
+      cta: '',
+      ending: '',
+      metadata: { title: '', description: '', caption: '', thumbnailText: '' },
+    };
+    const base = {
+      claims: [],
+      compareWording: false,
+      factualPath: false,
+      rules: { disallowedTopics: [], bannedPhrases: ['purr'] },
+    };
+    expect(scriptIssues(s, base).map((i) => i.code)).toContain('FACTUAL_WITHOUT_CLAIM');
+    const off = scriptIssues(s, { ...base, factCheck: false }).map((i) => i.code);
+    expect(off).not.toContain('FACTUAL_WITHOUT_CLAIM');
+    expect(off.length).toBeGreaterThan(0); // the banned phrase is still caught
+  });
 });

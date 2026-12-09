@@ -37,8 +37,14 @@ with ducking, autopilot) are not ported again.
       with `license=cc0,pdm`, Flickr left out (its marks are often wrong), and each result's
       license is checked again before use. Credits stay as a courtesy. Camera motion on photo
       scenes was already in the rebuild (template motion), so it needed no port.
-- [ ] **P23-06 Optional fact check** (owner decision, 7 Dec), off by default; when on, the gate is
-      unchanged.
+- [x] **P23-06 Optional fact check** (owner decision, 7 Dec). `ContentItem.factCheck`, off by
+      default for new videos ("Check facts against sources" on New video and on the video page;
+      `factCheck` on create and PATCH). Off: the gate answers `path: UNCHECKED`, no research or
+      verification is needed, and the AI writes under `CAREFUL_FACT_RULES` (only well-known facts,
+      rounded numbers, no invented sources, never claims a fact was checked); facts are not traced to
+      claims, while safety, rules and originality checks still run. On: the gate, the worker's
+      snapshot check and media's re-check are exactly as before. Existing videos were switched on by
+      the migration, so nothing already made changes path.
 - [ ] **P23-07 Autopilot retries passing failures** (busy or rate-limited providers) by itself.
 - [ ] **P23-08 Fact check follows the prompt** (number of facts asked for, the subject).
 - [ ] **P23-09 Fair job queue**: short steps never wait behind long renders.
@@ -53,6 +59,10 @@ with ducking, autopilot) are not ported again.
 - P23-04: API `voices.e2e-spec.ts` (kids first, stale list, outage message, library list and
   English fallback, only listed voices added, voice choice for autopilot); `video-core` media
   tests (library filters: free, language, kids words; https-only samples; full library message).
+- P23-06: API `scripts.e2e-spec.ts` (off by default, UNCHECKED path, gate back when switched
+  on); content worker (script written without a snapshot only when off); `ai-core` (careful rules
+  in the prompt, claim ids still checked); `verification-core` (no tracing when off, safety kept).
+  The strict-path tests now ask for `factCheck: true`.
 - P23-05: `video-core` free providers (search parameters, a CC BY result skipped).
 - P23-03: `ai-core` `failover.test.ts` (hand-over, cooldowns, all busy, cancel, factory order,
   Claude request shape and errors); content-worker config.

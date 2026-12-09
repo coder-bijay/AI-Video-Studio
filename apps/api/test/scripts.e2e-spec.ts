@@ -135,7 +135,10 @@ describe('Script Studio (e2e)', () => {
       }).expect(201)
     ).body.id;
     itemId = (
-      await post(`/projects/${projectId}/content-items`, { title: 'Why cats purr' }).expect(201)
+      await post(`/projects/${projectId}/content-items`, {
+        title: 'Why cats purr',
+        factCheck: true,
+      }).expect(201)
     ).body.id;
     await t.prisma.contentItem.update({ where: { id: itemId }, data: { contentType: 'FACTUAL' } });
   });
@@ -350,6 +353,35 @@ describe('Script Studio (e2e)', () => {
     expect(t.queue.jobs.at(-1)).toMatchObject({
       payload: { data: { verificationSnapshotId: null, languages: ['en'] } },
     });
+  });
+
+  it('writes the script without research when fact checking is off, and the gate returns when it is on', async () => {
+    const projectId = (await get(`/content-items/${itemId}`).expect(200)).body.projectId as string;
+    const created = (
+      await post(`/projects/${projectId}/content-items`, { title: 'Why dogs wag' }).expect(201)
+    ).body;
+    expect(created.factCheck).toBe(false); // off by default
+    await t.prisma.contentItem.update({
+      where: { id: created.id },
+      data: { contentType: 'FACTUAL' },
+    });
+    const gate = (await get(`/content-items/${created.id}/verification-gate`).expect(200)).body;
+    expect(gate).toMatchObject({ allowed: true, path: 'UNCHECKED', issues: [] });
+    const res = await post(`/content-items/${created.id}/scripts/generate`).expect(202);
+    expect(res.body.path).toBe('UNCHECKED');
+    expect(t.queue.jobs.at(-1)).toMatchObject({
+      payload: { data: { contentItemId: created.id, verificationSnapshotId: null } },
+    });
+    await t.prisma.generationJob.updateMany({ data: { status: 'SUCCEEDED' } });
+
+    // Switched on: the strict gate applies again, unchanged.
+    await agent
+      .patch(`/api/v1/content-items/${created.id}`)
+      .set('x-csrf-token', csrf)
+      .send({ factCheck: true })
+      .expect(200);
+    const blocked = await post(`/content-items/${created.id}/scripts/generate`).expect(422);
+    expect(blocked.body.code).toBe('VERIFICATION_GATE_BLOCKED');
   });
 
   it("hides another owner's scripts (404)", async () => {
