@@ -39,6 +39,10 @@ Instagram. Existing features stay as they are; each item adds to them.
       version, re-checked like any edit; the old one is never changed.
       **Quick edits** (Tighter, Faster pace, Calmer, No music) rewrite timing, transitions and music
       in one click, never the words, and undo like any other change.
+      **Tell the editor** takes plain instructions ("delete the last scene, make scene 1 6 seconds
+      and use fades") and applies them in order as one undo step: scenes, lengths, order,
+      transitions, music, looks, sounds, on-screen text and title. It is rule-based, so it never
+      invents words; an instruction it cannot follow is explained and nothing is changed.
 - [x] **P24-05 Every kind of input, end to end.** Videos made live from each kind of input; bugs
       found are fixed. Results and fixes: [phase-24-live-run.md](phase-24-live-run.md).
 - [x] **P24-06 Designed thumbnails.** Each render also makes a thumbnail: a clean frame from the
@@ -77,6 +81,10 @@ Instagram. Existing features stay as they are; each item adds to them.
   scenes, with no page errors).
 - Quick edits: `apps/web/src/features/scripts/quick-edits.test.ts` (valid scripts, no spoken word
   changed, lengths and tempo stay in their limits however often an edit is applied).
+- Tell the editor: `apps/web/src/features/scripts/copilot.test.ts` (every example works, scene
+  numbers and words, swaps, several steps in order, user's text kept as typed, unknown or
+  impossible instructions explained with nothing half-applied); checked in a browser (an unclear
+  instruction explained; three steps applied; one undo restores all three; no page errors).
 - P24-06: `packages/video-core/src/render/thumbnail.test.ts` (size and shape, headline is plain
   text, real FFmpeg output), `apps/video-worker/src/handlers/render.test.ts` (a thumbnail is stored
   with each render), `apps/publishing-worker/src/handlers/publish.test.ts` (the designed thumbnail
