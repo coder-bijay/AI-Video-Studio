@@ -2,6 +2,12 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@uvs/api-client';
+import {
+  formatsForPlatforms,
+  OUTPUT_PRESET_LABELS,
+  PLATFORM_TARGETS,
+  type PlatformTarget,
+} from '@uvs/validation';
 import type { Language } from '@uvs/shared-types';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -62,12 +68,7 @@ export const REVIEW_TONE = {
   REJECTED: 'red',
   SUPERSEDED: 'neutral',
 } as const;
-const PRESET_LABEL: Record<string, string> = {
-  'portrait-1080': 'Vertical 1080×1920 (9:16)',
-  'portrait-720': 'Vertical 720×1280 (9:16)',
-  'square-1080': 'Square 1080×1080',
-  'landscape-1080': 'Landscape 1920×1080',
-};
+const PRESET_LABEL: Record<string, string> = OUTPUT_PRESET_LABELS;
 
 interface IncompleteDetails {
   missing?: { scene: number; role: string }[];
@@ -241,6 +242,7 @@ function RenderForm({
   const [sceneModes, setSceneModes] = useState<SceneMode[]>(plan.scenes.map(() => 'TEMPLATE'));
   const [output, setOutput] = useState('portrait-1080');
   const [extraOutputs, setExtras] = useState<string[]>([]);
+  const [platforms, setPlatforms] = useState<PlatformTarget[]>([]);
   const [fps, setFps] = useState(30);
   const [burnSubtitles, setBurn] = useState(true);
   const [showTitle, setTitle] = useState(true);
@@ -331,6 +333,32 @@ function RenderForm({
           setSceneModes(sceneModes.map((x, n) => (n === i ? m : x)));
         }}
       />
+
+      <fieldset className="text-xs text-zinc-500">
+        <legend>Made for (sets the frames below; one render, approved together)</legend>
+        <div className="mt-1 flex flex-wrap gap-3">
+          {(Object.keys(PLATFORM_TARGETS) as PlatformTarget[]).map((t) => (
+            <label key={t} className="flex items-center gap-1 text-zinc-700 dark:text-zinc-300">
+              <input
+                type="checkbox"
+                checked={platforms.includes(t)}
+                onChange={(e) => {
+                  const next = e.target.checked
+                    ? [...platforms, t]
+                    : platforms.filter((x) => x !== t);
+                  setPlatforms(next);
+                  const f = formatsForPlatforms(next);
+                  if (f) {
+                    setOutput(f.output);
+                    setExtras(f.extraOutputs);
+                  }
+                }}
+              />
+              {PLATFORM_TARGETS[t].label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col text-xs text-zinc-500">
