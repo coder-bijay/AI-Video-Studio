@@ -33,8 +33,10 @@ with ducking, autopilot) are not ported again.
       `POST /voices/kids/add`). Autopilot narrates kids rhymes with a kids voice and other videos
       with a regular one. During a provider outage the last voice list is served (`stale`), and
       without one the error says the provider is unreachable, never that a key is missing.
-- [ ] **P23-05 Claim-safe media.** Public-domain photos only (CC0 / public domain mark); camera
-      motion on photo scenes.
+- [x] **P23-05 Claim-safe media.** Stock photos are public domain only: Openverse is searched
+      with `license=cc0,pdm`, Flickr left out (its marks are often wrong), and each result's
+      license is checked again before use. Credits stay as a courtesy. Camera motion on photo
+      scenes was already in the rebuild (template motion), so it needed no port.
 - [ ] **P23-06 Optional fact check** (owner decision, 7 Dec), off by default; when on, the gate is
       unchanged.
 - [ ] **P23-07 Autopilot retries passing failures** (busy or rate-limited providers) by itself.
@@ -51,5 +53,6 @@ with ducking, autopilot) are not ported again.
 - P23-04: API `voices.e2e-spec.ts` (kids first, stale list, outage message, library list and
   English fallback, only listed voices added, voice choice for autopilot); `video-core` media
   tests (library filters: free, language, kids words; https-only samples; full library message).
+- P23-05: `video-core` free providers (search parameters, a CC BY result skipped).
 - P23-03: `ai-core` `failover.test.ts` (hand-over, cooldowns, all busy, cancel, factory order,
   Claude request shape and errors); content-worker config.

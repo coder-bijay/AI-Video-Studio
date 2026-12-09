@@ -125,7 +125,7 @@ export class PublishingService {
       [content.success ? content.data.hook : '', content.success ? content.data.cta : '']
         .filter(Boolean)
         .join('\n\n');
-    // Openly licensed images must credit their authors (CC BY and similar).
+    // Stock photos are public domain; their credits are still listed as a courtesy.
     const credited = await this.prisma.mediaSelection.findMany({
       where: { scriptVersionId: v.scriptVersionId, ownerId, asset: { attribution: { not: null } } },
       orderBy: { sceneIndex: 'asc' },

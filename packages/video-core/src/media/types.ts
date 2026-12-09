@@ -76,7 +76,7 @@ export interface ImageResult {
   extension: string;
   width: number;
   height: number;
-  /** Credit line for openly licensed stock images (shown in the library and post credits). */
+  /** Credit line for public domain stock images (shown in the library and post credits). */
   attribution?: string | undefined;
   /** Where a stock image came from. */
   sourceUrl?: string | undefined;

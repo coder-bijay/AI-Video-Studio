@@ -43,10 +43,17 @@ export function keywordsOf(prompt: string, max = 4): string[] {
   return [...new Set(words)].slice(0, max);
 }
 
+/** Licenses no one can claim: CC0 and the public domain mark (owner rule: nothing claimable). */
+export const PUBLIC_DOMAIN_LICENSES = ['cc0', 'pdm'] as const;
+const isPublicDomain = (license: string | undefined) =>
+  (PUBLIC_DOMAIN_LICENSES as readonly string[]).includes((license ?? '').toLowerCase());
+
 /**
- * Openly licensed photos from Openverse (free, no key). Search runs on the scene's keywords;
- * the image is downloaded through Openverse's own image proxy, so the worker never fetches
- * arbitrary hosts. Each image carries its attribution. With no match, a plain background.
+ * Public domain photos from Openverse (free, no key): CC0 or the public domain mark only, so
+ * nothing in a video can be claimed. Flickr is left out because its public domain marks are often
+ * set by people who do not own the photo. Search runs on the scene's keywords; the image is
+ * downloaded through Openverse's own image proxy, so the worker never fetches arbitrary hosts.
+ * Each image keeps its attribution as a courtesy. With no match, a plain background.
  */
 export class OpenverseImageAdapter implements ImageAdapter {
   readonly provider = 'openverse';
@@ -72,7 +79,7 @@ export class OpenverseImageAdapter implements ImageAdapter {
     const plain = await this.fallback.generate(input);
     return {
       ...plain,
-      attribution: 'Plain background: no openly licensed photo matched this scene',
+      attribution: 'Plain background: no public domain photo matched this scene',
     };
   }
 
@@ -92,7 +99,8 @@ export class OpenverseImageAdapter implements ImageAdapter {
   ): Promise<OpenverseImage | null> {
     const url = new URL(`${this.base}/images/`);
     url.searchParams.set('q', q);
-    url.searchParams.set('license_type', 'commercial,modification');
+    url.searchParams.set('license', PUBLIC_DOMAIN_LICENSES.join(','));
+    url.searchParams.set('excluded_source', 'flickr');
     url.searchParams.set('mature', 'false');
     url.searchParams.set('page_size', '10');
     if (input.height !== input.width)
@@ -111,7 +119,12 @@ export class OpenverseImageAdapter implements ImageAdapter {
         res.status >= 500,
       );
     const body = (await res.json()) as { results?: OpenverseImage[] };
-    return (body.results ?? []).find((r) => typeof r.id === 'string' && r.attribution) ?? null;
+    // The license is checked again here: never trust the filter alone.
+    return (
+      (body.results ?? []).find(
+        (r) => typeof r.id === 'string' && r.attribution && isPublicDomain(r.license),
+      ) ?? null
+    );
   }
 
   private async download(hit: OpenverseImage, signal?: AbortSignal): Promise<ImageResult | null> {

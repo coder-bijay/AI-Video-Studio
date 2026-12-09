@@ -35,7 +35,7 @@ const licenseFor = (provider: string, model: string) =>
   provider === 'mock'
     ? 'Placeholder generated locally; replace before publishing'
     : provider === 'openverse'
-      ? 'Openly licensed (Openverse); credit the author as shown in the attribution'
+      ? 'Public domain (Openverse, CC0 or public domain mark); the credit is kept as a courtesy'
       : provider === 'espeak'
         ? 'Synthesized locally with espeak-ng (free to use)'
         : `Generated with ${provider} (${model}); use is subject to the provider's terms`;

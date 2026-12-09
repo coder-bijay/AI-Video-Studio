@@ -10,7 +10,7 @@ export interface MediaProviderConfig {
   NODE_ENV?: string | undefined;
   /** `espeak`: free offline voice. Default without an ElevenLabs key: espeak in production, mock otherwise. */
   VOICE_PROVIDER?: string | undefined;
-  /** `openverse` (or IMAGE_PROVIDER=openverse): openly licensed stock photos, no key needed. */
+  /** `openverse` (or IMAGE_PROVIDER=openverse): public domain photos (CC0 / public domain mark), no key needed. */
   STOCK_IMAGE_PROVIDER?: string | undefined;
   ELEVENLABS_API_KEY?: string | undefined;
   ELEVENLABS_MODEL?: string | undefined;

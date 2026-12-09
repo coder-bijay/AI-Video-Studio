@@ -93,18 +93,21 @@ describe('OpenverseImageAdapter', () => {
     ]);
   });
 
-  it('searches, downloads through the Openverse proxy and keeps the attribution', async () => {
+  it('searches public domain photos only, downloads through the Openverse proxy and keeps the credit', async () => {
     const fetchFn = vi.fn<typeof fetch>(async (input) => {
       const url = new URL(urlOf(input));
       if (url.pathname === '/v1/images/')
         return json({
           results: [
+            // A claimable license slipping through the filter is skipped.
+            { id: 'byfox', attribution: '"Fox" by Ann, CC BY 2.0', license: 'by' },
             {
               id: 'abc',
               width: 800,
               height: 1200,
-              attribution: '"Fox" by Jane, CC BY 2.0',
-              foreign_landing_url: 'https://www.flickr.com/photos/x/1',
+              attribution: '"Fox" by Jane, marked with CC0 1.0',
+              license: 'cc0',
+              foreign_landing_url: 'https://commons.wikimedia.org/wiki/File:Fox.jpg',
             },
           ],
         });
@@ -118,14 +121,16 @@ describe('OpenverseImageAdapter', () => {
     expect(r).toMatchObject({
       mimeType: 'image/png',
       width: 800,
-      attribution: '"Fox" by Jane, CC BY 2.0',
-      sourceUrl: 'https://www.flickr.com/photos/x/1',
+      attribution: '"Fox" by Jane, marked with CC0 1.0',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Fox.jpg',
     });
     const search = new URL(urlOf(fetchFn.mock.calls[0]?.[0]));
     expect(search.host).toBe('api.openverse.org');
     expect(search.searchParams.get('q')).toBe('red fox snow');
     expect(search.searchParams.get('aspect_ratio')).toBe('tall');
-    expect(search.searchParams.get('license_type')).toContain('commercial');
+    expect(search.searchParams.get('license')).toBe('cc0,pdm');
+    expect(search.searchParams.get('excluded_source')).toBe('flickr');
+    expect(search.searchParams.has('license_type')).toBe(false);
     // The image comes from Openverse's own proxy, never from the original host.
     expect(urlOf(fetchFn.mock.calls[1]?.[0])).toBe(
       'https://api.openverse.org/v1/images/abc/thumb/?full_size=true',
@@ -146,7 +151,7 @@ describe('OpenverseImageAdapter', () => {
   it('refuses a download that is not an image', async () => {
     const fetchFn = vi.fn<typeof fetch>(async (input) =>
       new URL(urlOf(input)).pathname === '/v1/images/'
-        ? json({ results: [{ id: 'x', attribution: 'a' }] })
+        ? json({ results: [{ id: 'x', attribution: 'a', license: 'pdm' }] })
         : new Response('<html>', { status: 200 }),
     );
     const r = await new OpenverseImageAdapter({ fetchFn }).generate({

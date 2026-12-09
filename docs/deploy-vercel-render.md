@@ -29,15 +29,16 @@ earlier version of the app stay untouched in `public`; drop them when you no lon
 
 ## Providers: free by default, paid when you add a key
 
-| Job                    | Free (no card)                | Paid upgrade (used when its key is set)               |
-| ---------------------- | ----------------------------- | ----------------------------------------------------- |
-| Understanding, scripts | Gemini: `GEMINI_API_KEY`      | OpenAI: `OPENAI_API_KEY`; Claude: `ANTHROPIC_API_KEY` |
-| Scene images           | Openverse photos (credited)   | OpenAI images: `IMAGE_PROVIDER_API_KEY`               |
-| Narration              | espeak-ng (clear but robotic) | ElevenLabs: `ELEVENLABS_API_KEY`                      |
+| Job                    | Free (no card)                   | Paid upgrade (used when its key is set)               |
+| ---------------------- | -------------------------------- | ----------------------------------------------------- |
+| Understanding, scripts | Gemini: `GEMINI_API_KEY`         | OpenAI: `OPENAI_API_KEY`; Claude: `ANTHROPIC_API_KEY` |
+| Scene images           | Public domain photos (Openverse) | OpenAI images: `IMAGE_PROVIDER_API_KEY`               |
+| Narration              | espeak-ng (clear but robotic)    | ElevenLabs: `ELEVENLABS_API_KEY`                      |
 
-Openverse photos are openly licensed (commercial use and changes allowed). Each one keeps its
-credit line, shown in the media library and added under "Image credits" to the suggested post
-description. Keep those credits when you publish.
+Stock photos come from Openverse and are public domain only (CC0 or the public domain mark; Flickr
+is left out because its marks are often wrong), so nothing in a video can be claimed. Each keeps
+its credit line as a courtesy, shown in the media library and under "Image credits" in the
+suggested post description.
 
 ## 1. Settings on Render (Env Groups → `avs-shared`)
 
