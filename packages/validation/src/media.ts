@@ -173,6 +173,17 @@ export const PLATFORM_TARGETS = {
 } as const satisfies Record<string, { label: string; preset: OutputPreset }>;
 export type PlatformTarget = keyof typeof PLATFORM_TARGETS;
 
+/** The 1080p frame for a measured aspect ratio (from a reference video), if there is one. */
+export function presetForAspect(aspect: string): OutputPreset | null {
+  const map: Partial<Record<string, OutputPreset>> = {
+    '9:16': 'portrait-1080',
+    '16:9': 'landscape-1080',
+    '1:1': 'square-1080',
+    '4:5': 'feed-1080',
+  };
+  return map[aspect] ?? null;
+}
+
 /** The main frame and the extra frames that cover every chosen platform, without repeats. */
 export function formatsForPlatforms(targets: readonly PlatformTarget[]): {
   output: OutputPreset;

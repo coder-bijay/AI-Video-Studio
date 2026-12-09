@@ -132,7 +132,8 @@ function ReferenceVideo({
       </div>
       <p className="text-xs text-zinc-500">
         Upload a video whose pace you like. Its length, frame and cuts are measured, and your video
-        is cut to the same rhythm. Its footage is never used.
+        is cut to the same rhythm, in the same frame when autopilot renders it. Its footage is never
+        used.
       </p>
       {id ? (
         <div className="rounded-md border border-zinc-200 p-2 text-xs dark:border-zinc-800">

@@ -27,7 +27,8 @@ Instagram. Existing features stay as they are; each item adds to them.
       Every uploaded video is measured by the video worker (`video.analyse`): its true length and
       size, and its cut rhythm in `metadata.rhythm`. The brief's `reference.assetId` picks one; the
       script step then re-times scenes to its shot lengths, cuts hard or fades by its pace, and
-      leans the music tempo the same way. Narration is never cut short; a suggestion says when a
+      leans the music tempo the same way. Autopilot renders in the reference's frame (9:16, 16:9,
+      1:1 or 4:5). Narration is never cut short; a suggestion says when a
       line outlasts its shot.
 - [ ] **P24-04 Timeline editing.** Scenes on a timeline: move, duplicate, delete, add, change
       lengths, transitions and visuals, undo and redo; saved as a new script version.
