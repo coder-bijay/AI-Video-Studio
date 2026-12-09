@@ -256,14 +256,18 @@ const overlap = (a: string, b: string) => {
 const LOOKS_FACTUAL =
   /\d|\b(percent|million|billion|km|kg|mph|kph|hours?|years?|fastest|largest|biggest|best|first|only|most|least|proven|studies|scientists?|research)\b/i;
 
-/** The verified claim a user's sentence restates, if any (at least 60% of its words). */
+/**
+ * The verified claim a user's sentence restates, if any: at least 60% of the sentence's words are
+ * in the claim, and the sentence says at least half of the claim (or the script would cite a fact
+ * its words do not state).
+ */
 function matchClaim(sentence: string, claims: ScriptClaim[]): ScriptClaim | null {
   let best: ScriptClaim | null = null;
   let score = 0.6;
   for (const c of claims) {
     if (c.type !== 'FACTUAL') continue;
     const o = overlap(sentence, c.text);
-    if (o >= score) {
+    if (o >= score && overlap(c.text, sentence) >= 0.5) {
       best = c;
       score = o;
     }
@@ -372,16 +376,22 @@ interface Helpers {
 const writeIdea: Writer = (ctx, h) => {
   const fictional =
     ctx.item.contentType === 'FICTIONAL' && !ctx.claims.some((c) => c.type === 'FACTUAL');
+  // A story that teaches real facts: story beats frame the verified facts, which stay word-true.
+  const mixed = ctx.item.contentType === 'MIXED' && ctx.claims.some((c) => c.type === 'FACTUAL');
+  const story = fictional || mixed;
   const hook =
-    ctx.brief.hook || (fictional ? h.p.storyHook(capital(h.topic)) : h.p.hook(inSentence(h.topic)));
-  const cta = ctx.brief.cta || ctx.rules.style.callToAction || (fictional ? h.p.storyCta : h.p.cta);
+    ctx.brief.hook || (story ? h.p.storyHook(capital(h.topic)) : h.p.hook(inSentence(h.topic)));
+  const cta = ctx.brief.cta || ctx.rules.style.callToAction || (story ? h.p.storyCta : h.p.cta);
   const creative = ctx.claims.filter((c) => c.type === 'CREATIVE' && c.text);
+  const beats = (
+    creative.length ? creative.map((c) => c.text) : h.p.storyBeats(h.subject, h.goal)
+  ).map((t, i) => h.scene('POINT', t, { transition: i % 2 ? 'SLIDE' : 'FADE' }));
   const body = fictional
-    ? (creative.length ? creative.map((c) => c.text) : h.p.storyBeats(h.subject, h.goal)).map(
-        (t, i) => h.scene('POINT', t, { transition: i % 2 ? 'SLIDE' : 'FADE' }),
-      )
-    : h.claimScenes();
-  const intro = fictional ? '' : h.p.intro(inSentence(h.topic));
+    ? beats
+    : mixed
+      ? [...beats.slice(0, 2), ...h.claimScenes(), ...beats.slice(2).slice(-1)]
+      : h.claimScenes();
+  const intro = story ? '' : h.p.intro(inSentence(h.topic));
   return {
     scenes: [
       h.scene('HOOK', hook, { sfx: h.fx('WHOOSH') }),
@@ -481,17 +491,28 @@ const writeExact: Writer = (ctx, h) => {
   const lines = blocks(ctx.brief.script);
   const { scenes, unverified } = userLines(ctx, h, lines);
   // Kinds only label the user's lines; no text is added, removed or reworded.
-  const labelled: Scene[] = scenes.map((s, i) => ({
-    ...s,
-    kind:
-      i === 0 ? 'HOOK' : i === scenes.length - 1 && CTA_LIKE.test(s.narration) ? 'CTA' : 'POINT',
-    transition: i === 0 ? 'NONE' : s.transition,
-  }));
+  // Sound effects and an on-screen call to action are added; the spoken words never are.
+  const given = ctx.brief.cta.trim();
+  const labelled: Scene[] = scenes.map((s, i) => {
+    const lastLine = i === scenes.length - 1;
+    const spokenCta = lastLine && CTA_LIKE.test(s.narration);
+    return {
+      ...s,
+      kind: i === 0 ? 'HOOK' : spokenCta || (lastLine && given) ? 'CTA' : 'POINT',
+      transition: i === 0 ? 'NONE' : s.transition,
+      onScreenText: lastLine && given && !spokenCta ? given.slice(0, 200) : s.onScreenText,
+      sfx: i === 0 ? h.fx('WHOOSH') : lastLine ? h.fx('CHIME') : s.sfx,
+    };
+  });
   const last = labelled[labelled.length - 1];
   const suggestions = [
     'Your script is used word for word. Suggestions below are not added to the video.',
   ];
-  if (!last || last.kind !== 'CTA')
+  if (given && last && !CTA_LIKE.test(last.narration))
+    suggestions.push(
+      'Your call to action is shown on screen at the end; it is not spoken, because the narration follows your script exactly.',
+    );
+  else if (!last || last.kind !== 'CTA')
     suggestions.push('Your script has no call to action at the end. Add one if you want it.');
   if (ctx.assets.length && ctx.assets.length < labelled.length)
     suggestions.push(
@@ -505,7 +526,7 @@ const writeExact: Writer = (ctx, h) => {
     scenes: labelled,
     hook: labelled[0]?.narration.slice(0, 500) ?? '',
     intro: '',
-    cta: last?.kind === 'CTA' ? last.narration.slice(0, 300) : '',
+    cta: last && CTA_LIKE.test(last.narration) ? last.narration.slice(0, 300) : given.slice(0, 300),
     ending: '',
     keyPoints: [],
     suggestions,
@@ -735,7 +756,15 @@ const writeProduct: Writer = (ctx, h) => {
           ]
         : []),
       h.scene('CTA', cta, { shade: 'COOL', sfx: h.fx('DING') }),
-      ...(prod.ctaUrl ? [h.scene('ENDING', h.p.linkInDescription, { shade: 'COOL' })] : []),
+      ...(prod.ctaUrl
+        ? [
+            h.scene('ENDING', h.p.linkInDescription, {
+              shade: 'COOL',
+              // The link is spoken as "in the description" and shown in full on screen.
+              onScreenText: prod.ctaUrl.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 200),
+            }),
+          ]
+        : []),
     ],
     hook,
     intro,

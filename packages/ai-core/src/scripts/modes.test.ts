@@ -105,6 +105,19 @@ describe('IDEA', () => {
     expect(facts.map((x) => x.claimIds)).toEqual([['c1']]);
     expect(s.music.mood).toBe('CALM');
   });
+
+  it('tells a MIXED idea as a story with the verified facts inside it', () => {
+    const s = valid(
+      ctx({
+        item: { ...ctx().item, contentType: 'MIXED', topic: 'a cat who learns about the sea' },
+        claims: [{ id: 'c1', text: 'Most cats dislike getting wet.', type: 'FACTUAL' }],
+      }),
+    );
+    expect(s.hook).not.toMatch(/Ever wondered/);
+    const kinds = s.scenes.map((x) => (x.factual ? 'FACT' : x.kind));
+    expect(kinds).toEqual(['HOOK', 'POINT', 'POINT', 'FACT', 'POINT', 'CTA', 'ENDING']);
+    expect(s.scenes.find((x) => x.factual)?.claimIds).toEqual(['c1']);
+  });
 });
 
 describe('BRIEF', () => {
@@ -147,6 +160,24 @@ describe('BRIEF', () => {
     expect(s.suggestions.join(' ')).toMatch(/not among the verified claims.*90 percent/);
     expect(s.cta).toBe('Brush tonight!');
   });
+
+  it('does not cite a claim that a short step only touches on', () => {
+    const s = valid(
+      ctx({
+        mode: 'BRIEF',
+        item: { ...ctx().item, contentType: 'FACTUAL' },
+        claims: [
+          {
+            id: 'c1',
+            text: 'Neck rolls and shoulder shrugs are gentle stretches for desk workers.',
+            type: 'FACTUAL',
+          },
+        ],
+        brief: { steps: ['Neck rolls', 'Shoulder shrugs'] },
+      }),
+    );
+    expect(s.scenes.filter((x) => x.factual)).toEqual([]);
+  });
 });
 
 describe('EXACT_BRIEF', () => {
@@ -183,6 +214,27 @@ describe('EXACT_BRIEF', () => {
     const s = valid(ctx({ mode: 'EXACT_BRIEF', brief: { script: 'One line only.' } }));
     expect(s.scenes).toHaveLength(1);
     expect(s.suggestions.join(' ')).toMatch(/no call to action/);
+  });
+
+  it('shows a given CTA on screen without speaking it, and adds sound effects', () => {
+    const plain = 'We open on Saturday.\n\nFresh bread from seven.';
+    const s = valid(
+      ctx({ mode: 'EXACT_BRIEF', brief: { script: plain, cta: 'Visit us this Saturday' } }),
+    );
+    expect(checkExactScript(s, plain)).toEqual([]);
+    expect(s.cta).toBe('Visit us this Saturday');
+    expect(s.scenes.at(-1)).toMatchObject({
+      kind: 'CTA',
+      narration: 'Fresh bread from seven.',
+      onScreenText: 'Visit us this Saturday',
+      sfx: 'CHIME',
+    });
+    expect(s.scenes[0]?.sfx).toBe('WHOOSH');
+    expect(s.suggestions.join(' ')).toMatch(/shown on screen at the end/);
+    const quiet = valid(
+      ctx({ mode: 'EXACT_BRIEF', brief: { script: plain, soundEffects: false } }),
+    );
+    expect(quiet.scenes.every((x) => x.sfx === null)).toBe(true);
   });
 });
 
@@ -290,7 +342,10 @@ describe('PRODUCT', () => {
     const price = s.scenes.find((x) => x.narration.startsWith('Price:'));
     expect(price?.narration).toBe('Price: from $4,999 (Dec 2026).');
     expect(price?.onScreenText).toBe('from $4,999 (Dec 2026)');
-    expect(s.scenes.at(-1)?.narration).toBe('Details and the link are in the description.');
+    expect(s.scenes.at(-1)).toMatchObject({
+      narration: 'Details and the link are in the description.',
+      onScreenText: 'example.com/volt',
+    });
     expect(text).not.toMatch(/as you gave it/);
     expect(s.cta).toBe('Book a test ride today.');
     expect(s.metadata.description).toMatch(/https:\/\/example\.com\/volt/);

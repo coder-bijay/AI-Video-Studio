@@ -118,10 +118,8 @@ export function useResearchReport(id: string | null) {
 export function useStartResearch(itemId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (extraQueries: string[]) =>
-      api.post<{ report: ResearchReport; job: Job }>(`/content-items/${itemId}/research`, {
-        extraQueries,
-      }),
+    mutationFn: (input: { extraQueries: string[]; sourceUrls: string[] }) =>
+      api.post<{ report: ResearchReport; job: Job }>(`/content-items/${itemId}/research`, input),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: researchKeys.list(itemId) });
       void qc.invalidateQueries({ queryKey: ['content-items', itemId] });

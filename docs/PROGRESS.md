@@ -5,18 +5,19 @@ Questions waiting for you: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 
 ## Done
 
-| Phase | What                                                                                                                                                                       | Branch |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 0–8   | Foundation, auth, projects, rules, chat, research, verification gate, scripts, voice/images/assets                                                                         | merged |
-| 9     | Video rendering (template, AI animation, hybrid), technical checks, Video Studio                                                                                           | merged |
-| 10    | Review & approval bound to the exact revision and checksum; publishing guard; Review page                                                                                  | merged |
-| 11    | Social accounts: encrypted tokens, OAuth with PKCE, health checks, Integrations page                                                                                       | merged |
-| 12    | Publishing: per-account jobs, idempotency, time-zone scheduling, retries without duplicates, publish panel and history                                                     | merged |
-| 13    | Dashboard, notifications bell, usage and estimated cost per project and job, queue and job metrics, dead-letter retry                                                      | merged |
-| 14    | Per-service deploys with rollback, security scans, route security sweep, backups and a tested restore, retention, key rotation, smoke test, runbooks                       | merged |
-| 15    | Six video types, original music, effects and shades, SRT downloads, autopilot to review, video-type wizard and brief editing ([details](features/phase-15-video-modes.md)) | merged |
-| 16    | Originality check: scripts that copy source text are flagged, and long copies block production ([details](features/phase-16-originality.md))                               | merged |
-| 17    | Progress stepper, automatic classification of form-made ideas, phone layout fixes, full UI flow test ([details](features/phase-17-ui-polish.md))                           | merged |
+| Phase | What                                                                                                                                                                                     | Branch |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0–8   | Foundation, auth, projects, rules, chat, research, verification gate, scripts, voice/images/assets                                                                                       | merged |
+| 9     | Video rendering (template, AI animation, hybrid), technical checks, Video Studio                                                                                                         | merged |
+| 10    | Review & approval bound to the exact revision and checksum; publishing guard; Review page                                                                                                | merged |
+| 11    | Social accounts: encrypted tokens, OAuth with PKCE, health checks, Integrations page                                                                                                     | merged |
+| 12    | Publishing: per-account jobs, idempotency, time-zone scheduling, retries without duplicates, publish panel and history                                                                   | merged |
+| 13    | Dashboard, notifications bell, usage and estimated cost per project and job, queue and job metrics, dead-letter retry                                                                    | merged |
+| 14    | Per-service deploys with rollback, security scans, route security sweep, backups and a tested restore, retention, key rotation, smoke test, runbooks                                     | merged |
+| 15    | Six video types, original music, effects and shades, SRT downloads, autopilot to review, video-type wizard and brief editing ([details](features/phase-15-video-modes.md))               | merged |
+| 16    | Originality check: scripts that copy source text are flagged, and long copies block production ([details](features/phase-16-originality.md))                                             | merged |
+| 17    | Progress stepper, automatic classification of form-made ideas, phone layout fixes, full UI flow test ([details](features/phase-17-ui-polish.md))                                         | merged |
+| 18    | Live scenario tests of all eight video types (automatic and manual) and 40 edge cases; 8 bugs fixed; your own pages as research sources ([details](features/phase-18-scenario-tests.md)) | merged |
 
 ## In progress
 

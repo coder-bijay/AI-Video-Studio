@@ -31,12 +31,17 @@ const CATEGORY_KEYWORDS: [ContentCategory, RegExp][] = [
 ];
 
 const FICTION =
-  /\b(story|stories|tale|fairy ?tale|bedtime|once upon|fable|imaginary|fictional|character|adventure of|dragon|princess|wizard)\b/i;
+  /\b(story|stories|tale|fairy ?tale|bedtime|once upon|fable|imaginary|fictional|character|adventure of|dragon|princess|wizard|rhymes?|nursery|lullaby|sing-?along)\b/i;
 const INSTRUCTIONAL =
   /\b(how to|how do (i|you)|step[- ]by[- ]step|steps|tutorial|guide to|diy|make your own|maintenance|fix|install|tips for)\b/i;
 const OPINION =
   /\b(best|worst|top \d+|ranking|review|my opinion|should you|worth it|vs\.?|versus|compare|recommend\w*)\b/i;
-const FACT_IN_STORY = /\b(learn|teach\w*|facts?|real|science|true)\b/i;
+/** Nepali story words. `\b` does not work with Devanagari, so these match without it. */
+const FICTION_NE = /(कथा|कहानी|परीकथा|बालगीत|लोरी|काल्पनिक)/u;
+const FACT_IN_STORY_NE = /(तथ्य|विज्ञान|वैज्ञानिक|इतिहास|ऐतिहासिक|वास्तविक|सत्य कथा)/u;
+/** A story that teaches real-world facts. "wants to learn to swim" is a plot, not a lesson. */
+const FACT_IN_STORY =
+  /\b(learn(s|ing)? (about|how)|teach\w* (\w+ )?(about|how)|educational|facts?|real[- ]life|real world|science|scientific|true story|history|historical)\b/i;
 
 const FILLER =
   /^(please\s+)?(can you\s+|could you\s+)?(make|create|generate|produce|write|do|i want|i'd like|i need)?\s*(me\s+)?(an?\s+)?(short\s+|quick\s+|fun\s+|simple\s+)*(\d+[- ]?(s|sec|second|seconds|min|minute|minutes)\s+)?(youtube\s+|tiktok\s+|instagram\s+)?(video|short|reel|clip|explainer|story|tale)?\s*(about|on|explaining|showing|of|for)?\s*/i;
@@ -115,9 +120,10 @@ export function heuristicIntent(input: string): ContentIntent {
     .join('\n');
   const text = `${earlier}\n${payload.attachments.map((a) => a.text).join('\n')}`.trim();
 
-  const fiction = FICTION.test(text);
+  const fiction = FICTION.test(text) || FICTION_NE.test(text);
   let contentType: ContentType = 'FACTUAL';
-  if (fiction) contentType = FACT_IN_STORY.test(text) ? 'MIXED' : 'FICTIONAL';
+  if (fiction)
+    contentType = FACT_IN_STORY.test(text) || FACT_IN_STORY_NE.test(text) ? 'MIXED' : 'FICTIONAL';
   else if (INSTRUCTIONAL.test(text)) contentType = 'INSTRUCTIONAL';
   else if (OPINION.test(text)) contentType = 'OPINION';
 

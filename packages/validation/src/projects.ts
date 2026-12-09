@@ -90,8 +90,12 @@ export const listProjectsQuerySchema = z.object({
 });
 export type ListProjectsQuery = z.output<typeof listProjectsQuerySchema>;
 
+/**
+ * Strict: unknown fields such as contentType, status or riskLevel are refused, not silently
+ * dropped. The understanding job sets those, never the client.
+ */
 export const createContentItemSchema = z
-  .object({
+  .strictObject({
     title: z.string().trim().min(1, 'Title is required').max(200),
     prompt: z.string().trim().max(8000).default(''),
     topic: z.string().trim().max(200).optional(),
@@ -105,7 +109,7 @@ export const createContentItemSchema = z
 export type CreateContentItemInput = z.input<typeof createContentItemSchema>;
 
 export const updateContentItemSchema = z
-  .object({
+  .strictObject({
     title: z.string().trim().min(1).max(200),
     prompt: z.string().trim().max(8000),
     topic: z.string().trim().max(200).nullable(),

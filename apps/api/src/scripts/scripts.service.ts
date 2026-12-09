@@ -92,7 +92,11 @@ export class ScriptsService {
     const project = await this.projects.getActive(ownerId, item.projectId);
     if (item.status === 'ARCHIVED')
       throw conflict('ITEM_ARCHIVED', 'This content item is archived');
-    const languages = (input.languages ?? [project.defaultLanguage]) as Language[];
+    // Default: the item's first language the project has enabled (a Nepali request is written in
+    // Nepali), else the project's default.
+    const languages = (input.languages ?? [
+      item.languages.find((l) => project.languages.includes(l)) ?? project.defaultLanguage,
+    ]) as Language[];
     const unsupported = languages.filter((l) => !project.languages.includes(l));
     if (unsupported.length)
       throw unprocessable(

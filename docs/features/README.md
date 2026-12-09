@@ -26,6 +26,7 @@ Priority: **P0** = MVP blocker · **P1** = needed for a usable first release · 
 | 15    | [Video types, original sound and autopilot](phase-15-video-modes.md)                | P0       | `feature/phase-15-video-modes`                   | 7, 9       |
 | 16    | [Originality check](phase-16-originality.md)                                        | P0       | `feature/phase-16-originality`                   | 7, 15      |
 | 17    | [UI polish and full flow testing](phase-17-ui-polish.md)                            | P1       | `feature/phase-17-ui-polish`                     | 15, 16     |
+| 18    | [Live scenario tests and fixes](phase-18-scenario-tests.md)                         | P1       | `feature/phase-18-scenario-fixes`                | 15, 16, 17 |
 
 ## Branching workflow
 

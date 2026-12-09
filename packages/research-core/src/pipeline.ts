@@ -47,6 +47,9 @@ export interface PipelineDeps {
   onProgress?: (pct: number) => void | Promise<void>;
 }
 
+/** The query recorded for a source the user linked to, instead of one found by search. */
+export const USER_LINK = 'your link';
+
 const domainMatches = (site: string, list: string[]) =>
   list.some((d) => site === d || site.endsWith(`.${d}`));
 
@@ -61,6 +64,20 @@ export async function runResearch(
 ): Promise<ResearchOutcome> {
   const now = deps.now ?? (() => new Date());
   const candidates = new Map<string, { r: SearchResult; query: string; duplicates: string[] }>();
+  // The user's own links come first. Same fetch, extraction and checks as any search result.
+  for (const url of plan.sourceUrls ?? []) {
+    try {
+      const key = normalizeUrl(url);
+      if (!candidates.has(key))
+        candidates.set(key, {
+          r: { url, title: '', snippet: '' },
+          query: USER_LINK,
+          duplicates: [],
+        });
+    } catch {
+      continue;
+    }
+  }
   for (const query of plan.queries) {
     let results: SearchResult[];
     try {
@@ -85,15 +102,15 @@ export async function runResearch(
   }
   await deps.onProgress?.(20);
 
-  // Preferred domains first, then search order; excluded domains are recorded but not fetched.
-  const ordered = [...candidates.values()].sort(
-    (a, b) =>
-      Number(domainMatches(siteOf(b.r.url), plan.preferredDomains)) -
-      Number(domainMatches(siteOf(a.r.url), plan.preferredDomains)),
-  );
+  // The user's links, then preferred domains, then search order; excluded domains are recorded
+  // but not fetched. The user's links never use up the search results' fetch budget.
+  const rank = (c: { r: SearchResult; query: string }) =>
+    (c.query === USER_LINK ? 2 : 0) + Number(domainMatches(siteOf(c.r.url), plan.preferredDomains));
+  const ordered = [...candidates.values()].sort((a, b) => rank(b) - rank(a));
   const sources: CollectedSource[] = [];
   const seenContent = new Map<string, CollectedSource>();
-  const toFetch = ordered.slice(0, plan.maxSourcesToFetch);
+  const linked = ordered.filter((c) => c.query === USER_LINK).length;
+  const toFetch = ordered.slice(0, plan.maxSourcesToFetch + linked);
 
   for (const [i, { r, query, duplicates }] of toFetch.entries()) {
     const site = siteOf(r.url);
@@ -115,7 +132,7 @@ export async function runResearch(
       statusReason: null,
       excerpts: [],
       query,
-      provider: deps.search.provider,
+      provider: query === USER_LINK ? 'user-link' : deps.search.provider,
       preferred: domainMatches(site, plan.preferredDomains),
       duplicates: duplicates.map(normalizeUrl),
     };

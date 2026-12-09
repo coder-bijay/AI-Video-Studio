@@ -20,8 +20,17 @@ export const startResearchSchema = z
   .object({
     /** Optional extra search terms the user wants covered. */
     extraQueries: z.array(z.string().trim().min(2).max(120)).max(3).default([]),
+    /**
+     * The user's own pages to read as sources (their product page, shop or official site). They
+     * are fetched and checked like search results and never trusted more than any other source.
+     */
+    sourceUrls: z
+      .array(z.url({ protocol: /^https?$/, error: 'Use an http(s) link' }).max(500))
+      .max(5)
+      .refine((u) => new Set(u).size === u.length, { error: 'Each link can appear once' })
+      .default([]),
   })
-  .default({ extraQueries: [] });
+  .default({ extraQueries: [], sourceUrls: [] });
 export type StartResearch = z.output<typeof startResearchSchema>;
 
 export const researchJobPayloadSchema = queuePayloadV1(z.object({ reportId: idSchema }));

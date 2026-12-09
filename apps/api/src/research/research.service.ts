@@ -21,6 +21,7 @@ import {
   type ResearchJobPayload,
   type SourceActionInput,
   type StartResearch,
+  videoBriefSchema,
 } from '@uvs/validation';
 import { conflict } from '../common/errors.js';
 import { assertFound, ownedById } from '../common/owner-scope.js';
@@ -170,6 +171,12 @@ export class ResearchService {
       rules: ctx.rules.verification,
     });
     for (const q of input.extraQueries) if (!plan.queries.includes(q)) plan.queries.push(q);
+    // The user's own pages: those they gave now, plus a product video's official link.
+    const brief = videoBriefSchema.safeParse(item.brief);
+    const productUrl = item.mode === 'PRODUCT' && brief.success ? brief.data.product?.ctaUrl : null;
+    plan.sourceUrls = [
+      ...new Set([...input.sourceUrls, ...(productUrl ? [productUrl] : [])]),
+    ].slice(0, 6);
 
     const correlationId = requestId ?? randomUUID();
     const { report, job } = await this.prisma.$transaction(async (tx) => {
