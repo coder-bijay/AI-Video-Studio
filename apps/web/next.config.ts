@@ -1,7 +1,9 @@
 import type { NextConfig } from 'next';
 
 /** Server-side only: where the web server forwards /api/v1. Never exposed to the browser. */
-const apiInternalUrl = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
+const rawApiUrl = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
+// Render's private network gives `host:port` without a scheme.
+const apiInternalUrl = /^https?:\/\//.test(rawApiUrl) ? rawApiUrl : `http://${rawApiUrl}`;
 
 const config: NextConfig = {
   output: 'standalone',
