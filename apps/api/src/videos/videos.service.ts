@@ -30,12 +30,14 @@ type FormatWithAssets = VideoFormat & { outputAsset: Asset; posterAsset: Asset |
 type VideoWithAssets = Video & {
   outputAsset: Asset | null;
   posterAsset: Asset | null;
+  thumbnailAsset: Asset | null;
   subtitleAsset: Asset | null;
   formats: FormatWithAssets[];
 };
 const WITH_ASSETS = {
   outputAsset: true,
   posterAsset: true,
+  thumbnailAsset: true,
   subtitleAsset: true,
   formats: { include: { outputAsset: true, posterAsset: true }, orderBy: { createdAt: 'asc' } },
 } as const;
@@ -92,6 +94,9 @@ export class VideosService {
       completedAt: v.completedAt?.toISOString() ?? null,
       videoUrl: await this.sign(v.outputAsset),
       posterUrl: await this.sign(v.posterAsset),
+      /** The designed thumbnail (P24-06), used for YouTube unless another image is chosen. */
+      thumbnailUrl: await this.sign(v.thumbnailAsset),
+      thumbnailAssetId: v.thumbnailAssetId,
       subtitlesUrl: await this.sign(v.subtitleAsset),
       // Extra formats of this revision; each file has its own checksum and is approved together.
       formats: await Promise.all(
@@ -131,20 +136,23 @@ export class VideosService {
    * The render's own watermark, or the project's default when the render leaves it out (so
    * autopilot videos carry it too). A logo must be the owner's own ready image.
    */
+  private async projectSettings(ownerId: string, projectId: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, ownerId },
+      select: { settings: true },
+    });
+    const settings = projectSettingsSchema.safeParse(project?.settings ?? {});
+    return settings.success ? settings.data : null;
+  }
+
   private async watermarkFor(
     ownerId: string,
     projectId: string,
     chosen: Watermark | null | undefined,
   ): Promise<Watermark | null> {
     let watermark = chosen;
-    if (watermark === undefined) {
-      const project = await this.prisma.project.findFirst({
-        where: { id: projectId, ownerId },
-        select: { settings: true },
-      });
-      const settings = projectSettingsSchema.safeParse(project?.settings ?? {});
-      watermark = settings.success ? (settings.data.watermark ?? null) : null;
-    }
+    if (watermark === undefined)
+      watermark = (await this.projectSettings(ownerId, projectId))?.watermark ?? null;
     if (watermark?.kind === 'LOGO') {
       const logo = await this.prisma.asset.findFirst({
         where: {
@@ -206,6 +214,8 @@ export class VideosService {
       );
 
     const watermark = await this.watermarkFor(ownerId, v.item.projectId, dto.watermark);
+    // The project's brand kit at the time of the render, frozen into the revision.
+    const brand = (await this.projectSettings(ownerId, v.item.projectId))?.brand ?? null;
 
     const busy = await this.prisma.video.count({
       where: { ownerId, contentItemId: v.item.id, status: { in: ['QUEUED', 'RENDERING'] } },
@@ -224,6 +234,7 @@ export class VideosService {
       musicVolume: dto.musicVolume,
       soundEffects: dto.soundEffects,
       watermark,
+      brand,
       extraOutputs: dto.extraOutputs.map((preset) => ({ preset, ...OUTPUT_PRESETS[preset] })),
     };
     const correlationId = requestId ?? randomUUID();

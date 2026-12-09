@@ -594,4 +594,35 @@ describe('publishing.publish', () => {
     const { readdir } = await import('node:fs/promises');
     expect(await readdir(join(tempDir, 'publish'))).toEqual([]);
   });
+
+  it('prefers the designed thumbnail over the plain poster (P24-06)', async () => {
+    const env = setup();
+    const s = await seed(env);
+    const image = async (key: string, bytes: number[]) => {
+      env.storage.put(key, new Uint8Array(bytes));
+      return prisma.asset.create({
+        data: {
+          ownerId: s.user.id,
+          kind: 'IMAGE',
+          origin: 'GENERATED',
+          status: 'READY',
+          storageKey: key,
+          mimeType: 'image/jpeg',
+          title: key,
+          license: 'test',
+        },
+      });
+    };
+    const poster = await image('poster.jpg', [1]);
+    const thumb = await image('thumbnail.jpg', [7, 7, 7, 7]);
+    await prisma.video.update({
+      where: { id: s.video.id },
+      data: { posterAssetId: poster.id, thumbnailAssetId: thumb.id },
+    });
+    await env.handler(fakeJob(s.payload()), undefined);
+    const j = await reload(s.job.id);
+    expect([
+      ...(MockSocialAdapter.posts.get(j.remoteId ?? '')?.meta.thumbnail?.bytes ?? []),
+    ]).toEqual([7, 7, 7, 7]);
+  });
 });
