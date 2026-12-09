@@ -42,6 +42,7 @@ export const toPublishJobView = (j: JobRow) => ({
   videoId: j.videoId,
   revision: j.revision,
   checksum: j.checksum,
+  format: j.format,
   platform: j.platform,
   socialAccountId: j.socialAccountId,
   account: {
@@ -90,6 +91,13 @@ const stable = (v: unknown): string =>
  * destination is tracked on its own (AC-12.3), and repeats and retries reconcile instead of
  * posting twice (AC-12.4).
  */
+interface FileFacts {
+  durationSec: number;
+  sizeBytes: number;
+  width: number;
+  height: number;
+}
+
 @Injectable()
 export class PublishingService {
   constructor(
@@ -181,7 +189,7 @@ export class PublishingService {
     ownerId: string,
     ds: Destination[],
     accounts: SocialAccount[],
-    video: { durationSec: number; sizeBytes: number; width: number; height: number },
+    factsFor: (d: Destination) => FileFacts,
   ) {
     const problems: {
       socialAccountId: string;
@@ -226,7 +234,7 @@ export class PublishingService {
           throw err;
         }
       }
-      const r = checkDestination(a.platform, d, video, limits);
+      const r = checkDestination(a.platform, d, factsFor(d), limits);
       const errors = [...r.errors];
       if (d.thumbnailAssetId && PLATFORM_INFO[a.platform].capabilities.customThumbnail) {
         const img = await this.prisma.asset.findFirst({
@@ -261,8 +269,9 @@ export class PublishingService {
       dto.revision,
       dto.checksum,
     );
+    const files = await this.filesFor(ownerId, video, dto);
     const accounts = await this.accountsFor(ownerId, video.contentItemId, dto.destinations);
-    const warnings = await this.checkAll(ownerId, dto.destinations, accounts, this.facts(video));
+    const warnings = await this.checkAll(ownerId, dto.destinations, accounts, (d) => files.of(d));
     const at = 'schedule' in dto ? this.scheduleTime(dto.schedule) : null;
     return {
       ok: true,
@@ -276,7 +285,7 @@ export class PublishingService {
     durationSec: number | null;
     sizeBytes: number | null;
     settings: Prisma.JsonValue;
-  }) {
+  }): FileFacts {
     const s = v.settings as { width?: number; height?: number };
     return {
       durationSec: v.durationSec ?? 0,
@@ -284,6 +293,50 @@ export class PublishingService {
       width: s.width ?? 0,
       height: s.height ?? 0,
     };
+  }
+
+  /**
+   * The file each destination sends: the main file, or an extra format of the same revision.
+   * Every extra format named must be covered by the standing approval (checked one by one).
+   */
+  private async filesFor(
+    ownerId: string,
+    video: { id: string; revision: number; checksum: string | null } & Parameters<
+      PublishingService['facts']
+    >[0],
+    dto: PublishNow | SchedulePublish,
+  ) {
+    const main = (video.settings as { preset?: string }).preset;
+    const key = (d: Destination) => (d.format && d.format !== main ? d.format : '');
+    const files = new Map<string, FileFacts & { checksum: string; format: string | null }>([
+      ['', { ...this.facts(video), checksum: video.checksum ?? '', format: null }],
+    ]);
+    for (const d of dto.destinations) {
+      const k = key(d);
+      if (files.has(k)) continue;
+      const { format } = await this.approvals.assertPublishable(
+        ownerId,
+        video.id,
+        dto.revision,
+        dto.checksum,
+        k,
+      );
+      if (!format) continue;
+      files.set(k, {
+        durationSec: format.durationSec,
+        sizeBytes: format.sizeBytes,
+        width: format.width,
+        height: format.height,
+        checksum: format.checksum,
+        format: format.preset,
+      });
+    }
+    const of = (d: Destination) => {
+      const f = files.get(key(d));
+      if (!f) throw new Error('unreachable: file not resolved');
+      return f;
+    };
+    return { of };
   }
 
   /** Wall-clock time in a zone → UTC, refusing skipped (DST) times and times too soon or too far. */
@@ -333,8 +386,9 @@ export class PublishingService {
       dto.revision,
       dto.checksum,
     );
+    const files = await this.filesFor(ownerId, video, dto);
     const accounts = await this.accountsFor(ownerId, video.contentItemId, dto.destinations);
-    const warnings = await this.checkAll(ownerId, dto.destinations, accounts, this.facts(video));
+    const warnings = await this.checkAll(ownerId, dto.destinations, accounts, (d) => files.of(d));
     const scheduledAt = schedule ? this.scheduleTime(schedule) : null;
 
     const taken = await this.prisma.publishJob.findMany({
@@ -376,7 +430,8 @@ export class PublishingService {
         for (const d of dto.destinations) {
           const a = accounts.find((x) => x.id === d.socialAccountId);
           if (!a) continue;
-          const { socialAccountId: _, ...metadata } = d;
+          const { socialAccountId: _, format: __, ...metadata } = d;
+          const file = files.of(d);
           const job = await tx.publishJob.create({
             data: {
               ownerId,
@@ -384,7 +439,8 @@ export class PublishingService {
               contentItemId: video.contentItemId,
               videoId: video.id,
               revision: video.revision,
-              checksum: video.checksum ?? '',
+              checksum: file.checksum,
+              format: file.format,
               approvalId: approval.id,
               socialAccountId: a.id,
               platform: a.platform,
@@ -401,7 +457,11 @@ export class PublishingService {
                     scheduledAt && schedule
                       ? `Confirmed; scheduled for ${formatInZone(scheduledAt, schedule.timezone)}`
                       : 'Confirmed; queued to publish now',
-                  data: { revision: video.revision, checksum: video.checksum },
+                  data: {
+                    revision: video.revision,
+                    checksum: file.checksum,
+                    ...(file.format ? { format: file.format } : {}),
+                  },
                 },
               },
             },

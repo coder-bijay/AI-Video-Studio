@@ -121,23 +121,37 @@ export type OutputPreset = keyof typeof OUTPUT_PRESETS;
 export const RENDER_MODES = ['TEMPLATE', 'AI_ANIMATION', 'HYBRID'] as const;
 export const SCENE_MODES = ['TEMPLATE', 'AI_ANIMATION'] as const;
 
-export const renderVideoSchema = z.strictObject({
-  mode: z.enum(RENDER_MODES).default('TEMPLATE'),
-  /** HYBRID only: the mode of each scene, in order. */
-  sceneModes: z.array(z.enum(SCENE_MODES)).min(1).max(30).optional(),
-  output: z
-    .enum(Object.keys(OUTPUT_PRESETS) as [OutputPreset, ...OutputPreset[]])
-    .default('portrait-1080'),
-  fps: z.union([z.literal(24), z.literal(25), z.literal(30)]).default(30),
-  burnSubtitles: z.boolean().default(true),
-  showTitle: z.boolean().default(true),
-  /** Play the script's original background music, if it has any. */
-  music: z.boolean().default(true),
-  /** Music level under the voice, 0–1. */
-  musicVolume: z.number().min(0).max(1).default(0.35),
-  /** Play the script's sound effects at scene starts. */
-  soundEffects: z.boolean().default(true),
-});
+const outputPreset = z.enum(Object.keys(OUTPUT_PRESETS) as [OutputPreset, ...OutputPreset[]]);
+
+export const renderVideoSchema = z
+  .strictObject({
+    mode: z.enum(RENDER_MODES).default('TEMPLATE'),
+    /** HYBRID only: the mode of each scene, in order. */
+    sceneModes: z.array(z.enum(SCENE_MODES)).min(1).max(30).optional(),
+    output: outputPreset.default('portrait-1080'),
+    /**
+     * More formats of the same revision, rendered in the same job and approved together with the
+     * main file (for example a 16:9 YouTube cut next to a 9:16 Short).
+     */
+    extraOutputs: z.array(outputPreset).max(3).default([]),
+    fps: z.union([z.literal(24), z.literal(25), z.literal(30)]).default(30),
+    burnSubtitles: z.boolean().default(true),
+    showTitle: z.boolean().default(true),
+    /** Play the script's original background music, if it has any. */
+    music: z.boolean().default(true),
+    /** Music level under the voice, 0–1. */
+    musicVolume: z.number().min(0).max(1).default(0.35),
+    /** Play the script's sound effects at scene starts. */
+    soundEffects: z.boolean().default(true),
+  })
+  .refine((r) => !r.extraOutputs.includes(r.output), {
+    error: 'The main format is already rendered; choose different extra formats',
+    path: ['extraOutputs'],
+  })
+  .refine((r) => new Set(r.extraOutputs).size === r.extraOutputs.length, {
+    error: 'Each extra format can be chosen once',
+    path: ['extraOutputs'],
+  });
 export type RenderVideo = z.output<typeof renderVideoSchema>;
 
 export const renderJobPayloadSchema = queuePayloadV1(z.object({ videoId: idSchema }));

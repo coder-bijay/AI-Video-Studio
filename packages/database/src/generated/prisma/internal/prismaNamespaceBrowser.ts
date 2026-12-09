@@ -83,6 +83,7 @@ export const ModelName = {
   MediaSelection: 'MediaSelection',
   Video: 'Video',
   VideoScene: 'VideoScene',
+  VideoFormat: 'VideoFormat',
   Approval: 'Approval',
   SocialAccount: 'SocialAccount',
   ProjectSocialAccount: 'ProjectSocialAccount',
@@ -678,6 +679,25 @@ export const VideoSceneScalarFieldEnum = {
 export type VideoSceneScalarFieldEnum = (typeof VideoSceneScalarFieldEnum)[keyof typeof VideoSceneScalarFieldEnum]
 
 
+export const VideoFormatScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  videoId: 'videoId',
+  preset: 'preset',
+  width: 'width',
+  height: 'height',
+  outputAssetId: 'outputAssetId',
+  posterAssetId: 'posterAssetId',
+  checksum: 'checksum',
+  durationSec: 'durationSec',
+  sizeBytes: 'sizeBytes',
+  validation: 'validation',
+  createdAt: 'createdAt'
+} as const
+
+export type VideoFormatScalarFieldEnum = (typeof VideoFormatScalarFieldEnum)[keyof typeof VideoFormatScalarFieldEnum]
+
+
 export const ApprovalScalarFieldEnum = {
   id: 'id',
   ownerId: 'ownerId',
@@ -685,6 +705,7 @@ export const ApprovalScalarFieldEnum = {
   videoId: 'videoId',
   revision: 'revision',
   checksum: 'checksum',
+  formatChecksums: 'formatChecksums',
   decision: 'decision',
   comment: 'comment',
   reviewerId: 'reviewerId',
@@ -777,6 +798,7 @@ export const PublishJobScalarFieldEnum = {
   videoId: 'videoId',
   revision: 'revision',
   checksum: 'checksum',
+  format: 'format',
   approvalId: 'approvalId',
   socialAccountId: 'socialAccountId',
   platform: 'platform',

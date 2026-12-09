@@ -435,6 +435,8 @@ export type AssetWhereInput = {
   videoOutputs?: Prisma.VideoListRelationFilter
   videoPosters?: Prisma.VideoListRelationFilter
   videoSubtitles?: Prisma.VideoListRelationFilter
+  formatOutputs?: Prisma.VideoFormatListRelationFilter
+  formatPosters?: Prisma.VideoFormatListRelationFilter
   sceneVisuals?: Prisma.VideoSceneListRelationFilter
   sceneVoices?: Prisma.VideoSceneListRelationFilter
 }
@@ -478,6 +480,8 @@ export type AssetOrderByWithRelationInput = {
   videoOutputs?: Prisma.VideoOrderByRelationAggregateInput
   videoPosters?: Prisma.VideoOrderByRelationAggregateInput
   videoSubtitles?: Prisma.VideoOrderByRelationAggregateInput
+  formatOutputs?: Prisma.VideoFormatOrderByRelationAggregateInput
+  formatPosters?: Prisma.VideoFormatOrderByRelationAggregateInput
   sceneVisuals?: Prisma.VideoSceneOrderByRelationAggregateInput
   sceneVoices?: Prisma.VideoSceneOrderByRelationAggregateInput
 }
@@ -524,6 +528,8 @@ export type AssetWhereUniqueInput = Prisma.AtLeast<{
   videoOutputs?: Prisma.VideoListRelationFilter
   videoPosters?: Prisma.VideoListRelationFilter
   videoSubtitles?: Prisma.VideoListRelationFilter
+  formatOutputs?: Prisma.VideoFormatListRelationFilter
+  formatPosters?: Prisma.VideoFormatListRelationFilter
   sceneVisuals?: Prisma.VideoSceneListRelationFilter
   sceneVoices?: Prisma.VideoSceneListRelationFilter
 }, "id" | "storageKey">
@@ -640,6 +646,8 @@ export type AssetCreateInput = {
   videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
 }
@@ -680,6 +688,8 @@ export type AssetUncheckedCreateInput = {
   videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
 }
@@ -720,6 +730,8 @@ export type AssetUpdateInput = {
   videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -760,6 +772,8 @@ export type AssetUncheckedUpdateInput = {
   videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -1242,6 +1256,36 @@ export type AssetUpdateOneWithoutSceneVoicesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.AssetUpdateToOneWithWhereWithoutSceneVoicesInput, Prisma.AssetUpdateWithoutSceneVoicesInput>, Prisma.AssetUncheckedUpdateWithoutSceneVoicesInput>
 }
 
+export type AssetCreateNestedOneWithoutFormatOutputsInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutFormatOutputsInput, Prisma.AssetUncheckedCreateWithoutFormatOutputsInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutFormatOutputsInput
+  connect?: Prisma.AssetWhereUniqueInput
+}
+
+export type AssetCreateNestedOneWithoutFormatPostersInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutFormatPostersInput, Prisma.AssetUncheckedCreateWithoutFormatPostersInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutFormatPostersInput
+  connect?: Prisma.AssetWhereUniqueInput
+}
+
+export type AssetUpdateOneRequiredWithoutFormatOutputsNestedInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutFormatOutputsInput, Prisma.AssetUncheckedCreateWithoutFormatOutputsInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutFormatOutputsInput
+  upsert?: Prisma.AssetUpsertWithoutFormatOutputsInput
+  connect?: Prisma.AssetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AssetUpdateToOneWithWhereWithoutFormatOutputsInput, Prisma.AssetUpdateWithoutFormatOutputsInput>, Prisma.AssetUncheckedUpdateWithoutFormatOutputsInput>
+}
+
+export type AssetUpdateOneWithoutFormatPostersNestedInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutFormatPostersInput, Prisma.AssetUncheckedCreateWithoutFormatPostersInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutFormatPostersInput
+  upsert?: Prisma.AssetUpsertWithoutFormatPostersInput
+  disconnect?: Prisma.AssetWhereInput | boolean
+  delete?: Prisma.AssetWhereInput | boolean
+  connect?: Prisma.AssetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AssetUpdateToOneWithWhereWithoutFormatPostersInput, Prisma.AssetUpdateWithoutFormatPostersInput>, Prisma.AssetUncheckedUpdateWithoutFormatPostersInput>
+}
+
 export type AssetCreateWithoutOwnerInput = {
   id?: string
   kind: $Enums.AssetKind
@@ -1277,6 +1321,8 @@ export type AssetCreateWithoutOwnerInput = {
   videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1316,6 +1362,8 @@ export type AssetUncheckedCreateWithoutOwnerInput = {
   videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1418,6 +1466,8 @@ export type AssetCreateWithoutProjectInput = {
   videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1457,6 +1507,8 @@ export type AssetUncheckedCreateWithoutProjectInput = {
   videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1522,6 +1574,8 @@ export type AssetCreateWithoutContentItemInput = {
   videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1561,6 +1615,8 @@ export type AssetUncheckedCreateWithoutContentItemInput = {
   videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1626,6 +1682,8 @@ export type AssetCreateWithoutSelectionsInput = {
   videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1665,6 +1723,8 @@ export type AssetUncheckedCreateWithoutSelectionsInput = {
   videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1720,6 +1780,8 @@ export type AssetUpdateWithoutSelectionsInput = {
   videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -1759,6 +1821,8 @@ export type AssetUncheckedUpdateWithoutSelectionsInput = {
   videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -1798,6 +1862,8 @@ export type AssetCreateWithoutVideoOutputsInput = {
   selections?: Prisma.MediaSelectionCreateNestedManyWithoutAssetInput
   videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1837,6 +1903,8 @@ export type AssetUncheckedCreateWithoutVideoOutputsInput = {
   selections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutAssetInput
   videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1881,6 +1949,8 @@ export type AssetCreateWithoutVideoPostersInput = {
   selections?: Prisma.MediaSelectionCreateNestedManyWithoutAssetInput
   videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
   videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1920,6 +1990,8 @@ export type AssetUncheckedCreateWithoutVideoPostersInput = {
   selections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutAssetInput
   videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
   videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
 }
@@ -1964,6 +2036,8 @@ export type AssetCreateWithoutVideoSubtitlesInput = {
   selections?: Prisma.MediaSelectionCreateNestedManyWithoutAssetInput
   videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
 }
@@ -2003,6 +2077,8 @@ export type AssetUncheckedCreateWithoutVideoSubtitlesInput = {
   selections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutAssetInput
   videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
   sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
 }
@@ -2058,6 +2134,8 @@ export type AssetUpdateWithoutVideoOutputsInput = {
   selections?: Prisma.MediaSelectionUpdateManyWithoutAssetNestedInput
   videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2097,6 +2175,8 @@ export type AssetUncheckedUpdateWithoutVideoOutputsInput = {
   selections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutAssetNestedInput
   videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2147,6 +2227,8 @@ export type AssetUpdateWithoutVideoPostersInput = {
   selections?: Prisma.MediaSelectionUpdateManyWithoutAssetNestedInput
   videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
   videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2186,6 +2268,8 @@ export type AssetUncheckedUpdateWithoutVideoPostersInput = {
   selections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutAssetNestedInput
   videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
   videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2236,6 +2320,8 @@ export type AssetUpdateWithoutVideoSubtitlesInput = {
   selections?: Prisma.MediaSelectionUpdateManyWithoutAssetNestedInput
   videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2275,6 +2361,8 @@ export type AssetUncheckedUpdateWithoutVideoSubtitlesInput = {
   selections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutAssetNestedInput
   videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2315,6 +2403,8 @@ export type AssetCreateWithoutSceneVisualsInput = {
   videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
 }
 
@@ -2354,6 +2444,8 @@ export type AssetUncheckedCreateWithoutSceneVisualsInput = {
   videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
 }
 
@@ -2398,6 +2490,8 @@ export type AssetCreateWithoutSceneVoicesInput = {
   videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
 }
 
@@ -2437,6 +2531,8 @@ export type AssetUncheckedCreateWithoutSceneVoicesInput = {
   videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
   videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
   videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
   sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
 }
 
@@ -2492,6 +2588,8 @@ export type AssetUpdateWithoutSceneVisualsInput = {
   videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
 }
 
@@ -2531,6 +2629,8 @@ export type AssetUncheckedUpdateWithoutSceneVisualsInput = {
   videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
 
@@ -2581,6 +2681,8 @@ export type AssetUpdateWithoutSceneVoicesInput = {
   videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
 }
 
@@ -2620,7 +2722,369 @@ export type AssetUncheckedUpdateWithoutSceneVoicesInput = {
   videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
+}
+
+export type AssetCreateWithoutFormatOutputsInput = {
+  id?: string
+  kind: $Enums.AssetKind
+  origin: $Enums.AssetOrigin
+  status?: $Enums.AssetStatus
+  storageKey: string
+  mimeType: string
+  sizeBytes?: number
+  checksum?: string | null
+  title: string
+  filename?: string | null
+  tags?: Prisma.AssetCreatetagsInput | string[]
+  durationSec?: number | null
+  width?: number | null
+  height?: number | null
+  language?: string | null
+  provider?: string | null
+  model?: string | null
+  prompt?: string | null
+  voiceId?: string | null
+  license: string
+  sourceUrl?: string | null
+  attribution?: string | null
+  generationJobId?: string | null
+  generationKey?: string | null
+  metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  owner: Prisma.UserCreateNestedOneWithoutAssetsInput
+  project?: Prisma.ProjectCreateNestedOneWithoutAssetsInput
+  contentItem?: Prisma.ContentItemCreateNestedOneWithoutAssetsInput
+  selections?: Prisma.MediaSelectionCreateNestedManyWithoutAssetInput
+  videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
+  videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
+  videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatPosters?: Prisma.VideoFormatCreateNestedManyWithoutPosterAssetInput
+  sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
+  sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
+}
+
+export type AssetUncheckedCreateWithoutFormatOutputsInput = {
+  id?: string
+  ownerId: string
+  projectId?: string | null
+  contentItemId?: string | null
+  kind: $Enums.AssetKind
+  origin: $Enums.AssetOrigin
+  status?: $Enums.AssetStatus
+  storageKey: string
+  mimeType: string
+  sizeBytes?: number
+  checksum?: string | null
+  title: string
+  filename?: string | null
+  tags?: Prisma.AssetCreatetagsInput | string[]
+  durationSec?: number | null
+  width?: number | null
+  height?: number | null
+  language?: string | null
+  provider?: string | null
+  model?: string | null
+  prompt?: string | null
+  voiceId?: string | null
+  license: string
+  sourceUrl?: string | null
+  attribution?: string | null
+  generationJobId?: string | null
+  generationKey?: string | null
+  metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  selections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutAssetInput
+  videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
+  videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
+  videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatPosters?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutPosterAssetInput
+  sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
+  sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
+}
+
+export type AssetCreateOrConnectWithoutFormatOutputsInput = {
+  where: Prisma.AssetWhereUniqueInput
+  create: Prisma.XOR<Prisma.AssetCreateWithoutFormatOutputsInput, Prisma.AssetUncheckedCreateWithoutFormatOutputsInput>
+}
+
+export type AssetCreateWithoutFormatPostersInput = {
+  id?: string
+  kind: $Enums.AssetKind
+  origin: $Enums.AssetOrigin
+  status?: $Enums.AssetStatus
+  storageKey: string
+  mimeType: string
+  sizeBytes?: number
+  checksum?: string | null
+  title: string
+  filename?: string | null
+  tags?: Prisma.AssetCreatetagsInput | string[]
+  durationSec?: number | null
+  width?: number | null
+  height?: number | null
+  language?: string | null
+  provider?: string | null
+  model?: string | null
+  prompt?: string | null
+  voiceId?: string | null
+  license: string
+  sourceUrl?: string | null
+  attribution?: string | null
+  generationJobId?: string | null
+  generationKey?: string | null
+  metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  owner: Prisma.UserCreateNestedOneWithoutAssetsInput
+  project?: Prisma.ProjectCreateNestedOneWithoutAssetsInput
+  contentItem?: Prisma.ContentItemCreateNestedOneWithoutAssetsInput
+  selections?: Prisma.MediaSelectionCreateNestedManyWithoutAssetInput
+  videoOutputs?: Prisma.VideoCreateNestedManyWithoutOutputAssetInput
+  videoPosters?: Prisma.VideoCreateNestedManyWithoutPosterAssetInput
+  videoSubtitles?: Prisma.VideoCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatCreateNestedManyWithoutOutputAssetInput
+  sceneVisuals?: Prisma.VideoSceneCreateNestedManyWithoutVisualAssetInput
+  sceneVoices?: Prisma.VideoSceneCreateNestedManyWithoutVoiceAssetInput
+}
+
+export type AssetUncheckedCreateWithoutFormatPostersInput = {
+  id?: string
+  ownerId: string
+  projectId?: string | null
+  contentItemId?: string | null
+  kind: $Enums.AssetKind
+  origin: $Enums.AssetOrigin
+  status?: $Enums.AssetStatus
+  storageKey: string
+  mimeType: string
+  sizeBytes?: number
+  checksum?: string | null
+  title: string
+  filename?: string | null
+  tags?: Prisma.AssetCreatetagsInput | string[]
+  durationSec?: number | null
+  width?: number | null
+  height?: number | null
+  language?: string | null
+  provider?: string | null
+  model?: string | null
+  prompt?: string | null
+  voiceId?: string | null
+  license: string
+  sourceUrl?: string | null
+  attribution?: string | null
+  generationJobId?: string | null
+  generationKey?: string | null
+  metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  selections?: Prisma.MediaSelectionUncheckedCreateNestedManyWithoutAssetInput
+  videoOutputs?: Prisma.VideoUncheckedCreateNestedManyWithoutOutputAssetInput
+  videoPosters?: Prisma.VideoUncheckedCreateNestedManyWithoutPosterAssetInput
+  videoSubtitles?: Prisma.VideoUncheckedCreateNestedManyWithoutSubtitleAssetInput
+  formatOutputs?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutOutputAssetInput
+  sceneVisuals?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVisualAssetInput
+  sceneVoices?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVoiceAssetInput
+}
+
+export type AssetCreateOrConnectWithoutFormatPostersInput = {
+  where: Prisma.AssetWhereUniqueInput
+  create: Prisma.XOR<Prisma.AssetCreateWithoutFormatPostersInput, Prisma.AssetUncheckedCreateWithoutFormatPostersInput>
+}
+
+export type AssetUpsertWithoutFormatOutputsInput = {
+  update: Prisma.XOR<Prisma.AssetUpdateWithoutFormatOutputsInput, Prisma.AssetUncheckedUpdateWithoutFormatOutputsInput>
+  create: Prisma.XOR<Prisma.AssetCreateWithoutFormatOutputsInput, Prisma.AssetUncheckedCreateWithoutFormatOutputsInput>
+  where?: Prisma.AssetWhereInput
+}
+
+export type AssetUpdateToOneWithWhereWithoutFormatOutputsInput = {
+  where?: Prisma.AssetWhereInput
+  data: Prisma.XOR<Prisma.AssetUpdateWithoutFormatOutputsInput, Prisma.AssetUncheckedUpdateWithoutFormatOutputsInput>
+}
+
+export type AssetUpdateWithoutFormatOutputsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumAssetKindFieldUpdateOperationsInput | $Enums.AssetKind
+  origin?: Prisma.EnumAssetOriginFieldUpdateOperationsInput | $Enums.AssetOrigin
+  status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
+  storageKey?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  filename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.AssetUpdatetagsInput | string[]
+  durationSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  prompt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  voiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  license?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attribution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  owner?: Prisma.UserUpdateOneRequiredWithoutAssetsNestedInput
+  project?: Prisma.ProjectUpdateOneWithoutAssetsNestedInput
+  contentItem?: Prisma.ContentItemUpdateOneWithoutAssetsNestedInput
+  selections?: Prisma.MediaSelectionUpdateManyWithoutAssetNestedInput
+  videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
+  videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
+  videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
+  sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
+  sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
+}
+
+export type AssetUncheckedUpdateWithoutFormatOutputsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contentItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kind?: Prisma.EnumAssetKindFieldUpdateOperationsInput | $Enums.AssetKind
+  origin?: Prisma.EnumAssetOriginFieldUpdateOperationsInput | $Enums.AssetOrigin
+  status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
+  storageKey?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  filename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.AssetUpdatetagsInput | string[]
+  durationSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  prompt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  voiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  license?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attribution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  selections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutAssetNestedInput
+  videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
+  videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
+  videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
+  sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
+  sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
+}
+
+export type AssetUpsertWithoutFormatPostersInput = {
+  update: Prisma.XOR<Prisma.AssetUpdateWithoutFormatPostersInput, Prisma.AssetUncheckedUpdateWithoutFormatPostersInput>
+  create: Prisma.XOR<Prisma.AssetCreateWithoutFormatPostersInput, Prisma.AssetUncheckedCreateWithoutFormatPostersInput>
+  where?: Prisma.AssetWhereInput
+}
+
+export type AssetUpdateToOneWithWhereWithoutFormatPostersInput = {
+  where?: Prisma.AssetWhereInput
+  data: Prisma.XOR<Prisma.AssetUpdateWithoutFormatPostersInput, Prisma.AssetUncheckedUpdateWithoutFormatPostersInput>
+}
+
+export type AssetUpdateWithoutFormatPostersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumAssetKindFieldUpdateOperationsInput | $Enums.AssetKind
+  origin?: Prisma.EnumAssetOriginFieldUpdateOperationsInput | $Enums.AssetOrigin
+  status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
+  storageKey?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  filename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.AssetUpdatetagsInput | string[]
+  durationSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  prompt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  voiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  license?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attribution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  owner?: Prisma.UserUpdateOneRequiredWithoutAssetsNestedInput
+  project?: Prisma.ProjectUpdateOneWithoutAssetsNestedInput
+  contentItem?: Prisma.ContentItemUpdateOneWithoutAssetsNestedInput
+  selections?: Prisma.MediaSelectionUpdateManyWithoutAssetNestedInput
+  videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
+  videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
+  videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
+  sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
+}
+
+export type AssetUncheckedUpdateWithoutFormatPostersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contentItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kind?: Prisma.EnumAssetKindFieldUpdateOperationsInput | $Enums.AssetKind
+  origin?: Prisma.EnumAssetOriginFieldUpdateOperationsInput | $Enums.AssetOrigin
+  status?: Prisma.EnumAssetStatusFieldUpdateOperationsInput | $Enums.AssetStatus
+  storageKey?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  filename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.AssetUpdatetagsInput | string[]
+  durationSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  prompt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  voiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  license?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attribution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  selections?: Prisma.MediaSelectionUncheckedUpdateManyWithoutAssetNestedInput
+  videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
+  videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
+  videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
+  sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
 
 export type AssetCreateManyOwnerInput = {
@@ -2691,6 +3155,8 @@ export type AssetUpdateWithoutOwnerInput = {
   videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2730,6 +3196,8 @@ export type AssetUncheckedUpdateWithoutOwnerInput = {
   videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2835,6 +3303,8 @@ export type AssetUpdateWithoutProjectInput = {
   videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2874,6 +3344,8 @@ export type AssetUncheckedUpdateWithoutProjectInput = {
   videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -2979,6 +3451,8 @@ export type AssetUpdateWithoutContentItemInput = {
   videoOutputs?: Prisma.VideoUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -3018,6 +3492,8 @@ export type AssetUncheckedUpdateWithoutContentItemInput = {
   videoOutputs?: Prisma.VideoUncheckedUpdateManyWithoutOutputAssetNestedInput
   videoPosters?: Prisma.VideoUncheckedUpdateManyWithoutPosterAssetNestedInput
   videoSubtitles?: Prisma.VideoUncheckedUpdateManyWithoutSubtitleAssetNestedInput
+  formatOutputs?: Prisma.VideoFormatUncheckedUpdateManyWithoutOutputAssetNestedInput
+  formatPosters?: Prisma.VideoFormatUncheckedUpdateManyWithoutPosterAssetNestedInput
   sceneVisuals?: Prisma.VideoSceneUncheckedUpdateManyWithoutVisualAssetNestedInput
   sceneVoices?: Prisma.VideoSceneUncheckedUpdateManyWithoutVoiceAssetNestedInput
 }
@@ -3065,6 +3541,8 @@ export type AssetCountOutputType = {
   videoOutputs: number
   videoPosters: number
   videoSubtitles: number
+  formatOutputs: number
+  formatPosters: number
   sceneVisuals: number
   sceneVoices: number
 }
@@ -3074,6 +3552,8 @@ export type AssetCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   videoOutputs?: boolean | AssetCountOutputTypeCountVideoOutputsArgs
   videoPosters?: boolean | AssetCountOutputTypeCountVideoPostersArgs
   videoSubtitles?: boolean | AssetCountOutputTypeCountVideoSubtitlesArgs
+  formatOutputs?: boolean | AssetCountOutputTypeCountFormatOutputsArgs
+  formatPosters?: boolean | AssetCountOutputTypeCountFormatPostersArgs
   sceneVisuals?: boolean | AssetCountOutputTypeCountSceneVisualsArgs
   sceneVoices?: boolean | AssetCountOutputTypeCountSceneVoicesArgs
 }
@@ -3114,6 +3594,20 @@ export type AssetCountOutputTypeCountVideoPostersArgs<ExtArgs extends runtime.Ty
  */
 export type AssetCountOutputTypeCountVideoSubtitlesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.VideoWhereInput
+}
+
+/**
+ * AssetCountOutputType without action
+ */
+export type AssetCountOutputTypeCountFormatOutputsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VideoFormatWhereInput
+}
+
+/**
+ * AssetCountOutputType without action
+ */
+export type AssetCountOutputTypeCountFormatPostersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VideoFormatWhereInput
 }
 
 /**
@@ -3170,6 +3664,8 @@ export type AssetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   videoOutputs?: boolean | Prisma.Asset$videoOutputsArgs<ExtArgs>
   videoPosters?: boolean | Prisma.Asset$videoPostersArgs<ExtArgs>
   videoSubtitles?: boolean | Prisma.Asset$videoSubtitlesArgs<ExtArgs>
+  formatOutputs?: boolean | Prisma.Asset$formatOutputsArgs<ExtArgs>
+  formatPosters?: boolean | Prisma.Asset$formatPostersArgs<ExtArgs>
   sceneVisuals?: boolean | Prisma.Asset$sceneVisualsArgs<ExtArgs>
   sceneVoices?: boolean | Prisma.Asset$sceneVoicesArgs<ExtArgs>
   _count?: boolean | Prisma.AssetCountOutputTypeDefaultArgs<ExtArgs>
@@ -3292,6 +3788,8 @@ export type AssetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   videoOutputs?: boolean | Prisma.Asset$videoOutputsArgs<ExtArgs>
   videoPosters?: boolean | Prisma.Asset$videoPostersArgs<ExtArgs>
   videoSubtitles?: boolean | Prisma.Asset$videoSubtitlesArgs<ExtArgs>
+  formatOutputs?: boolean | Prisma.Asset$formatOutputsArgs<ExtArgs>
+  formatPosters?: boolean | Prisma.Asset$formatPostersArgs<ExtArgs>
   sceneVisuals?: boolean | Prisma.Asset$sceneVisualsArgs<ExtArgs>
   sceneVoices?: boolean | Prisma.Asset$sceneVoicesArgs<ExtArgs>
   _count?: boolean | Prisma.AssetCountOutputTypeDefaultArgs<ExtArgs>
@@ -3317,6 +3815,8 @@ export type $AssetPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     videoOutputs: Prisma.$VideoPayload<ExtArgs>[]
     videoPosters: Prisma.$VideoPayload<ExtArgs>[]
     videoSubtitles: Prisma.$VideoPayload<ExtArgs>[]
+    formatOutputs: Prisma.$VideoFormatPayload<ExtArgs>[]
+    formatPosters: Prisma.$VideoFormatPayload<ExtArgs>[]
     sceneVisuals: Prisma.$VideoScenePayload<ExtArgs>[]
     sceneVoices: Prisma.$VideoScenePayload<ExtArgs>[]
   }
@@ -3759,6 +4259,8 @@ export interface Prisma__AssetClient<T, Null = never, ExtArgs extends runtime.Ty
   videoOutputs<T extends Prisma.Asset$videoOutputsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$videoOutputsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   videoPosters<T extends Prisma.Asset$videoPostersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$videoPostersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   videoSubtitles<T extends Prisma.Asset$videoSubtitlesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$videoSubtitlesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  formatOutputs<T extends Prisma.Asset$formatOutputsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$formatOutputsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoFormatPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  formatPosters<T extends Prisma.Asset$formatPostersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$formatPostersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoFormatPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sceneVisuals<T extends Prisma.Asset$sceneVisualsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$sceneVisualsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoScenePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sceneVoices<T extends Prisma.Asset$sceneVoicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$sceneVoicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoScenePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -4353,6 +4855,54 @@ export type Asset$videoSubtitlesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.VideoScalarFieldEnum | Prisma.VideoScalarFieldEnum[]
+}
+
+/**
+ * Asset.formatOutputs
+ */
+export type Asset$formatOutputsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VideoFormat
+   */
+  select?: Prisma.VideoFormatSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VideoFormat
+   */
+  omit?: Prisma.VideoFormatOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VideoFormatInclude<ExtArgs> | null
+  where?: Prisma.VideoFormatWhereInput
+  orderBy?: Prisma.VideoFormatOrderByWithRelationInput | Prisma.VideoFormatOrderByWithRelationInput[]
+  cursor?: Prisma.VideoFormatWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VideoFormatScalarFieldEnum | Prisma.VideoFormatScalarFieldEnum[]
+}
+
+/**
+ * Asset.formatPosters
+ */
+export type Asset$formatPostersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VideoFormat
+   */
+  select?: Prisma.VideoFormatSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VideoFormat
+   */
+  omit?: Prisma.VideoFormatOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VideoFormatInclude<ExtArgs> | null
+  where?: Prisma.VideoFormatWhereInput
+  orderBy?: Prisma.VideoFormatOrderByWithRelationInput | Prisma.VideoFormatOrderByWithRelationInput[]
+  cursor?: Prisma.VideoFormatWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VideoFormatScalarFieldEnum | Prisma.VideoFormatScalarFieldEnum[]
 }
 
 /**

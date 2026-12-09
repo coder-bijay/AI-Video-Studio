@@ -16,6 +16,8 @@ export interface DestinationInput {
   coverTimeSec: number | null;
   thumbnailAssetId: string | null;
   madeForKids: boolean;
+  /** Which approved format to send; null sends the main file. */
+  format: string | null;
 }
 
 export interface PublishBody {

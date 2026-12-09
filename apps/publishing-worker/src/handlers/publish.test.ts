@@ -340,6 +340,85 @@ describe('publishing.publish', () => {
     expect(env.adapters.YOUTUBE.uploads).toBe(0);
   });
 
+  /** Adds a 16:9 file to the seeded revision; `approved` puts it in the approval's snapshot. */
+  async function addFormat(env: Env, s: Awaited<ReturnType<typeof seed>>, approved: boolean) {
+    const bytes = new TextEncoder().encode(`mp4-landscape-${String(Math.random())}`);
+    const checksum = sha256(bytes);
+    const storageKey = `owners/${s.item.ownerId}/videos/landscape.mp4`;
+    env.storage.put(storageKey, bytes);
+    const out = await prisma.asset.create({
+      data: {
+        ownerId: s.item.ownerId,
+        kind: 'VIDEO',
+        origin: 'GENERATED',
+        status: 'READY',
+        storageKey,
+        mimeType: 'video/mp4',
+        sizeBytes: bytes.byteLength,
+        checksum,
+        title: 'video 16:9',
+        license: 'test',
+      },
+    });
+    await prisma.videoFormat.create({
+      data: {
+        ownerId: s.item.ownerId,
+        videoId: s.job.videoId,
+        preset: 'landscape-1080',
+        width: 1920,
+        height: 1080,
+        outputAssetId: out.id,
+        checksum,
+        durationSec: 20,
+        sizeBytes: bytes.byteLength,
+        validation: { passed: true },
+      },
+    });
+    const main = (await prisma.video.findUniqueOrThrow({ where: { id: s.job.videoId } })).checksum;
+    await prisma.approval.update({
+      where: { id: s.job.approvalId },
+      data: {
+        formatChecksums: approved
+          ? { 'portrait-1080': main, 'landscape-1080': checksum }
+          : { 'portrait-1080': main },
+      },
+    });
+    await prisma.publishJob.update({
+      where: { id: s.job.id },
+      data: { format: 'landscape-1080', checksum },
+    });
+    return { storageKey };
+  }
+
+  it('sends an approved extra format, checked against its own file (Phase 22)', async () => {
+    const env = setup();
+    const s = await seed(env);
+    await addFormat(env, s, true);
+    // The main file is not what this job sends, so changing it does not matter here...
+    env.storage.put(s.storageKey, new TextEncoder().encode('something else'));
+    await env.handler(fakeJob(s.payload()), undefined);
+    const j = await reload(s.job.id);
+    expect(j.status).not.toBe('FAILED');
+    expect(env.adapters.YOUTUBE.uploads).toBe(1);
+  });
+
+  it('refuses an extra format the approval does not cover, or whose file changed', async () => {
+    const env = setup();
+    const s = await seed(env);
+    await addFormat(env, s, false);
+    await expect(env.handler(fakeJob(s.payload()), undefined)).rejects.toThrow(
+      /no longer approved/,
+    );
+    expect((await reload(s.job.id)).errorKind).toBe('APPROVAL_STALE');
+
+    const t = await seed(env);
+    const f = await addFormat(env, t, true);
+    env.storage.put(f.storageKey, new TextEncoder().encode('tampered'));
+    await expect(env.handler(fakeJob(t.payload()), undefined)).rejects.toThrow(/no longer matches/);
+    expect((await reload(t.job.id)).errorKind).toBe('OUTPUT_TAMPERED');
+    expect(env.adapters.YOUTUBE.uploads).toBe(0);
+  });
+
   it('reconciles a lost upload response instead of posting twice', async () => {
     const env = setup();
     const s = await seed(env);

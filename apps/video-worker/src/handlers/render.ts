@@ -39,6 +39,8 @@ export interface RenderDeps {
 }
 
 interface RenderSettings {
+  /** Missing on videos rendered before the presets were recorded. */
+  preset?: string;
   width: number;
   height: number;
   fps: number;
@@ -48,6 +50,17 @@ interface RenderSettings {
   music?: boolean;
   musicVolume?: number;
   soundEffects?: boolean;
+  /** More formats of the same revision (Phase 22); missing on older videos. */
+  extraOutputs?: { preset: string; width: number; height: number }[];
+}
+
+/** One output file of the revision: the main file, or an extra format in its own folder. */
+interface Target {
+  preset: string;
+  output: { width: number; height: number; fps: number };
+  dir: string;
+  /** How files in the revision's folder (voice, music, effects) are reached from `dir`. */
+  up: string;
 }
 
 const plain = (s: string) =>
@@ -142,6 +155,15 @@ export function createRenderHandler({
     if (!content.success) return fail('The script version could not be read');
     const settings = video.settings as unknown as RenderSettings;
     const output = { width: settings.width, height: settings.height, fps: settings.fps };
+    const targets: Target[] = [
+      { preset: settings.preset ?? 'main', output, dir, up: '' },
+      ...(settings.extraOutputs ?? []).map((f) => ({
+        preset: f.preset,
+        output: { width: f.width, height: f.height, fps: settings.fps },
+        dir: join(dir, `format_${f.preset}`),
+        up: '../',
+      })),
+    ];
 
     await prisma.$transaction([
       prisma.generationJob.update({
@@ -239,85 +261,88 @@ export function createRenderHandler({
         output.fps,
       );
 
-      // 1. Scene clips (cached for resume).
-      for (const [i, scene] of video.scenes.entries()) {
-        if (signal?.aborted) throw new Error('Job cancelled');
-        const t = timeline.scenes[i];
-        if (!t) continue;
-        const clipFile = join(dir, `scene_${String(i)}.mp4`);
-        if (await exists(`${clipFile}.done`)) continue;
+      // 1. Scene clips for every format (cached for resume).
+      for (const [ti, tg] of targets.entries()) {
+        await mkdir(tg.dir, { recursive: true });
+        for (const [i, scene] of video.scenes.entries()) {
+          if (signal?.aborted) throw new Error('Job cancelled');
+          const t = timeline.scenes[i];
+          if (!t) continue;
+          const clipFile = join(tg.dir, `scene_${String(i)}.mp4`);
+          if (await exists(`${clipFile}.done`)) continue;
 
-        let input: { kind: 'image' | 'video'; path: string };
-        const visual = scene.visualAsset;
-        if (visual.kind === 'VIDEO') {
-          input = { kind: 'video', path: join(dir, `visual_${String(i)}.mp4`) };
-          await writeFile(input.path, await storage.getBytes(visual.storageKey));
-        } else if (scene.mode === 'AI_ANIMATION') {
-          // AI animation: animate the still once; the clip is kept and reused by its generation key.
-          const motion = adapters.motion;
-          if (!motion) return await fail('AI animation is not configured; use template motion');
-          const key = generationKey({
-            kind: 'motion',
-            provider: motion.provider,
-            model: motion.model,
-            image: visual.checksum ?? visual.id,
-            prompt: scene.motionPrompt,
-            durationSec: Math.ceil(t.duration),
-          });
-          let clip = await prisma.asset.findFirst({
-            where: { ownerId, generationKey: key, status: 'READY', deletedAt: null },
-          });
-          if (!clip) {
-            const r = await motion.animate(
-              {
-                image: await storage.getBytes(visual.storageKey),
-                mimeType: visual.mimeType,
-                prompt: scene.motionPrompt,
-                durationSec: t.duration,
-              },
-              signal,
-            );
-            await used('MOTION', motion.provider, motion.model, r.durationSec);
-            clip = await store(r.video, r.mimeType, 'VIDEO', {
-              title: `Animated · ${visual.title}`,
-              tags: ['animation'],
-              durationSec: r.durationSec,
-              projectId,
+          let input: { kind: 'image' | 'video'; path: string };
+          const visual = scene.visualAsset;
+          if (visual.kind === 'VIDEO') {
+            input = { kind: 'video', path: join(dir, `visual_${String(i)}.mp4`) };
+            await writeFile(input.path, await storage.getBytes(visual.storageKey));
+          } else if (scene.mode === 'AI_ANIMATION') {
+            // AI animation: animate the still once; the clip is kept and reused by its generation key.
+            const motion = adapters.motion;
+            if (!motion) return await fail('AI animation is not configured; use template motion');
+            const key = generationKey({
+              kind: 'motion',
               provider: motion.provider,
               model: motion.model,
+              image: visual.checksum ?? visual.id,
               prompt: scene.motionPrompt,
-              license:
-                motion.provider === 'mock'
-                  ? 'Placeholder generated locally; replace before publishing'
-                  : `Generated with ${motion.provider} (${motion.model}); use is subject to the provider's terms`,
-              generationKey: key,
-              metadata: { sourceAssetId: visual.id, videoId: video.id, sceneIndex: i },
+              durationSec: Math.ceil(t.duration),
             });
+            let clip = await prisma.asset.findFirst({
+              where: { ownerId, generationKey: key, status: 'READY', deletedAt: null },
+            });
+            if (!clip) {
+              const r = await motion.animate(
+                {
+                  image: await storage.getBytes(visual.storageKey),
+                  mimeType: visual.mimeType,
+                  prompt: scene.motionPrompt,
+                  durationSec: t.duration,
+                },
+                signal,
+              );
+              await used('MOTION', motion.provider, motion.model, r.durationSec);
+              clip = await store(r.video, r.mimeType, 'VIDEO', {
+                title: `Animated · ${visual.title}`,
+                tags: ['animation'],
+                durationSec: r.durationSec,
+                projectId,
+                provider: motion.provider,
+                model: motion.model,
+                prompt: scene.motionPrompt,
+                license:
+                  motion.provider === 'mock'
+                    ? 'Placeholder generated locally; replace before publishing'
+                    : `Generated with ${motion.provider} (${motion.model}); use is subject to the provider's terms`,
+                generationKey: key,
+                metadata: { sourceAssetId: visual.id, videoId: video.id, sceneIndex: i },
+              });
+            }
+            await prisma.videoScene.update({
+              where: { id: scene.id },
+              data: { clipAssetId: clip.id },
+            });
+            input = { kind: 'video', path: join(dir, `clip_${String(i)}.mp4`) };
+            await writeFile(input.path, await storage.getBytes(clip.storageKey));
+          } else {
+            input = {
+              kind: 'image',
+              path: join(dir, `visual_${String(i)}.${EXT[visual.mimeType] ?? 'png'}`),
+            };
+            await writeFile(input.path, await storage.getBytes(visual.storageKey));
           }
-          await prisma.videoScene.update({
-            where: { id: scene.id },
-            data: { clipAssetId: clip.id },
-          });
-          input = { kind: 'video', path: join(dir, `clip_${String(i)}.mp4`) };
-          await writeFile(input.path, await storage.getBytes(clip.storageKey));
-        } else {
-          input = {
-            kind: 'image',
-            path: join(dir, `visual_${String(i)}.${EXT[visual.mimeType] ?? 'png'}`),
-          };
-          await writeFile(input.path, await storage.getBytes(visual.storageKey));
+          await renderSceneClip(
+            input,
+            t.duration,
+            motionFor(scene.motionPrompt),
+            clipFile,
+            tg.output,
+            { signal },
+            content.data.scenes[scene.index]?.shade ?? null,
+          );
+          await writeFile(`${clipFile}.done`, '');
+          await progress(5 + ((ti + (i + 1) / n) / targets.length) * 60);
         }
-        await renderSceneClip(
-          input,
-          t.duration,
-          motionFor(scene.motionPrompt),
-          clipFile,
-          output,
-          { signal },
-          content.data.scenes[scene.index]?.shade ?? null,
-        );
-        await writeFile(`${clipFile}.done`, '');
-        await progress(5 + ((i + 1) / n) * 65);
       }
 
       // 2. Narration, captions and text overlays, timed to the final timeline.
@@ -341,29 +366,32 @@ export function createRenderHandler({
       }
       const cues = buildCues(segments);
       const first = timeline.scenes[0];
-      const { ass, margins } = buildAss({
-        width: output.width,
-        height: output.height,
-        title:
-          settings.showTitle && first
-            ? { text: content.data.title, start: 0, end: Math.min(2.5, first.duration) }
-            : null,
-        overlays: video.scenes.map((s, i) => {
-          const t = timeline.scenes[i];
-          const next = timeline.scenes[i + 1];
-          return {
-            // With subtitles burned in, a line that only repeats the narration is left out.
-            text:
-              settings.burnSubtitles && echoesNarration(s.onScreenText, s.narration)
-                ? ''
-                : s.onScreenText,
-            start: t ? t.narrationStart : 0,
-            end: t ? t.start + t.duration - (next?.transitionIn.duration ?? 0) : 0,
-          };
+      const layers = targets.map((tg) =>
+        buildAss({
+          width: tg.output.width,
+          height: tg.output.height,
+          title:
+            settings.showTitle && first
+              ? { text: content.data.title, start: 0, end: Math.min(2.5, first.duration) }
+              : null,
+          overlays: video.scenes.map((s, i) => {
+            const t = timeline.scenes[i];
+            const next = timeline.scenes[i + 1];
+            return {
+              // With subtitles burned in, a line that only repeats the narration is left out.
+              text:
+                settings.burnSubtitles && echoesNarration(s.onScreenText, s.narration)
+                  ? ''
+                  : s.onScreenText,
+              start: t ? t.narrationStart : 0,
+              end: t ? t.start + t.duration - (next?.transitionIn.duration ?? 0) : 0,
+            };
+          }),
+          captions: settings.burnSubtitles ? cues : [],
         }),
-        captions: settings.burnSubtitles ? cues : [],
-      });
-      await writeFile(join(dir, 'text.ass'), ass);
+      );
+      for (const [ti, tg] of targets.entries())
+        await writeFile(join(tg.dir, 'text.ass'), layers[ti]?.ass ?? '');
 
       // Original music and sound effects, made here from the script's choices.
       const mood = content.data.music.mood;
@@ -390,37 +418,49 @@ export function createRenderHandler({
       }
       await progress(75);
 
-      // 3. Compose, encode and check.
-      await composeVideo(
-        {
-          clips: video.scenes.map((_, i) => `scene_${String(i)}.mp4`),
-          timeline,
-          narration,
-          ass: 'text.ass',
-          music,
-          sfx,
-          out: 'final.mp4',
-          output,
-          cwd: dir,
-        },
-        { signal },
-      );
-      await progress(88);
-      const finalPath = join(dir, 'final.mp4');
-      const result = validateOutput(
-        await probe(finalPath),
-        { ...output, durationSec: timeline.total, cues, margins },
-        await decodeCheck(finalPath),
-      );
-      if (!result.passed)
-        return await fail(
-          `The render failed technical checks: ${result.checks
-            .filter((c) => !c.passed)
-            .map((c) => c.name)
-            .join(', ')}`,
-          result as unknown as Prisma.InputJsonValue,
+      // 3. Compose, encode and check every format.
+      const finals: { tg: Target; result: ReturnType<typeof validateOutput> }[] = [];
+      for (const [ti, tg] of targets.entries()) {
+        await composeVideo(
+          {
+            clips: video.scenes.map((_, i) => `scene_${String(i)}.mp4`),
+            timeline,
+            narration: narration.map((x) => ({ ...x, file: tg.up + x.file })),
+            ass: 'text.ass',
+            music: music ? { ...music, file: tg.up + music.file } : null,
+            sfx: sfx.map((x) => ({ ...x, file: tg.up + x.file })),
+            out: 'final.mp4',
+            output: tg.output,
+            cwd: tg.dir,
+          },
+          { signal },
         );
-      await extractPoster(finalPath, Math.min(1, timeline.total / 2), join(dir, 'poster.jpg'));
+        const finalPath = join(tg.dir, 'final.mp4');
+        const result = validateOutput(
+          await probe(finalPath),
+          {
+            ...tg.output,
+            durationSec: timeline.total,
+            cues,
+            margins: layers[ti]?.margins ?? { side: 0, top: 0, bottom: 0 },
+          },
+          await decodeCheck(finalPath),
+        );
+        if (!result.passed)
+          return await fail(
+            `The ${ti === 0 ? '' : `${tg.preset} `}render failed technical checks: ${result.checks
+              .filter((c) => !c.passed)
+              .map((c) => c.name)
+              .join(', ')}`,
+            result as unknown as Prisma.InputJsonValue,
+          );
+        await extractPoster(finalPath, Math.min(1, timeline.total / 2), join(tg.dir, 'poster.jpg'));
+        finals.push({ tg, result });
+        await progress(75 + ((ti + 1) / targets.length) * 15);
+      }
+      const finalPath = join(dir, 'final.mp4');
+      const result = finals[0]?.result;
+      if (!result) return await fail('The render produced no file');
 
       // 4. Store outputs and finish.
       const mp4 = new Uint8Array(await readFile(finalPath));
@@ -455,6 +495,54 @@ export function createRenderHandler({
           metadata: { videoId: video.id },
         },
       );
+      // Extra formats: their own file and poster, same revision, same subtitles.
+      const formats: Prisma.VideoFormatCreateManyInput[] = [];
+      for (const { tg, result: checks } of finals.slice(1)) {
+        const bytes = new Uint8Array(await readFile(join(tg.dir, 'final.mp4')));
+        const fLabel = `${label} · ${tg.preset}`;
+        const file = await store(bytes, 'video/mp4', 'VIDEO', {
+          title: fLabel,
+          tags: ['render', video.language, tg.preset],
+          projectId,
+          durationSec: timeline.total,
+          width: tg.output.width,
+          height: tg.output.height,
+          language: video.language,
+          provider: 'uvs',
+          model: 'ffmpeg-composer-1',
+          license: 'Rendered from this project’s assets; check each source asset’s licence',
+          metadata: { videoId: video.id, revision: video.revision, preset: tg.preset },
+        });
+        const fPoster = await store(
+          new Uint8Array(await readFile(join(tg.dir, 'poster.jpg'))),
+          'image/jpeg',
+          'IMAGE',
+          {
+            title: `Poster · ${fLabel}`,
+            tags: ['poster'],
+            projectId,
+            width: tg.output.width,
+            height: tg.output.height,
+            provider: 'uvs',
+            model: 'ffmpeg-composer-1',
+            license: 'Frame from the rendered video',
+            metadata: { videoId: video.id, preset: tg.preset },
+          },
+        );
+        formats.push({
+          ownerId,
+          videoId: video.id,
+          preset: tg.preset,
+          width: tg.output.width,
+          height: tg.output.height,
+          outputAssetId: file.id,
+          posterAssetId: fPoster.id,
+          checksum: sha256(bytes),
+          durationSec: timeline.total,
+          sizeBytes: bytes.byteLength,
+          validation: checks as unknown as Prisma.InputJsonValue,
+        });
+      }
       const subs = await store(new TextEncoder().encode(toVtt(cues)), 'text/vtt', 'SUBTITLE', {
         title: `Subtitles · ${label}`,
         tags: ['subtitles', video.language],
@@ -473,6 +561,8 @@ export function createRenderHandler({
             data: { startSec: t.start, durationSec: t.duration },
           }),
         ),
+        prisma.videoFormat.deleteMany({ where: { videoId: video.id } }),
+        prisma.videoFormat.createMany({ data: formats }),
         prisma.video.update({
           where: { id: video.id },
           data: {

@@ -870,6 +870,8 @@ model Asset {
   videoOutputs   Video[]          @relation("VideoOutput")
   videoPosters   Video[]          @relation("VideoPoster")
   videoSubtitles Video[]          @relation("VideoSubtitles")
+  formatOutputs  VideoFormat[]    @relation("FormatOutput")
+  formatPosters  VideoFormat[]    @relation("FormatPoster")
   sceneVisuals   VideoScene[]     @relation("SceneVisual")
   sceneVoices    VideoScene[]     @relation("SceneVoice")
 
@@ -951,6 +953,8 @@ model Video {
   scenes      VideoScene[]
   approvals   Approval[]
   publishJobs PublishJob[]
+  /// Extra formats of this same revision (for example 16:9 next to the 9:16 main file).
+  formats     VideoFormat[]
 
   @@unique([contentItemId, revision])
   @@index([ownerId, contentItemId])
@@ -988,6 +992,32 @@ enum ApprovalDecision {
 
 /// A review decision on one exact video revision (PRD §8). Rows are never edited, except that an
 /// approval is revoked (revokedAt) when a newer revision is rendered; approval never transfers.
+/// Another size of the same revision: same scenes, voice, music and subtitles, its own file.
+/// Approved together with the main file; each file keeps its own checksum.
+model VideoFormat {
+  id            String   @id @default(uuid()) @db.Uuid
+  ownerId       String   @db.Uuid
+  videoId       String   @db.Uuid
+  video         Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  /// Output preset key, for example "landscape-1080".
+  preset        String
+  width         Int
+  height        Int
+  outputAssetId String   @db.Uuid
+  outputAsset   Asset    @relation("FormatOutput", fields: [outputAssetId], references: [id], onDelete: Restrict)
+  posterAssetId String?  @db.Uuid
+  posterAsset   Asset?   @relation("FormatPoster", fields: [posterAssetId], references: [id], onDelete: Restrict)
+  /// SHA-256 of this MP4.
+  checksum      String
+  durationSec   Float
+  sizeBytes     Int
+  validation    Json
+  createdAt     DateTime @default(now())
+
+  @@unique([videoId, preset])
+  @@index([ownerId, videoId])
+}
+
 model Approval {
   id                   String           @id @default(uuid()) @db.Uuid
   ownerId              String           @db.Uuid
@@ -999,6 +1029,8 @@ model Approval {
   revision             Int
   /// SHA-256 of the exact MP4 that was reviewed.
   checksum             String
+  /// Every file the decision covers, by preset (main file included): {"portrait-1080": "<sha256>"}.
+  formatChecksums      Json?
   decision             ApprovalDecision
   comment              String
   reviewerId           String           @db.Uuid
@@ -1137,7 +1169,10 @@ model PublishJob {
   videoId         String         @db.Uuid
   video           Video          @relation(fields: [videoId], references: [id], onDelete: Restrict)
   revision        Int
+  /// SHA-256 of the file this job sends (the main file, or the chosen format's file).
   checksum        String
+  /// Extra format sent instead of the main file (a preset key); null = the main file.
+  format          String?
   approvalId      String         @db.Uuid
   socialAccountId String         @db.Uuid
   socialAccount   SocialAccount  @relation(fields: [socialAccountId], references: [id], onDelete: Restrict)

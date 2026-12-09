@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import type { Approval, Asset, PrismaClient, Video, VideoScene } from '@uvs/database';
+import type { Approval, Asset, PrismaClient, Video, VideoFormat, VideoScene } from '@uvs/database';
 import type { ObjectStorage } from '@uvs/storage';
 import {
   OUTPUT_PRESETS,
@@ -24,11 +24,19 @@ export const VIDEO_ENTITY = 'video';
 const unprocessable = (code: string, message: string, details?: unknown) =>
   new AppError(HttpStatus.UNPROCESSABLE_ENTITY, code, message, details);
 
+type FormatWithAssets = VideoFormat & { outputAsset: Asset; posterAsset: Asset | null };
 type VideoWithAssets = Video & {
   outputAsset: Asset | null;
   posterAsset: Asset | null;
   subtitleAsset: Asset | null;
+  formats: FormatWithAssets[];
 };
+const WITH_ASSETS = {
+  outputAsset: true,
+  posterAsset: true,
+  subtitleAsset: true,
+  formats: { include: { outputAsset: true, posterAsset: true }, orderBy: { createdAt: 'asc' } },
+} as const;
 
 @Injectable()
 export class VideosService {
@@ -83,6 +91,23 @@ export class VideosService {
       videoUrl: await this.sign(v.outputAsset),
       posterUrl: await this.sign(v.posterAsset),
       subtitlesUrl: await this.sign(v.subtitleAsset),
+      // Extra formats of this revision; each file has its own checksum and is approved together.
+      formats: await Promise.all(
+        v.formats.map(async (f) => ({
+          preset: f.preset,
+          width: f.width,
+          height: f.height,
+          checksum: f.checksum,
+          durationSec: f.durationSec,
+          sizeBytes: f.sizeBytes,
+          videoUrl: await this.sign(f.outputAsset),
+          posterUrl: await this.sign(f.posterAsset),
+          downloadUrl: await this.sign(
+            f.outputAsset,
+            `video-r${String(v.revision)}-${f.preset}.mp4`,
+          ),
+        })),
+      ),
     };
   }
 
@@ -156,6 +181,7 @@ export class VideosService {
       music: dto.music,
       musicVolume: dto.musicVolume,
       soundEffects: dto.soundEffects,
+      extraOutputs: dto.extraOutputs.map((preset) => ({ preset, ...OUTPUT_PRESETS[preset] })),
     };
     const correlationId = requestId ?? randomUUID();
     const create = () =>
@@ -221,7 +247,7 @@ export class VideosService {
         const updated = await tx.video.update({
           where: { id: video.id },
           data: { generationJobId: job.id },
-          include: { outputAsset: true, posterAsset: true, subtitleAsset: true },
+          include: WITH_ASSETS,
         });
         return { video: updated, job };
       });
@@ -267,7 +293,7 @@ export class VideosService {
     const videos = await this.prisma.video.findMany({
       where: { ownerId, contentItemId: itemId },
       orderBy: { revision: 'desc' },
-      include: { outputAsset: true, posterAsset: true, subtitleAsset: true },
+      include: WITH_ASSETS,
     });
     const [jobs, approvals] = await Promise.all([
       this.prisma.generationJob.findMany({
@@ -310,9 +336,7 @@ export class VideosService {
       await this.prisma.video.findFirst({
         where: { id, ownerId },
         include: {
-          outputAsset: true,
-          posterAsset: true,
-          subtitleAsset: true,
+          ...WITH_ASSETS,
           scenes: { orderBy: { index: 'asc' }, include: { visualAsset: true } },
         },
       }),

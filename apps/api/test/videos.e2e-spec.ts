@@ -140,6 +140,25 @@ describe('Video rendering (e2e)', () => {
     expect(res.body.details.missing).toContainEqual({ scene: 2, role: 'VISUAL' });
   });
 
+  it('records extra formats of the same revision and refuses repeats (Phase 22)', async () => {
+    await allMedia();
+    const bad = await post(`/script-versions/${versionId}/videos`, {
+      output: 'portrait-1080',
+      extraOutputs: ['portrait-1080'],
+    }).expect(400);
+    expect(JSON.stringify(bad.body)).toContain('already rendered');
+    await post(`/script-versions/${versionId}/videos`, {
+      extraOutputs: ['landscape-1080', 'landscape-1080'],
+    }).expect(400);
+    const res = await post(`/script-versions/${versionId}/videos`, {
+      extraOutputs: ['landscape-1080', 'square-1080'],
+    }).expect(202);
+    expect(res.body.video.settings.extraOutputs).toEqual([
+      { preset: 'landscape-1080', width: 1920, height: 1080 },
+      { preset: 'square-1080', width: 1080, height: 1080 },
+    ]);
+  });
+
   it('queues a new revision with frozen scenes, defaulting to 1080×1920 at 30 fps (AC-09.4, P09-WK-05)', async () => {
     await allMedia();
     const res = await post(`/script-versions/${versionId}/videos`).expect(202);
@@ -154,7 +173,9 @@ describe('Video rendering (e2e)', () => {
       music: true,
       musicVolume: 0.35,
       soundEffects: true,
+      extraOutputs: [],
     });
+    expect(res.body.video.formats).toEqual([]);
     const [job] = t.queue.jobs;
     expect([job?.queue, job?.name]).toEqual(['video', 'video.render']);
     expect((job?.payload as { data: unknown }).data).toEqual({ videoId: res.body.video.id });
