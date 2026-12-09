@@ -49,6 +49,11 @@ with ducking, autopilot) are not ported again.
 - [ ] **P23-08 Fact check follows the prompt** (number of facts asked for, the subject).
 - [ ] **P23-09 Fair job queue**: short steps never wait behind long renders.
 - [ ] **P23-10 Download names and spoken-word timing.**
+- [x] **P23-11 No step shows "working" forever.** A step that made no progress for 10 minutes and
+      that no queue holds any more (its worker died or ran out of memory, or Redis lost its data) is
+      marked failed with a plain reason, and so is the video or research report it was making
+      (`releaseLostJobs`, run before each autopilot sweep). Autopilot tries such a step once more by
+      itself; lost again, it stops and says why. Nothing is released while Redis cannot be read.
 
 ## Tests
 
@@ -66,3 +71,4 @@ with ducking, autopilot) are not ported again.
 - P23-05: `video-core` free providers (search parameters, a CC BY result skipped).
 - P23-03: `ai-core` `failover.test.ts` (hand-over, cooldowns, all busy, cancel, factory order,
   Claude request shape and errors); content-worker config.
+- P23-11: `apps/api/test/autopilot.e2e-spec.ts` (lost steps released, retried once, lost render fails its video).

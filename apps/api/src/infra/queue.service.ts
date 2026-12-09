@@ -4,6 +4,7 @@ import {
   createDeadLetterQueue,
   createQueue,
   jobIdFor,
+  QUEUE_NAMES,
   type Queue,
   type QueueName,
   redisConnection,
@@ -88,6 +89,31 @@ export class QueueService implements OnApplicationShutdown {
       clearTimeout(timer);
     }
     return jobId;
+  }
+
+  /**
+   * The generation-job ids every queue still holds (waiting, delayed, running), for the lost-step
+   * sweep. Null when Redis cannot be read: then nothing is treated as lost.
+   */
+  async heldGenerationJobIds(): Promise<Set<string> | null> {
+    try {
+      const held = new Set<string>();
+      for (const name of Object.values(QUEUE_NAMES)) {
+        const jobs = await this.queue(name).getJobs(
+          ['waiting', 'active', 'delayed', 'prioritized', 'waiting-children'],
+          0,
+          5000,
+        );
+        for (const j of jobs) {
+          const id = (j.data as { generationJobId?: unknown } | undefined)?.generationJobId;
+          if (typeof id === 'string') held.add(id);
+        }
+      }
+      return held;
+    } catch (err) {
+      this.logger.warn({ reason: (err as Error).message }, 'could not list queued jobs');
+      return null;
+    }
   }
 
   /** Removes a waiting or delayed job (cancel). Returns false when it is already running or gone. */

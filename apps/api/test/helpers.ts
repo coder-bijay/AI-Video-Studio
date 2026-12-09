@@ -34,6 +34,15 @@ export class FakeQueueService {
     this.jobs.push({ queue, name, payload, ...opts });
     return Promise.resolve(opts.jobId ?? `${name}:${payload.generationJobId ?? payload.entityId}`);
   }
+  /** Generation jobs whose queue entry vanished (worker died, Redis lost its data). */
+  lost = new Set<string>();
+  heldGenerationJobIds() {
+    if (this.failing) return Promise.resolve(null);
+    const ids = this.jobs
+      .map((j) => (j.payload as { generationJobId?: string }).generationJobId)
+      .filter((x): x is string => !!x && !this.lost.has(x));
+    return Promise.resolve(new Set(ids));
+  }
   remove(_queue: string, jobId: string) {
     this.removed.push(jobId);
     return Promise.resolve(true);

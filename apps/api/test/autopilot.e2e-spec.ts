@@ -1,6 +1,7 @@
 import { EMPTY_SCRIPT_BRIEF, heuristicScript } from '@uvs/ai-core';
 import type { Agent } from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { LOST_STEP_MESSAGE } from '@uvs/database';
 import { AutopilotService } from '../src/autopilot/autopilot.service.js';
 import { createTestApp, createUser, loginAgent, resetDb, type TestApp } from './helpers.js';
 
@@ -127,6 +128,8 @@ describe('Autopilot (e2e)', () => {
   beforeEach(async () => {
     await resetDb(t.prisma);
     t.queue.jobs = [];
+    t.queue.lost.clear();
+    t.queue.failing = false;
     ownerId = (await createUser(t.prisma, 'owner@example.com')).id;
     ({ agent, csrf } = await loginAgent(t.app, 'owner@example.com'));
     projectId = (await post('/projects', { name: 'Stories', category: 'OTHER' }).expect(201)).body
@@ -210,6 +213,68 @@ describe('Autopilot (e2e)', () => {
     expect((await status(story)).message).toContain('model down');
     await advance(story);
     expect(t.queue.jobs).toHaveLength(1);
+  });
+
+  it('releases a step whose worker died, tries it once more, then waits for the person', async () => {
+    const svc = t.app.get(AutopilotService);
+    const later = (min: number) => new Date(Date.now() + min * 60_000);
+    const id = await item('The lost kite', 'FICTIONAL');
+    await advance(id);
+    const first = await t.prisma.generationJob.findFirstOrThrow();
+
+    // Still in the queue, or quiet for less than 10 minutes: never released.
+    expect(await svc.releaseLost(later(30))).toBe(0);
+    t.queue.lost.add(first.id);
+    expect(await svc.releaseLost(later(5))).toBe(0);
+    // Redis cannot be read: nothing counts as lost.
+    t.queue.failing = true;
+    expect(await svc.releaseLost(later(30))).toBe(0);
+    t.queue.failing = false;
+
+    expect(await svc.releaseLost(later(11))).toBe(1);
+    const failed = await t.prisma.generationJob.findUniqueOrThrow({ where: { id: first.id } });
+    expect(failed).toMatchObject({ status: 'FAILED', error: LOST_STEP_MESSAGE });
+    expect(await status(id)).toMatchObject({ stage: 'SCRIPT' });
+    expect((await status(id)).message).toMatch(/tries once more/);
+    // The background sweep retries it by itself.
+    expect(await svc.run()).toBe(1);
+    expect(t.queue.jobs.map((j) => j.name)).toEqual(['content.script', 'content.script']);
+
+    // Lost a second time: autopilot stops and says why.
+    const second = await t.prisma.generationJob.findFirstOrThrow({ where: { status: 'QUEUED' } });
+    t.queue.lost.add(second.id);
+    expect(await svc.releaseLost(later(11))).toBe(1);
+    const s = await status(id);
+    expect(s.stage).toBe('FAILED');
+    expect(s.message).toContain('stopped without finishing');
+    expect(await svc.run()).toBe(0);
+  });
+
+  it('a lost render fails its video, so it never shows rendering forever', async () => {
+    const id = await item('The lost kite', 'FICTIONAL');
+    const { versionId, scenes } = await writeScript(id);
+    await makeMedia(versionId, scenes);
+    await t.prisma.generationJob.create({
+      data: {
+        ownerId,
+        type: 'video.media',
+        entityType: 'script_version_media',
+        entityId: versionId,
+        status: 'SUCCEEDED',
+        correlationId: 'c',
+      },
+    });
+    await advance(id);
+    const render = await t.prisma.generationJob.findFirstOrThrow({
+      where: { type: 'video.render' },
+    });
+    t.queue.lost.add(render.id);
+    expect(await t.app.get(AutopilotService).releaseLost(new Date(Date.now() + 11 * 60_000))).toBe(
+      1,
+    );
+    const video = await t.prisma.video.findFirstOrThrow({ where: { scriptVersionId: versionId } });
+    expect(video).toMatchObject({ status: 'FAILED', error: LOST_STEP_MESSAGE });
+    expect(await status(id)).toMatchObject({ stage: 'RENDER' });
   });
 
   it('reaches new items however many others are waiting', async () => {

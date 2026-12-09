@@ -5,7 +5,12 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import type { ContentItem, PrismaClient } from '@uvs/database';
+import {
+  LOST_STEP_MESSAGE,
+  releaseLostJobs,
+  type ContentItem,
+  type PrismaClient,
+} from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import {
   briefIssues,
@@ -16,6 +21,7 @@ import {
 import { AppError } from '../common/errors.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
 import { ContentItemsService, readBrief } from '../content-items/content-items.service.js';
+import { QueueService } from '../infra/queue.service.js';
 import { LOGGER, PRISMA } from '../infra/tokens.js';
 import { MEDIA_ENTITY, MediaService, pickVoice } from '../media/media.service.js';
 import { SCRIPT_ENTITY, ScriptsService } from '../scripts/scripts.service.js';
@@ -43,6 +49,9 @@ interface Plan extends AutopilotStatus {
 }
 
 const ACTIVE = new Set(['QUEUED', 'RUNNING']);
+/** A step lost to a dying worker is tried again by itself this many times; then the person decides. */
+const LOST_RETRIES = 1;
+const AGAIN = 'The last try stopped without finishing, so autopilot tries once more.';
 const CLOSED = new Set(['ARCHIVED', 'PUBLISHED', 'APPROVED']);
 
 @Injectable()
@@ -59,6 +68,7 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     private readonly scripts: ScriptsService,
     private readonly media: MediaService,
     private readonly videos: VideosService,
+    private readonly queues: QueueService,
   ) {}
 
   onApplicationBootstrap() {
@@ -76,6 +86,8 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     if (this.running) return;
     this.running = true;
     try {
+      const released = await this.releaseLost();
+      if (released) this.logger.warn({ released }, 'released steps whose worker stopped');
       const advanced = await this.run();
       if (advanced) this.logger.info({ advanced }, 'autopilot advanced items');
     } catch (err) {
@@ -116,6 +128,12 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
       cursor = items[items.length - 1]?.id;
     }
     return advanced;
+  }
+
+  /** Fails steps no queue holds any more, so they can be tried again (see releaseLostJobs). */
+  async releaseLost(now = new Date()): Promise<number> {
+    const held = await this.queues.heldGenerationJobIds();
+    return held ? releaseLostJobs(this.prisma, held, now) : 0;
   }
 
   async status(ownerId: string, itemId: string): Promise<AutopilotStatus> {
@@ -166,6 +184,17 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     });
     const version = script?.versions[0];
     if (!version) {
+      if (
+        scriptJob?.status === 'FAILED' &&
+        scriptJob.error === LOST_STEP_MESSAGE &&
+        (await this.lostJobs(SCRIPT_ENTITY, [item.id])) <= LOST_RETRIES
+      )
+        return {
+          enabled,
+          stage: 'SCRIPT',
+          message: `${AGAIN} Next: write the script.`,
+          act: () => this.scripts.generate(ownerId, item.id, generateScriptsSchema.parse({})),
+        };
       if (scriptJob?.status === 'FAILED')
         return {
           enabled,
@@ -219,17 +248,25 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     });
     if (mediaJob && ACTIVE.has(mediaJob.status))
       return { enabled, stage: 'WORKING', message: 'Making narration, visuals and subtitles…' };
-    if (mediaJob?.status === 'FAILED')
+    const mediaAgain =
+      mediaJob?.status === 'FAILED' &&
+      mediaJob.error === LOST_STEP_MESSAGE &&
+      (await this.lostJobs(MEDIA_ENTITY, [version.id])) <= LOST_RETRIES;
+    if (mediaJob?.status === 'FAILED' && !mediaAgain)
       return {
         enabled,
         stage: 'FAILED',
         message: `Media could not be made: ${mediaJob.error ?? 'unknown error'}. Try again from the media studio.`,
       };
-    if (!mediaJob)
+    if (!mediaJob || mediaAgain)
       return {
         enabled,
         stage: 'MEDIA',
-        message: auto ? 'Next: make narration, visuals and subtitles.' : `${changed}.`,
+        message: mediaAgain
+          ? `${AGAIN} Next: make narration, visuals and subtitles.`
+          : auto
+            ? 'Next: make narration, visuals and subtitles.'
+            : `${changed}.`,
         auto,
         act: async () => {
           const { voices } = await this.media.voices();
@@ -260,6 +297,19 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
         auto,
         act: () => this.videos.render(ownerId, version.id, renderVideoSchema.parse({})),
       };
+    if (
+      video.status === 'FAILED' &&
+      video.error === LOST_STEP_MESSAGE &&
+      (await this.prisma.video.count({
+        where: { ownerId, scriptVersionId: version.id, error: LOST_STEP_MESSAGE },
+      })) <= LOST_RETRIES
+    )
+      return {
+        enabled,
+        stage: 'RENDER',
+        message: `${AGAIN} Next: render the video.`,
+        act: () => this.videos.render(ownerId, version.id, renderVideoSchema.parse({})),
+      };
     if (video.status === 'FAILED')
       return {
         enabled,
@@ -273,5 +323,11 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
       stage: 'REVIEW',
       message: 'Ready for your review. Approving and publishing are always up to you.',
     };
+  }
+
+  private lostJobs(entityType: string, entityIds: string[]): Promise<number> {
+    return this.prisma.generationJob.count({
+      where: { entityType, entityId: { in: entityIds }, error: LOST_STEP_MESSAGE },
+    });
   }
 }
