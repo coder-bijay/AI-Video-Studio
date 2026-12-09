@@ -29,7 +29,7 @@ export interface UnderstandingInput {
 export const UNTRUSTED_OPEN = '<untrusted_input>';
 export const UNTRUSTED_CLOSE = '</untrusted_input>';
 
-const MAX_TURN_CHARS = 4000;
+const MAX_TURN_CHARS = 20_000; // PROMPT_MAX: a whole pasted script reaches the model
 const MAX_ATTACHMENT_CHARS = 20_000;
 const MAX_TURNS = 12;
 

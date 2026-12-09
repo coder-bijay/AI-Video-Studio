@@ -6,28 +6,29 @@ Each phase below is one feature branch and one task file. Task IDs use the form
 
 Priority: **P0** = MVP blocker · **P1** = needed for a usable first release · **P2** = post-MVP.
 
-| Phase | Feature                                                                             | Priority | Branch                                           | Depends on |
-| ----- | ----------------------------------------------------------------------------------- | -------- | ------------------------------------------------ | ---------- |
-| 0     | [Monorepo and infrastructure foundation](phase-00-monorepo-foundation.md)           | P0       | `feature/phase-00-monorepo-foundation`           | —          |
-| 1     | [Authentication and workspace shell](phase-01-auth-workspace.md)                    | P0       | `feature/phase-01-auth-workspace`                | 0          |
-| 2     | [Generic projects and content items](phase-02-projects-content-items.md)            | P0       | `feature/phase-02-projects-content-items`        | 1          |
-| 3     | [Global settings, rules and audience profiles](phase-03-rules-audience-profiles.md) | P0       | `feature/phase-03-rules-audience-profiles`       | 2          |
-| 4     | [AI chat and content understanding](phase-04-ai-chat-content-understanding.md)      | P0       | `feature/phase-04-ai-chat-content-understanding` | 2, 3       |
-| 5     | [Research and source management](phase-05-research-sources.md)                      | P0       | `feature/phase-05-research-sources`              | 4          |
-| 6     | [Claim verification and mandatory gate](phase-06-claim-verification-gate.md)        | P0       | `feature/phase-06-claim-verification-gate`       | 5          |
-| 7     | [Script Studio and versioning](phase-07-script-studio.md)                           | P0       | `feature/phase-07-script-studio`                 | 3, 6       |
-| 8     | [Voice, image and asset generation](phase-08-voice-image-assets.md)                 | P0       | `feature/phase-08-voice-image-assets`            | 7          |
-| 9     | [Video composition and rendering](phase-09-video-rendering.md)                      | P0       | `feature/phase-09-video-rendering`               | 8          |
-| 10    | [Review, editing and exact-revision approval](phase-10-review-approval.md)          | P0       | `feature/phase-10-review-approval`               | 9          |
-| 11    | [Social account integrations](phase-11-social-connections.md)                       | P1       | `feature/phase-11-social-connections`            | 1          |
-| 12    | [Publishing and scheduling](phase-12-publishing.md)                                 | P1       | `feature/phase-12-publishing`                    | 10, 11     |
-| 13    | [Dashboard, notifications, monitoring and costs](phase-13-dashboard-operations.md)  | P1       | `feature/phase-13-dashboard-operations`          | 1          |
-| 14    | [Production hardening and rollout](phase-14-production-hardening.md)                | P0       | `feature/phase-14-production-hardening`          | 0          |
-| 15    | [Video types, original sound and autopilot](phase-15-video-modes.md)                | P0       | `feature/phase-15-video-modes`                   | 7, 9       |
-| 16    | [Originality check](phase-16-originality.md)                                        | P0       | `feature/phase-16-originality`                   | 7, 15      |
-| 17    | [UI polish and full flow testing](phase-17-ui-polish.md)                            | P1       | `feature/phase-17-ui-polish`                     | 15, 16     |
-| 18    | [Live scenario tests and fixes](phase-18-scenario-tests.md)                         | P1       | `feature/phase-18-scenario-fixes`                | 15, 16, 17 |
-| 19    | [Social channels per project](phase-19-project-social-accounts.md)                  | P1       | `feature/phase-19-project-social-accounts`       | 11, 15     |
+| Phase | Feature                                                                             | Priority | Branch                                           | Depends on     |
+| ----- | ----------------------------------------------------------------------------------- | -------- | ------------------------------------------------ | -------------- |
+| 0     | [Monorepo and infrastructure foundation](phase-00-monorepo-foundation.md)           | P0       | `feature/phase-00-monorepo-foundation`           | —              |
+| 1     | [Authentication and workspace shell](phase-01-auth-workspace.md)                    | P0       | `feature/phase-01-auth-workspace`                | 0              |
+| 2     | [Generic projects and content items](phase-02-projects-content-items.md)            | P0       | `feature/phase-02-projects-content-items`        | 1              |
+| 3     | [Global settings, rules and audience profiles](phase-03-rules-audience-profiles.md) | P0       | `feature/phase-03-rules-audience-profiles`       | 2              |
+| 4     | [AI chat and content understanding](phase-04-ai-chat-content-understanding.md)      | P0       | `feature/phase-04-ai-chat-content-understanding` | 2, 3           |
+| 5     | [Research and source management](phase-05-research-sources.md)                      | P0       | `feature/phase-05-research-sources`              | 4              |
+| 6     | [Claim verification and mandatory gate](phase-06-claim-verification-gate.md)        | P0       | `feature/phase-06-claim-verification-gate`       | 5              |
+| 7     | [Script Studio and versioning](phase-07-script-studio.md)                           | P0       | `feature/phase-07-script-studio`                 | 3, 6           |
+| 8     | [Voice, image and asset generation](phase-08-voice-image-assets.md)                 | P0       | `feature/phase-08-voice-image-assets`            | 7              |
+| 9     | [Video composition and rendering](phase-09-video-rendering.md)                      | P0       | `feature/phase-09-video-rendering`               | 8              |
+| 10    | [Review, editing and exact-revision approval](phase-10-review-approval.md)          | P0       | `feature/phase-10-review-approval`               | 9              |
+| 11    | [Social account integrations](phase-11-social-connections.md)                       | P1       | `feature/phase-11-social-connections`            | 1              |
+| 12    | [Publishing and scheduling](phase-12-publishing.md)                                 | P1       | `feature/phase-12-publishing`                    | 10, 11         |
+| 13    | [Dashboard, notifications, monitoring and costs](phase-13-dashboard-operations.md)  | P1       | `feature/phase-13-dashboard-operations`          | 1              |
+| 14    | [Production hardening and rollout](phase-14-production-hardening.md)                | P0       | `feature/phase-14-production-hardening`          | 0              |
+| 15    | [Video types, original sound and autopilot](phase-15-video-modes.md)                | P0       | `feature/phase-15-video-modes`                   | 7, 9           |
+| 16    | [Originality check](phase-16-originality.md)                                        | P0       | `feature/phase-16-originality`                   | 7, 15          |
+| 17    | [UI polish and full flow testing](phase-17-ui-polish.md)                            | P1       | `feature/phase-17-ui-polish`                     | 15, 16         |
+| 18    | [Live scenario tests and fixes](phase-18-scenario-tests.md)                         | P1       | `feature/phase-18-scenario-fixes`                | 15, 16, 17     |
+| 19    | [Social channels per project](phase-19-project-social-accounts.md)                  | P1       | `feature/phase-19-project-social-accounts`       | 11, 15         |
+| 23    | [Features from the earlier app](phase-23-old-app-ports.md)                          | P1       | `feature/…` (one per item)                       | 4, 6, 8, 9, 15 |
 
 ## Branching workflow
 

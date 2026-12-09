@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { idSchema, languageSchema, queuePayloadV1 } from './common.js';
+import { idSchema, languageSchema, PROMPT_MAX, queuePayloadV1, tooLong } from './common.js';
 
 export const ATTACHMENT_MIME_TYPES = ['text/plain', 'text/markdown', 'text/csv'] as const;
 export const MAX_ATTACHMENTS = 3;
@@ -18,7 +18,11 @@ export const textAttachmentSchema = z.object({
 });
 
 export const sendMessageSchema = z.object({
-  content: z.string().trim().min(1, { error: 'Write a message' }).max(4000),
+  content: z
+    .string()
+    .trim()
+    .min(1, { error: 'Write a message' })
+    .max(PROMPT_MAX, tooLong(PROMPT_MAX)),
   language: languageSchema.optional(),
   durationSec: z.number().int().min(10).max(600).optional(),
   attachments: z.array(textAttachmentSchema).max(MAX_ATTACHMENTS).default([]),

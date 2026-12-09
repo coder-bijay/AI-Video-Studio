@@ -3,6 +3,7 @@ import type { ContentItem, Prisma, PrismaClient } from '@uvs/database';
 import type { Paginated } from '@uvs/shared-types';
 import {
   briefIssues,
+  readableIssues,
   type createContentItemSchema,
   type listContentItemsQuerySchema,
   type updateContentItemSchema,
@@ -127,13 +128,15 @@ export class ContentItemsService {
     const brief = newBrief ?? readBrief(item.brief);
     if (input.mode !== undefined || newBrief !== undefined) {
       const issues = briefIssues(mode, brief);
-      if (issues.length)
+      if (issues.length) {
+        const details = issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
         throw new AppError(
           HttpStatus.BAD_REQUEST,
           'VALIDATION_FAILED',
-          'Request validation failed',
-          issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+          readableIssues(details),
+          details,
         );
+      }
     }
     return this.prisma.contentItem.update({
       where: { id: item.id },
@@ -158,9 +161,12 @@ export class ContentItemsService {
       select: { id: true },
     });
     if (found.length !== brief.assetIds.length)
-      throw new AppError(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED', 'Request validation failed', [
-        { path: 'brief.assetIds', message: 'Choose ready images or clips from your library' },
-      ]);
+      throw new AppError(
+        HttpStatus.BAD_REQUEST,
+        'VALIDATION_FAILED',
+        'Assets: Choose ready images or clips from your library',
+        [{ path: 'brief.assetIds', message: 'Choose ready images or clips from your library' }],
+      );
     return brief;
   }
 }

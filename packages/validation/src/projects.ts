@@ -6,7 +6,7 @@ import {
   videoBriefSchema,
   videoModeSchema,
 } from './brief.js';
-import { languageSchema } from './common.js';
+import { languageSchema, PROMPT_MAX, tooLong } from './common.js';
 
 export const PROJECT_STATUSES = ['ACTIVE', 'ARCHIVED'] as const;
 export const CONTENT_ITEM_STATUSES = [
@@ -97,7 +97,7 @@ export type ListProjectsQuery = z.output<typeof listProjectsQuerySchema>;
 export const createContentItemSchema = z
   .strictObject({
     title: z.string().trim().min(1, 'Title is required').max(200),
-    prompt: z.string().trim().max(8000).default(''),
+    prompt: z.string().trim().max(PROMPT_MAX, tooLong(PROMPT_MAX)).default(''),
     topic: z.string().trim().max(200).optional(),
     /** Defaults to the project's languages when omitted. */
     languages: languagesSchema.optional(),
@@ -111,7 +111,7 @@ export type CreateContentItemInput = z.input<typeof createContentItemSchema>;
 export const updateContentItemSchema = z
   .strictObject({
     title: z.string().trim().min(1).max(200),
-    prompt: z.string().trim().max(8000),
+    prompt: z.string().trim().max(PROMPT_MAX, tooLong(PROMPT_MAX)),
     topic: z.string().trim().max(200).nullable(),
     languages: languagesSchema,
     category: categorySchema,

@@ -7,6 +7,7 @@ import {
   CONTENT_JOBS,
   type createConversationSchema,
   type PaginationQuery,
+  PROMPT_MAX,
   type SendMessage,
   sendMessageSchema,
   type UnderstandJobPayload,
@@ -238,7 +239,7 @@ export class ConversationsService {
     const content = [item.title, item.prompt]
       .filter((t) => t.trim())
       .join('\n\n')
-      .slice(0, 4000);
+      .slice(0, PROMPT_MAX);
     const existing = await this.prisma.conversation.findFirst({
       where: { ownerId, contentItemId: item.id },
       orderBy: { createdAt: 'asc' },

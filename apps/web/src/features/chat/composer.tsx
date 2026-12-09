@@ -2,6 +2,7 @@
 
 import { ApiError } from '@uvs/api-client';
 import type { Language } from '@uvs/shared-types';
+import { PROMPT_MAX } from '@uvs/validation';
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { LANGUAGE_LABELS } from '@/lib/labels';
@@ -61,8 +62,10 @@ export function Composer({
     if (fileInput.current) fileInput.current.value = '';
   }
 
+  const tooLong = content.trim().length > PROMPT_MAX;
+
   async function submit() {
-    if (!content.trim() || !durationValid || disabled) return;
+    if (!content.trim() || !durationValid || disabled || tooLong) return;
     setSending(true);
     setError(null);
     try {
@@ -186,16 +189,26 @@ export function Composer({
         <Button
           type="submit"
           className="ml-auto"
-          disabled={disabled || sending || !content.trim() || !durationValid}
+          disabled={disabled || sending || !content.trim() || !durationValid || tooLong}
         >
           {sending ? 'Sending…' : 'Send'}
         </Button>
       </div>
-      <p id={ids.hint} className="mt-1 text-xs text-zinc-500">
-        {disabledReason ??
-          (durationValid
-            ? 'Ctrl/⌘ + Enter to send. Attachments: up to 3 text files.'
-            : 'Length must be 10–600 seconds.')}
+      <p id={ids.hint} className="mt-1 flex gap-2 text-xs text-zinc-500">
+        <span>
+          {disabledReason ??
+            (durationValid
+              ? 'Ctrl/⌘ + Enter to send. Paste a whole script if you have one. Attachments: up to 3 text files.'
+              : 'Length must be 10–600 seconds.')}
+        </span>
+        {content.length > PROMPT_MAX * 0.75 ? (
+          <span
+            className={`ml-auto tabular-nums ${tooLong ? 'text-red-600 dark:text-red-400' : ''}`}
+          >
+            {content.trim().length.toLocaleString('en-US')} / {PROMPT_MAX.toLocaleString('en-US')}
+            {tooLong ? ' (too long: shorten it or attach it as a file)' : ''}
+          </span>
+        ) : null}
       </p>
       {error ? (
         <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">

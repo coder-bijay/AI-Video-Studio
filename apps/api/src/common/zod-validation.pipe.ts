@@ -1,5 +1,5 @@
 import { HttpStatus, type PipeTransform } from '@nestjs/common';
-import type { z } from '@uvs/validation';
+import { readableIssues, type z } from '@uvs/validation';
 import { AppError } from './errors.js';
 
 /** Validates and parses a request part with a Zod schema: `@Body(new ZodPipe(schema))`. */
@@ -9,11 +9,13 @@ export class ZodPipe<T extends z.ZodType> implements PipeTransform<unknown, z.in
   transform(value: unknown): z.infer<T> {
     const r = this.schema.safeParse(value);
     if (!r.success) {
+      // The message says what is wrong in plain words; `details` keeps the field paths for forms.
+      const details = r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
       throw new AppError(
         HttpStatus.BAD_REQUEST,
         'VALIDATION_FAILED',
-        'Request validation failed',
-        r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+        readableIssues(details),
+        details,
       );
     }
     return r.data;

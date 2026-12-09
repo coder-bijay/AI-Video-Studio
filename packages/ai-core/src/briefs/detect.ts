@@ -62,7 +62,7 @@ export function detectBrief(
   const text = prompt.trim();
   const scriptMatch = SCRIPT_MARK.exec(text)?.[1]?.trim() ?? '';
   // A hook or CTA line inside the script block stays part of the script for EXACT_BRIEF.
-  const script = scriptMatch.slice(0, 8000);
+  const script = scriptMatch.slice(0, 20_000);
   const steps = script ? [] : extractSteps(text);
   const referenceUrl = URL.exec(text)?.[0]?.slice(0, 500) ?? null;
   const base = {

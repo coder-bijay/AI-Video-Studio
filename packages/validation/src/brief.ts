@@ -1,5 +1,6 @@
 import { VIDEO_MODES } from '@uvs/shared-types';
 import { z } from 'zod';
+import { PROMPT_MAX, tooLong } from './common.js';
 
 export const videoModeSchema = z.enum(VIDEO_MODES);
 
@@ -36,7 +37,7 @@ export type Product = z.output<typeof productSchema>;
 export const videoBriefSchema = z.strictObject({
   durationSec: z.number().int().min(10).max(600).nullable().default(null),
   /** The user's own script. BRIEF uses it as the backbone; EXACT_BRIEF uses it word for word. */
-  script: z.string().trim().max(8000).default(''),
+  script: z.string().trim().max(PROMPT_MAX, tooLong(PROMPT_MAX)).default(''),
   /** The user's steps or scenes, in order. */
   steps: z.array(z.string().trim().min(1).max(500)).max(30).default([]),
   /** The user's images or footage, in order of use. */
