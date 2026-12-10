@@ -6,13 +6,14 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { Icon } from '@/components/ui/icons';
 import { TextareaField } from '@/components/ui/select';
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { ApiError } from '@uvs/api-client';
 import { EMPTY_BRIEF, videoBriefSchema } from '@uvs/validation';
 import { type BriefDraft, BriefEditor, briefErrors } from '@/features/briefs/brief-editor';
 import { MODE_INFO } from '@/features/briefs/modes';
-import { VIDEO_TEMPLATES } from '@/features/briefs/templates';
+import { TEMPLATE_ART, VIDEO_TEMPLATES } from '@/features/briefs/templates';
 import { FactCheckSwitch } from '@/features/briefs/fact-check-switch';
 import { useContentItems, useCreateContentItem, useProject } from '@/features/projects/api';
 import { CATEGORY_LABELS, formatDate, LANGUAGE_LABELS, STATUS_LABELS } from '@/lib/labels';
@@ -24,10 +25,11 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<BriefDraft>({ mode: 'IDEA', brief: EMPTY_BRIEF });
   const [factCheck, setFactCheck] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const fieldErrors = create.error instanceof ApiError ? briefErrors(create.error.details) : {};
   return (
     <form
-      className="mb-6 flex flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+      className="mb-8 flex flex-col gap-6 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_20px_50px_-30px_rgb(16_13_34/0.35)] sm:p-6 dark:border-zinc-800 dark:bg-zinc-900"
       onSubmit={(e) => {
         e.preventDefault();
         if (!title.trim()) {
@@ -48,6 +50,7 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
               setPrompt('');
               setDraft({ mode: 'IDEA', brief: EMPTY_BRIEF });
               setFactCheck(false);
+              setPicked(null);
               onDone();
             },
             onError: (err) => {
@@ -60,29 +63,49 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
       }}
     >
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Start from a template (optional)</legend>
-        <div className="flex flex-wrap gap-2">
-          {VIDEO_TEMPLATES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              title={t.description}
-              onClick={() => {
-                setTitle(t.title);
-                setPrompt(t.prompt);
-                setDraft({ mode: t.mode, brief: videoBriefSchema.parse(t.brief) });
-                setError(null);
-                if (create.error) create.reset();
-              }}
-              className="rounded-full border border-zinc-300 px-3 py-1 text-xs hover:border-indigo-400 hover:bg-indigo-50 dark:border-zinc-700 dark:hover:bg-indigo-950"
-            >
-              {t.name}
-            </button>
-          ))}
-        </div>
-        <p className="mt-1 text-xs text-zinc-500">
-          Fills the form with an example to edit. Nothing is made until you add it.
+        <legend className="font-display text-base font-bold">Start from a template</legend>
+        <p className="mt-0.5 mb-3 text-xs text-zinc-500">
+          Optional. Fills the form with an example to edit. Nothing is made until you add it.
         </p>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {VIDEO_TEMPLATES.map((t) => {
+            const art = TEMPLATE_ART[t.id] ?? MODE_INFO[t.mode];
+            const on = picked === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  setPicked(t.id);
+                  setTitle(t.title);
+                  setPrompt(t.prompt);
+                  setDraft({ mode: t.mode, brief: videoBriefSchema.parse(t.brief) });
+                  setError(null);
+                  if (create.error) create.reset();
+                }}
+                className={`group flex flex-col gap-2 overflow-hidden rounded-xl border bg-white text-left transition focus-visible:outline-2 focus-visible:outline-indigo-600 dark:bg-zinc-900 ${on ? 'border-indigo-500 shadow-[0_0_0_3px_rgb(99_102_241/0.15)]' : 'border-zinc-200 hover:-translate-y-0.5 hover:shadow-md dark:border-zinc-800'}`}
+              >
+                <span
+                  className="relative flex h-16 items-end overflow-hidden p-2.5 text-white"
+                  style={{ background: `linear-gradient(135deg, ${art.from}, ${art.to})` }}
+                >
+                  <Icon
+                    name={art.icon}
+                    className="absolute -right-2 -bottom-3 size-16 text-white/30 transition group-hover:scale-110"
+                  />
+                  <Icon name={art.icon} className="size-5" />
+                </span>
+                <span className="px-3 pb-3">
+                  <span className="block text-sm font-semibold">{t.name}</span>
+                  <span className="mt-0.5 line-clamp-2 block text-xs text-zinc-500">
+                    {t.description}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </fieldset>
       <Field
         label="Title"
@@ -206,7 +229,7 @@ export default function ProjectDetailPage() {
         />
       ) : null}
 
-      <h2 className="mb-3 text-lg font-semibold">Content ideas</h2>
+      <h2 className="mb-3 font-display text-xl font-bold">Content ideas</h2>
       {items.isPending ? (
         <LoadingState label="Loading content ideas" />
       ) : items.isError ? (
@@ -217,7 +240,7 @@ export default function ProjectDetailPage() {
           description="Each idea becomes one video: researched, verified, scripted and rendered."
         />
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+        <ul className="divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
           {items.data.items.map((c) => (
             <li key={c.id}>
               <Link

@@ -1,4 +1,5 @@
 import type { VideoMode } from '@uvs/shared-types';
+import type { IconName } from '@/components/ui/icons';
 import type { VideoBriefInput } from '@uvs/validation';
 
 /**
@@ -114,3 +115,15 @@ export const VIDEO_TEMPLATES: readonly VideoTemplate[] = [
     brief: { music: 'CALM' },
   },
 ];
+
+/** Picture and colours for each template card; unknown ids fall back to their mode's look. */
+export const TEMPLATE_ART: Partial<Record<string, { icon: IconName; from: string; to: string }>> = {
+  'how-to': { icon: 'steps', from: '#38bdf8', to: '#2563eb' },
+  'top-five': { icon: 'trophy', from: '#fbbf24', to: '#d97706' },
+  explainer: { icon: 'bulb', from: '#a3e635', to: '#15803d' },
+  'bedtime-story': { icon: 'moon', from: '#818cf8', to: '#312e81' },
+  'kids-song': { icon: 'music', from: '#fcd34d', to: '#f97316' },
+  announcement: { icon: 'megaphone', from: '#94a3b8', to: '#334155' },
+  'product-launch': { icon: 'rocket', from: '#fb7185', to: '#be123c' },
+  'photo-memories': { icon: 'camera', from: '#2dd4bf', to: '#0e7490' },
+};

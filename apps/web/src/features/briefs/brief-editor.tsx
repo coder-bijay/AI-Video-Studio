@@ -5,6 +5,7 @@ import { MUSIC_MOODS, type MusicMood, type VideoBrief } from '@uvs/validation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { Icon } from '@/components/ui/icons';
 import { SelectField, TextareaField } from '@/components/ui/select';
 import { useAnalyseAsset, useAnalysedAsset, useAsset } from '@/features/media/api';
 import { AssetPicker } from '@/features/media/library';
@@ -34,7 +35,7 @@ export function ModePicker({
 }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">What are you making?</legend>
+      <legend className="mb-2.5 font-display text-base font-bold">What are you making?</legend>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {VIDEO_MODES.map((m) => {
           const info = MODE_INFO[m];
@@ -42,7 +43,7 @@ export function ModePicker({
           return (
             <label
               key={m}
-              className={`flex cursor-pointer gap-2 rounded-md border p-3 text-sm transition-colors ${on ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950' : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'}`}
+              className={`group relative flex cursor-pointer gap-3 rounded-xl border bg-white p-3.5 text-sm transition has-focus-visible:ring-2 has-focus-visible:ring-indigo-500 dark:bg-zinc-900 ${on ? 'border-indigo-500 shadow-[0_0_0_3px_rgb(99_102_241/0.15)]' : 'border-zinc-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-zinc-800 dark:hover:border-zinc-700'}`}
             >
               <input
                 type="radio"
@@ -52,16 +53,93 @@ export function ModePicker({
                 onChange={() => {
                   onChange(m);
                 }}
-                className="mt-0.5"
+                className="sr-only"
               />
-              <span>
-                <span className="font-medium">{info.label}</span>
-                <span className="block text-xs text-zinc-500">{info.hint}</span>
+              <span
+                className="grid size-10 shrink-0 place-items-center rounded-lg text-white shadow-sm transition group-hover:scale-105"
+                style={{ background: `linear-gradient(135deg, ${info.from}, ${info.to})` }}
+              >
+                <Icon name={info.icon} className="size-5" />
+              </span>
+              <span className="min-w-0 pr-5">
+                <span className="font-semibold">{info.label}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500">
+                  {info.hint}
+                </span>
                 {info.needs ? (
-                  <span className="mt-1 block text-xs text-indigo-700 dark:text-indigo-300">
+                  <span className="mt-1.5 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                     Needs: {info.needs}
                   </span>
                 ) : null}
+              </span>
+              {on ? (
+                <span className="absolute top-2.5 right-2.5 grid size-5 animate-pop place-items-center rounded-full bg-indigo-600 text-white">
+                  <Icon name="check" className="size-3.5" strokeWidth={2.5} />
+                </span>
+              ) : null}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+const WORKFLOWS = [
+  {
+    auto: true,
+    label: 'Auto',
+    icon: 'sparkles',
+    hint: 'Script, visuals, voice and render run on their own, one after another. You get a finished video to review.',
+  },
+  {
+    auto: false,
+    label: 'Manual',
+    icon: 'steps',
+    hint: 'You go step by step: edit the script, pick the visuals and voice, then render when you are happy.',
+  },
+] as const;
+
+/** Auto (autopilot) or manual: whether the studio runs every step itself or waits for you. */
+export function WorkflowSwitch({
+  auto,
+  onChange,
+}: {
+  auto: boolean;
+  onChange: (auto: boolean) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2.5 font-display text-base font-bold">How should it be made?</legend>
+      <div className="grid gap-2.5 rounded-2xl bg-zinc-100 p-1.5 sm:grid-cols-2 dark:bg-zinc-800/60">
+        {WORKFLOWS.map((w) => {
+          const on = auto === w.auto;
+          return (
+            <label
+              key={w.label}
+              className={`relative flex cursor-pointer gap-3 rounded-xl p-3.5 text-sm transition has-focus-visible:ring-2 has-focus-visible:ring-indigo-500 ${on ? (w.auto ? 'bg-ink-900 text-white shadow-lg' : 'bg-white shadow-md dark:bg-zinc-900') : 'text-zinc-600 hover:bg-white/60 dark:text-zinc-400 dark:hover:bg-zinc-900/50'}`}
+            >
+              <input
+                type="radio"
+                name="workflow"
+                checked={on}
+                onChange={() => {
+                  onChange(w.auto);
+                }}
+                className="sr-only"
+              />
+              <span
+                className={`grid size-10 shrink-0 place-items-center rounded-lg ${on && w.auto ? 'bg-gradient-to-br from-spark to-indigo-500 text-white' : on ? 'bg-indigo-600 text-white' : 'bg-white text-zinc-500 dark:bg-zinc-900'}`}
+              >
+                <Icon name={w.icon} className="size-5" />
+              </span>
+              <span>
+                <span className="font-semibold">{w.label}</span>
+                <span
+                  className={`mt-0.5 block text-xs leading-relaxed ${on && w.auto ? 'text-indigo-100/80' : 'text-zinc-500'}`}
+                >
+                  {w.hint}
+                </span>
               </span>
             </label>
           );
@@ -231,6 +309,13 @@ export function BriefEditor({
         }}
       />
 
+      <WorkflowSwitch
+        auto={brief.autopilot}
+        onChange={(autopilot) => {
+          set({ autopilot });
+        }}
+      />
+
       <div className="grid gap-4 sm:grid-cols-3">
         <Field
           label="Length (seconds)"
@@ -268,16 +353,6 @@ export function BriefEditor({
               }}
             />
             Sound effects
-          </label>
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={brief.autopilot}
-              onChange={(e) => {
-                set({ autopilot: e.target.checked });
-              }}
-            />
-            Autopilot (script → media → render)
           </label>
         </div>
       </div>
