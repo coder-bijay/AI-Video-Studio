@@ -23,6 +23,26 @@ export const s3EnvSchema = z.object({
   S3_FORCE_PATH_STYLE: bool.default(true),
 });
 
+/**
+ * The same settings, all optional: the API starts without storage (uploads and video then answer
+ * "storage is not set up yet") so the rest of the app works while the bucket is being set up.
+ */
+const blankOptional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
+export const optionalS3EnvSchema = s3EnvSchema.extend({
+  S3_ENDPOINT: blankOptional(z.url()),
+  S3_BUCKET: blankOptional(z.string().min(1)),
+  S3_ACCESS_KEY: blankOptional(z.string().min(1)),
+  S3_SECRET_KEY: blankOptional(z.string().min(1)),
+});
+
+/** True when the bucket name and both keys are set. */
+export const isS3Configured = (c: {
+  S3_BUCKET?: string | undefined;
+  S3_ACCESS_KEY?: string | undefined;
+  S3_SECRET_KEY?: string | undefined;
+}) => !!(c.S3_BUCKET && c.S3_ACCESS_KEY && c.S3_SECRET_KEY);
+
 export const workerEnvSchema = z.object({
   HEALTH_PORT: z.coerce.number().int().positive().optional(),
 });

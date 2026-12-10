@@ -15,10 +15,19 @@ export interface StorageConfig {
   /** Host browsers reach; signed URLs are issued for it. Defaults to `endpoint`. */
   publicEndpoint?: string | undefined;
   region: string;
-  bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
+  /** Bucket and keys may be missing: storage is then "not set up" and every call says so. */
+  bucket?: string | undefined;
+  accessKeyId?: string | undefined;
+  secretAccessKey?: string | undefined;
   forcePathStyle?: boolean;
+}
+
+/** Storage calls made before a bucket and keys are configured. Safe to show. */
+export class StorageNotConfiguredError extends Error {
+  constructor() {
+    super('File storage is not set up yet: add the S3_* settings, then redeploy');
+    this.name = 'StorageNotConfiguredError';
+  }
 }
 
 /** Signed URL lifetime defaults: short-lived, private bucket (PRD §15). */
@@ -30,21 +39,32 @@ export class ObjectStorage {
   /** Signs URLs for the public endpoint; signing is local, it never connects. */
   private readonly signer: S3Client;
   readonly bucket: string;
+  /** False until a bucket and keys are configured; then every call throws StorageNotConfiguredError. */
+  readonly configured: boolean;
 
   constructor(cfg: StorageConfig) {
-    this.bucket = cfg.bucket;
+    this.configured = !!(cfg.bucket && cfg.accessKeyId && cfg.secretAccessKey);
+    this.bucket = cfg.bucket ?? '';
     const make = (endpoint: string | undefined) =>
       new S3Client({
         region: cfg.region,
         endpoint,
         forcePathStyle: cfg.forcePathStyle ?? true,
-        credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
+        credentials: {
+          accessKeyId: cfg.accessKeyId ?? '',
+          secretAccessKey: cfg.secretAccessKey ?? '',
+        },
       });
     this.client = make(cfg.endpoint);
     this.signer = cfg.publicEndpoint ? make(cfg.publicEndpoint) : this.client;
   }
 
+  private ready(): void {
+    if (!this.configured) throw new StorageNotConfiguredError();
+  }
+
   async ensureBucket(): Promise<void> {
+    this.ready();
     try {
       await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
     } catch {
@@ -53,6 +73,7 @@ export class ObjectStorage {
   }
 
   async isHealthy(): Promise<boolean> {
+    if (!this.configured) return false;
     try {
       await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
       return true;
@@ -66,6 +87,7 @@ export class ObjectStorage {
     contentType: string,
     maxTtlSec = DEFAULT_UPLOAD_TTL_SEC,
   ): Promise<string> {
+    this.ready();
     return getSignedUrl(
       this.signer,
       new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: contentType }),
@@ -79,6 +101,7 @@ export class ObjectStorage {
     ttlSec = DEFAULT_DOWNLOAD_TTL_SEC,
     filename?: string,
   ): Promise<string> {
+    this.ready();
     return getSignedUrl(
       this.signer,
       new GetObjectCommand({
@@ -97,6 +120,7 @@ export class ObjectStorage {
     body: Buffer | Uint8Array,
     contentType: string,
   ): Promise<{ checksum: string }> {
+    this.ready();
     const checksum = sha256(body);
     await this.client.send(
       new PutObjectCommand({
@@ -111,6 +135,7 @@ export class ObjectStorage {
   }
 
   async head(key: string): Promise<{ size: number; contentType: string | undefined } | null> {
+    this.ready();
     try {
       const r = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
       return { size: r.ContentLength ?? 0, contentType: r.ContentType };
@@ -120,6 +145,7 @@ export class ObjectStorage {
   }
 
   async getBytes(key: string): Promise<Uint8Array> {
+    this.ready();
     const r = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
     if (!r.Body) throw new Error(`Empty object body: ${key}`);
     return r.Body.transformToByteArray();
@@ -127,6 +153,7 @@ export class ObjectStorage {
 
   /** SHA-256 (hex) of a stored object, streamed so large videos are not held in memory. */
   async sha256(key: string): Promise<string> {
+    this.ready();
     const r = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
     if (!r.Body) throw new Error(`Empty object body: ${key}`);
     const hash = createHash('sha256');
@@ -136,6 +163,7 @@ export class ObjectStorage {
 
   /** First bytes of an object (for signature checks) without downloading all of it. */
   async getRange(key: string, length: number): Promise<Uint8Array> {
+    this.ready();
     const r = await this.client.send(
       new GetObjectCommand({
         Bucket: this.bucket,
@@ -148,6 +176,7 @@ export class ObjectStorage {
   }
 
   async delete(key: string): Promise<void> {
+    this.ready();
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 }

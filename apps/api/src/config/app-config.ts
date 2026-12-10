@@ -3,7 +3,8 @@ import {
   databaseEnvSchema,
   loadConfig,
   redisEnvSchema,
-  s3EnvSchema,
+  optionalS3EnvSchema,
+  isS3Configured,
   z,
 } from '@uvs/config';
 import { parseKey } from '@uvs/publishing-core';
@@ -17,8 +18,15 @@ const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' |
 export const apiEnvSchema = baseEnvSchema
   .extend(databaseEnvSchema.shape)
   .extend(redisEnvSchema.shape)
-  .extend(s3EnvSchema.shape)
+  .extend(optionalS3EnvSchema.shape)
   .extend({
+    /**
+     * Read only to know whether the content worker can run (it needs one of them in production);
+     * the API never calls an AI provider with them.
+     */
+    OPENAI_API_KEY: blank(z.string().min(1).optional()),
+    GEMINI_API_KEY: blank(z.string().min(1).optional()),
+    ANTHROPIC_API_KEY: blank(z.string().min(1).optional()),
     PORT: z.coerce.number().int().positive().default(4000),
     WEB_URL: z.url().default('http://localhost:3000'),
     /** HS256 signing key for short-lived access JWTs. */
@@ -117,3 +125,21 @@ export function loadApiConfig(env: Record<string, string | undefined> = process.
 
 export const cookieSecure = (c: Pick<ApiConfig, 'COOKIE_SECURE' | 'NODE_ENV'>) =>
   c.COOKIE_SECURE ?? c.NODE_ENV === 'production';
+
+type FeatureKeys = Pick<
+  ApiConfig,
+  | 'NODE_ENV'
+  | 'OPENAI_API_KEY'
+  | 'GEMINI_API_KEY'
+  | 'ANTHROPIC_API_KEY'
+  | 'S3_BUCKET'
+  | 'S3_ACCESS_KEY'
+  | 'S3_SECRET_KEY'
+>;
+
+/** Whether text AI can run: in production the content worker needs a real provider key. */
+export const aiConfigured = (c: FeatureKeys) =>
+  c.NODE_ENV !== 'production' || !!(c.OPENAI_API_KEY ?? c.GEMINI_API_KEY ?? c.ANTHROPIC_API_KEY);
+
+/** Whether file storage (uploads, narration, images, videos) is set up. */
+export const storageConfigured = (c: FeatureKeys) => isS3Configured(c);

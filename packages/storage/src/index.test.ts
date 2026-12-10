@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildObjectKey, ObjectStorage, sha256 } from './index.js';
+import { buildObjectKey, ObjectStorage, sha256, StorageNotConfiguredError } from './index.js';
 
 describe('storage helpers', () => {
   it('hashes deterministically', () => {
@@ -33,5 +33,17 @@ describe('signed URLs', () => {
   it('uses the service endpoint when no public one is set', async () => {
     const s = new ObjectStorage({ ...cfg, endpoint: 'http://localhost:9000' });
     expect((await s.presignDownload('k')).startsWith('http://localhost:9000/b/k?')).toBe(true);
+  });
+});
+
+describe('storage that is not set up yet', () => {
+  const s = new ObjectStorage({ region: 'auto' });
+  it('reports itself unconfigured and unhealthy', async () => {
+    expect(s.configured).toBe(false);
+    expect(await s.isHealthy()).toBe(false);
+  });
+  it('refuses every call with a safe message', async () => {
+    expect(() => s.presignUpload('k', 'image/png')).toThrow(StorageNotConfiguredError);
+    await expect(s.getBytes('k')).rejects.toThrow(/not set up yet/);
   });
 });
