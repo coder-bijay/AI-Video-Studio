@@ -1,3 +1,6 @@
+import { writeFile } from 'node:fs/promises';
+import { encodeWav } from '../media/wav.js';
+import { clap, meow, nurseryBed, SR } from '../song/synth.js';
 import { ffmpeg, type RunOptions } from './ffmpeg.js';
 
 /**
@@ -5,8 +8,9 @@ import { ffmpeg, type RunOptions } from './ffmpeg.js';
  * Nothing is sampled or copied, so every render's audio is ours to publish.
  */
 
-export type MusicMood = 'CALM' | 'UPBEAT' | 'PLAYFUL' | 'EPIC' | 'CORPORATE';
-export type SoundEffectKind = 'WHOOSH' | 'POP' | 'CHIME' | 'DING' | 'SPARKLE' | 'DRUM';
+export type MusicMood = 'CALM' | 'UPBEAT' | 'PLAYFUL' | 'EPIC' | 'CORPORATE' | 'NURSERY';
+export type SoundEffectKind =
+  'WHOOSH' | 'POP' | 'CHIME' | 'DING' | 'SPARKLE' | 'DRUM' | 'MEOW' | 'CLAP';
 export type ShadeKind = 'NONE' | 'WARM' | 'COOL' | 'VINTAGE' | 'VIGNETTE' | 'BRIGHT' | 'DUSK';
 
 const n = (x: number) => x.toFixed(4);
@@ -36,7 +40,7 @@ interface MoodSpec {
   gain: number;
 }
 
-const MOODS: Record<MusicMood, MoodSpec> = {
+const MOODS: Record<Exclude<MusicMood, 'NURSERY'>, MoodSpec> = {
   CALM: { chords: [Am, F, C, G], pulse: 0.25, decay: 1.2, bass: false, kick: false, gain: 0.5 },
   UPBEAT: { chords: [C, G, Am, F], pulse: 1, decay: 4, bass: true, kick: true, gain: 0.45 },
   PLAYFUL: { chords: [F, C, G, C], pulse: 2, decay: 6, bass: true, kick: false, gain: 0.4 },
@@ -63,7 +67,7 @@ function perBar(values: number[]): string {
  * The aevalsrc expression for a music bed: chords that change every bar, struck in time with
  * `bpm`, with a short attack so chord changes never click. Pure, so it can be tested.
  */
-export function musicExpression(mood: MusicMood, bpm: number): string {
+export function musicExpression(mood: Exclude<MusicMood, 'NURSERY'>, bpm: number): string {
   const m = MOODS[mood];
   const beat = 60 / Math.min(180, Math.max(60, bpm));
   const step = beat / m.pulse;
@@ -99,6 +103,11 @@ export async function synthMusic(
   out: string,
   opts: RunOptions = {},
 ): Promise<void> {
+  if (mood === 'NURSERY') {
+    // Plucked ukulele, bass and a soft kick, made in code (see song/synth.ts).
+    await writeFile(out, encodeWav(nurseryBed(duration, bpm), SR));
+    return;
+  }
   const fadeOut = Math.min(2, duration / 4);
   await ffmpeg(
     [
@@ -116,7 +125,10 @@ export async function synthMusic(
   );
 }
 
-const SFX: Record<SoundEffectKind, { expr: string; d: number; filter: string }> = {
+const SFX: Record<
+  Exclude<SoundEffectKind, 'MEOW' | 'CLAP'>,
+  { expr: string; d: number; filter: string }
+> = {
   // Filtered noise that swells and falls away.
   WHOOSH: {
     expr: '0.6*(random(0)*2-1)*sin(PI*t/0.6)',
@@ -143,13 +155,22 @@ const SFX: Record<SoundEffectKind, { expr: string; d: number; filter: string }> 
 };
 
 /** Length of a sound effect, in seconds. */
-export const sfxDuration = (kind: SoundEffectKind) => SFX[kind].d;
+export const sfxDuration = (kind: SoundEffectKind) =>
+  kind === 'MEOW' ? 0.78 : kind === 'CLAP' ? 0.18 : SFX[kind].d;
 
 export async function synthSfx(
   kind: SoundEffectKind,
   out: string,
   opts: RunOptions = {},
 ): Promise<void> {
+  if (kind === 'MEOW' || kind === 'CLAP') {
+    // Made in code, never sampled: a gliding "mi-aa-u" or one hand clap.
+    let samples = kind === 'MEOW' ? meow(1) : new Float32Array(Math.round(0.18 * SR));
+    if (kind === 'CLAP') clap(samples, 0, 0.8, 1);
+    samples = stereo(samples);
+    await writeFile(out, encodeWav(samples, SR, 2));
+    return;
+  }
   const s = SFX[kind];
   await ffmpeg(
     [
@@ -185,4 +206,11 @@ export function shadeFilter(shade: ShadeKind | null | undefined): string | null 
     default:
       return null;
   }
+}
+
+/** Mono to interleaved stereo. */
+function stereo(mono: Float32Array): Float32Array {
+  const out = new Float32Array(mono.length * 2);
+  for (let i = 0; i < mono.length; i++) out[2 * i] = out[2 * i + 1] = mono[i] ?? 0;
+  return out;
 }

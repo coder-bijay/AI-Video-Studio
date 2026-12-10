@@ -255,7 +255,16 @@ function ScriptVersions({
 }
 
 // Same lists as the script schema (kept here so the browser does not load the AI package).
-const SFX: NonNullable<Scene['sfx']>[] = ['WHOOSH', 'POP', 'CHIME', 'DING', 'SPARKLE', 'DRUM'];
+const SFX: NonNullable<Scene['sfx']>[] = [
+  'WHOOSH',
+  'POP',
+  'CHIME',
+  'DING',
+  'SPARKLE',
+  'DRUM',
+  'MEOW',
+  'CLAP',
+];
 const SHADES: NonNullable<Scene['shade']>[] = [
   'NONE',
   'WARM',
@@ -272,6 +281,7 @@ const MOODS: ScriptContent['music']['mood'][] = [
   'PLAYFUL',
   'EPIC',
   'CORPORATE',
+  'NURSERY',
 ];
 const small = 'rounded border border-zinc-300 px-1 py-0.5 dark:border-zinc-700 dark:bg-zinc-900';
 
