@@ -284,21 +284,22 @@ await expectStatus(
   raw('POST', `/videos/${vid}/revisions/${rev}/approve`, { checksum, comment: 'Looks right' }),
   [200, 201],
 );
-// Project channels (Phase 19): the account must belong to the video's project.
+// Accounts belong to one project: the video's project must own the account.
 const videoProject = sql(
   `select c."projectId" from "Video" v join "ContentItem" c on c.id = v."contentItemId" where v.id = '${vid}'`,
 );
-await raw('DELETE', `/projects/${videoProject}/social-accounts/${acct}`);
+const otherProject = (
+  await raw('POST', '/projects', { name: 'Edge: other project', category: 'OTHER' })
+).json?.id;
+sql(`update "SocialAccount" set "projectId"='${otherProject}' where id='${acct}'`);
 await expectStatus(
-  "publishing to a channel outside the video's project is refused",
+  "publishing to another project's account is refused",
   pub(),
   422,
   /ACCOUNT_NOT_IN_PROJECT/,
 );
-await expectStatus(
-  'adding the channel to the project',
-  raw('PUT', `/projects/${videoProject}/social-accounts/${acct}`, { isDefault: true }),
-  200,
+sql(
+  `update "SocialAccount" set "projectId"='${videoProject}', "isDefault"=true where id='${acct}'`,
 );
 await expectStatus('publishing without confirm is refused', pub({ confirm: false }), 400);
 await expectStatus(

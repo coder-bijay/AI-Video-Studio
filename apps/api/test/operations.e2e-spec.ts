@@ -172,6 +172,7 @@ describe('Dashboard, notifications, usage and operations (e2e)', () => {
     await t.prisma.socialAccount.create({
       data: {
         ownerId,
+        projectId: w.project.id,
         platform: 'TIKTOK',
         remoteId: 'r',
         displayName: 'demostudio',

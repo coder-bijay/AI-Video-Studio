@@ -8,14 +8,16 @@ describe('Social accounts (e2e)', () => {
   let agent: Agent;
   let csrf: string;
   let ownerId: string;
+  let projectId: string;
   const post = (path: string, body: object = {}) =>
     agent.post(`/api/v1${path}`).set('x-csrf-token', csrf).send(body);
   const get = (path: string) => agent.get(`/api/v1${path}`);
 
   /** The platform redirects back with ?code&state; our callback page posts them to the API. */
   async function connect(platform: string, code?: string) {
-    const { authorizeUrl } = (await post(`/social-accounts/${platform}/connect`).expect(200))
-      .body as {
+    const { authorizeUrl } = (
+      await post(`/projects/${projectId}/social-accounts/${platform}/connect`).expect(200)
+    ).body as {
       authorizeUrl: string;
     };
     const url = new URL(authorizeUrl);
@@ -34,6 +36,11 @@ describe('Social accounts (e2e)', () => {
     await resetDb(t.prisma);
     ownerId = (await createUser(t.prisma, 'owner@example.com')).id;
     ({ agent, csrf } = await loginAgent(t.app, 'owner@example.com'));
+    projectId = (
+      await t.prisma.project.create({
+        data: { ownerId, name: 'Cat Facts', category: 'ANIMALS_NATURE' },
+      })
+    ).id;
   });
 
   it('documents each platform’s requirements and capabilities (P11-FE-02, AC-11.4)', async () => {
@@ -111,7 +118,7 @@ describe('Social accounts (e2e)', () => {
     }).expect(400);
     expect(declined.body.code).toBe('OAUTH_DECLINED');
     await post('/social-accounts/tiktok/callback', { state: c.state }).expect(400);
-    await post('/social-accounts/myspace/connect').expect(400);
+    await post(`/projects/${projectId}/social-accounts/myspace/connect`).expect(400);
     expect(await t.prisma.socialAccount.count()).toBe(0);
   });
 

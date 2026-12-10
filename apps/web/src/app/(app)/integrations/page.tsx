@@ -10,7 +10,7 @@ export default function IntegrationsPage() {
     <>
       <PageHeader
         title="Integrations"
-        description="Connect the accounts you publish to. We only ask for the permissions publishing needs, and keep access tokens encrypted."
+        description="Each project connects its own social accounts from its settings. Here you can see them all, and set up each platform. We only ask for the permissions publishing needs, and keep access tokens encrypted."
       />
       <Integrations notice={connected ? `Connected ${connected}.` : null} />
     </>

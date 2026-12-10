@@ -28,12 +28,6 @@ export const saveAppCredentialSchema = z.strictObject({
 });
 export type SaveAppCredential = z.output<typeof saveAppCredentialSchema>;
 
-/** Starting a connection from a project links the new account to it (Phase 19). */
-export const connectSocialSchema = z.strictObject({ projectId: z.uuid().optional() }).default({});
-export type ConnectSocial = z.output<typeof connectSocialSchema>;
-
-/** Link an account to a project, or change whether it is pre-selected there. */
-export const linkProjectAccountSchema = z
-  .strictObject({ isDefault: z.boolean().default(false) })
-  .default({ isDefault: false });
-export type LinkProjectAccount = z.output<typeof linkProjectAccountSchema>;
+/** Change whether one of a project's accounts is pre-selected when publishing. */
+export const updateProjectAccountSchema = z.strictObject({ isDefault: z.boolean() });
+export type UpdateProjectAccount = z.output<typeof updateProjectAccountSchema>;

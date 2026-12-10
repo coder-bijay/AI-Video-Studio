@@ -30,12 +30,8 @@ export default function OAuthCallbackPage() {
       {
         onSuccess: (a) => {
           const name = encodeURIComponent(a.displayName);
-          // Started from a project: back to that project's channels, where it is now listed.
-          router.replace(
-            a.linkedProjectId
-              ? `/projects/${a.linkedProjectId}/settings?connected=${name}#channels`
-              : `/integrations?connected=${name}`,
-          );
+          // Back to the project the account now belongs to.
+          router.replace(`/projects/${a.projectId}/settings?connected=${name}#channels`);
         },
       },
     );

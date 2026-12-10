@@ -165,6 +165,7 @@ async function seed(
   const account = await prisma.socialAccount.create({
     data: {
       ownerId: user.id,
+      projectId: project.id,
       platform,
       remoteId,
       displayName: 'Demo',

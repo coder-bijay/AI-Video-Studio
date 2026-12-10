@@ -43,7 +43,8 @@
   `accessTokenFor` (decrypts, refreshes near expiry, re-encrypts after rotation).
 - Prisma: `SocialAccount` (encrypted tokens, expiry, scopes, status, last check and error) and `OAuthState`
   (hashed, single-use, 10 minutes).
-- API: `GET /social-platforms`, `GET /social-accounts`, `POST /social-accounts/:platform/connect`,
+- API: `GET /social-platforms`, `GET /social-accounts`, `POST /projects/:projectId/social-accounts/:platform/connect`
+  (accounts are per project since the project-scoped accounts change),
   `POST /social-accounts/:platform/callback`, `POST /social-accounts/:id/check`, `DELETE /social-accounts/:id`.
 - Web: `/integrations` (accounts, status, missing permissions, check, reconnect, disconnect with
   confirmation, platform rules) and `/integrations/callback/[platform]`.

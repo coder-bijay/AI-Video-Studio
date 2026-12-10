@@ -48,7 +48,6 @@ describe('Security sweep (e2e)', () => {
     'GET /video-render-options',
     'GET /social-platforms',
     'GET /social-accounts',
-    'POST /social-accounts/:platform/connect',
     'POST /social-accounts/:platform/callback',
     'GET /publish-jobs',
     'GET /dashboard',
@@ -214,7 +213,14 @@ describe('Security sweep (e2e)', () => {
       },
     });
     const account = await t.prisma.socialAccount.create({
-      data: { ownerId: owner, platform: 'YOUTUBE', remoteId: 'r', displayName: 'A', scopes: [] },
+      data: {
+        ownerId: owner,
+        projectId: project.id,
+        platform: 'YOUTUBE',
+        remoteId: 'r',
+        displayName: 'A',
+        scopes: [],
+      },
     });
     const approval = await t.prisma.approval.create({
       data: {

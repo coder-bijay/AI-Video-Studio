@@ -12,7 +12,7 @@ import {
   type AccountStatus,
   type AppCredential,
   type PlatformInfo,
-  type SocialAccountWithProjects,
+  type SocialAccountWithProject,
   useAppCredentials,
   useCheckAccount,
   useConnect,
@@ -60,7 +60,10 @@ const SETUP_ENV: Record<PlatformInfo['platform'], string[]> = {
 
 const dur = (s: number) => (s >= 60 ? `${String(Math.round(s / 60))} min` : `${String(s)} s`);
 
-/** Integrations (PRD §9): connected social accounts, their status and each platform's rules. */
+/**
+ * Integrations (PRD §9): each platform's rules and app setup, plus an overview of every project's
+ * connected accounts. Accounts are connected from a project, and belong to it.
+ */
 export function Integrations({ notice }: { notice?: string | null }) {
   const platforms = usePlatforms();
   const accounts = useSocialAccounts();
@@ -101,9 +104,8 @@ function PlatformCard({
   accounts,
 }: {
   info: PlatformInfo;
-  accounts: SocialAccountWithProjects[];
+  accounts: SocialAccountWithProject[];
 }) {
-  const connect = useConnect();
   const c = info.capabilities;
   return (
     <section
@@ -117,26 +119,16 @@ function PlatformCard({
           </h2>
           <p className="text-xs text-zinc-500">{info.api}</p>
         </div>
-        {info.configured ? (
-          <Button
-            type="button"
-            variant={accounts.length ? 'secondary' : 'primary'}
-            disabled={connect.isPending}
-            onClick={() => {
-              connect.mutate({ platform: info.platform });
-            }}
-          >
-            {accounts.length ? 'Connect another account' : `Connect ${info.label}`}
-          </Button>
-        ) : (
-          <Badge>Not set up on this server</Badge>
-        )}
+        {info.configured ? null : <Badge>Not set up on this server</Badge>}
       </div>
-      {connect.isError ? (
-        <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">
-          {connect.error instanceof ApiError
-            ? connect.error.message
-            : 'Could not start connecting.'}
+      {info.configured ? (
+        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+          Each project connects its own {info.label} accounts. Open a project&apos;s settings and
+          use Social accounts to connect one;{' '}
+          <Link href="/projects" className="text-indigo-700 hover:underline dark:text-indigo-300">
+            go to projects
+          </Link>
+          .
         </p>
       ) : null}
 
@@ -239,13 +231,12 @@ function PlatformCard({
   );
 }
 
-function AccountRow({ account: a }: { account: SocialAccountWithProjects }) {
+function AccountRow({ account: a }: { account: SocialAccountWithProject }) {
   const check = useCheckAccount();
   const disconnect = useDisconnect();
   const connect = useConnect();
   const [confirming, setConfirming] = useState(false);
-  const [allProjects, setAllProjects] = useState(false);
-  const shownProjects = allProjects ? a.projects : a.projects.slice(0, 5);
+  const error = disconnect.error ?? check.error ?? connect.error;
   const s = ACCOUNT_STATUS[a.status];
   const reconnect =
     a.status === 'EXPIRED' || a.status === 'REVOKED' || a.status === 'NEEDS_PERMISSIONS';
@@ -259,11 +250,11 @@ function AccountRow({ account: a }: { account: SocialAccountWithProjects }) {
         ) : null}
         <Badge tone={s.tone}>{s.label}</Badge>
         <span className="ml-auto flex flex-wrap gap-2">
-          {reconnect ? (
+          {reconnect && !a.project.archived ? (
             <Button
               type="button"
               onClick={() => {
-                connect.mutate({ platform: a.platform });
+                connect.mutate({ platform: a.platform, projectId: a.project.id });
               }}
               disabled={connect.isPending}
             >
@@ -324,38 +315,14 @@ function AccountRow({ account: a }: { account: SocialAccountWithProjects }) {
       ) : null}
       {a.lastError ? <p className="mt-1 text-red-700 dark:text-red-300">{a.lastError}</p> : null}
       <p className="mt-1 text-xs">
-        {a.projects.length ? (
-          <>
-            Posts for:{' '}
-            {shownProjects.map((p, i) => (
-              <span key={p.id}>
-                {i ? ', ' : ''}
-                <Link
-                  href={`/projects/${p.id}/settings#channels`}
-                  className="text-indigo-700 hover:underline dark:text-indigo-300"
-                >
-                  {p.name}
-                </Link>
-                {p.archived ? ' (archived)' : ''}
-              </span>
-            ))}
-            {a.projects.length > shownProjects.length ? (
-              <button
-                type="button"
-                className="ml-1 text-indigo-700 hover:underline dark:text-indigo-300"
-                onClick={() => {
-                  setAllProjects(true);
-                }}
-              >
-                and {a.projects.length - shownProjects.length} more
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <span className="text-amber-800 dark:text-amber-300">
-            Not used by any project yet. Add it in a project&apos;s settings under Channels.
-          </span>
-        )}
+        Project:{' '}
+        <Link
+          href={`/projects/${a.project.id}/settings#channels`}
+          className="text-indigo-700 hover:underline dark:text-indigo-300"
+        >
+          {a.project.name}
+        </Link>
+        {a.project.archived ? ' (archived)' : ''}
       </p>
       <p className="mt-1 text-xs text-zinc-500">
         Connected {formatDate(a.connectedAt)}
@@ -370,9 +337,9 @@ function AccountRow({ account: a }: { account: SocialAccountWithProjects }) {
             : ''}
         </p>
       ) : null}
-      {disconnect.isError || check.isError ? (
+      {error ? (
         <p role="alert" className="mt-1 text-red-700 dark:text-red-300">
-          Something went wrong. Try again.
+          {error instanceof ApiError ? error.message : 'Something went wrong. Try again.'}
         </p>
       ) : null}
     </li>

@@ -1,27 +1,28 @@
 'use client';
 
 import { ApiError } from '@uvs/api-client';
-import Link from 'next/link';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/states';
+import { formatDate } from '@/lib/labels';
 import {
-  type ProjectAccount,
-  type SocialPlatform,
+  type SocialAccount,
+  useCheckAccount,
   useConnect,
-  useLinkAccount,
+  useDisconnectFromProject,
   usePlatforms,
   useProjectAccounts,
-  useSocialAccounts,
-  useUnlinkAccount,
+  useSetDefaultAccount,
 } from './api';
-import { ACCOUNT_STATUS } from './integrations';
+import { ACCOUNT_STATUS, privacyLabel } from './integrations';
 
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
 /**
- * A project's channels (Phase 19): the accounts its videos may be published to. A video can only
- * go to these, so a kids' channel never receives another project's video. The API enforces it.
+ * A project's social accounts. Each project connects its own YouTube, Instagram and TikTok
+ * accounts, and its videos can only be published to them, so a kids' channel never receives
+ * another project's video. The API enforces it.
  */
 export function ProjectChannels({
   projectId,
@@ -32,32 +33,27 @@ export function ProjectChannels({
   archived: boolean;
   notice?: string | null;
 }) {
-  const linked = useProjectAccounts(projectId);
-  const all = useSocialAccounts();
+  const accounts = useProjectAccounts(projectId);
   const platforms = usePlatforms();
-  const link = useLinkAccount(projectId);
-  const unlink = useUnlinkAccount(projectId);
+  const setDefault = useSetDefaultAccount(projectId);
   const connect = useConnect();
 
-  if (linked.isPending || all.isPending || platforms.isPending)
-    return <LoadingState label="Loading channels" />;
-  if (linked.isError || all.isError || platforms.isError)
+  if (accounts.isPending || platforms.isPending)
+    return <LoadingState label="Loading social accounts" />;
+  if (accounts.isError || platforms.isError)
     return (
       <ErrorState
-        message="Could not load this project's channels."
+        message="Could not load this project's social accounts."
         onRetry={() => {
-          void linked.refetch();
-          void all.refetch();
+          void accounts.refetch();
+          void platforms.refetch();
         }}
       />
     );
 
-  const mine = new Set(linked.data.map((a) => a.id));
-  const others = all.data.filter((a) => !mine.has(a.id));
-  const label = (p: SocialPlatform) =>
+  const label = (p: SocialAccount['platform']) =>
     platforms.data.find((x) => x.platform === p)?.label ?? p.toLowerCase();
-  const busy = link.isPending || unlink.isPending;
-  const failure = link.error ?? unlink.error ?? connect.error;
+  const failure = setDefault.error ?? connect.error;
 
   return (
     <section
@@ -66,18 +62,18 @@ export function ProjectChannels({
       className="mt-10 max-w-2xl scroll-mt-20 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
     >
       <h2 id="channels-heading" className="font-semibold">
-        Channels
+        Social accounts
       </h2>
       <p className="mt-1 text-sm text-zinc-500">
-        The social accounts this project publishes to. Videos from this project can only be posted
-        here. Ticked accounts are pre-selected when you publish.
+        The accounts connected to this project. Its videos can only be published here, and other
+        projects cannot use them. Ticked accounts are pre-selected when you publish.
       </p>
       {notice ? (
         <p
           role="status"
           className="mt-3 rounded bg-emerald-50 p-2 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
         >
-          Connected {notice} for this project.
+          Connected {notice} to this project.
         </p>
       ) : null}
       {failure ? (
@@ -86,35 +82,36 @@ export function ProjectChannels({
         </p>
       ) : null}
 
-      {linked.data.length ? (
+      {accounts.data.length ? (
         <ul className="mt-4 space-y-2">
-          {linked.data.map((a) => (
-            <ChannelRow
+          {accounts.data.map((a) => (
+            <AccountRow
               key={a.id}
+              projectId={projectId}
               account={a}
               platformLabel={label(a.platform)}
-              disabled={busy || archived}
+              archived={archived}
+              defaultBusy={setDefault.isPending}
               onDefault={(isDefault) => {
-                link.mutate({ accountId: a.id, isDefault });
-              }}
-              onRemove={() => {
-                if (window.confirm(`Stop posting this project's videos to ${a.displayName}?`))
-                  unlink.mutate(a.id);
+                setDefault.mutate({ accountId: a.id, isDefault });
               }}
             />
           ))}
         </ul>
       ) : (
         <p className="mt-4 rounded bg-zinc-100 p-3 text-sm dark:bg-zinc-800">
-          No channels yet. Connect a new account for this project, or add one you already connected.
+          No accounts connected yet. Connect the YouTube, Instagram or TikTok account this project
+          publishes to.
         </p>
       )}
 
       {archived ? (
-        <p className="mt-4 text-sm text-zinc-500">Restore the project to change its channels.</p>
+        <p className="mt-4 text-sm text-zinc-500">
+          Restore the project to connect or change its accounts.
+        </p>
       ) : (
         <>
-          <h3 className="mt-5 text-sm font-medium">Connect a new account for this project</h3>
+          <h3 className="mt-5 text-sm font-medium">Connect an account</h3>
           <div className="mt-2 flex flex-wrap gap-2">
             {platforms.data.map((p) =>
               p.configured ? (
@@ -134,97 +131,136 @@ export function ProjectChannels({
               ),
             )}
           </div>
-
-          {others.length ? (
-            <>
-              <h3 className="mt-5 text-sm font-medium">Add an account you already connected</h3>
-              <ul className="mt-2 space-y-1 text-sm">
-                {others.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-2">
-                    <span>
-                      {label(a.platform)} · <span className="font-medium">{a.displayName}</span>
-                      {a.handle ? (
-                        <span className="text-zinc-500"> @{a.handle.replace(/^@/, '')}</span>
-                      ) : null}
-                    </span>
-                    {a.projects.length ? (
-                      <span
-                        className="text-xs text-zinc-500"
-                        title={a.projects.map((p) => p.name).join(', ')}
-                      >
-                        also used by {shortList(a.projects.map((p) => p.name))}
-                      </span>
-                    ) : null}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => {
-                        link.mutate({ accountId: a.id, isDefault: false });
-                      }}
-                    >
-                      Add to this project
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
         </>
       )}
-      <p className="mt-4 text-xs text-zinc-500">
-        Health checks, reconnecting and disconnecting are on the{' '}
-        <Link href="/integrations" className="text-indigo-700 hover:underline dark:text-indigo-300">
-          Integrations
-        </Link>{' '}
-        page.
-      </p>
     </section>
   );
 }
 
-function ChannelRow({
+function AccountRow({
+  projectId,
   account: a,
   platformLabel,
-  disabled,
+  archived,
+  defaultBusy,
   onDefault,
-  onRemove,
 }: {
-  account: ProjectAccount;
+  projectId: string;
+  account: SocialAccount;
   platformLabel: string;
-  disabled: boolean;
+  archived: boolean;
+  defaultBusy: boolean;
   onDefault: (v: boolean) => void;
-  onRemove: () => void;
 }) {
+  const check = useCheckAccount();
+  const disconnect = useDisconnectFromProject(projectId);
+  const connect = useConnect();
+  const [confirming, setConfirming] = useState(false);
   const s = ACCOUNT_STATUS[a.status];
+  const reconnect =
+    a.status === 'EXPIRED' || a.status === 'REVOKED' || a.status === 'NEEDS_PERMISSIONS';
+  const error = disconnect.error ?? check.error ?? connect.error;
   return (
-    <li className="flex flex-wrap items-center gap-2 rounded border border-zinc-200 p-2 text-sm dark:border-zinc-800">
-      <span className="text-zinc-500">{platformLabel}</span>
-      <span className="font-medium">{a.displayName}</span>
-      {a.handle ? <span className="text-zinc-500">@{a.handle.replace(/^@/, '')}</span> : null}
-      <Badge tone={s.tone}>{s.label}</Badge>
-      <span className="ml-auto flex items-center gap-3">
-        <label className="flex items-center gap-1 text-xs">
+    <li className="rounded border border-zinc-200 p-2 text-sm dark:border-zinc-800">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-zinc-500">{platformLabel}</span>
+        <span className="font-medium">{a.displayName}</span>
+        {a.handle ? <span className="text-zinc-500">@{a.handle.replace(/^@/, '')}</span> : null}
+        <Badge tone={s.tone}>{s.label}</Badge>
+        <label className="ml-auto flex items-center gap-1 text-xs">
           <input
             type="checkbox"
             checked={a.isDefault}
-            disabled={disabled}
+            disabled={archived || defaultBusy}
             onChange={(e) => {
               onDefault(e.target.checked);
             }}
           />
           Pre-select
         </label>
-        <Button type="button" variant="ghost" disabled={disabled} onClick={onRemove}>
-          Remove
+      </div>
+      {a.missingScopes.length ? (
+        <p className="mt-1 text-amber-800 dark:text-amber-300">
+          Missing permission{a.missingScopes.length > 1 ? 's' : ''}:{' '}
+          {a.missingScopes.map((m) => m.label).join(', ')}. Reconnect and allow{' '}
+          {a.missingScopes.length > 1 ? 'them' : 'it'} to publish.
+        </p>
+      ) : null}
+      {a.lastError ? <p className="mt-1 text-red-700 dark:text-red-300">{a.lastError}</p> : null}
+      {check.data?.limits?.privacy?.length ? (
+        <p className="mt-1 text-xs text-zinc-500">
+          Visibility options now: {check.data.limits.privacy.map(privacyLabel).join(', ')}
+        </p>
+      ) : null}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <span className="mr-auto text-xs text-zinc-500">
+          Connected {formatDate(a.connectedAt)}
+          {a.lastCheckedAt ? ` · checked ${formatDate(a.lastCheckedAt)}` : ''}
+        </span>
+        {reconnect && !archived ? (
+          <Button
+            type="button"
+            disabled={connect.isPending}
+            onClick={() => {
+              connect.mutate({ platform: a.platform, projectId });
+            }}
+          >
+            Reconnect
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={check.isPending}
+          onClick={() => {
+            check.mutate(a.id);
+          }}
+        >
+          {check.isPending ? 'Checking…' : 'Check now'}
         </Button>
-      </span>
+        {confirming ? (
+          <>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={disconnect.isPending}
+              onClick={() => {
+                disconnect.mutate(a.id, {
+                  onSettled: () => {
+                    setConfirming(false);
+                  },
+                });
+              }}
+            >
+              Confirm disconnect
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setConfirming(false);
+              }}
+            >
+              Keep
+            </Button>
+          </>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setConfirming(true);
+            }}
+          >
+            Disconnect
+          </Button>
+        )}
+      </div>
+      {error ? (
+        <p role="alert" className="mt-1 text-red-700 dark:text-red-300">
+          {errText(error, 'Something went wrong. Try again.')}
+        </p>
+      ) : null}
     </li>
   );
-}
-
-/** "A, B, C and 4 more": an account can serve many projects. */
-function shortList(names: string[], max = 3): string {
-  if (names.length <= max) return names.join(', ');
-  return `${names.slice(0, max).join(', ')} and ${names.length - max} more`;
 }
