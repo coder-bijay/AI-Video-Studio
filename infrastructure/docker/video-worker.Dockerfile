@@ -18,13 +18,15 @@ ENV NODE_ENV=production \
     FFMPEG_PATH=/usr/bin/ffmpeg \
     REMOTION_CHROME_EXECUTABLE=/usr/bin/chromium \
     TEMP_STORAGE_PATH=/tmp/universal-video \
-    NEPALI_VOICE_MODEL=/opt/voices/ne_NP-google-medium.onnx
+    NEPALI_VOICE_MODEL=/opt/voices/ne_NP-google-medium.onnx \
+    SONG_SOUNDFONT=/usr/share/sounds/sf2/FluidR3_GM.sf2
 # Security updates first; npm and corepack are not needed at runtime (see node-service.Dockerfile).
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
               /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
     && apt-get install -y --no-install-recommends \
       ffmpeg espeak-ng chromium ca-certificates curl python3 python3-pip \
+      fluidsynth fluid-soundfont-gm \
       fonts-noto-core fonts-noto-color-emoji fonts-noto-cjk \
       libnss3 libatk-bridge2.0-0 libgbm1 libxkbcommon0 libasound2 \
     && rm -rf /var/lib/apt/lists/* \

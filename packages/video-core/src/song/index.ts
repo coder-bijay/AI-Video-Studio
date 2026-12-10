@@ -1,6 +1,7 @@
 export * from './devanagari.js';
 export * from './plan.js';
 export * from './synth.js';
+export * from './soundfont.js';
 export * from './animal-sounds.js';
 export * from './voice.js';
 export * from './natural-voice.js';

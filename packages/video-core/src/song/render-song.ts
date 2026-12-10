@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { encodeWav } from '../media/wav.js';
+import { decodeWav, encodeWav } from '../media/wav.js';
 import { ffmpeg } from '../render/ffmpeg.js';
 import type { MotionPreset } from '../render/motion.js';
 import {
@@ -18,6 +18,7 @@ import { autoEffects } from './effects.js';
 import { buildSongAss } from './karaoke.js';
 import { planSong, type SongPlan, type SongSectionInput, voicedLines } from './plan.js';
 import { cutShort, shortRange } from './shorts.js';
+import { renderSoundfontBacking } from './soundfont.js';
 import { clap, meow, type MusicStyle, normalise, renderBacking, SR } from './synth.js';
 import { measureSpoken, mixInto, renderVocals, SongVoice, type SongVoiceOptions } from './voice.js';
 import { youtubePackageMarkdown } from './youtube.js';
@@ -59,7 +60,11 @@ export interface SongVideoSpec {
   highlight?: string;
   voice?: SongVoiceOptions;
   /** The backing band, picked to suit the song: farm, jungle, mountain or playful (default). */
-  music?: { style?: MusicStyle };
+  music?: {
+    style?: MusicStyle;
+    /** A General MIDI SoundFont (.sf2): play the arrangement on recorded instruments. */
+    soundfont?: string;
+  };
   output?: OutputSettings;
   shorts?: SongShortSpec[];
   thumbnail?: { frame: string; text: string; subtext?: string; color?: string };
@@ -96,17 +101,46 @@ export async function makeSongAudio(
   ).finally(() => {
     voice.close();
   });
+  await mixSong(spec, plan, vocals, dir, progress);
+  await writeFile(join(dir, 'plan.json'), JSON.stringify(plan, null, 2));
+  return plan;
+}
+
+/**
+ * The backing (code-made instruments, or recorded ones when `music.soundfont` is set), the sound
+ * effects and the vocal, mixed and levelled for YouTube into `song.wav`. Also writes vocals.wav
+ * and backing.wav beside it.
+ */
+export async function mixSong(
+  spec: SongVideoSpec,
+  plan: SongPlan,
+  vocals: Float32Array,
+  dir: string,
+  progress: Progress = () => undefined,
+): Promise<void> {
   progress('backing track');
-  const backing = renderBacking(plan, spec.music?.style ?? 'playful');
+  const style = spec.music?.style ?? 'playful';
+  const soundfont = spec.music?.soundfont;
+  const backing = soundfont
+    ? await renderSoundfontBacking(plan, style, soundfont, dir)
+    : renderBacking(plan, style);
   const fx = new Float32Array(backing.length);
   for (const [k, e] of autoEffects(plan).entries()) {
     if (e.kind === 'MEOW') mixInto(fx, meow(k + 1, 0.95 + (k % 3) * 0.06), e.at, 0.55);
     else if (e.kind === 'CLAP') clap(fx, e.at, 0.5, 100 + k);
     else mixInto(fx, animalSound(e.kind, k + 1, 0.97 + (k % 3) * 0.03), e.at, 0.5);
   }
+  // Code-made instruments keep their tuned level; recorded ones are denser, so they sit about
+  // 11 dB under the voice by loudness (RMS) instead.
+  const rms = (b: Float32Array) => {
+    let s = 0;
+    for (const v of b) s += v * v;
+    return Math.sqrt(s / Math.max(1, b.length));
+  };
+  const backingGain = soundfont ? (0.28 * rms(vocals)) / Math.max(1e-6, rms(backing)) : 0.5;
   const mix = new Float32Array(backing.length);
   for (let i = 0; i < mix.length; i++)
-    mix[i] = (backing[i] ?? 0) * 0.5 + (vocals[i] ?? 0) * 1.0 + (fx[i] ?? 0);
+    mix[i] = (backing[i] ?? 0) * backingGain + (vocals[i] ?? 0) * 1.0 + (fx[i] ?? 0);
   normalise(mix, 0.89);
   await writeFile(join(dir, 'song.mix.wav'), encodeWav(mix, SR));
   // Loudness for YouTube and Shorts: about -14 LUFS with peaks under -1.5 dBTP.
@@ -121,9 +155,19 @@ export async function makeSongAudio(
     '1',
     join(dir, 'song.wav'),
   ]);
-  await writeFile(join(dir, 'vocals.wav'), encodeWav(normalise(vocals, 0.89), SR));
+  await writeFile(join(dir, 'vocals.wav'), encodeWav(normalise(vocals.slice(), 0.89), SR));
   await writeFile(join(dir, 'backing.wav'), encodeWav(backing, SR));
-  await writeFile(join(dir, 'plan.json'), JSON.stringify(plan, null, 2));
+}
+
+/** Mix again from the saved plan and vocals (new music or effects), without re-voicing. */
+export async function remixSongAudio(
+  spec: SongVideoSpec,
+  dir: string,
+  progress: Progress = () => undefined,
+): Promise<SongPlan> {
+  const plan = JSON.parse(await readFile(join(dir, 'plan.json'), 'utf8')) as SongPlan;
+  const vocals = decodeWav(new Uint8Array(await readFile(join(dir, 'vocals.wav')))).samples;
+  await mixSong(spec, plan, vocals, dir, progress);
   return plan;
 }
 

@@ -48,6 +48,7 @@ const render = createRenderHandler({
   nepaliVoice: config.NEPALI_VOICE_MODEL
     ? { model: config.NEPALI_VOICE_MODEL, speaker: config.NEPALI_VOICE_SPEAKER }
     : null,
+  songSoundfont: config.SONG_SOUNDFONT ?? null,
 });
 
 // Short steps: media and reference analysis. Never behind a render (fair queue, P23-09).
