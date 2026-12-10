@@ -169,6 +169,8 @@ describe('karaoke lyrics', () => {
     const v = buildSongAss(plan, { width: 1080, height: 1920 });
     const lyric = /Style: Lyric,[^\n]*,(\d+),1$/m.exec(v);
     expect(Number(lyric?.[1])).toBeGreaterThanOrEqual(1920 * 0.2);
+    // Answers pop up near the top, above the character's face.
+    expect(v).toMatch(/Style: Answer,[^\n]*,8,\d+,\d+,307,1$/m);
   });
 });
 
@@ -212,6 +214,17 @@ describe('YouTube package', () => {
     expect(ch.map((c) => c.title)).toEqual(['Open', 'Verse 1', 'Verse 2']);
     expect(ch[0]?.start).toBe(0);
     expect(youtubeChapters([{ start: 0, title: 'a' }], 100)).toEqual([]);
+    // A 9-second hook between two verses joins the verse before it; the next verse keeps its own.
+    const folded = youtubeChapters(
+      [
+        { start: 0, title: 'Open' },
+        { start: 30, title: 'Verse 1' },
+        { start: 49, title: 'Hook' },
+        { start: 58, title: 'Verse 2' },
+      ],
+      90,
+    );
+    expect(folded.map((c) => c.title)).toEqual(['Open', 'Verse 1', 'Verse 2']);
   });
   it('keeps tags under 500 characters and writes a paste-ready description', () => {
     const many = Array.from({ length: 80 }, (_, i) => `tag number ${String(i)}`);

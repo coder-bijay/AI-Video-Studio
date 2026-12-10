@@ -18,7 +18,7 @@ export const timestamp = (sec: number) => {
 
 /**
  * YouTube shows chapters only when the first starts at 0:00, there are at least three and each
- * lasts 10 seconds or more. Short sections are folded into the chapter before them.
+ * lasts 10 seconds or more. A short section is folded into the chapter before it.
  */
 export function youtubeChapters(sections: Chapter[], total: number): Chapter[] {
   const sorted = [...sections].sort((a, b) => a.start - b.start);
@@ -26,7 +26,12 @@ export function youtubeChapters(sections: Chapter[], total: number): Chapter[] {
   for (const [i, s] of sorted.entries()) {
     const start = i === 0 ? 0 : Math.floor(s.start);
     const last = out[out.length - 1];
-    if (last && start - last.start < 10) continue;
+    if (last && start - last.start < 10) {
+      // The chapter before is too short: fold it into the one before it, unless it is the first.
+      const before = out[out.length - 2];
+      if (!before || start - before.start < 10) continue;
+      out.pop();
+    }
     out.push({ start, title: s.title });
   }
   // The last chapter must also last 10 s.

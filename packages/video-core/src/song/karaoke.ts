@@ -64,6 +64,7 @@ export function buildSongAss(plan: SongPlan, o: SongAssOptions): string {
   const lyricV = Math.round(height * (portrait ? 0.24 : 0.1));
   const nextV = lyricV - size(portrait ? 0.075 : 0.068);
   const off = o.offset ?? 0;
+  const popV = portrait ? Math.round(height * 0.16) : 0;
   const style = (
     name: string,
     fs: number,
@@ -102,8 +103,29 @@ export function buildSongAss(plan: SongPlan, o: SongAssOptions): string {
       Math.max(8, nextV - lyricSize),
     ),
     style('Speech', Math.round(lyricSize * 0.9), hi, white, '&H006B3A00', 4, 2, 2, lyricV),
-    style('Answer', size(0.13), hi, hi, ink, Math.round(size(0.13) * 0.08), 4, 5, 0),
-    style('Count', size(0.2), white, white, ink, Math.round(size(0.2) * 0.07), 4, 5, 0),
+    // On vertical video the answer and countdown sit above the character, not on its face.
+    style(
+      'Answer',
+      size(0.13),
+      hi,
+      hi,
+      ink,
+      Math.round(size(0.13) * 0.08),
+      4,
+      portrait ? 8 : 5,
+      popV,
+    ),
+    style(
+      'Count',
+      size(0.2),
+      white,
+      white,
+      ink,
+      Math.round(size(0.2) * 0.07),
+      4,
+      portrait ? 8 : 5,
+      popV,
+    ),
     style('Heading', size(0.06), white, white, ink, 5, 3, 8, Math.round(height * 0.06)),
   ];
   const events: string[] = [];
