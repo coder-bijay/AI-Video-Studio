@@ -54,7 +54,9 @@ const licenseFor = (provider: string, model: string) =>
         ? 'Synthesized locally with espeak-ng (free to use)'
         : provider === 'cloudflare'
           ? `Original picture generated with FLUX (${model}, Apache 2.0) on Cloudflare Workers AI; free for commercial use`
-          : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
+          : provider === 'azure'
+            ? "Generated with Azure AI Speech neural voices; use is subject to Microsoft's terms"
+            : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
 
 /**
  * video.media: narration per scene, one image per scene and a timed subtitle track for a script
