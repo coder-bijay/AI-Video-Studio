@@ -11,7 +11,12 @@ import {
 } from '@uvs/queue';
 import type { QueueEnvelopeV1 } from '@uvs/validation';
 import { AppError } from '../common/errors.js';
-import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
+import {
+  aiConfigured,
+  API_CONFIG,
+  type ApiConfig,
+  storageConfigured,
+} from '../config/app-config.js';
 import { LOGGER } from './tokens.js';
 
 const ENQUEUE_TIMEOUT_MS = 5_000;
@@ -57,6 +62,21 @@ export class QueueService implements OnApplicationShutdown {
     return q;
   }
 
+  /**
+   * Why a queue's worker cannot run yet (a missing key), or null. The worker is left off at
+   * start-up in that case, so a job would wait forever: refuse it with a clear message instead.
+   */
+  notReady(name: QueueName): string | null {
+    if (name === QUEUE_NAMES.content && !aiConfigured(this.config))
+      return 'AI is not set up yet: add GEMINI_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY, then redeploy';
+    if (
+      (name === QUEUE_NAMES.video || name === QUEUE_NAMES.publishing) &&
+      !storageConfigured(this.config)
+    )
+      return 'File storage is not set up yet: add the S3_* settings, then redeploy';
+    return null;
+  }
+
   /** Idempotent enqueue (job id derived from the generation job). Fails fast if Redis is down. */
   async enqueue(
     name: QueueName,
@@ -64,6 +84,9 @@ export class QueueService implements OnApplicationShutdown {
     payload: QueueEnvelopeV1,
     opts: { jobId?: string; delayMs?: number } = {},
   ): Promise<string> {
+    const missing = this.notReady(name);
+    if (missing)
+      throw new AppError(HttpStatus.SERVICE_UNAVAILABLE, 'FEATURE_NOT_CONFIGURED', missing);
     const jobId = opts.jobId ?? jobIdFor(jobName, payload);
     let timer: NodeJS.Timeout | undefined;
     try {
