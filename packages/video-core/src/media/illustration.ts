@@ -421,9 +421,10 @@ export function drawIllustration(
           const layer = 1 + Math.floor(rnd() * 2);
           const x = rnd();
           const h = (0.08 + rnd() * 0.08) * (layer === 2 ? 1.3 : 1);
-          return { x, layer, h };
+          return { x, layer, h, ground: 0 };
         })
       : [];
+  for (const t of trees) t.ground = (layers[t.layer]?.y(t.x) ?? 1) + 0.01;
   const treeColor = (layer: number): RGB =>
     theme.feature === 'snow'
       ? [54, 96, 86]
@@ -449,6 +450,8 @@ export function drawIllustration(
     );
 
     for (const s of stars) {
+      // Cheap bounds check first: most pixels are nowhere near a star.
+      if (Math.abs(y - s.y) > 0.01 || Math.abs(x - s.x) > 0.01) continue;
       const d = Math.hypot(dx(s.x), dy(s.y)) - s.r;
       if (d < px) c = mix(c, [255, 255, 240], edge(d, px) * 0.9);
     }
@@ -476,7 +479,7 @@ export function drawIllustration(
     for (const puffs of clouds) {
       let cover = 0;
       for (const p of puffs) {
-        if (y > p.base) continue;
+        if (y > p.base || y < p.y - p.r * 2 || Math.abs(x - p.x) > p.r * 2) continue;
         cover = Math.max(cover, edge(Math.hypot(dx(p.x), dy(p.y)) - p.r, px));
       }
       if (cover > 0) c = mix(c, [255, 255, 255], cover * 0.92);
@@ -511,7 +514,7 @@ export function drawIllustration(
       }
       for (const t of trees) {
         if (t.layer !== i) continue;
-        const ground = L.y(t.x) + 0.01;
+        const ground = t.ground;
         const tipY = ground - t.h;
         if (y < tipY || y > ground) continue;
         const half = (y - tipY) * 0.22 * (aspect >= 1 ? 1 : 1 / aspect);

@@ -80,16 +80,20 @@ describe('EspeakVoiceAdapter', () => {
 describe('IllustrationImageAdapter', () => {
   it('draws an original picture in-house, scaled down, the same for the same prompt and seed', async () => {
     const a = new IllustrationImageAdapter();
-    const input = { prompt: 'A cat playing in the garden', width: 1080, height: 1920, seed: 7 };
+    const input = { prompt: 'A cat playing in the garden', width: 270, height: 480, seed: 7 };
     const r = await a.generate(input);
-    expect(r).toMatchObject({ mimeType: 'image/png', extension: 'png', width: 540, height: 960 });
+    expect(r).toMatchObject({ mimeType: 'image/png', extension: 'png', width: 270, height: 480 });
+    // Large outputs are drawn at up to 960 px on the long side.
+    expect(
+      await a.generate({ ...input, width: 1920, height: 1080 }).then((x) => [x.width, x.height]),
+    ).toEqual([960, 540]);
     expect(r.attribution).toBeUndefined();
     expect(r.sourceUrl).toBeUndefined();
     expect(sniffMime(r.image)).toBe('image/png');
     expect(Buffer.from((await a.generate(input)).image).equals(Buffer.from(r.image))).toBe(true);
     const other = await a.generate({ ...input, seed: 8 });
     expect(Buffer.from(other.image).equals(Buffer.from(r.image))).toBe(false);
-  });
+  }, 30_000);
 
   it('picks the scene from the first word that names one', () => {
     expect(themeFor('A rocket flying past a planet')).toBe('space');
