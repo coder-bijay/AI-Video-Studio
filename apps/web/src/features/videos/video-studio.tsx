@@ -662,6 +662,14 @@ function RevisionDetail({ id }: { id: string }) {
               Download MP4
             </a>
           ) : null}
+          {d.thumbnailDownloadUrl ? (
+            <a
+              href={d.thumbnailDownloadUrl}
+              className="text-indigo-700 hover:underline dark:text-indigo-300"
+            >
+              Download thumbnail
+            </a>
+          ) : null}
           {d.formats?.map((f) => (
             <a
               key={f.preset}

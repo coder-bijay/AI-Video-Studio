@@ -77,7 +77,7 @@ export class VideosService {
       ? this.storage.presignDownload(a.storageKey, undefined, filename)
       : Promise.resolve(null);
 
-  private async view(v: VideoWithAssets) {
+  private async view(v: VideoWithAssets, stem = `video-r${String(v.revision)}`) {
     return {
       id: v.id,
       contentItemId: v.contentItemId,
@@ -111,10 +111,7 @@ export class VideosService {
           sizeBytes: f.sizeBytes,
           videoUrl: await this.sign(f.outputAsset),
           posterUrl: await this.sign(f.posterAsset),
-          downloadUrl: await this.sign(
-            f.outputAsset,
-            `video-r${String(v.revision)}-${f.preset}.mp4`,
-          ),
+          downloadUrl: await this.sign(f.outputAsset, `${stem}-${f.preset}.mp4`),
         })),
       ),
     };
@@ -401,10 +398,13 @@ export class VideosService {
         include: {
           ...WITH_ASSETS,
           scenes: { orderBy: { index: 'asc' }, include: { visualAsset: true } },
+          contentItem: { select: { title: true } },
         },
       }),
       'Video',
     );
+    // Downloads are named after the video ("why-cats-purr-r2.mp4"), not a storage key (P23-10).
+    const stem = `${fileStem(v.contentItem.title)}-r${String(v.revision)}`;
     const [job, siblings, approvals] = await Promise.all([
       v.generationJobId
         ? this.prisma.generationJob.findFirst({ where: { id: v.generationJobId, ownerId } })
@@ -416,9 +416,10 @@ export class VideosService {
       this.prisma.approval.findMany({ where: { ownerId, videoId: v.id } }),
     ]);
     return {
-      ...(await this.view(v)),
+      ...(await this.view(v, stem)),
       review: this.review(v, siblings, approvals),
-      downloadUrl: await this.sign(v.outputAsset, `video-r${String(v.revision)}.mp4`),
+      downloadUrl: await this.sign(v.outputAsset, `${stem}.mp4`),
+      thumbnailDownloadUrl: await this.sign(v.thumbnailAsset, `${stem}-thumbnail.jpg`),
       job: job ? toJobView(job) : null,
       scenes: await Promise.all(
         v.scenes.map(async (s: VideoScene & { visualAsset: Asset }) => ({

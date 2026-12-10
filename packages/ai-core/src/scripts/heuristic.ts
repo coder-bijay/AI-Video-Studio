@@ -1,4 +1,5 @@
 import type { ScriptClaim, ScriptContext } from './context.js';
+import { requestedCount } from './count.js';
 import type { Scene, ScriptContent, ScriptMusicMood, Shade, SoundEffect } from './schema.js';
 
 /**
@@ -399,11 +400,20 @@ const writeIdea: Writer = (ctx, h) => {
   const beats = (
     creative.length ? creative.map((c) => c.text) : h.p.storyBeats(h.subject, h.goal)
   ).map((t, i) => h.scene('POINT', t, { transition: i % 2 ? 'SLIDE' : 'FADE' }));
+  // "5 facts about cats": exactly that many facts when there are enough (P23-08).
+  const asked = requestedCount(`${ctx.item.title}\n${ctx.item.prompt}`);
+  const facts = asked ? h.claimScenes().slice(0, asked.count) : h.claimScenes();
+  const short =
+    asked && !story && facts.length < asked.count
+      ? [
+          `You asked for ${String(asked.count)} ${asked.noun} but only ${String(facts.length)} could be checked; add sources or verified facts for the rest.`,
+        ]
+      : [];
   const body = fictional
     ? beats
     : mixed
-      ? [...beats.slice(0, 2), ...h.claimScenes(), ...beats.slice(2).slice(-1)]
-      : h.claimScenes();
+      ? [...beats.slice(0, 2), ...facts, ...beats.slice(2).slice(-1)]
+      : facts;
   const intro = story
     ? ''
     : verified
@@ -425,7 +435,7 @@ const writeIdea: Writer = (ctx, h) => {
     suggestions:
       !fictional && !ctx.claims.some((c) => c.type === 'FACTUAL')
         ? ['No verified claims yet: the script only frames the topic. Verify claims to add facts.']
-        : [],
+        : short,
     characters: [],
     fit: true,
   };

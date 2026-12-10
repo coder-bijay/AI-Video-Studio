@@ -100,6 +100,8 @@ export interface ApprovalView {
 
 export interface VideoDetail extends VideoView {
   downloadUrl: string | null;
+  /** The designed thumbnail, named after the video. */
+  thumbnailDownloadUrl?: string | null;
   scenes: {
     index: number;
     kind: string;
