@@ -64,4 +64,5 @@ export const MUSIC_LABELS: Record<MusicMood, string> = {
   PLAYFUL: 'Playful',
   EPIC: 'Epic',
   CORPORATE: 'Corporate',
+  NURSERY: 'Nursery (ukulele and claps)',
 };

@@ -344,7 +344,7 @@ describe('KIDS_RHYME', () => {
     const text = s.scenes.map((x) => x.narration).join(' ');
     expect(text).toMatch(/Number one, wet your brush! we are having fun!/);
     expect(text).toMatch(/we learned brushing teeth today!/);
-    expect(s.music).toEqual({ mood: 'PLAYFUL', bpm: 112 });
+    expect(s.music).toEqual({ mood: 'NURSERY', bpm: 112 });
     expect(s.scenes.every((x) => x.shade === 'BRIGHT')).toBe(true);
     expect(s.scenes.every((x) => /original cartoon character/.test(x.visualPrompt))).toBe(true);
     expect(s.suggestions.join(' ')).toMatch(/style note.*Nothing from it is copied/);

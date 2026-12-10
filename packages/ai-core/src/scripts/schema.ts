@@ -4,7 +4,16 @@ import { z } from 'zod';
 export const SCENE_KINDS = ['HOOK', 'INTRO', 'POINT', 'CTA', 'ENDING'] as const;
 export const TRANSITIONS = ['CUT', 'FADE', 'SLIDE', 'ZOOM', 'NONE'] as const;
 /** Short original sound effects, synthesized at render time (never sampled from anyone). */
-export const SOUND_EFFECTS = ['WHOOSH', 'POP', 'CHIME', 'DING', 'SPARKLE', 'DRUM'] as const;
+export const SOUND_EFFECTS = [
+  'WHOOSH',
+  'POP',
+  'CHIME',
+  'DING',
+  'SPARKLE',
+  'DRUM',
+  'MEOW',
+  'CLAP',
+] as const;
 /** Colour treatments ("shades") applied to a scene's picture at render time. */
 export const SHADES = ['NONE', 'WARM', 'COOL', 'VINTAGE', 'VIGNETTE', 'BRIGHT', 'DUSK'] as const;
 export const SCRIPT_MUSIC_MOODS = [
@@ -14,6 +23,7 @@ export const SCRIPT_MUSIC_MOODS = [
   'PLAYFUL',
   'EPIC',
   'CORPORATE',
+  'NURSERY',
 ] as const;
 export type SoundEffect = (typeof SOUND_EFFECTS)[number];
 export type Shade = (typeof SHADES)[number];

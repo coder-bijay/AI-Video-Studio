@@ -16,7 +16,7 @@ import {
   renderSceneClip,
   validateOutput,
 } from './render.js';
-import { musicExpression, shadeFilter, synthMusic, synthSfx } from './sound.js';
+import { musicExpression, sfxDuration, shadeFilter, synthMusic, synthSfx } from './sound.js';
 import { planTimeline } from './timeline.js';
 
 describe('timeline', () => {
@@ -369,6 +369,18 @@ describe('render (real FFmpeg, small output)', () => {
     expect(shadeFilter('NONE')).toBeNull();
     expect(shadeFilter(null)).toBeNull();
     expect(shadeFilter('VIGNETTE')).toContain('vignette');
+  });
+
+  it('makes the nursery bed, meow and clap in code, at the asked length', async () => {
+    await synthMusic('NURSERY', 112, 3, join(dir, 'nursery.wav'));
+    const bed = await probe(join(dir, 'nursery.wav'));
+    expect(Number(bed.format.duration)).toBeCloseTo(3, 1);
+    for (const kind of ['MEOW', 'CLAP'] as const) {
+      await synthSfx(kind, join(dir, `${kind}.wav`));
+      const p = await probe(join(dir, `${kind}.wav`));
+      expect(Number(p.format.duration)).toBeCloseTo(sfxDuration(kind), 2);
+      expect(p.streams[0]?.channels).toBe(2);
+    }
   });
 
   it('flags wrong size, frame rate, length and missing audio', async () => {

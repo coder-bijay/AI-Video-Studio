@@ -467,7 +467,7 @@ describe('content.script handler (P07-BE-02..06)', () => {
       expect(v.needsReview).toBe(true);
     });
 
-    it('kids rhyme: original mascot and playful music are stored with the script', async () => {
+    it('kids rhyme: original mascot and nursery music are stored with the script', async () => {
       const k = await withBrief('KIDS_RHYME', { steps: ['wash', 'rinse'] });
       await createScriptHandler({ prisma, llm: createMockLlm(), logger })(
         fakeJob(k.data),
@@ -476,7 +476,7 @@ describe('content.script handler (P07-BE-02..06)', () => {
       const v = await prisma.scriptVersion.findFirstOrThrow();
       const content = v.content as { characters: unknown[]; music: { mood: string } };
       expect(content.characters).toHaveLength(1);
-      expect(content.music.mood).toBe('PLAYFUL');
+      expect(content.music.mood).toBe('NURSERY');
     });
   });
 });

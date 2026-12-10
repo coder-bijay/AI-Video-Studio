@@ -287,7 +287,7 @@ const MUSIC: Record<ScriptContext['mode'], { mood: ScriptMusicMood; bpm: number 
   IDEA: { mood: 'CALM', bpm: 90 },
   BRIEF: { mood: 'CALM', bpm: 95 },
   FOOTAGE: { mood: 'UPBEAT', bpm: 118 },
-  KIDS_RHYME: { mood: 'PLAYFUL', bpm: 112 },
+  KIDS_RHYME: { mood: 'NURSERY', bpm: 112 },
   EXACT_BRIEF: { mood: 'CALM', bpm: 90 },
   PRODUCT: { mood: 'CORPORATE', bpm: 108 },
 };
@@ -308,6 +308,7 @@ const BPM: Record<ScriptMusicMood, number> = {
   PLAYFUL: 112,
   EPIC: 120,
   CORPORATE: 108,
+  NURSERY: 112,
 };
 
 /** Kids mascots: invented, generic animals with names; never an existing character. */
