@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - packages/*
+  # Deploy-only bundle of the four workers for the free Render plan.
+  - deploy/render/workers
 
 onlyBuiltDependencies:
   - '@prisma/engines'
