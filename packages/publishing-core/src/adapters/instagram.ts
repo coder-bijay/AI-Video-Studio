@@ -5,12 +5,16 @@ import {
   PlatformError,
   type PublishContext,
   type PublishMetadata,
+  type PostStats,
   type RemoteAccount,
   type RemoteStatus,
   type SocialAdapter,
   type UploadResult,
   type VideoFile,
 } from '../types.js';
+
+const num = (v: unknown) =>
+  v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v);
 
 const AUTH = 'https://www.instagram.com/oauth/authorize';
 const TOKEN = 'https://api.instagram.com/oauth/access_token';
@@ -160,6 +164,19 @@ export class InstagramAdapter implements SocialAdapter {
       { method: 'POST', body: form(params) },
     );
     return { remoteId: data.id };
+  }
+
+  /**
+   * Likes and comments (instagram_business_basic). Views need the insights permission, which
+   * this app does not ask for, so they stay empty.
+   */
+  async stats(ctx: PublishContext, id: string): Promise<PostStats> {
+    const { data } = await request<{ like_count?: number; comments_count?: number }>(
+      this.f,
+      `${GRAPH}/${V}/${encodeURIComponent(id)}?${form({ fields: 'like_count,comments_count', access_token: ctx.accessToken }).toString()}`,
+      'Reading Instagram likes',
+    );
+    return { views: null, likes: num(data.like_count), comments: num(data.comments_count) };
   }
 
   async status(ctx: PublishContext, containerId: string): Promise<RemoteStatus> {

@@ -26,6 +26,7 @@ import {
   useVersions,
 } from './api';
 import { TellTheEditor } from './copilot-box';
+import { swapHook } from './hooks';
 import { applyQuickEdit, QUICK_EDITS, type QuickEdit } from './quick-edits';
 import {
   addSceneAfter,
@@ -424,6 +425,32 @@ function Editor({
       </div>
       <Issues issues={version.issues} notes={version.notes} />
       <Suggestions items={draft.suggestions} />
+      {draft.hookVariants.length ? (
+        <div className="space-y-2 rounded-md border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+          <p className="font-medium">Hook options</p>
+          <p className="text-xs text-zinc-500">
+            Now: “{draft.hook}”. Try another opening line; save to keep it, and render each version
+            to compare.
+          </p>
+          <ul className="space-y-1.5">
+            {draft.hookVariants.map((h, i) => (
+              <li key={h} className="flex items-start justify-between gap-3">
+                <span>“{h}”</span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="shrink-0 px-2.5 py-1 text-xs"
+                  onClick={() => {
+                    change((c) => swapHook(c, i));
+                  }}
+                >
+                  Use this hook
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <label className="block text-xs text-zinc-500">
         Title

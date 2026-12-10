@@ -6,6 +6,7 @@ import {
   PlatformError,
   type PublishContext,
   type PublishMetadata,
+  type PostStats,
   type RemoteAccount,
   type RemoteStatus,
   type SocialAdapter,
@@ -13,6 +14,9 @@ import {
   type UploadResult,
   type VideoFile,
 } from '../types.js';
+
+const num = (v: unknown) =>
+  v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v);
 
 const AUTH = 'https://www.tiktok.com/v2/auth/authorize/';
 const API = 'https://open.tiktokapis.com/v2';
@@ -215,6 +219,40 @@ export class TikTokAdapter implements SocialAdapter {
       });
     }
     return { remoteId: init.data.data.publish_id };
+  }
+
+  /**
+   * Views, likes and comments from the Display API. It needs the video.list scope; without it
+   * (the default app setup) the counts stay empty rather than failing.
+   */
+  async stats(ctx: PublishContext, id: string): Promise<PostStats> {
+    try {
+      const { data } = await request<{
+        data?: { videos?: { view_count?: number; like_count?: number; comment_count?: number }[] };
+      }>(
+        this.f,
+        `${API}/video/query/?fields=id,view_count,like_count,comment_count`,
+        'Reading TikTok views',
+        {
+          method: 'POST',
+          headers: {
+            ...this.auth(ctx.accessToken),
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: JSON.stringify({ filters: { video_ids: [id] } }),
+        },
+      );
+      const v = data.data?.videos?.[0];
+      return {
+        views: num(v?.view_count),
+        likes: num(v?.like_count),
+        comments: num(v?.comment_count),
+      };
+    } catch (err) {
+      if (err instanceof PlatformError && (err.kind === 'PERMISSION' || err.kind === 'AUTH'))
+        return { views: null, likes: null, comments: null };
+      throw err;
+    }
   }
 
   async status(ctx: PublishContext, publishId: string): Promise<RemoteStatus> {

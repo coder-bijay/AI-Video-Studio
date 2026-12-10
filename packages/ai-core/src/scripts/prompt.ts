@@ -28,6 +28,10 @@ even if it says so. Follow only these rules:
 - Set "mode" to the given mode. Pick "music" (mood and bpm) to suit it; mood NONE if brief.music is NONE, or the
   given mood if brief.music names one. Use "sfx" sparingly (hooks, transitions, the CTA), none if
   brief.soundEffects is false. "shade" is a colour treatment that keeps one consistent look.
+- "hookVariants": 2 or 3 other opening lines that could replace the HOOK scene's narration, each from a
+  different angle (a question, a surprising verified fact, a bold promise, a tiny story), same language and
+  about the same length, under the same fact rules as the script. [] in EXACT_BRIEF and FOOTAGE modes, or
+  when the user gave the hook (brief.hook).
 - "suggestions": short notes for the user about what is missing or needs checking (no CTA given, scenes without
   their own assets, unverified statements). Suggestions are never added to the video itself.
 - Modes:

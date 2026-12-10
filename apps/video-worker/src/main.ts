@@ -36,15 +36,25 @@ logger.info(
   'media providers configured',
 );
 
+const onDeadLetter = async (data: unknown) => {
+  await markDeadLetterFailed(prisma, data);
+};
+const render = createRenderHandler({
+  prisma,
+  storage,
+  adapters,
+  logger,
+  tempDir: config.TEMP_STORAGE_PATH,
+});
+
+// Short steps: media and reference analysis. Never behind a render (fair queue, P23-09).
 startWorkerRuntime({
   queue: QUEUE_NAMES.video,
   redisUrl: config.REDIS_URL,
   concurrency: config.VIDEO_WORKER_CONCURRENCY,
   logger,
   healthPort: config.HEALTH_PORT ?? 4103,
-  onDeadLetter: async (data) => {
-    await markDeadLetterFailed(prisma, data);
-  },
+  onDeadLetter,
   handlers: {
     ping,
     [VIDEO_JOBS.media]: createMediaHandler({
@@ -60,14 +70,19 @@ startWorkerRuntime({
       logger,
       tempDir: config.TEMP_STORAGE_PATH,
     }),
-    [VIDEO_JOBS.render]: createRenderHandler({
-      prisma,
-      storage,
-      adapters,
-      logger,
-      tempDir: config.TEMP_STORAGE_PATH,
-    }),
+    // Renders queued before the render queue existed still finish here.
+    [VIDEO_JOBS.render]: render,
   },
+});
+
+// Long steps: renders, on their own queue and job limit.
+startWorkerRuntime({
+  queue: QUEUE_NAMES.render,
+  redisUrl: config.REDIS_URL,
+  concurrency: config.RENDER_WORKER_CONCURRENCY,
+  logger: logger.child({ queue: QUEUE_NAMES.render }),
+  onDeadLetter,
+  handlers: { ping, [VIDEO_JOBS.render]: render },
 });
 
 // Jobs remove their own temp files; this clears what a crash or kill left behind (P14-QA-03).

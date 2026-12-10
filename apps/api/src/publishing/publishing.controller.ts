@@ -67,6 +67,25 @@ export class PublishingController {
     return this.svc.list(auth.userId, q);
   }
 
+  /** Post-publish analytics: totals over published posts. */
+  @Get('publish-jobs/stats')
+  stats(@CurrentUser() auth: AuthContext) {
+    return this.svc.statsSummary(auth.userId);
+  }
+
+  /** Reads views, likes and comments back from the platforms (recent posts). */
+  @Post('publish-jobs/stats/refresh')
+  @HttpCode(200)
+  refreshStats(@CurrentUser() auth: AuthContext) {
+    return this.svc.refreshStats(auth.userId);
+  }
+
+  @Post('publish-jobs/:id/stats/refresh')
+  @HttpCode(200)
+  refreshOne(@CurrentUser() auth: AuthContext, @Param('id', new ZodPipe(idSchema)) id: string) {
+    return this.svc.refreshStats(auth.userId, id);
+  }
+
   @Get('publish-jobs/:id')
   get(@CurrentUser() auth: AuthContext, @Param('id', new ZodPipe(idSchema)) id: string) {
     return this.svc.get(auth.userId, id);

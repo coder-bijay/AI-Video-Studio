@@ -56,6 +56,13 @@ export interface RemoteStatus {
   error?: string | null;
 }
 
+/** Counts for one published post; null where the platform does not give one to this app. */
+export interface PostStats {
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+}
+
 /** Limits that come from the connected account at publish time (TikTok creator info). */
 export interface AccountLimits {
   privacy: string[] | null;
@@ -101,6 +108,8 @@ export interface SocialAdapter {
     marker: string,
   ): Promise<UploadResult>;
   status(ctx: PublishContext, remoteId: string): Promise<RemoteStatus>;
+  /** Post-publish analytics: views, likes and comments of a published post. */
+  stats(ctx: PublishContext, remotePostId: string): Promise<PostStats>;
   /**
    * Reconciliation: a post this job already made since a time, if any. YouTube matches the
    * hidden marker tag; Instagram matches the exact caption; TikTok relies on its publish id.

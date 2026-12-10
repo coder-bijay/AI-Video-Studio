@@ -212,6 +212,51 @@ describe('TikTok adapter', () => {
   });
 });
 
+describe('post analytics', () => {
+  const ctx = { accessToken: 'at', account: { remoteId: 'r', handle: 'h' } };
+  it('reads YouTube statistics, Instagram likes, and TikTok counts when the scope allows', async () => {
+    const yt = fakeFetch([
+      {
+        body: {
+          items: [{ statistics: { viewCount: '1200', likeCount: '80', commentCount: '5' } }],
+        },
+      },
+    ]);
+    expect(await new YouTubeAdapter('c', 's', yt.f).stats(ctx, 'vid 1')).toEqual({
+      views: 1200,
+      likes: 80,
+      comments: 5,
+    });
+    expect(yt.calls[0]?.url).toContain('part=statistics&id=vid%201');
+
+    const ig = fakeFetch([{ body: { like_count: 12, comments_count: 3 } }]);
+    expect(await new InstagramAdapter('c', 's', ig.f).stats(ctx, 'm1')).toEqual({
+      views: null,
+      likes: 12,
+      comments: 3,
+    });
+    expect(ig.calls[0]?.url).toContain('fields=like_count%2Ccomments_count');
+
+    const tt = fakeFetch([
+      {
+        body: {
+          data: { videos: [{ view_count: 900, like_count: 70, comment_count: 2 }] },
+          error: { code: 'ok' },
+        },
+      },
+      {
+        status: 401,
+        body: { error: { code: 'scope_not_authorized', message: 'needs video.list' } },
+      },
+    ]);
+    const t = new TikTokAdapter('k', 's', tt.f);
+    expect(await t.stats(ctx, '7')).toEqual({ views: 900, likes: 70, comments: 2 });
+    expect(JSON.parse(tt.calls[0]?.init.body as string)).toEqual({ filters: { video_ids: ['7'] } });
+    // Without the video.list scope the counts stay empty instead of failing.
+    expect(await t.stats(ctx, '7')).toEqual({ views: null, likes: null, comments: null });
+  });
+});
+
 describe('mock adapter', () => {
   it('skips consent, can grant limited scopes and reconciles by marker', async () => {
     const m = new MockSocialAdapter('YOUTUBE');

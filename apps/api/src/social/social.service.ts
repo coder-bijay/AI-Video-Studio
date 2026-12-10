@@ -361,6 +361,16 @@ export class SocialService {
     });
   }
 
+  /** Post-publish analytics for one post on this account. Server-side only. */
+  async postStats(account: SocialAccount, remotePostId: string) {
+    const adapter = await this.adapter(account.platform);
+    const { accessToken } = await this.token(account);
+    return adapter.stats(
+      { accessToken, account: { remoteId: account.remoteId, handle: account.handle } },
+      remotePostId,
+    );
+  }
+
   /** Health and capability check (P11-BE-04): refresh if needed, then ask the platform. */
   async check(ownerId: string, id: string) {
     const a = await this.owned(ownerId, id);

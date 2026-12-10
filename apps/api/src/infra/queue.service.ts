@@ -70,7 +70,9 @@ export class QueueService implements OnApplicationShutdown {
     if (name === QUEUE_NAMES.content && !aiConfigured(this.config))
       return 'AI is not set up yet: add GEMINI_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY, then redeploy';
     if (
-      (name === QUEUE_NAMES.video || name === QUEUE_NAMES.publishing) &&
+      (name === QUEUE_NAMES.video ||
+        name === QUEUE_NAMES.render ||
+        name === QUEUE_NAMES.publishing) &&
       !storageConfigured(this.config)
     )
       return 'File storage is not set up yet: add the S3_* settings, then redeploy';

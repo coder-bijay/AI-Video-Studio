@@ -59,7 +59,11 @@ publish, plus autopilot), and each of your eight video types by `infrastructure/
   original in-house illustrations instead of stock photos.
 - ✅ Word-highlight (karaoke) captions for narration: "Highlight words as they are spoken", on by
   default.
-- ❌ A/B hooks and post-publish analytics: suggestions in `docs/PROGRESS.md`.
+- ✅ A/B hooks: the script writer offers 2–3 other opening lines; "Use this hook" in the script
+  studio swaps one in.
+- ✅ Post-publish analytics: views, likes and comments read back from YouTube (all three),
+  Instagram (likes, comments) and TikTok (with the `video.list` permission), shown on Publishing.
+- ✅ Fair job queue: renders run on their own queue, so media never waits behind a render.
 - ❌ Originality checks against other creators' videos or songs: needs a licensed service (open
   question 14).
 

@@ -936,6 +936,8 @@ export function heuristicScript(ctx: ScriptContext): ScriptContent {
     music: chooseMusic(ctx),
     characters: d.characters.slice(0, 4),
     suggestions: d.suggestions.map((s) => s.slice(0, 300)).slice(0, 12),
+    // Hook options need a writer; the offline drafts have one fixed hook.
+    hookVariants: [],
   };
 }
 

@@ -71,8 +71,8 @@ for your go-ahead.
    are flagged, and very long ones block production (Phase 16). Comparing with other people's
    videos would need a licensed lookup service (see open questions).
 6. ✅ **Autopilot** (new): script → media → render on its own, stopping at review (Phase 15).
-7. **A/B hooks**: generate 2–3 hook variants per script and render short previews.
+7. ✅ **A/B hooks** (script studio → Hook options): generate 2–3 hook variants per script and render short previews.
 8. ✅ **Multi-format export** (Phase 22): render 9:16, 1:1 and 16:9 from one timeline in one click.
 9. ✅ **Content calendar** (Publishing → Calendar): a scheduled-posts calendar across platforms.
-10. **Post-publish analytics**: views and likes pulled back from each platform.
+10. ✅ **Post-publish analytics** (Publishing page): views and likes pulled back from each platform.
 11. **Team roles** (editor, reviewer, publisher) with approval by a different person than the editor.

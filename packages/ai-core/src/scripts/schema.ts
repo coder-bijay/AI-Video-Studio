@@ -82,6 +82,11 @@ export const scriptContentSchema = z.strictObject({
     .max(4),
   /** What the user could add or check: missing assets, a CTA, unverified statements. */
   suggestions: z.array(z.string().max(300)).max(12),
+  /**
+   * A/B hooks: up to 3 other opening lines for the HOOK scene, each from a different angle. The
+   * user can swap one in, which saves a new version (checked again like any edit).
+   */
+  hookVariants: z.array(z.string().trim().min(1).max(500)).max(3).default([]),
 });
 export type ScriptContent = z.infer<typeof scriptContentSchema>;
 
@@ -94,6 +99,7 @@ const SCRIPT_DEFAULTS = {
   music: { mood: 'NONE', bpm: 100 },
   characters: [],
   suggestions: [],
+  hookVariants: [],
 } as const;
 
 /**
