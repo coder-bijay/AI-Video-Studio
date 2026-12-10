@@ -131,6 +131,60 @@ export function clap(buf: Float32Array, at: number, gain: number, seed: number) 
   }
 }
 
+/** A soft wooden flute (like a bansuri): a breathy sine with a little vibrato. */
+export function flute(
+  buf: Float32Array,
+  at: number,
+  freq: number,
+  dur: number,
+  gain: number,
+  seed: number,
+) {
+  const start = Math.round(at * SR);
+  const len = Math.round(dur * SR);
+  const rnd = noise(seed);
+  const bp = new BandPass(freq * 2, 3);
+  let phase = 0;
+  for (let i = 0; i < len; i++) {
+    const t = i / SR;
+    const vib = t > 0.12 ? 0.006 * Math.sin(2 * Math.PI * 5.2 * t) : 0;
+    phase += (2 * Math.PI * freq * (1 + vib)) / SR;
+    const env =
+      Math.min(1, t / 0.045) *
+      Math.min(1, (len - i) / (0.06 * SR)) *
+      (0.85 + 0.15 * Math.exp(-4 * t));
+    const v = Math.sin(phase) + 0.18 * Math.sin(2 * phase) + 0.06 * Math.sin(3 * phase);
+    add(buf, start + i, (v + bp.run(rnd()) * 0.5) * env * gain);
+  }
+}
+
+/** A hand drum (madal-like): a pitched skin with a quick slap of noise. */
+export function tom(buf: Float32Array, at: number, freq: number, gain: number, seed: number) {
+  const start = Math.round(at * SR);
+  const len = Math.round(0.4 * SR);
+  const rnd = noise(seed);
+  const bp = new BandPass(freq * 4, 2);
+  let phase = 0;
+  for (let i = 0; i < len; i++) {
+    const t = i / SR;
+    phase += (2 * Math.PI * freq * (1 + 0.6 * Math.exp(-40 * t))) / SR;
+    const v = Math.sin(phase) * Math.exp(-11 * t) + bp.run(rnd()) * Math.exp(-60 * t) * 0.8;
+    add(buf, start + i, v * gain);
+  }
+}
+
+/** A shaker: a short hiss of bright noise. */
+export function shaker(buf: Float32Array, at: number, gain: number, seed: number) {
+  const start = Math.round(at * SR);
+  const len = Math.round(0.07 * SR);
+  const rnd = noise(seed);
+  const bp = new BandPass(6500, 1.2);
+  for (let i = 0; i < len; i++) {
+    const t = i / SR;
+    add(buf, start + i, bp.run(rnd()) * Math.min(1, t / 0.008) * Math.exp(-50 * t) * gain);
+  }
+}
+
 export function kick(buf: Float32Array, at: number, gain: number) {
   const start = Math.round(at * SR);
   const len = Math.round(0.35 * SR);
@@ -240,7 +294,14 @@ const STRUM: [number, 'D' | 'U'][][] = [
  * and kick throughout; claps on 2 and 4 and a xylophone doubling the tune while singing; a ticking
  * countdown in the answer pauses; bells at each new section. Exactly `plan.total` seconds long.
  */
-export function renderBacking(plan: SongPlan): Float32Array {
+export type MusicStyle = 'playful' | 'farm' | 'jungle' | 'mountain';
+
+/**
+ * The band for each style. playful: ukulele, claps and xylophone. farm: ukulele, shaker,
+ * claps and a flute on the tune. jungle: hand drums and a warm marimba on the tune. mountain:
+ * a slower, airy flute over soft drums and high chimes.
+ */
+export function renderBacking(plan: SongPlan, style: MusicStyle = 'playful'): Float32Array {
   const buf = new Float32Array(Math.ceil(plan.total * SR) + SR);
   const { beat } = plan;
   const half = beat * 2;
@@ -271,14 +332,43 @@ export function renderBacking(plan: SongPlan): Float32Array {
         kick(buf, t0, quiet ? 0.15 : second ? 0.24 : 0.32);
         bass(buf, t0, midiHz(ROOT[chord]), beat * 1.8, quiet ? 0.11 : 0.19);
       }
-      if (sung || line.kind === 'INSTRUMENTAL') clap(buf, t0 + beat, 0.22, seed++);
+      const groove = sung || line.kind === 'INSTRUMENTAL';
+      if (groove && (style === 'playful' || style === 'farm')) clap(buf, t0 + beat, 0.22, seed++);
+      if (style === 'farm' && line.kind !== 'WAIT')
+        for (let k = 0; k < 4; k++) shaker(buf, t0 + k * eighth, k % 2 ? 0.05 : 0.09, seed++);
+      if (style === 'jungle' && line.kind !== 'WAIT') {
+        // Madal-style pattern: low on 1, high on the "and", low-high on 2.
+        const g = groove ? 1 : 0.55;
+        tom(buf, t0, 98, 0.26 * g, seed++);
+        tom(buf, t0 + eighth, 196, 0.14 * g, seed++);
+        tom(buf, t0 + beat, 147, 0.2 * g, seed++);
+        tom(buf, t0 + beat + eighth, 220, 0.12 * g, seed++);
+      }
+      if (style === 'mountain' && line.kind !== 'WAIT') {
+        tom(buf, t0, 82, groove ? 0.2 : 0.12, seed++);
+        if (groove && !second) bell(buf, t0 + beat, midiHz(96), 0.025);
+      }
       if (line.kind === 'WAIT')
         for (let k = 0; k < 2; k++)
           xylo(buf, t0 + k * beat, midiHz(second && k === 1 ? 84 : 79), 0.12, 14);
     }
     if (sung)
       for (const w of line.words)
-        for (const s of w.syllables) xylo(buf, s, midiHz((w.note ?? 60) + 12), 0.09);
+        w.syllables.forEach((s, k) => {
+          const note = (w.note ?? 60) + 12;
+          const next = w.syllables[k + 1] ?? w.end;
+          if (style === 'farm' || style === 'mountain')
+            flute(
+              buf,
+              s,
+              midiHz(note),
+              Math.max(0.12, Math.min(0.6, next - s)),
+              style === 'mountain' ? 0.075 : 0.06,
+              seed++,
+            );
+          else if (style === 'jungle') xylo(buf, s, midiHz(note - 12), 0.13, 4);
+          else xylo(buf, s, midiHz(note), 0.09);
+        });
     if (line.kind === 'INSTRUMENTAL') {
       // The tune's hook on the xylophone while nobody sings.
       const motif = [72, 69, 72, 69, 67, 69, 64, 67];

@@ -13,11 +13,12 @@ import {
 } from '../render/render.js';
 import { renderThumbnail } from '../render/thumbnail.js';
 import type { Timeline } from '../render/timeline.js';
+import { animalSound } from './animal-sounds.js';
 import { autoEffects } from './effects.js';
 import { buildSongAss } from './karaoke.js';
 import { planSong, type SongPlan, type SongSectionInput, voicedLines } from './plan.js';
 import { cutShort, shortRange } from './shorts.js';
-import { clap, meow, normalise, renderBacking, SR } from './synth.js';
+import { clap, meow, type MusicStyle, normalise, renderBacking, SR } from './synth.js';
 import { measureSpoken, mixInto, renderVocals, SongVoice, type SongVoiceOptions } from './voice.js';
 import { youtubePackageMarkdown } from './youtube.js';
 
@@ -57,6 +58,8 @@ export interface SongVideoSpec {
   font?: string;
   highlight?: string;
   voice?: SongVoiceOptions;
+  /** The backing band, picked to suit the song: farm, jungle, mountain or playful (default). */
+  music?: { style?: MusicStyle };
   output?: OutputSettings;
   shorts?: SongShortSpec[];
   thumbnail?: { frame: string; text: string; subtext?: string; color?: string };
@@ -92,11 +95,12 @@ export async function makeSongAudio(
     },
   );
   progress('backing track');
-  const backing = renderBacking(plan);
+  const backing = renderBacking(plan, spec.music?.style ?? 'playful');
   const fx = new Float32Array(backing.length);
   for (const [k, e] of autoEffects(plan).entries()) {
     if (e.kind === 'MEOW') mixInto(fx, meow(k + 1, 0.95 + (k % 3) * 0.06), e.at, 0.55);
-    else clap(fx, e.at, 0.5, 100 + k);
+    else if (e.kind === 'CLAP') clap(fx, e.at, 0.5, 100 + k);
+    else mixInto(fx, animalSound(e.kind, k + 1, 0.97 + (k % 3) * 0.03), e.at, 0.5);
   }
   const mix = new Float32Array(backing.length);
   for (let i = 0; i < mix.length; i++)
