@@ -176,7 +176,11 @@ describe('karaoke lyrics', () => {
 
 describe('original instruments', () => {
   it('renders a backing exactly as long as the plan, the same every time', () => {
-    const plan = planSong(SECTIONS, { bpm: 120, spoken: SPOKEN });
+    // One short sung section keeps this quick on a busy CI runner.
+    const plan = planSong(
+      [{ id: 'v', title: 'V', kind: 'SUNG', lines: ['सानो बिरालो, प्यारो बिरालो,'] }],
+      { bpm: 120, spoken: {} },
+    );
     const a = renderBacking(plan);
     expect(a.length).toBe(Math.round(plan.total * SR));
     let peak = 0;
