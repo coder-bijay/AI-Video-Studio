@@ -87,7 +87,6 @@ export const ModelName = {
   Approval: 'Approval',
   PlatformAppCredential: 'PlatformAppCredential',
   SocialAccount: 'SocialAccount',
-  ProjectSocialAccount: 'ProjectSocialAccount',
   OAuthState: 'OAuthState',
   PublishRequest: 'PublishRequest',
   PublishJob: 'PublishJob',
@@ -736,6 +735,7 @@ export type PlatformAppCredentialScalarFieldEnum = (typeof PlatformAppCredential
 export const SocialAccountScalarFieldEnum = {
   id: 'id',
   ownerId: 'ownerId',
+  projectId: 'projectId',
   platform: 'platform',
   remoteId: 'remoteId',
   displayName: 'displayName',
@@ -747,6 +747,7 @@ export const SocialAccountScalarFieldEnum = {
   tokenExpiresAt: 'tokenExpiresAt',
   refreshExpiresAt: 'refreshExpiresAt',
   scopes: 'scopes',
+  isDefault: 'isDefault',
   status: 'status',
   lastError: 'lastError',
   lastCheckedAt: 'lastCheckedAt',
@@ -757,18 +758,6 @@ export const SocialAccountScalarFieldEnum = {
 } as const
 
 export type SocialAccountScalarFieldEnum = (typeof SocialAccountScalarFieldEnum)[keyof typeof SocialAccountScalarFieldEnum]
-
-
-export const ProjectSocialAccountScalarFieldEnum = {
-  id: 'id',
-  ownerId: 'ownerId',
-  projectId: 'projectId',
-  socialAccountId: 'socialAccountId',
-  isDefault: 'isDefault',
-  createdAt: 'createdAt'
-} as const
-
-export type ProjectSocialAccountScalarFieldEnum = (typeof ProjectSocialAccountScalarFieldEnum)[keyof typeof ProjectSocialAccountScalarFieldEnum]
 
 
 export const OAuthStateScalarFieldEnum = {

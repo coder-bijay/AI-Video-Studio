@@ -160,8 +160,8 @@ export class PublishingService {
   }
 
   /**
-   * The chosen accounts, each connected and linked to the video's project (Phase 19): a kids'
-   * channel never receives another project's video.
+   * The chosen accounts, each connected by the video's own project: a kids' channel never
+   * receives another project's video.
    */
   private async accountsFor(ownerId: string, contentItemId: string, ds: Destination[]) {
     const { projectId } = await this.prisma.contentItem.findFirstOrThrow({
@@ -174,7 +174,6 @@ export class PublishingService {
         id: { in: ds.map((d) => d.socialAccountId) },
         status: { not: 'DISCONNECTED' },
       },
-      include: { projects: { where: { projectId }, select: { id: true } } },
     });
     for (const d of ds) {
       const a = accounts.find((x) => x.id === d.socialAccountId);
@@ -182,14 +181,14 @@ export class PublishingService {
         throw unprocessable('ACCOUNT_NOT_FOUND', 'One of the chosen accounts is not connected', {
           socialAccountId: d.socialAccountId,
         });
-      if (!a.projects.length)
+      if (a.projectId !== projectId)
         throw unprocessable(
           'ACCOUNT_NOT_IN_PROJECT',
-          `${a.displayName} is not one of this project's accounts. Add it in the project's settings first.`,
+          `${a.displayName} is connected to another project. Connect it in this project's settings first.`,
           { socialAccountId: a.id },
         );
     }
-    return accounts.map(({ projects: _, ...a }) => a);
+    return accounts;
   }
 
   /** Validates destinations against platform rules and the accounts' live limits (P12-BE-02). */

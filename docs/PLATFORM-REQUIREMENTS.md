@@ -23,8 +23,9 @@ Integrations page.
 
 ## How connections work here
 
-- `POST /social-accounts/:platform/connect` creates a single-use OAuth state, valid for 10 minutes and
-  stored only as a SHA-256 hash, plus a PKCE verifier stored encrypted. It returns the consent URL.
+- `POST /projects/:projectId/social-accounts/:platform/connect` creates a single-use OAuth state, valid
+  for 10 minutes and stored only as a SHA-256 hash, plus a PKCE verifier stored encrypted. The state is
+  bound to the project. It returns the consent URL.
 - The platform redirects to `WEB_URL/integrations/callback/<platform>`. That page posts `code` and `state`
   to the API, which checks that the state belongs to the signed-in user and platform, is unused and has
   not expired, then exchanges the code.
@@ -36,8 +37,12 @@ Integrations page.
   daily cap.
 - Disconnecting revokes access at the platform where possible (Google and TikTok; Instagram has no API for
   this) and deletes the tokens.
-- Accounts belong to projects. Connecting with a `projectId` links the account to that project after
-  consent; one account can be linked to several projects, each with its own pre-select flag
-  (`/projects/:id/social-accounts`). Publishing refuses accounts not linked to the video's project
-  (`ACCOUNT_NOT_IN_PROJECT`). Step-by-step app setup: `docs/SOCIAL-SETUP.md`.
+- Each account belongs to exactly one project. A project connects its own accounts, and other projects
+  cannot see or use them; the same channel connected in two projects is two separate connections, each
+  with its own tokens. `GET /projects/:id/social-accounts` lists a project's accounts,
+  `PATCH /projects/:id/social-accounts/:accountId` sets pre-select, and
+  `DELETE /projects/:id/social-accounts/:accountId` disconnects (refused while posts are waiting).
+  Publishing refuses accounts that belong to another project (`ACCOUNT_NOT_IN_PROJECT`).
+  `GET /social-accounts` is a read-only overview across projects for the Integrations page.
+  Step-by-step app setup: `docs/SOCIAL-SETUP.md`.
 - `SOCIAL_PROVIDER_MODE=mock` uses stand-in platforms for development and tests. Production refuses it.
