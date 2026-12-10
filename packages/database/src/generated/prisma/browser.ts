@@ -203,12 +203,6 @@ export type PlatformAppCredential = Prisma.PlatformAppCredentialModel
  */
 export type SocialAccount = Prisma.SocialAccountModel
 /**
- * Model ProjectSocialAccount
- * Which channels a project posts to (Phase 19). A video can only be published to accounts linked
- * to its project. One account can serve several projects; a project can have several per platform.
- */
-export type ProjectSocialAccount = Prisma.ProjectSocialAccountModel
-/**
  * Model OAuthState
  * One OAuth attempt: the state is stored hashed, single-use and short-lived (P11-BE-01).
  */

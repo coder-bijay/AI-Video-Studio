@@ -206,7 +206,7 @@ model Project {
   assets           Asset[]
   contextSnapshots ContextSnapshot[]
   conversations    Conversation[]
-  socialAccounts   ProjectSocialAccount[]
+  socialAccounts   SocialAccount[]
 
   @@index([ownerId, status, updatedAt])
   @@index([ownerId, category])
@@ -1085,6 +1085,10 @@ model SocialAccount {
   id               String              @id @default(uuid()) @db.Uuid
   ownerId          String              @db.Uuid
   owner            User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// The project this connection belongs to. Each project connects its own accounts and publishes
+  /// only to them; the same channel connected in two projects is two separate connections.
+  projectId        String              @db.Uuid
+  project          Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
   platform         SocialPlatform
   remoteId         String
   displayName      String
@@ -1096,6 +1100,8 @@ model SocialAccount {
   tokenExpiresAt   DateTime?
   refreshExpiresAt DateTime?
   scopes           String[]
+  /// Pre-selected when publishing from the project.
+  isDefault        Boolean             @default(false)
   status           SocialAccountStatus @default(CONNECTED)
   lastError        String?
   lastCheckedAt    DateTime?
@@ -1105,27 +1111,10 @@ model SocialAccount {
   updatedAt        DateTime            @updatedAt
 
   publishJobs PublishJob[]
-  projects    ProjectSocialAccount[]
 
-  @@unique([ownerId, platform, remoteId])
+  @@unique([projectId, platform, remoteId])
   @@index([ownerId, status])
-}
-
-/// Which channels a project posts to (Phase 19). A video can only be published to accounts linked
-/// to its project. One account can serve several projects; a project can have several per platform.
-model ProjectSocialAccount {
-  id              String        @id @default(uuid()) @db.Uuid
-  ownerId         String        @db.Uuid
-  projectId       String        @db.Uuid
-  project         Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  socialAccountId String        @db.Uuid
-  socialAccount   SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-  /// Pre-selected when publishing from this project.
-  isDefault       Boolean       @default(false)
-  createdAt       DateTime      @default(now())
-
-  @@unique([projectId, socialAccountId])
-  @@index([ownerId, socialAccountId])
+  @@index([projectId, status])
 }
 
 /// One OAuth attempt: the state is stored hashed, single-use and short-lived (P11-BE-01).
@@ -1137,8 +1126,8 @@ model OAuthState {
   stateHash   String         @unique
   verifierEnc String
   redirectUri String
-  /// Started from a project: the new account is linked to it (Phase 19). Checked at connect time.
-  projectId   String?        @db.Uuid
+  /// The project the new connection will belong to. Checked again when the account comes back.
+  projectId   String         @db.Uuid
   expiresAt   DateTime
   usedAt      DateTime?
   createdAt   DateTime       @default(now())

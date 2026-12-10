@@ -18,7 +18,7 @@ import {
   TokenCipher,
 } from '@uvs/publishing-core';
 import type { Platform } from '@uvs/shared-types';
-import type { LinkProjectAccount, OAuthCallback, SaveAppCredential } from '@uvs/validation';
+import type { OAuthCallback, SaveAppCredential, UpdateProjectAccount } from '@uvs/validation';
 import { AppError, conflict } from '../common/errors.js';
 import { assertFound } from '../common/owner-scope.js';
 import { API_CONFIG, type ApiConfig } from '../config/app-config.js';
@@ -27,13 +27,10 @@ import { LOGGER, PRISMA } from '../infra/tokens.js';
 const STATE_TTL_MS = 10 * 60_000;
 /** Posts still waiting to go out; an account cannot leave a project while it has any. */
 const PENDING_POSTS = ['SCHEDULED', 'QUEUED', 'UPLOADING', 'PROCESSING'] as const;
-const withProjects = {
-  projects: {
-    include: { project: { select: { id: true, name: true, status: true } } },
-    orderBy: { createdAt: 'asc' },
-  },
+const withProject = {
+  project: { select: { id: true, name: true, status: true } },
 } satisfies Prisma.SocialAccountInclude;
-type AccountWithProjects = Prisma.SocialAccountGetPayload<{ include: typeof withProjects }>;
+type AccountWithProject = Prisma.SocialAccountGetPayload<{ include: typeof withProject }>;
 const PLATFORMS: Platform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK'];
 
 const unprocessable = (code: string, message: string) =>
@@ -50,6 +47,8 @@ export const toAccountView = (a: SocialAccount) => {
     accountType: a.accountType,
     avatarUrl: a.avatarUrl,
     status: a.status,
+    projectId: a.projectId,
+    isDefault: a.isDefault,
     scopes: a.scopes.map((s) => ({ scope: s, label: info.scopeLabels[s] ?? s })),
     missingScopes: missing.map((s) => ({ scope: s, label: info.scopeLabels[s] ?? s })),
     tokenExpiresAt: a.tokenExpiresAt?.toISOString() ?? null,
@@ -60,20 +59,16 @@ export const toAccountView = (a: SocialAccount) => {
 };
 export type AccountView = ReturnType<typeof toAccountView>;
 
-/** An account with the projects it posts for (Phase 19). */
-export const toAccountWithProjects = (a: AccountWithProjects) => ({
+/** An account with the project it belongs to, for the overview across projects. */
+export const toAccountWithProject = (a: AccountWithProject) => ({
   ...toAccountView(a),
-  projects: a.projects.map((l) => ({
-    id: l.project.id,
-    name: l.project.name,
-    archived: l.project.status === 'ARCHIVED',
-    isDefault: l.isDefault,
-  })),
+  project: { id: a.project.id, name: a.project.name, archived: a.project.status === 'ARCHIVED' },
 });
 
 /**
- * Connected social accounts (Phase 11). Tokens are encrypted before they are stored and never
- * leave this service: views carry status, scopes and expiry only.
+ * Connected social accounts (Phase 11). Each connection belongs to one project: a project connects
+ * its own YouTube, Instagram and TikTok accounts and publishes only to them. Tokens are encrypted
+ * before they are stored and never leave this service: views carry status, scopes and expiry only.
  */
 @Injectable()
 export class SocialService {
@@ -145,11 +140,14 @@ export class SocialService {
     }));
   }
 
-  /** Starts OAuth: a single-use, hashed, 10-minute state bound to this user, plus PKCE. */
-  async connect(ownerId: string, platform: Platform, projectId?: string) {
+  /**
+   * Starts OAuth for one project: a single-use, hashed, 10-minute state bound to this user and
+   * project, plus PKCE. The account that comes back belongs to that project.
+   */
+  async connect(ownerId: string, platform: Platform, projectId: string) {
     const cipher = this.vault();
     const adapter = await this.adapter(platform);
-    const project = projectId ? await this.activeProject(ownerId, projectId) : null;
+    const project = await this.activeProject(ownerId, projectId);
     const state = randomBytes(32).toString('base64url');
     const { verifier, challenge } = pkce();
     const redirectUri = this.redirectUri(platform);
@@ -160,7 +158,7 @@ export class SocialService {
         stateHash: sha256Hex(state),
         verifierEnc: cipher.encrypt(verifier, `oauth:${ownerId}:${platform}`),
         redirectUri,
-        projectId: projectId ?? null,
+        projectId: project.id,
         expiresAt: new Date(Date.now() + STATE_TTL_MS),
       },
     });
@@ -170,7 +168,7 @@ export class SocialService {
         codeChallenge: challenge,
         redirectUri,
         // Mock mode only: each project gets its own stand-in channel, as real projects would.
-        ...(project ? { demoChannel: project.name } : {}),
+        demoChannel: project.name,
       }),
     };
   }
@@ -198,6 +196,8 @@ export class SocialService {
         `${PLATFORM_INFO[platform].label} did not grant access${input.errorDescription ? `: ${input.errorDescription}` : ''}`,
       );
     const row = await this.prisma.oAuthState.findUniqueOrThrow({ where: { stateHash } });
+    // The project may have been archived while the user was on the platform's consent page.
+    const project = await this.activeProject(ownerId, row.projectId);
     const verifier = cipher.decrypt(row.verifierEnc, `oauth:${ownerId}:${platform}`);
     try {
       const tokens = await adapter.exchangeCode({
@@ -217,9 +217,32 @@ export class SocialService {
         accountType: remote.accountType,
         avatarUrl: remote.avatarUrl,
       };
+      // The first account a project connects on a platform is pre-selected when publishing.
+      const hasDefault = await this.prisma.socialAccount.count({
+        where: {
+          projectId: project.id,
+          platform,
+          isDefault: true,
+          status: { not: 'DISCONNECTED' },
+        },
+      });
       const account = await this.prisma.socialAccount.upsert({
-        where: { ownerId_platform_remoteId: ids },
-        create: { ...ids, ...profile, ...sealed, status, lastCheckedAt: now },
+        where: {
+          projectId_platform_remoteId: {
+            projectId: project.id,
+            platform,
+            remoteId: remote.remoteId,
+          },
+        },
+        create: {
+          ...ids,
+          projectId: project.id,
+          ...profile,
+          ...sealed,
+          status,
+          isDefault: hasDefault === 0,
+          lastCheckedAt: now,
+        },
         update: {
           ...profile,
           ...sealed,
@@ -230,35 +253,11 @@ export class SocialService {
           disconnectedAt: null,
         },
       });
-      this.logger.info({ platform, accountId: account.id, status }, 'social account connected');
-      // Connected from a project: the account posts for it, pre-selected if the project has no
-      // default on this platform yet. A project archived meanwhile is skipped.
-      let linkedProjectId: string | null = null;
-      if (row.projectId) {
-        const project = await this.prisma.project.findFirst({
-          where: { id: row.projectId, ownerId, status: { not: 'ARCHIVED' } },
-          select: { id: true },
-        });
-        if (project) {
-          const hasDefault = await this.prisma.projectSocialAccount.count({
-            where: { projectId: project.id, isDefault: true, socialAccount: { platform } },
-          });
-          await this.prisma.projectSocialAccount.upsert({
-            where: {
-              projectId_socialAccountId: { projectId: project.id, socialAccountId: account.id },
-            },
-            create: {
-              ownerId,
-              projectId: project.id,
-              socialAccountId: account.id,
-              isDefault: hasDefault === 0,
-            },
-            update: {},
-          });
-          linkedProjectId = project.id;
-        }
-      }
-      return { ...toAccountView(account), linkedProjectId };
+      this.logger.info(
+        { platform, accountId: account.id, projectId: project.id, status },
+        'social account connected',
+      );
+      return toAccountView(account);
     } catch (err) {
       throw this.platformFailure(err);
     }
@@ -270,13 +269,14 @@ export class SocialService {
     return err;
   }
 
+  /** Every project's accounts, for the overview on the Integrations page. */
   async list(ownerId: string) {
     const rows = await this.prisma.socialAccount.findMany({
       where: { ownerId, status: { not: 'DISCONNECTED' } },
       orderBy: [{ platform: 'asc' }, { connectedAt: 'asc' }],
-      include: withProjects,
+      include: withProject,
     });
-    return rows.map(toAccountWithProjects);
+    return rows.map(toAccountWithProject);
   }
 
   private async activeProject(ownerId: string, projectId: string) {
@@ -291,70 +291,57 @@ export class SocialService {
     return p;
   }
 
-  /** The accounts a project posts to (Phase 19). Disconnected accounts are not listed. */
+  private async ownedProject(ownerId: string, projectId: string) {
+    assertFound(
+      await this.prisma.project.findFirst({
+        where: { id: projectId, ownerId },
+        select: { id: true },
+      }),
+      'Project',
+    );
+  }
+
+  /** The accounts a project has connected. Disconnected accounts are not listed. */
   async projectAccounts(ownerId: string, projectId: string) {
-    assertFound(
-      await this.prisma.project.findFirst({
-        where: { id: projectId, ownerId },
-        select: { id: true },
-      }),
-      'Project',
-    );
-    const links = await this.prisma.projectSocialAccount.findMany({
-      where: { ownerId, projectId, socialAccount: { status: { not: 'DISCONNECTED' } } },
-      include: { socialAccount: true },
-      orderBy: [{ socialAccount: { platform: 'asc' } }, { createdAt: 'asc' }],
+    await this.ownedProject(ownerId, projectId);
+    const rows = await this.prisma.socialAccount.findMany({
+      where: { ownerId, projectId, status: { not: 'DISCONNECTED' } },
+      orderBy: [{ platform: 'asc' }, { connectedAt: 'asc' }],
     });
-    return links.map((l) => ({ ...toAccountView(l.socialAccount), isDefault: l.isDefault }));
+    return rows.map(toAccountView);
   }
 
-  /** Lets a project post to one of the owner's accounts (idempotent; updates "default"). */
-  async link(ownerId: string, projectId: string, accountId: string, dto: LinkProjectAccount) {
+  /** Changes whether one of the project's accounts is pre-selected when publishing. */
+  async setDefault(
+    ownerId: string,
+    projectId: string,
+    accountId: string,
+    dto: UpdateProjectAccount,
+  ) {
     await this.activeProject(ownerId, projectId);
-    const account = await this.owned(ownerId, accountId);
-    await this.prisma.projectSocialAccount.upsert({
-      where: { projectId_socialAccountId: { projectId, socialAccountId: account.id } },
-      create: { ownerId, projectId, socialAccountId: account.id, isDefault: dto.isDefault },
-      update: { isDefault: dto.isDefault },
+    const account = await this.ownedInProject(ownerId, projectId, accountId);
+    const updated = await this.prisma.socialAccount.update({
+      where: { id: account.id },
+      data: { isDefault: dto.isDefault },
     });
-    this.logger.info({ projectId, accountId: account.id }, 'social account linked to project');
-    return { ...toAccountView(account), isDefault: dto.isDefault };
+    return toAccountView(updated);
   }
 
-  /** Stops a project posting to an account. Refused while that project has posts waiting on it. */
-  async unlink(ownerId: string, projectId: string, accountId: string) {
-    assertFound(
-      await this.prisma.project.findFirst({
-        where: { id: projectId, ownerId },
-        select: { id: true },
+  /** One of this project's connected accounts; another project's account is "not found". */
+  async ownedInProject(ownerId: string, projectId: string, id: string) {
+    await this.ownedProject(ownerId, projectId);
+    return assertFound(
+      await this.prisma.socialAccount.findFirst({
+        where: { id, ownerId, projectId, status: { not: 'DISCONNECTED' } },
       }),
-      'Project',
+      'Account',
     );
-    const link = assertFound(
-      await this.prisma.projectSocialAccount.findFirst({
-        where: { ownerId, projectId, socialAccountId: accountId },
-      }),
-      'Linked account',
-    );
-    const items = await this.prisma.contentItem.findMany({
-      where: { ownerId, projectId },
-      select: { id: true },
-    });
-    const pending = await this.prisma.publishJob.count({
-      where: {
-        ownerId,
-        socialAccountId: accountId,
-        status: { in: [...PENDING_POSTS] },
-        contentItemId: { in: items.map((i) => i.id) },
-      },
-    });
-    if (pending)
-      throw conflict(
-        'ACCOUNT_HAS_PENDING_POSTS',
-        `This account has ${String(pending)} post${pending === 1 ? '' : 's'} from this project waiting to go out. Cancel them first.`,
-      );
-    await this.prisma.projectSocialAccount.delete({ where: { id: link.id } });
-    this.logger.info({ projectId, accountId }, 'social account unlinked from project');
+  }
+
+  /** Disconnects one of the project's accounts (see `disconnect`). */
+  async disconnectFromProject(ownerId: string, projectId: string, id: string) {
+    const a = await this.ownedInProject(ownerId, projectId, id);
+    await this.disconnect(ownerId, a.id);
   }
 
   async owned(ownerId: string, id: string) {
@@ -413,9 +400,20 @@ export class SocialService {
     }
   }
 
-  /** Revokes at the platform when it supports that, then forgets the tokens (AC-11.1). */
+  /**
+   * Revokes at the platform when it supports that, then forgets the tokens (AC-11.1). Refused
+   * while posts are still waiting to go out on the account: cancel them first.
+   */
   async disconnect(ownerId: string, id: string) {
     const a = await this.owned(ownerId, id);
+    const pending = await this.prisma.publishJob.count({
+      where: { ownerId, socialAccountId: a.id, status: { in: [...PENDING_POSTS] } },
+    });
+    if (pending)
+      throw conflict(
+        'ACCOUNT_HAS_PENDING_POSTS',
+        `This account has ${String(pending)} post${pending === 1 ? '' : 's'} waiting to go out. Cancel them first.`,
+      );
     if (a.accessTokenEnc && this.cipher && (await this.adapters())[a.platform]) {
       try {
         const { accessToken } = await this.token(a);

@@ -1,16 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import type { Platform } from '@uvs/shared-types';
 import {
-  type ConnectSocial,
-  connectSocialSchema,
   idSchema,
-  type LinkProjectAccount,
-  linkProjectAccountSchema,
   type OAuthCallback,
   oauthCallbackSchema,
   type SaveAppCredential,
   saveAppCredentialSchema,
   socialPlatformSchema,
+  type UpdateProjectAccount,
+  updateProjectAccountSchema,
 } from '@uvs/validation';
 import { type AuthContext, CurrentUser } from '../common/auth-context.js';
 import { ZodPipe } from '../common/zod-validation.pipe.js';
@@ -56,20 +54,10 @@ export class SocialController {
     await this.svc.deleteAppCredential(auth.userId, platform);
   }
 
+  /** Every project's accounts (overview). Connecting always happens from a project. */
   @Get('social-accounts')
   list(@CurrentUser() auth: AuthContext) {
     return this.svc.list(auth.userId);
-  }
-
-  /** Returns the platform's consent URL; the browser goes there next. */
-  @Post('social-accounts/:platform/connect')
-  @HttpCode(200)
-  connect(
-    @CurrentUser() auth: AuthContext,
-    @Param('platform', new ZodPipe(socialPlatformSchema)) platform: Platform,
-    @Body(new ZodPipe(connectSocialSchema)) body: ConnectSocial,
-  ) {
-    return this.svc.connect(auth.userId, platform, body.projectId);
   }
 
   /** Called by our callback page with what the platform sent back (state is checked here). */
@@ -94,7 +82,7 @@ export class SocialController {
     return this.svc.disconnect(auth.userId, id);
   }
 
-  /** The channels this project posts to (Phase 19). */
+  /** The accounts this project has connected; its videos can only be published to these. */
   @Get('projects/:projectId/social-accounts')
   projectAccounts(
     @CurrentUser() auth: AuthContext,
@@ -103,23 +91,36 @@ export class SocialController {
     return this.svc.projectAccounts(auth.userId, projectId);
   }
 
-  @Put('projects/:projectId/social-accounts/:id')
-  link(
+  /** Starts connecting an account for this project. Returns the platform's consent URL. */
+  @Post('projects/:projectId/social-accounts/:platform/connect')
+  @HttpCode(200)
+  connect(
     @CurrentUser() auth: AuthContext,
     @Param('projectId', new ZodPipe(idSchema)) projectId: string,
-    @Param('id', new ZodPipe(idSchema)) id: string,
-    @Body(new ZodPipe(linkProjectAccountSchema)) body: LinkProjectAccount,
+    @Param('platform', new ZodPipe(socialPlatformSchema)) platform: Platform,
   ) {
-    return this.svc.link(auth.userId, projectId, id, body);
+    return this.svc.connect(auth.userId, platform, projectId);
   }
 
+  /** Changes whether one of the project's accounts is pre-selected when publishing. */
+  @Patch('projects/:projectId/social-accounts/:id')
+  setDefault(
+    @CurrentUser() auth: AuthContext,
+    @Param('projectId', new ZodPipe(idSchema)) projectId: string,
+    @Param('id', new ZodPipe(idSchema)) id: string,
+    @Body(new ZodPipe(updateProjectAccountSchema)) body: UpdateProjectAccount,
+  ) {
+    return this.svc.setDefault(auth.userId, projectId, id, body);
+  }
+
+  /** Disconnects one of the project's accounts. */
   @Delete('projects/:projectId/social-accounts/:id')
   @HttpCode(204)
-  unlink(
+  disconnectFromProject(
     @CurrentUser() auth: AuthContext,
     @Param('projectId', new ZodPipe(idSchema)) projectId: string,
     @Param('id', new ZodPipe(idSchema)) id: string,
   ) {
-    return this.svc.unlink(auth.userId, projectId, id);
+    return this.svc.disconnectFromProject(auth.userId, projectId, id);
   }
 }

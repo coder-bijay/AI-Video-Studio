@@ -55,6 +55,10 @@ export interface SocialAccount {
   accountType: string | null;
   avatarUrl: string | null;
   status: AccountStatus;
+  /** The project this connection belongs to; it publishes only that project's videos. */
+  projectId: string;
+  /** Pre-selected when publishing from the project. */
+  isDefault: boolean;
   scopes: { scope: string; label: string }[];
   missingScopes: { scope: string; label: string }[];
   tokenExpiresAt: string | null;
@@ -63,14 +67,9 @@ export interface SocialAccount {
   connectedAt: string;
 }
 
-/** An account with the projects it posts for. */
-export interface SocialAccountWithProjects extends SocialAccount {
-  projects: { id: string; name: string; archived: boolean; isDefault: boolean }[];
-}
-
-/** An account as one project sees it. */
-export interface ProjectAccount extends SocialAccount {
-  isDefault: boolean;
+/** An account with its project, for the overview across projects. */
+export interface SocialAccountWithProject extends SocialAccount {
+  project: { id: string; name: string; archived: boolean };
 }
 
 export const socialKeys = {
@@ -91,24 +90,25 @@ export function usePlatforms() {
 export function useSocialAccounts() {
   return useQuery({
     queryKey: socialKeys.accounts,
-    queryFn: () => api.get<SocialAccountWithProjects[]>('/social-accounts'),
+    queryFn: () => api.get<SocialAccountWithProject[]>('/social-accounts'),
   });
 }
 
-/** The channels one project posts to. */
+/** The accounts one project has connected; its videos can only be published to these. */
 export function useProjectAccounts(projectId: string | undefined) {
   return useQuery({
     queryKey: socialKeys.project(projectId ?? ''),
-    queryFn: () => api.get<ProjectAccount[]>(`/projects/${projectId ?? ''}/social-accounts`),
+    queryFn: () => api.get<SocialAccount[]>(`/projects/${projectId ?? ''}/social-accounts`),
     enabled: !!projectId,
   });
 }
 
-export function useLinkAccount(projectId: string) {
+/** Turns pre-selection on or off for one of the project's accounts. */
+export function useSetDefaultAccount(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ accountId, isDefault }: { accountId: string; isDefault: boolean }) =>
-      api.put<ProjectAccount>(`/projects/${projectId}/social-accounts/${accountId}`, {
+      api.patch<SocialAccount>(`/projects/${projectId}/social-accounts/${accountId}`, {
         isDefault,
       }),
     onSettled: () => {
@@ -117,7 +117,8 @@ export function useLinkAccount(projectId: string) {
   });
 }
 
-export function useUnlinkAccount(projectId: string) {
+/** Disconnects one of the project's accounts (refused while posts wait on it). */
+export function useDisconnectFromProject(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (accountId: string) =>
@@ -129,15 +130,14 @@ export function useUnlinkAccount(projectId: string) {
 }
 
 /**
- * Sends the browser to the platform's consent page. Started from a project, the new account is
- * linked to that project when it comes back.
+ * Sends the browser to the platform's consent page to connect an account for one project. The
+ * account belongs to that project when it comes back.
  */
 export function useConnect() {
   return useMutation({
-    mutationFn: ({ platform, projectId }: { platform: SocialPlatform; projectId?: string }) =>
+    mutationFn: ({ platform, projectId }: { platform: SocialPlatform; projectId: string }) =>
       api.post<{ authorizeUrl: string }>(
-        `/social-accounts/${platform.toLowerCase()}/connect`,
-        projectId ? { projectId } : {},
+        `/projects/${projectId}/social-accounts/${platform.toLowerCase()}/connect`,
       ),
     onSuccess: ({ authorizeUrl }) => {
       window.location.assign(authorizeUrl);
@@ -153,11 +153,7 @@ export function useFinishConnect(platform: string) {
       state: string;
       error?: string;
       errorDescription?: string;
-    }) =>
-      api.post<SocialAccount & { linkedProjectId: string | null }>(
-        `/social-accounts/${platform}/callback`,
-        body,
-      ),
+    }) => api.post<SocialAccount>(`/social-accounts/${platform}/callback`, body),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: socialKeys.accounts });
     },

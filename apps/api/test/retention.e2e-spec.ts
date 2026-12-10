@@ -48,10 +48,14 @@ describe('Retention sweep (e2e)', () => {
   }
 
   it('removes expired OAuth states and long-ended logins, keeps live ones', async () => {
+    const { id: projectId } = await t.prisma.project.create({
+      data: { ownerId, name: 'P', category: 'ANIMALS_NATURE' },
+    });
     const state = (hash: string, expiresAt: Date, usedAt: Date | null = null) =>
       t.prisma.oAuthState.create({
         data: {
           ownerId,
+          projectId,
           platform: 'YOUTUBE',
           stateHash: hash,
           verifierEnc: 'v',
