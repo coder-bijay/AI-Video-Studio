@@ -45,6 +45,9 @@ const render = createRenderHandler({
   adapters,
   logger,
   tempDir: config.TEMP_STORAGE_PATH,
+  nepaliVoice: config.NEPALI_VOICE_MODEL
+    ? { model: config.NEPALI_VOICE_MODEL, speaker: config.NEPALI_VOICE_SPEAKER }
+    : null,
 });
 
 // Short steps: media and reference analysis. Never behind a render (fair queue, P23-09).
