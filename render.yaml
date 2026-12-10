@@ -26,9 +26,6 @@ envVarGroups:
       # you also add ADMIN_RESET_PASSWORD=true (remove it again after signing in).
       - key: ADMIN_PASSWORD
         generateValue: true
-      # Free providers when no paid key is set: public domain Openverse photos and the espeak-ng voice.
-      - key: STOCK_IMAGE_PROVIDER
-        value: openverse
       # Vercel's proxy and Render's load balancer sit in front of the API.
       - key: TRUST_PROXY_HOPS
         value: '2'

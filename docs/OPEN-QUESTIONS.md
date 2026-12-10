@@ -39,7 +39,7 @@ Work continues while these are open. Each question lists the default used until 
     as `rebuild/main-backup-2026-12-09`.
 13. **Keys on Render.** Check the `avs-shared` group has `WEB_URL`, `ADMIN_EMAIL`, an AI key
     (`GEMINI_API_KEY` or `OPENAI_API_KEY`) and the `S3_*` settings. Optional upgrades: ElevenLabs
-    and OpenAI image keys. _Until then: free providers (Gemini, espeak-ng voice, Openverse photos)._
+    and OpenAI image keys. _Until then: free providers (Gemini, espeak-ng voice, in-house original illustrations)._
 14. **Originality beyond sources.** Scripts are compared with their research sources (Phase 16). Checking
     against other creators' videos, songs or lyrics needs a licensed service (audio fingerprinting or a
     lyrics database). Do you want one, and which? _Default: sources only; the kids-rhyme writer always

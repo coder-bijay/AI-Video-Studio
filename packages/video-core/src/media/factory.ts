@@ -2,9 +2,9 @@ import { AzureVoiceAdapter } from './azure.js';
 import { CloudflareImageAdapter } from './cloudflare-image.js';
 import { ElevenLabsVoiceAdapter } from './elevenlabs.js';
 import { EspeakVoiceAdapter } from './espeak.js';
+import { IllustrationImageAdapter } from './illustration.js';
 import { MockImageAdapter, MockVoiceAdapter } from './mock.js';
 import { OpenAiImageAdapter } from './openai-image.js';
-import { OpenverseImageAdapter } from './openverse.js';
 import { FfmpegMockMotionAdapter } from '../render/mock-motion.js';
 import type { ImageAdapter, MotionAdapter, VoiceAdapter } from './types.js';
 
@@ -19,7 +19,10 @@ export interface MediaProviderConfig {
   AZURE_SPEECH_KEY?: string | undefined;
   /** The Azure Speech resource's region, e.g. `centralindia`. Required with AZURE_SPEECH_KEY. */
   AZURE_SPEECH_REGION?: string | undefined;
-  /** `openverse` (or IMAGE_PROVIDER=openverse): public domain photos (CC0 / public domain mark), no key needed. */
+  /**
+   * No longer used: stock photos were removed (owner rule: original pictures only). Any value,
+   * including the old `openverse`, now means the in-house illustrations.
+   */
   STOCK_IMAGE_PROVIDER?: string | undefined;
   ELEVENLABS_API_KEY?: string | undefined;
   ELEVENLABS_MODEL?: string | undefined;
@@ -43,7 +46,8 @@ export interface MediaAdapters {
 /**
  * Paid providers when their keys are set. Pictures: OpenAI with its key, else free original FLUX
  * pictures on Cloudflare with an account ID and token. Without keys, production uses the free ones
- * (espeak-ng voice, Openverse photos) and development uses deterministic mocks.
+ * (espeak-ng voice, in-house original illustrations) and development uses deterministic mocks.
+ * Nothing is ever taken from stock or public domain libraries.
  */
 export function createMediaAdapters(c: MediaProviderConfig): MediaAdapters {
   const production = c.NODE_ENV === 'production';
@@ -55,8 +59,11 @@ export function createMediaAdapters(c: MediaProviderConfig): MediaAdapters {
     (c.IMAGE_PROVIDER === undefined ||
       c.IMAGE_PROVIDER === 'cloudflare' ||
       c.IMAGE_PROVIDER === 'openai');
-  const openverse =
-    c.IMAGE_PROVIDER === 'openverse' || c.STOCK_IMAGE_PROVIDER === 'openverse' || production;
+  const illustration =
+    c.IMAGE_PROVIDER === 'illustration' ||
+    c.IMAGE_PROVIDER === 'openverse' ||
+    !!c.STOCK_IMAGE_PROVIDER ||
+    production;
   return {
     voice: createVoiceAdapter(c, production),
     image: openaiImages
@@ -67,8 +74,8 @@ export function createMediaAdapters(c: MediaProviderConfig): MediaAdapters {
             apiToken: c.CLOUDFLARE_API_TOKEN ?? '',
             model: c.IMAGE_MODEL,
           })
-        : openverse
-          ? new OpenverseImageAdapter()
+        : illustration
+          ? new IllustrationImageAdapter()
           : new MockImageAdapter(),
     motion: c.MOTION_PROVIDER === 'mock' ? new FfmpegMockMotionAdapter() : null,
   };

@@ -125,7 +125,8 @@ export class PublishingService {
       [content.success ? content.data.hook : '', content.success ? content.data.cta : '']
         .filter(Boolean)
         .join('\n\n');
-    // Stock photos are public domain; their credits are still listed as a courtesy.
+    // Older videos may still hold public domain photos from before stock was removed; their
+    // credits are still listed as a courtesy. New pictures are all original.
     const credited = await this.prisma.mediaSelection.findMany({
       where: { scriptVersionId: v.scriptVersionId, ownerId, asset: { attribution: { not: null } } },
       orderBy: { sceneIndex: 'asc' },

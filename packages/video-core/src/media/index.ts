@@ -9,7 +9,7 @@ export * from './mock.js';
 export * from './elevenlabs.js';
 export * from './openai-image.js';
 export * from './cloudflare-image.js';
-export * from './openverse.js';
+export * from './illustration.js';
 export * from './espeak.js';
 export * from './azure.js';
 export * from './factory.js';

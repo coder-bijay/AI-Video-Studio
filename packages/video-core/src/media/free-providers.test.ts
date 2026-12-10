@@ -3,11 +3,9 @@ import { writeFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { ESPEAK_VOICES, EspeakVoiceAdapter } from './espeak.js';
 import { createMediaAdapters } from './factory.js';
-import { encodePng } from './png.js';
-import { keywordsOf, OpenverseImageAdapter } from './openverse.js';
+import { IllustrationImageAdapter, themeFor } from './illustration.js';
+import { sniffMime } from './sniff.js';
 import { synthWav, wavDuration } from './wav.js';
-
-const urlOf = (i: unknown) => (i instanceof URL ? i.href : (i as string));
 
 const hasEspeak = (() => {
   try {
@@ -79,94 +77,36 @@ describe('EspeakVoiceAdapter', () => {
   });
 });
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-const png = encodePng(4, 4, () => [10, 20, 30]);
-
-describe('OpenverseImageAdapter', () => {
-  it('builds a keyword search from a descriptive prompt', () => {
-    expect(keywordsOf('A cinematic close-up photo of a red fox in deep snow, soft light')).toEqual([
-      'red',
-      'fox',
-      'deep',
-      'snow',
-    ]);
+describe('IllustrationImageAdapter', () => {
+  it('draws an original picture in-house, scaled down, the same for the same prompt and seed', async () => {
+    const a = new IllustrationImageAdapter();
+    const input = { prompt: 'A cat playing in the garden', width: 1080, height: 1920, seed: 7 };
+    const r = await a.generate(input);
+    expect(r).toMatchObject({ mimeType: 'image/png', extension: 'png', width: 540, height: 960 });
+    expect(r.attribution).toBeUndefined();
+    expect(r.sourceUrl).toBeUndefined();
+    expect(sniffMime(r.image)).toBe('image/png');
+    expect(Buffer.from((await a.generate(input)).image).equals(Buffer.from(r.image))).toBe(true);
+    const other = await a.generate({ ...input, seed: 8 });
+    expect(Buffer.from(other.image).equals(Buffer.from(r.image))).toBe(false);
   });
 
-  it('searches public domain photos only, downloads through the Openverse proxy and keeps the credit', async () => {
-    const fetchFn = vi.fn<typeof fetch>(async (input) => {
-      const url = new URL(urlOf(input));
-      if (url.pathname === '/v1/images/')
-        return json({
-          results: [
-            // A claimable license slipping through the filter is skipped.
-            { id: 'byfox', attribution: '"Fox" by Ann, CC BY 2.0', license: 'by' },
-            {
-              id: 'abc',
-              width: 800,
-              height: 1200,
-              attribution: '"Fox" by Jane, marked with CC0 1.0',
-              license: 'cc0',
-              foreign_landing_url: 'https://commons.wikimedia.org/wiki/File:Fox.jpg',
-            },
-          ],
-        });
-      return new Response(png, { status: 200 });
-    });
-    const r = await new OpenverseImageAdapter({ fetchFn }).generate({
-      prompt: 'A red fox in snow',
-      width: 1080,
-      height: 1920,
-    });
-    expect(r).toMatchObject({
-      mimeType: 'image/png',
-      width: 800,
-      attribution: '"Fox" by Jane, marked with CC0 1.0',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Fox.jpg',
-    });
-    const search = new URL(urlOf(fetchFn.mock.calls[0]?.[0]));
-    expect(search.host).toBe('api.openverse.org');
-    expect(search.searchParams.get('q')).toBe('red fox snow');
-    expect(search.searchParams.get('aspect_ratio')).toBe('tall');
-    expect(search.searchParams.get('license')).toBe('cc0,pdm');
-    expect(search.searchParams.get('excluded_source')).toBe('flickr');
-    expect(search.searchParams.has('license_type')).toBe(false);
-    // The image comes from Openverse's own proxy, never from the original host.
-    expect(urlOf(fetchFn.mock.calls[1]?.[0])).toBe(
-      'https://api.openverse.org/v1/images/abc/thumb/?full_size=true',
-    );
+  it('picks the scene from the first word that names one', () => {
+    expect(themeFor('A rocket flying past a planet')).toBe('space');
+    expect(themeFor('Fish swimming in the ocean near a city')).toBe('sea');
+    expect(themeFor('Snowy Himalaya mountains at dawn')).toBe('snow');
+    expect(themeFor('Busy city street at sunset')).toBe('city');
   });
 
-  it('tries shorter searches, then uses a plain background', async () => {
-    const fetchFn = vi.fn<typeof fetch>(async () => json({ results: [] }));
-    const r = await new OpenverseImageAdapter({ fetchFn }).generate({
-      prompt: 'quantum zebra marmalade orchestra',
-      width: 1080,
-      height: 1920,
+  it('never fetches anything', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    await new IllustrationImageAdapter().generate({
+      prompt: 'desert camel',
+      width: 64,
+      height: 64,
     });
-    expect(fetchFn).toHaveBeenCalledTimes(3);
-    expect(r.attribution).toMatch(/Plain background/);
-  });
-
-  it('refuses a download that is not an image', async () => {
-    const fetchFn = vi.fn<typeof fetch>(async (input) =>
-      new URL(urlOf(input)).pathname === '/v1/images/'
-        ? json({ results: [{ id: 'x', attribution: 'a', license: 'pdm' }] })
-        : new Response('<html>', { status: 200 }),
-    );
-    const r = await new OpenverseImageAdapter({ fetchFn }).generate({
-      prompt: 'lighthouse',
-      width: 100,
-      height: 100,
-    });
-    expect(r.attribution).toMatch(/Plain background/);
-  });
-
-  it('reports rate limits as retryable', async () => {
-    const fetchFn = vi.fn<typeof fetch>(async () => json({}, 429));
-    await expect(
-      new OpenverseImageAdapter({ fetchFn }).generate({ prompt: 'cat', width: 1, height: 1 }),
-    ).rejects.toMatchObject({ retryable: true });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });
 
@@ -179,13 +119,14 @@ describe('createMediaAdapters', () => {
     });
     expect([paid.voice.provider, paid.image.provider]).toEqual(['elevenlabs', 'openai']);
     const free = createMediaAdapters({ NODE_ENV: 'production' });
-    expect([free.voice.provider, free.image.provider]).toEqual(['espeak', 'openverse']);
+    expect([free.voice.provider, free.image.provider]).toEqual(['espeak', 'illustration']);
     const dev = createMediaAdapters({ NODE_ENV: 'development' });
     expect([dev.voice.provider, dev.image.provider]).toEqual(['mock', 'mock']);
     const chosen = createMediaAdapters({
       VOICE_PROVIDER: 'espeak',
+      // The old stock photo setting now means the in-house illustrations.
       STOCK_IMAGE_PROVIDER: 'openverse',
     });
-    expect([chosen.voice.provider, chosen.image.provider]).toEqual(['espeak', 'openverse']);
+    expect([chosen.voice.provider, chosen.image.provider]).toEqual(['espeak', 'illustration']);
   });
 });

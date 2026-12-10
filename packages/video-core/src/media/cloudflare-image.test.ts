@@ -103,7 +103,7 @@ describe('CloudflareImageAdapter', () => {
     );
     expect(pick({ IMAGE_PROVIDER: 'openai', ...cf })).toBe('cloudflare');
     expect(pick({ IMAGE_PROVIDER_API_KEY: 'k', ...cf })).toBe('openai');
-    expect(pick({ IMAGE_PROVIDER: 'openverse', ...cf })).toBe('openverse');
-    expect(pick({ NODE_ENV: 'production' })).toBe('openverse');
+    expect(pick({ IMAGE_PROVIDER: 'illustration', ...cf })).toBe('illustration');
+    expect(pick({ NODE_ENV: 'production' })).toBe('illustration');
   });
 });
