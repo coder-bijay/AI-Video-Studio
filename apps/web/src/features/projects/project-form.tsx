@@ -177,6 +177,29 @@ function ProjectPreview({
             );
           })}
         </ul>
+        <div className="mt-5 grid grid-cols-2 gap-2 border-t border-zinc-100 pt-4 text-xs dark:border-zinc-800">
+          <div className="rounded-xl bg-ink-900 p-3 text-white">
+            <p className="flex items-center gap-1.5 font-semibold">
+              <Icon name="sparkles" className="size-3.5 text-sun" />
+              Auto
+            </p>
+            <p className="mt-1 text-indigo-100/75">
+              Runs every step and hands you a finished video.
+            </p>
+          </div>
+          <div className="rounded-xl bg-zinc-100 p-3 dark:bg-zinc-800">
+            <p className="flex items-center gap-1.5 font-semibold">
+              <Icon name="steps" className="size-3.5 text-indigo-600" />
+              Manual
+            </p>
+            <p className="mt-1 text-zinc-500">
+              You edit the script, visuals and voice step by step.
+            </p>
+          </div>
+          <p className="col-span-2 text-zinc-500">
+            You choose Auto or Manual for each video when you add it.
+          </p>
+        </div>
       </div>
     </aside>
   );
