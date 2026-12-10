@@ -13,6 +13,7 @@ export const MUSIC_MOODS = [
   'PLAYFUL',
   'EPIC',
   'CORPORATE',
+  'NURSERY',
 ] as const;
 export type MusicMood = (typeof MUSIC_MOODS)[number];
 

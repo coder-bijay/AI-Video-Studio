@@ -30,6 +30,7 @@ Priority: **P0** = MVP blocker · **P1** = needed for a usable first release · 
 | 19    | [Social channels per project](phase-19-project-social-accounts.md)                                    | P1       | `feature/phase-19-project-social-accounts`       | 11, 15         |
 | 23    | [Features from the earlier app](phase-23-old-app-ports.md)                                            | P1       | `feature/…` (one per item)                       | 4, 6, 8, 9, 15 |
 | 24    | [Studio upgrade: platforms, reference editing, timeline, all video kinds](phase-24-studio-upgrade.md) | P1       | `feature/p24-…` (one per item)                   | 9, 15, 22, 23  |
+| 25    | [Song mode for kids rhymes](phase-25-song-mode.md)                                                    | P1       | `claude/project-thread-ca30b9`                   | 15, 22         |
 
 ## Branching workflow
 

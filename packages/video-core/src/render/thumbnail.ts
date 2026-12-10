@@ -24,6 +24,8 @@ export function thumbnailAss(input: {
   font?: string;
   /** `#RRGGBB` for the headline (a brand kit's accent); left out, a warm yellow. */
   color?: string;
+  /** A smaller second line under the headline (e.g. "सानो प्यारो बिरालो!"). */
+  subtext?: string;
 }): string {
   const font = input.font ?? 'Noto Sans';
   const colour = input.color ? assColour(input.color) : '&H0040F0FF';
@@ -33,6 +35,8 @@ export function thumbnailAss(input: {
   const side = Math.round(input.width * 0.06);
   const marginV = Math.round(input.height * 0.08);
   const outline = Math.max(3, Math.round(fontSize * 0.09));
+  const sub = input.subtext ? assText(input.subtext) : '';
+  const subSize = Math.round(fontSize * 0.5);
   return [
     '[Script Info]',
     'ScriptType: v4.00+',
@@ -44,11 +48,13 @@ export function thumbnailAss(input: {
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     // Warm yellow (or the brand's accent) on a thick black outline with a soft shadow.
-    `Style: Head,${font},${String(fontSize)},${colour},${colour},&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${String(outline)},${String(Math.round(outline / 2))},2,${String(side)},${String(side)},${String(marginV)},1`,
+    `Style: Head,${font},${String(fontSize)},${colour},${colour},&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${String(outline)},${String(Math.round(outline / 2))},2,${String(side)},${String(side)},${String(sub ? marginV + Math.round(subSize * 1.3) : marginV)},1`,
+    `Style: Sub,${font},${String(subSize)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${String(Math.max(2, Math.round(outline * 0.6)))},${String(Math.round(outline / 3))},2,${String(side)},${String(side)},${String(marginV)},1`,
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
     `Dialogue: 0,0:00:00.00,0:00:10.00,Head,,0,0,0,,${assText(input.text.toUpperCase())}`,
+    ...(sub ? [`Dialogue: 0,0:00:00.00,0:00:10.00,Sub,,0,0,0,,${sub}`] : []),
     '',
   ].join('\n');
 }
@@ -70,6 +76,7 @@ export async function renderThumbnail(
     text: string;
     font?: string;
     color?: string;
+    subtext?: string;
   },
   opts: RunOptions = {},
 ): Promise<void> {
@@ -84,6 +91,7 @@ export async function renderThumbnail(
         text,
         ...(input.font ? { font: input.font } : {}),
         ...(input.color ? { color: input.color } : {}),
+        ...(input.subtext ? { subtext: input.subtext } : {}),
       }),
     );
   const filters = [
