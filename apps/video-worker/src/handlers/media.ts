@@ -1,3 +1,4 @@
+import { createHash, randomInt } from 'node:crypto';
 import { parseScriptContent } from '@uvs/ai-core';
 import { type Asset, type Prisma, type PrismaClient, recordUsage } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
@@ -8,6 +9,7 @@ import {
   UnrecoverableError,
 } from '@uvs/queue';
 
+import { KIDS_IMAGE_STYLE, originalImagePrompt } from '@uvs/shared-types';
 import { buildObjectKey } from '@uvs/storage';
 import {
   type Alignment,
@@ -17,6 +19,7 @@ import {
   generationKey,
   type MediaAdapters,
   MediaProviderError,
+  REFERENCE_SIDE,
   toVtt,
 } from '@uvs/video-core';
 import { mediaJobPayloadSchema } from '@uvs/validation';
@@ -32,7 +35,13 @@ export interface MediaDeps {
   storage: MediaStorage;
   adapters: MediaAdapters;
   logger: Logger;
+  /** House look for generated pictures (IMAGE_STYLE). Unset: a generic 3D cartoon for kids' videos. */
+  imageStyle?: string | undefined;
 }
+
+/** One seed per project: the same characters and look come back in every video of the project. */
+const projectSeed = (projectId: string) =>
+  createHash('sha256').update(projectId).digest().readUInt32BE(0) % 2_147_483_647;
 
 export const MEDIA_ENTITY = 'script_version_media';
 
@@ -43,16 +52,24 @@ const licenseFor = (provider: string, model: string) =>
       ? 'Public domain (Openverse, CC0 or public domain mark); the credit is kept as a courtesy'
       : provider === 'espeak'
         ? 'Synthesized locally with espeak-ng (free to use)'
-        : provider === 'azure'
-          ? "Generated with Azure AI Speech neural voices; use is subject to Microsoft's terms"
-          : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
+        : provider === 'cloudflare'
+          ? `Original picture generated with FLUX (${model}, Apache 2.0) on Cloudflare Workers AI; free for commercial use`
+          : provider === 'azure'
+            ? "Generated with Azure AI Speech neural voices; use is subject to Microsoft's terms"
+            : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
 
 /**
  * video.media: narration per scene, one image per scene and a timed subtitle track for a script
  * version (P08-BE-02..06). Each successful asset is stored with its provenance and a generation
  * key, so a retry or a re-run reuses it instead of paying for it again.
  */
-export function createMediaHandler({ prisma, storage, adapters, logger }: MediaDeps): JobHandler {
+export function createMediaHandler({
+  prisma,
+  storage,
+  adapters,
+  logger,
+  imageStyle,
+}: MediaDeps): JobHandler {
   return async (job, _token, signal) => {
     const parsed = mediaJobPayloadSchema.safeParse(job.data);
     if (!parsed.success || !parsed.data.generationJobId)
@@ -194,6 +211,72 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
           logger.warn({ err: (err as Error).message }, 'usage not recorded');
         },
       );
+    // Generated pictures: others' characters and studio looks are removed from every prompt, and
+    // the model is told to draw original designs. Stock photos (Openverse) search by keyword instead.
+    const image = adapters.image;
+    const generative = image.provider !== 'openverse';
+    const kids = content.data.mode === 'KIDS_RHYME' || item.category === 'CHILDRENS_EDUCATION';
+    const style = imageStyle ?? (kids ? KIDS_IMAGE_STYLE : null);
+    const seed = data.regenerate ? randomInt(2_147_483_647) : projectSeed(item.projectId);
+    // Characters stay the same across scenes and videos: each character's reference picture is
+    // kept in the project's own library (the owner's storage, private to them) and passed with
+    // every scene. The first design is kept for good; delete it in the library for a new one.
+    const cast = generative ? content.data.characters.slice(0, image.maxReferences ?? 0) : [];
+    const castNote = cast.length
+      ? `Characters, whenever they appear, look exactly like the reference images: ${cast
+          .map((c, n) => `image ${String(n)} is ${c.name}`)
+          .join(', ')}. `
+      : '';
+    const characterKey = (name: string) =>
+      generationKey({
+        kind: 'character',
+        projectId: item.projectId,
+        name: name.trim().toLowerCase(),
+      });
+    const character = async (c: { name: string; description: string }) => {
+      const key = characterKey(c.name);
+      const kept = await prisma.asset.findFirst({
+        where: {
+          ownerId,
+          projectId: item.projectId,
+          generationKey: key,
+          status: 'READY',
+          deletedAt: null,
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+      if (kept) return { image: await storage.getBytes(kept.storageKey), mimeType: kept.mimeType };
+      const prompt = originalImagePrompt(
+        `character reference of ${c.name}: ${c.description}; full body, front view, ` +
+          'standing alone on a plain white background',
+        style,
+      );
+      const r = await image.generate(
+        { prompt, width: REFERENCE_SIDE, height: REFERENCE_SIDE, seed },
+        signal,
+      );
+      await used('IMAGE', image.provider, image.model, 1, 'images');
+      await store(r.image, r.mimeType, r.extension, 'IMAGE', {
+        title: `Character · ${c.name}`,
+        tags: ['character', c.name.toLowerCase()],
+        width: r.width,
+        height: r.height,
+        provider: image.provider,
+        model: image.model,
+        prompt,
+        license: licenseFor(image.provider, image.model),
+        generationKey: key,
+        metadata: { character: { name: c.name, description: c.description }, seed },
+      });
+      return { image: r.image, mimeType: r.mimeType };
+    };
+    let refs: Promise<{ image: Uint8Array; mimeType: string }[]> | null = null;
+    const references = () =>
+      (refs ??= Promise.all(cast.map(character)).catch((err: unknown) => {
+        // Without references the scenes are still drawn from the same descriptions and seed.
+        logger.warn({ err: (err as Error).message }, 'character references not made');
+        return [];
+      }));
     const timings: { duration: number; alignment: Alignment | null }[] = [];
     try {
       for (const [i, scene] of scenes.entries()) {
@@ -279,8 +362,9 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
             await tick();
             continue;
           }
-          const image = adapters.image;
-          const prompt = scene.visualPrompt;
+          const prompt = generative
+            ? castNote + originalImagePrompt(scene.visualPrompt, style)
+            : scene.visualPrompt;
           const key = generationKey({
             kind: 'image',
             provider: image.provider,
@@ -288,12 +372,19 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
             prompt,
             width: DEFAULT_VIDEO_OUTPUT.width,
             height: DEFAULT_VIDEO_OUTPUT.height,
+            ...(cast.length ? { cast, seed } : {}),
           });
           let asset = await reusable(key);
           if (asset) reused++;
           else {
             const r = await image.generate(
-              { prompt, width: DEFAULT_VIDEO_OUTPUT.width, height: DEFAULT_VIDEO_OUTPUT.height },
+              {
+                prompt,
+                width: DEFAULT_VIDEO_OUTPUT.width,
+                height: DEFAULT_VIDEO_OUTPUT.height,
+                seed,
+                references: cast.length ? await references() : undefined,
+              },
               signal,
             );
             await used('IMAGE', image.provider, image.model, 1, 'images');
@@ -311,6 +402,7 @@ export function createMediaHandler({ prisma, storage, adapters, logger }: MediaD
               generationKey: key,
               metadata: {
                 motionPrompt: scene.motionPrompt,
+                ...(generative ? { seed, characters: cast.map((c) => c.name) } : {}),
                 scriptVersionId: version.id,
                 sceneIndex: i,
               },

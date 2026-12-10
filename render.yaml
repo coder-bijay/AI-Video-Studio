@@ -39,6 +39,8 @@ envVarGroups:
       #   OpenAI, Gemini, Claude). Free natural Nepali and kids' voices: AZURE_SPEECH_KEY and
       #   AZURE_SPEECH_REGION (Azure Speech, Free F0 tier). Optional upgrades: ELEVENLABS_API_KEY (natural voices),
       #   IMAGE_PROVIDER_API_KEY (OpenAI images instead of stock photos), social app keys.
+      #   Free original pictures and characters instead of stock photos: CLOUDFLARE_ACCOUNT_ID and
+      #   CLOUDFLARE_API_TOKEN (FLUX.2 klein 4B on Workers AI, free daily allowance, commercial use OK).
 
 databases:
   - name: avs-db

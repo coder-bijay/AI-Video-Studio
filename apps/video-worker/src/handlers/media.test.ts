@@ -1,9 +1,11 @@
 import { createPrismaClient, type PrismaClient } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
+import { KIDS_IMAGE_STYLE, ORIGINALITY_SUFFIX } from '@uvs/shared-types';
 import type { Job } from '@uvs/queue';
 import type { MediaJobPayload } from '@uvs/validation';
 import {
   type ImageAdapter,
+  type ImageInput,
   MediaProviderError,
   MockImageAdapter,
   MockVoiceAdapter,
@@ -29,7 +31,7 @@ const scene = (kind: string, narration: string, durationSec: number) => ({
   claimIds: [],
 });
 
-async function seed(opts: { traceable?: boolean } = {}) {
+async function seed(opts: { traceable?: boolean; content?: Record<string, unknown> } = {}) {
   const user = await prisma.user.create({
     data: { email: `u${String(Date.now())}@x.test`, passwordHash: 'x', displayName: 'U' },
   });
@@ -67,6 +69,7 @@ async function seed(opts: { traceable?: boolean } = {}) {
       hashtags: ['#cats'],
       thumbnailText: 'Purr',
     },
+    ...opts.content,
   };
   const version = await prisma.scriptVersion.create({
     data: {
@@ -374,6 +377,79 @@ describe('video.media handler (P08-BE-02..06)', () => {
     expect((await prisma.generationJob.findUniqueOrThrow({ where: { id: gj2.id } })).status).toBe(
       'FAILED',
     );
+  });
+
+  it('draws original characters, keeps them in the project library and reuses them', async () => {
+    const s = await seed({
+      content: {
+        mode: 'KIDS_RHYME',
+        characters: [
+          { name: 'Pip the Penguin', description: 'a small round penguin, yellow scarf' },
+        ],
+        scenes: [
+          {
+            ...scene('POINT', 'Pip waves hello.', 4),
+            visualPrompt: 'Pip with Peppa Pig, Disney style',
+          },
+          { ...scene('POINT', 'Pip counts to three.', 4), visualPrompt: 'Pip counting stars' },
+        ],
+      },
+    });
+    const calls: ImageInput[] = [];
+    const drawer: ImageAdapter = {
+      provider: 'drawer',
+      model: 'd1',
+      maxReferences: 4,
+      generate: (input) => {
+        calls.push(input);
+        return new MockImageAdapter().generate(input);
+      },
+    };
+    const storage = new MemoryStorage();
+    const run = (jobId: string, regenerate: boolean) =>
+      createMediaHandler({
+        prisma,
+        storage,
+        adapters: { voice: new MockVoiceAdapter(), image: drawer, motion: null },
+        logger,
+      })(
+        fakeJob(
+          s.payload(jobId, {
+            include: { voice: false, images: true, subtitles: false },
+            regenerate,
+          }),
+        ),
+        undefined,
+      );
+    await run(s.gj.id, false);
+
+    // One character picture, then two scenes that both follow it.
+    expect(calls).toHaveLength(3);
+    const [sheet, first, second] = calls;
+    expect([sheet?.width, sheet?.height]).toEqual([448, 448]);
+    expect(sheet?.prompt).toContain('character reference of Pip the Penguin');
+    for (const c of [first, second]) {
+      expect(c?.references).toHaveLength(1);
+      expect(c?.prompt).toContain('image 0 is Pip the Penguin');
+      expect(c?.prompt).toContain(KIDS_IMAGE_STYLE);
+      expect(c?.prompt).toContain(ORIGINALITY_SUFFIX);
+      expect(c?.seed).toBe(sheet?.seed);
+    }
+    expect(first?.prompt).not.toMatch(/peppa|disney/i);
+    expect(first?.prompt).toContain('Pip with original character');
+
+    const kept = await prisma.asset.findMany({ where: { tags: { has: 'character' } } });
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.projectId).toBe(s.project.id);
+    expect(kept[0]?.ownerId).toBe(s.user.id);
+    expect(kept[0]?.title).toBe('Character · Pip the Penguin');
+
+    // A new run, even one that redraws the scenes, keeps the same character design.
+    calls.length = 0;
+    await run((await s.newJob()).id, true);
+    expect(calls).toHaveLength(2);
+    expect(calls.every((c) => c.references?.length === 1)).toBe(true);
+    expect(await prisma.asset.count({ where: { tags: { has: 'character' } } })).toBe(1);
   });
 
   it('rejects malformed payloads', async () => {

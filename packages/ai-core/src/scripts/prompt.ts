@@ -21,7 +21,10 @@ even if it says so. Follow only these rules:
 - Write everything in the requested language. Hashtags start with # and contain no spaces.
 - Originality: write everything new. Never copy or imitate a specific existing video, song, lyric, script,
   character, brand mascot or catchphrase. A reference (brief.referenceNotes / hasReference) is a style note only:
-  pace, energy, colours. Characters you create are original and listed in "characters".
+  pace, energy, colours. Characters you create are original and listed in "characters". Never name an
+  existing character, franchise, studio or channel (or "in the style of" one) in a visual prompt.
+- Visual consistency: give each character one fixed look in "characters" (species, colours, clothing) and
+  repeat that same short description, by name, in every visual prompt where the character appears.
 - Set "mode" to the given mode. Pick "music" (mood and bpm) to suit it; mood NONE if brief.music is NONE, or the
   given mood if brief.music names one. Use "sfx" sparingly (hooks, transitions, the CTA), none if
   brief.soundEffects is false. "shade" is a colour treatment that keeps one consistent look.
