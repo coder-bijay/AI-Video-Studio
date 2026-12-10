@@ -17,6 +17,7 @@ import {
   voicedLines,
 } from './plan.js';
 import { cutShort, shortRange } from './shorts.js';
+import { animalSound } from './animal-sounds.js';
 import { meow, renderBacking, SR } from './synth.js';
 import { fitTags, timestamp, youtubeChapters, youtubePackageMarkdown } from './youtube.js';
 
@@ -143,6 +144,26 @@ describe('song plan', () => {
   });
 });
 
+describe('animal calls follow the words', () => {
+  const sections: SongSectionInput[] = [
+    { id: 'open', title: 'सुरु', kind: 'SPOKEN', lines: ['आज हाम्रो साथी कुकुर!', 'कुकुर भुक् भुक् गर्छ।'] },
+    { id: 'hook', title: 'को हो?', kind: 'CALL', call: 'लामो सुँड कसको?', response: 'हात्तीको!' },
+    { id: 'end', title: 'अन्त्य', kind: 'SPOKEN', lines: ['गाई हम्बा भन्छ।', 'बाघ गर्र गर्छ।'] },
+  ];
+  const spoken = {
+    [spokenKey('open', 0)]: 1.5,
+    [spokenKey('open', 1)]: 1.5,
+    [spokenKey('hook', 'call')]: 1.5,
+    [spokenKey('hook', 'response')]: 0.8,
+    [spokenKey('end', 0)]: 1.2,
+    [spokenKey('end', 1)]: 1.2,
+  };
+  it('barks for the sound word, trumpets for the answer, and stays quiet for a plain mention', () => {
+    const plan = planSong(sections, { bpm: 120, spoken });
+    expect(autoEffects(plan).map((e) => e.kind)).toEqual(['BARK', 'TRUMPET', 'MOO', 'ROAR']);
+  });
+});
+
 describe('karaoke lyrics', () => {
   const plan = planSong(SECTIONS, { bpm: 120, spoken: SPOKEN });
   it('fills each word over exactly its time, after a lead-in', () => {
@@ -187,6 +208,31 @@ describe('original instruments', () => {
     for (const v of a.subarray(0, SR * 4)) peak = Math.max(peak, Math.abs(v));
     expect(peak).toBeGreaterThan(0.05);
     expect(renderBacking(plan).subarray(0, 4000)).toEqual(a.subarray(0, 4000));
+  });
+  it('gives each music style its own band, all the same length and in range', () => {
+    const plan = planSong(
+      [{ id: 'v', title: 'V', kind: 'SUNG', lines: ['ठूलो हात्ती, मोटो हात्ती,'] }],
+      { bpm: 110, spoken: {} },
+    );
+    const bands = (['playful', 'farm', 'jungle', 'mountain'] as const).map((s) =>
+      renderBacking(plan, s),
+    );
+    for (const b of bands) {
+      expect(b.length).toBe(Math.round(plan.total * SR));
+      expect(b.reduce((m, v) => Math.max(m, Math.abs(v)), 0)).toBeLessThanOrEqual(0.9);
+    }
+    // Different bands, not one band with another name.
+    expect(bands[1]?.subarray(SR, SR + 2000)).not.toEqual(bands[0]?.subarray(SR, SR + 2000));
+    expect(bands[2]?.subarray(SR, SR + 2000)).not.toEqual(bands[3]?.subarray(SR, SR + 2000));
+  });
+  it('makes animal calls that are short, loud enough and never clip', () => {
+    for (const kind of ['BARK', 'MOO', 'TRUMPET', 'ROAR'] as const) {
+      const a = animalSound(kind, 3);
+      expect(a.length / SR).toBeGreaterThan(0.3);
+      expect(a.length / SR).toBeLessThan(2);
+      expect(Math.max(...a.map(Math.abs))).toBeCloseTo(0.8, 2);
+      expect(a.every(Number.isFinite)).toBe(true);
+    }
   });
   it('makes a meow that glides and stays within full scale', () => {
     const m = meow(1);
