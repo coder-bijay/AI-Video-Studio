@@ -1,0 +1,15 @@
+{
+  "name": "@uvs/render-workers",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Free-plan Render bundle: the four workers deployed together so they share one copy of each library.",
+  "type": "module",
+  "dependencies": {
+    "@uvs/content-worker": "workspace:*",
+    "@uvs/publishing-worker": "workspace:*",
+    "@uvs/verification-worker": "workspace:*",
+    "@uvs/video-worker": "workspace:*",
+    "ioredis": "^5.8.2",
+    "pg": "^8.23.1"
+  }
+}

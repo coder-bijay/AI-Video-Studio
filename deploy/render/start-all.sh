@@ -33,8 +33,8 @@ export VERIFICATION_WORKER_CONCURRENCY=${VERIFICATION_WORKER_CONCURRENCY:-1}
 export VIDEO_WORKER_CONCURRENCY=${VIDEO_WORKER_CONCURRENCY:-1}
 export PUBLISH_WORKER_CONCURRENCY=${PUBLISH_WORKER_CONCURRENCY:-1}
 
-# The four workers share one Node.js process and the API runs in another: about 380 MB at rest
-# on the free plan's 512 MB.
+# The four workers share one Node.js process (and one copy of each library) and the API runs in
+# another: about 400 MB at rest on the free plan's 512 MB (workers ~90 MB heap of their 128 MB).
 pids=()
 (cd ${APP_ROOT:-/srv} && exec node --max-old-space-size=128 --max-semi-space-size=2 workers.mjs) &
 pids+=($!)

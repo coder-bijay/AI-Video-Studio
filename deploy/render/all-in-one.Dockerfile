@@ -15,9 +15,10 @@ COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 RUN pnpm turbo run build --filter=@uvs/api... --filter=@uvs/content-worker... \
       --filter=@uvs/verification-worker... --filter=@uvs/video-worker... --filter=@uvs/publishing-worker...
-RUN for a in api content-worker verification-worker video-worker publishing-worker; do \
-      pnpm --filter=@uvs/$a deploy --prod --legacy /out/$a; \
-    done
+# The API on its own; the four workers as ONE bundle (deploy/render/workers) so they load a single
+# copy of Prisma, BullMQ and the shared packages: about half the memory of four separate copies.
+RUN pnpm --filter=@uvs/api deploy --prod --legacy /out/api \
+ && pnpm --filter=@uvs/render-workers deploy --prod --legacy /out/workers
 # Migration tooling: the Prisma CLI with prisma.config.ts, which reads ../../prisma.
 RUN pnpm --filter=@uvs/database deploy --legacy /out/packages/database \
  && cp -R prisma /out/prisma
