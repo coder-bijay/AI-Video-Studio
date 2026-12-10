@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
+import { ErrorState, LoadingState, StudioIntro } from '@/components/ui/states';
 import { useContentItem } from '@/features/projects/api';
 import { VideoStudio } from '@/features/videos/video-studio';
 
@@ -16,10 +15,7 @@ export default function VideoStudioPage() {
     );
   return (
     <>
-      <Link href={`/content/${id}`} className="text-sm text-zinc-500 hover:underline">
-        ← {item.data.title}
-      </Link>
-      <PageHeader
+      <StudioIntro
         title="Video Studio"
         description="Render the script and its media into a video. Every render is a new, checked revision."
       />

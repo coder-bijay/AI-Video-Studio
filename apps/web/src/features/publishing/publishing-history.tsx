@@ -22,7 +22,7 @@ import {
 } from './api';
 
 const input =
-  'rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
+  'rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 const link = 'text-indigo-700 hover:underline dark:text-indigo-300';
 const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   YOUTUBE: 'YouTube',
@@ -100,12 +100,13 @@ export function PublishingHistory({ videoId, status }: { videoId?: string; statu
         <ErrorState message="Could not load posts." onRetry={() => void jobs.refetch()} />
       ) : !jobs.data.items.length ? (
         <EmptyState
+          icon="send"
           title="No posts yet"
           description="Approve a revision on its Review page, then publish or schedule it from there."
         />
       ) : (
         <>
-          <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
             {jobs.data.items.map((j) => (
               <JobRow
                 key={j.id}

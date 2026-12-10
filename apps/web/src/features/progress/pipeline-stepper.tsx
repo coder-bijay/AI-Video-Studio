@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { buttonClass } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icons';
 import { type ProgressStep, type StepKey, type StepState, useProgress } from './api';
 
 const STATE: Record<StepState, { icon: string; word: string; box: string; dot: string }> = {
@@ -64,7 +66,7 @@ function Step({
     <li aria-current={current ? 'step' : undefined}>
       <Link
         href={href(itemId, step.key)}
-        className={`flex h-full gap-2 rounded-lg border p-2.5 text-left transition hover:shadow-sm focus-visible:outline-2 focus-visible:outline-indigo-600 ${s.box} ${
+        className={`flex h-full gap-2 rounded-xl border p-3 text-left transition hover:shadow-sm focus-visible:outline-2 focus-visible:outline-indigo-600 ${s.box} ${
           current ? 'ring-2 ring-indigo-500/60' : ''
         }`}
       >
@@ -72,7 +74,11 @@ function Step({
           aria-hidden
           className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${s.dot}`}
         >
-          {s.icon || n}
+          {step.state === 'done' ? (
+            <Icon name="check" className="size-3" strokeWidth={3} />
+          ) : (
+            s.icon || n
+          )}
         </span>
         <span className="min-w-0">
           <span className="block text-sm font-medium">
@@ -95,16 +101,35 @@ export function PipelineStepper({ itemId, stamp }: { itemId: string; stamp?: str
   const next = p.data.steps.find((s) => s.key === p.data.current);
   return (
     <nav aria-label="Progress" className="mb-6">
-      <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-400" aria-live="polite">
+      <div
+        className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl bg-ink-900 bg-[radial-gradient(70%_140%_at_100%_0%,rgb(255_92_138/0.3),transparent_60%)] px-4 py-3 text-white"
+        aria-live="polite"
+      >
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/10">
+          <Icon name={next ? 'sparkles' : 'check'} className="size-4 text-sun" />
+        </span>
+        <p className="min-w-0 flex-1 text-sm">
+          {next ? (
+            <>
+              <span className="font-semibold">Next: {next.label}</span>
+              <span className="block text-indigo-100/75">{next.detail}</span>
+            </>
+          ) : (
+            <span className="font-semibold">Every step is done.</span>
+          )}
+        </p>
         {next ? (
-          <>
-            <span className="font-medium text-zinc-900 dark:text-zinc-100">Next: </span>
-            {next.label} — {next.detail}
-          </>
-        ) : (
-          'Every step is done.'
-        )}
-      </p>
+          <Link
+            href={href(itemId, next.key)}
+            className={buttonClass(
+              'primary',
+              'bg-white! text-ink-950! shadow-none! hover:bg-indigo-50!',
+            )}
+          >
+            Go to {next.label.toLowerCase()}
+          </Link>
+        ) : null}
+      </div>
       <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {p.data.steps.map((step, i) => (
           <Step

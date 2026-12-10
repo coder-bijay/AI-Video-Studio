@@ -6,7 +6,7 @@ import type { Language } from '@uvs/shared-types';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states';
 import { API_BASE_URL } from '@/lib/api';
 import { useLiveJob } from '@/lib/jobs';
@@ -27,7 +27,7 @@ import {
 import { AssetPicker, AssetPreview, Provenance } from './library';
 
 const input =
-  'w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
+  'w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
 export function MediaStudio({ itemId, projectId }: { itemId: string; projectId: string }) {
@@ -40,14 +40,12 @@ export function MediaStudio({ itemId, projectId }: { itemId: string; projectId: 
   if (!current)
     return (
       <EmptyState
+        icon="clipboard"
         title="Write a script first"
         description="Narration, visuals and subtitles are made from a script version."
         action={
-          <Link
-            href={`/content/${itemId}/script`}
-            className="text-sm text-indigo-700 hover:underline dark:text-indigo-300"
-          >
-            Open Script Studio
+          <Link href={`/content/${itemId}/script`} className={buttonClass()}>
+            Write the script
           </Link>
         }
       />
@@ -226,7 +224,7 @@ function GenerateForm({
 
   return (
     <form
-      className="space-y-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+      className="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
       onSubmit={(e) => {
         e.preventDefault();
         generate.mutate({
@@ -461,7 +459,7 @@ function Plan({
         ))}
       </ol>
       <section
-        className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
+        className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800"
         aria-labelledby="subs-h"
       >
         <h2 id="subs-h" className="mb-2 text-sm font-semibold">
@@ -499,7 +497,7 @@ function SceneMedia({
   const [picking, setPicking] = useState<MediaRole | null>(null);
   const select = useSelectMedia(versionId);
   return (
-    <li className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+    <li className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         <span className="font-semibold">Scene {scene.index + 1}</span>
         <Badge>{scene.kind.toLowerCase()}</Badge>

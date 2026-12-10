@@ -97,7 +97,7 @@ export function NotificationBell() {
         <div
           role="region"
           aria-label="Notifications"
-          className="absolute right-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-950"
+          className="absolute right-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] shadow-lg dark:border-zinc-800 dark:bg-zinc-950"
         >
           <div className="flex items-center justify-between border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
             <span className="text-sm font-semibold">Notifications</span>

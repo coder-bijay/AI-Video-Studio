@@ -40,7 +40,7 @@ function EffectiveRules({ ctx }: { ctx: ResolvedContext }) {
           </span>
         ))}
       </p>
-      <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
         <table className="w-full text-left text-sm">
           <thead className="bg-zinc-50 text-zinc-500 dark:bg-zinc-900">
             <tr>
@@ -225,6 +225,7 @@ export default function ProjectRulesPage() {
       </Link>
       <PageHeader
         title="Rules & context"
+        icon="shield"
         description="What every generation in this project runs under. Inherited values come from the platform, active global rules and the audience."
       />
       <EffectiveRules ctx={ctx.data} />
@@ -248,7 +249,7 @@ export default function ProjectRulesPage() {
             {override.data.history.map((h) => (
               <li
                 key={h.id}
-                className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+                className="rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-4 dark:border-zinc-800 dark:bg-zinc-900"
               >
                 <div className="mb-2 flex flex-wrap gap-2 text-sm">
                   <span className="font-medium">Version {h.version}</span>

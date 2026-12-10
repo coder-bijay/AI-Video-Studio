@@ -44,6 +44,7 @@ function ChatPage() {
       </Link>
       <PageHeader
         title="Chat"
+        icon="sparkles"
         description="Describe what you want to make. Each reply shows how the request was understood."
         actions={
           archived ? null : (

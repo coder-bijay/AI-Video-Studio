@@ -4,13 +4,15 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { buttonClass } from '@/components/ui/button';
+import { Icon, type IconName } from '@/components/ui/icons';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { formatDate, STATUS_LABELS } from '@/lib/labels';
 import { STATUS_LABEL, STATUS_TONE } from '@/features/publishing/api';
 import { type DashboardPost, useDashboard, usd } from './api';
 
 const link = 'text-indigo-700 hover:underline dark:text-indigo-300';
-const card = 'rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900';
+const card =
+  'rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-5 dark:border-zinc-800 dark:bg-zinc-900';
 const PLATFORM = { YOUTUBE: 'YouTube', INSTAGRAM: 'Instagram', TIKTOK: 'TikTok' } as const;
 
 function Tile({
@@ -19,21 +21,38 @@ function Tile({
   hint,
   href,
   alert,
+  icon,
+  tint,
 }: {
   label: string;
   value: string | number;
   hint: string;
   href: string;
   alert?: boolean;
+  icon: IconName;
+  tint: string;
 }) {
   return (
     <Link
       href={href}
-      className={`${card} block transition-colors hover:border-indigo-400 focus-visible:outline-2 focus-visible:outline-indigo-600`}
+      className={`${card} group relative block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-indigo-600 ${alert ? 'border-red-300 dark:border-red-900' : ''}`}
     >
-      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">{label}</span>
       <span
-        className={`mt-1 block text-3xl font-semibold tabular-nums ${alert ? 'text-red-700 dark:text-red-300' : ''}`}
+        aria-hidden
+        className="absolute -top-8 -right-8 size-24 rounded-full opacity-15 transition group-hover:opacity-25"
+        style={{ background: tint }}
+      />
+      <span className="flex items-center gap-2.5">
+        <span
+          className="grid size-8 place-items-center rounded-lg text-white"
+          style={{ background: alert ? 'linear-gradient(135deg,#f87171,#b91c1c)' : tint }}
+        >
+          <Icon name={icon} className="size-4" />
+        </span>
+        <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">{label}</span>
+      </span>
+      <span
+        className={`mt-3 block font-display text-4xl font-bold tabular-nums ${alert ? 'text-red-700 dark:text-red-300' : ''}`}
       >
         {value}
       </span>
@@ -55,7 +74,7 @@ function Panel({
   return (
     <section aria-labelledby={id} className={card}>
       <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 id={id} className="font-semibold">
+        <h2 id={id} className="font-display text-lg font-bold">
           {title}
         </h2>
         {action}
@@ -65,8 +84,13 @@ function Panel({
   );
 }
 
-const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="text-sm text-zinc-500">{children}</p>
+const Empty = ({ children, icon }: { children: ReactNode; icon: IconName }) => (
+  <p className="flex items-center gap-3 rounded-xl bg-zinc-50 px-3 py-3 text-sm text-zinc-500 dark:bg-zinc-800/50">
+    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-zinc-400 shadow-xs dark:bg-zinc-900">
+      <Icon name={icon} className="size-4" />
+    </span>
+    {children}
+  </p>
 );
 
 function PostRow({ p }: { p: DashboardPost }) {
@@ -104,10 +128,11 @@ export function DashboardView() {
   if (!c.projects && !c.contentItems)
     return (
       <EmptyState
+        icon="folder"
         title="No projects yet"
         description="Create a project for a channel or topic, such as Cat Facts or Science for Kids. Then add a video idea and the studio takes it from research to a published post."
         action={
-          <Link href="/projects" className={buttonClass()}>
+          <Link href="/projects/new" className={buttonClass()}>
             Create a project
           </Link>
         }
@@ -118,6 +143,8 @@ export function DashboardView() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Tile
           label="Awaiting approval"
+          icon="play"
+          tint="linear-gradient(135deg,#818cf8,#4f46e5)"
           value={c.awaitingApproval}
           hint="Rendered revisions that need your decision"
           href={
@@ -128,18 +155,24 @@ export function DashboardView() {
         />
         <Tile
           label="Pending verification"
+          icon="shield"
+          tint="linear-gradient(135deg,#2dd4bf,#0e7490)"
           value={c.pendingVerification}
           hint={`${String(c.claimsToReview)} claim${c.claimsToReview === 1 ? '' : 's'} need evidence or your review`}
           href="/projects"
         />
         <Tile
           label="Scheduled posts"
+          icon="send"
+          tint="linear-gradient(135deg,#fb7185,#be123c)"
           value={c.scheduledPosts}
           hint={`${String(c.published30d)} published in the last 30 days`}
           href="/publishing?status=SCHEDULED"
         />
         <Tile
           label="Failures (7 days)"
+          icon="pulse"
+          tint="linear-gradient(135deg,#94a3b8,#475569)"
           value={c.failed7d}
           hint={
             c.accountsNeedingAttention
@@ -171,7 +204,7 @@ export function DashboardView() {
               ))}
             </ul>
           ) : (
-            <Empty>Nothing waiting. New renders show up here.</Empty>
+            <Empty icon="play">Nothing waiting. New renders show up here.</Empty>
           )}
         </Panel>
 
@@ -208,7 +241,7 @@ export function DashboardView() {
               ))}
             </ul>
           ) : (
-            <Empty>No background work is running.</Empty>
+            <Empty icon="pulse">No background work is running.</Empty>
           )}
         </Panel>
 
@@ -221,31 +254,39 @@ export function DashboardView() {
           }
         >
           {d.data.recentItems.length ? (
-            <ul className="space-y-2 text-sm">
+            <ul className="-mx-2 text-sm">
               {d.data.recentItems.map((i) => (
-                <li key={i.id} className="flex flex-wrap items-center gap-2">
-                  <Link href={`/content/${i.id}`} className={`${link} min-w-0 truncate`}>
-                    {i.title}
+                <li key={i.id}>
+                  <Link
+                    href={`/content/${i.id}`}
+                    className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
+                      <Icon name="play" className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{i.title}</span>
+                      <span className="block truncate text-xs text-zinc-500">{i.project.name}</span>
+                    </span>
+                    <span className="shrink-0">
+                      <Badge
+                        tone={
+                          i.status === 'PUBLISHED' || i.status === 'APPROVED'
+                            ? 'green'
+                            : i.status === 'IN_REVIEW' || i.status === 'NEEDS_CLARIFICATION'
+                              ? 'amber'
+                              : 'neutral'
+                        }
+                      >
+                        {STATUS_LABELS[i.status] ?? i.status}
+                      </Badge>
+                    </span>
                   </Link>
-                  <span className="text-xs text-zinc-500">{i.project.name}</span>
-                  <span className="ml-auto">
-                    <Badge
-                      tone={
-                        i.status === 'PUBLISHED' || i.status === 'APPROVED'
-                          ? 'green'
-                          : i.status === 'IN_REVIEW' || i.status === 'NEEDS_CLARIFICATION'
-                            ? 'amber'
-                            : 'neutral'
-                      }
-                    >
-                      {STATUS_LABELS[i.status] ?? i.status}
-                    </Badge>
-                  </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty>No content yet.</Empty>
+            <Empty icon="folder">No content yet.</Empty>
           )}
         </Panel>
 
@@ -261,7 +302,7 @@ export function DashboardView() {
             <div className="space-y-4">
               {d.data.upcomingPosts.length ? (
                 <div>
-                  <h3 className="mb-2 text-xs font-medium text-zinc-500 uppercase">Coming up</h3>
+                  <h3 className="mb-2 text-xs font-semibold text-zinc-500">Coming up</h3>
                   <ul className="space-y-2">
                     {d.data.upcomingPosts.map((p) => (
                       <PostRow key={p.id} p={p} />
@@ -271,7 +312,7 @@ export function DashboardView() {
               ) : null}
               {d.data.recentPosts.length ? (
                 <div>
-                  <h3 className="mb-2 text-xs font-medium text-zinc-500 uppercase">Recent</h3>
+                  <h3 className="mb-2 text-xs font-semibold text-zinc-500">Recent</h3>
                   <ul className="space-y-2">
                     {d.data.recentPosts.map((p) => (
                       <PostRow key={p.id} p={p} />
@@ -281,7 +322,9 @@ export function DashboardView() {
               ) : null}
             </div>
           ) : (
-            <Empty>Approve a revision, then publish or schedule it from its Review page.</Empty>
+            <Empty icon="send">
+              Approve a revision, then publish or schedule it from its Review page.
+            </Empty>
           )}
         </Panel>
       </div>

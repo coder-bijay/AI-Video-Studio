@@ -10,6 +10,7 @@ export default function IntegrationsPage() {
     <>
       <PageHeader
         title="Integrations"
+        icon="plug"
         description="Connect the accounts you publish to. We only ask for the permissions publishing needs, and keep access tokens encrypted."
       />
       <Integrations notice={connected ? `Connected ${connected}.` : null} />

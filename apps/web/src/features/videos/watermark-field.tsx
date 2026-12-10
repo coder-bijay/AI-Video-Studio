@@ -90,7 +90,7 @@ export function WatermarkField({
             onChange={(e) => {
               set({ text: e.target.value });
             }}
-            className="mt-1 w-64 rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            className="mt-1 w-64 rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
           />
         </label>
       ) : null}
@@ -102,7 +102,7 @@ export function WatermarkField({
             onChange={(e) => {
               set({ assetId: e.target.value });
             }}
-            className="mt-1 w-64 rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            className="mt-1 w-64 rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
           >
             <option value="">Choose an image…</option>
             {(images.data?.items ?? [])

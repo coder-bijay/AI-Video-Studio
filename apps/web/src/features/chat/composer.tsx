@@ -110,7 +110,7 @@ export function Composer({
             void submit();
           }
         }}
-        className="w-full resize-y rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-700 dark:bg-zinc-900"
+        className="w-full resize-y rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-700 dark:bg-zinc-900"
       />
       {files.length ? (
         <ul aria-label="Attachments" className="mt-2 flex flex-wrap gap-2">
@@ -145,7 +145,7 @@ export function Composer({
             onChange={(e) => {
               setLanguage(e.target.value as Language | '');
             }}
-            className="rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+            className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           >
             <option value="">Auto</option>
             {languages.map((l) => (
@@ -168,7 +168,7 @@ export function Composer({
             onChange={(e) => {
               setDuration(e.target.value);
             }}
-            className="w-24 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm aria-invalid:border-red-500 dark:border-zinc-700 dark:bg-zinc-900"
+            className="w-24 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm aria-invalid:border-red-500 dark:border-zinc-700 dark:bg-zinc-900"
           />
         </div>
         <input

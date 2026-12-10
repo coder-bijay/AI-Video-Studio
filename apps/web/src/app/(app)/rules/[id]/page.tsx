@@ -46,7 +46,7 @@ function NewVersion({ set, onDone }: { set: RuleSet; onDone: () => void }) {
   return (
     <form
       noValidate
-      className="mb-8 flex max-w-2xl flex-col gap-5 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
+      className="mb-8 flex max-w-2xl flex-col gap-5 rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-5 dark:border-zinc-800 dark:bg-zinc-900"
       onSubmit={(e) => {
         e.preventDefault();
         submit(false);
@@ -119,6 +119,7 @@ export default function RuleSetPage() {
       </Link>
       <PageHeader
         title={s.name}
+        icon="shield"
         description={s.description || undefined}
         actions={
           <>
@@ -170,7 +171,7 @@ export default function RuleSetPage() {
           return (
             <li
               key={v.id}
-              className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+              className="rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-4 dark:border-zinc-800 dark:bg-zinc-900"
             >
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <span className="font-medium">Version {v.version}</span>

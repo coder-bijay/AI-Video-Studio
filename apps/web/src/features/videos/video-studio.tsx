@@ -12,7 +12,7 @@ import type { Language } from '@uvs/shared-types';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states';
 import { useLiveJob } from '@/lib/jobs';
 import { API_BASE_URL } from '@/lib/api';
@@ -34,7 +34,7 @@ import {
 } from './api';
 
 const input =
-  'rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
+  'rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 const MODES: { value: RenderMode; label: string; hint: string }[] = [
   {
     value: 'TEMPLATE',
@@ -106,14 +106,12 @@ export function VideoStudio({ itemId }: { itemId: string }) {
         </>
       ) : (
         <EmptyState
+          icon="clipboard"
           title="Write a script first"
           description="Videos are rendered from a script version and its media."
           action={
-            <Link
-              href={`/content/${itemId}/script`}
-              className="text-sm text-indigo-700 hover:underline dark:text-indigo-300"
-            >
-              Open Script Studio
+            <Link href={`/content/${itemId}/script`} className={buttonClass()}>
+              Write the script
             </Link>
           }
         />
@@ -133,7 +131,7 @@ function RenderPanel({ itemId, scriptId }: { itemId: string; scriptId: string })
   return (
     <section
       aria-labelledby="render-h"
-      className="space-y-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+      className="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="render-h" className="font-semibold">
@@ -576,7 +574,7 @@ function RevisionRow({
   const job = useLiveJob(video.job, onDone);
   const running = job?.status === 'QUEUED' || job?.status === 'RUNNING';
   return (
-    <li className="rounded-lg border border-zinc-200 dark:border-zinc-800">
+    <li className="rounded-xl border border-zinc-200 dark:border-zinc-800">
       <button
         type="button"
         onClick={onOpen}
@@ -733,7 +731,7 @@ export function VideoPlayer({ video: d }: { video: VideoDetail }) {
       ) : d.status === 'FAILED' ? (
         <p
           role="alert"
-          className="rounded bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
+          className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
         >
           {d.error ?? 'The render failed.'}
         </p>
