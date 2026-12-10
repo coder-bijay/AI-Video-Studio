@@ -1,4 +1,4 @@
-import { VIDEO_MODES } from '@uvs/shared-types';
+import { findProtectedNames, VIDEO_MODES } from '@uvs/shared-types';
 import { z } from 'zod';
 import { PROMPT_MAX, tooLong } from './common.js';
 
@@ -61,6 +61,15 @@ export const videoBriefSchema = z.strictObject({
     .strictObject({
       name: z.string().trim().min(1).max(60),
       description: z.string().trim().max(300).default(''),
+    })
+    .superRefine((c, ctx) => {
+      const taken = findProtectedNames(`${c.name} ${c.description}`);
+      if (taken.length)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['name'],
+          message: `Use your own character: ${taken.join(', ')} belongs to someone else`,
+        });
     })
     .nullable()
     .default(null),

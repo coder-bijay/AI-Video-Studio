@@ -38,6 +38,8 @@ envVarGroups:
       #   OPENAI_API_KEY or ANTHROPIC_API_KEY (each one set is used, failing over in that order:
       #   OpenAI, Gemini, Claude). Optional upgrades: ELEVENLABS_API_KEY (natural voices),
       #   IMAGE_PROVIDER_API_KEY (OpenAI images instead of stock photos), social app keys.
+      #   Free original pictures and characters instead of stock photos: CLOUDFLARE_ACCOUNT_ID and
+      #   CLOUDFLARE_API_TOKEN (FLUX.2 klein 4B on Workers AI, free daily allowance, commercial use OK).
 
 databases:
   - name: avs-db

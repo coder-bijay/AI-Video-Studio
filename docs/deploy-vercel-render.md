@@ -29,16 +29,33 @@ earlier version of the app stay untouched in `public`; drop them when you no lon
 
 ## Providers: free by default, paid when you add a key
 
-| Job                    | Free (no card)                   | Paid upgrade (used when its key is set)               |
-| ---------------------- | -------------------------------- | ----------------------------------------------------- |
-| Understanding, scripts | Gemini: `GEMINI_API_KEY`         | OpenAI: `OPENAI_API_KEY`; Claude: `ANTHROPIC_API_KEY` |
-| Scene images           | Public domain photos (Openverse) | OpenAI images: `IMAGE_PROVIDER_API_KEY`               |
-| Narration              | espeak-ng (clear but robotic)    | ElevenLabs: `ELEVENLABS_API_KEY`                      |
+| Job                    | Free (no card)                     | Paid upgrade (used when its key is set)               |
+| ---------------------- | ---------------------------------- | ----------------------------------------------------- |
+| Understanding, scripts | Gemini: `GEMINI_API_KEY`           | OpenAI: `OPENAI_API_KEY`; Claude: `ANTHROPIC_API_KEY` |
+| Scene images           | Public domain photos (Openverse)   | OpenAI images: `IMAGE_PROVIDER_API_KEY`               |
+| Original characters    | FLUX on Cloudflare: `CLOUDFLARE_*` | (free daily allowance; replaces stock photos)         |
+| Narration              | espeak-ng (clear but robotic)      | ElevenLabs: `ELEVENLABS_API_KEY`                      |
 
 Stock photos come from Openverse and are public domain only (CC0 or the public domain mark; Flickr
 is left out because its marks are often wrong), so nothing in a video can be claimed. Each keeps
 its credit line as a courtesy, shown in the media library and under "Image credits" in the
 suggested post description.
+
+### Free original characters (Cloudflare Workers AI)
+
+With `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` set, scene pictures are drawn by FLUX.2
+[klein] 4B instead of searched: open weights under Apache 2.0, so the pictures are free for
+commercial use. The free plan gives 10,000 Neurons a day (about 95 portrait pictures, renewed at
+00:00 UTC). To get the values: sign up at cloudflare.com (no card), copy the Account ID from
+Workers AI in the dashboard, and create a token under My Profile → API Tokens with the
+"Workers AI" template.
+
+Every prompt goes through an originality guard: names of characters, franchises, studios and
+channels owned by others (Peppa Pig, Disney, Cocomelon, Chhota Bheem, ...) are removed, and the
+model is told to draw an original design with no logos or text. A brief's mascot with such a name
+is refused. Kids' videos get a generic 3D cartoon look (`IMAGE_STYLE` changes it). Characters stay
+the same across scenes: each character gets one reference picture per run, passed with every
+scene, and one seed per project keeps the look across videos.
 
 ## 1. Settings on Render (Env Groups → `avs-shared`)
 
@@ -54,6 +71,7 @@ Render generates `JWT_*`, `ENCRYPTION_KEY` and `ADMIN_PASSWORD`. Add or check:
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY`                          | a key limited to that bucket                                                             |
 | optional: `ELEVENLABS_API_KEY`                            | natural voices                                                                           |
 | optional: `IMAGE_PROVIDER_API_KEY`                        | AI images (an OpenAI key) instead of stock photos                                        |
+| optional: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | free original pictures and characters (FLUX on Workers AI) instead of stock photos       |
 | optional: Google, Instagram, TikTok keys                  | see [`SOCIAL-SETUP.md`](SOCIAL-SETUP.md)                                                 |
 
 The bucket needs a CORS rule allowing `GET, PUT, HEAD` from your Vercel address.

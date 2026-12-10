@@ -1,3 +1,4 @@
+import { CloudflareImageAdapter } from './cloudflare-image.js';
 import { ElevenLabsVoiceAdapter } from './elevenlabs.js';
 import { EspeakVoiceAdapter } from './espeak.js';
 import { MockImageAdapter, MockVoiceAdapter } from './mock.js';
@@ -17,6 +18,9 @@ export interface MediaProviderConfig {
   IMAGE_PROVIDER?: string | undefined;
   IMAGE_PROVIDER_API_KEY?: string | undefined;
   IMAGE_MODEL?: string | undefined;
+  /** Free original pictures (FLUX on Cloudflare Workers AI): both set → used unless OpenAI is chosen. */
+  CLOUDFLARE_ACCOUNT_ID?: string | undefined;
+  CLOUDFLARE_API_TOKEN?: string | undefined;
   /** `mock`: FFmpeg stand-in for image-to-video. Unset: no AI animation (template motion only). */
   MOTION_PROVIDER?: string | undefined;
 }
@@ -29,12 +33,20 @@ export interface MediaAdapters {
 }
 
 /**
- * Paid providers when their keys are set. Without keys, production uses the free ones (espeak-ng
- * voice, Openverse photos) and development uses deterministic mocks.
+ * Paid providers when their keys are set. Pictures: OpenAI with its key, else free original FLUX
+ * pictures on Cloudflare with an account ID and token. Without keys, production uses the free ones
+ * (espeak-ng voice, Openverse photos) and development uses deterministic mocks.
  */
 export function createMediaAdapters(c: MediaProviderConfig): MediaAdapters {
   const production = c.NODE_ENV === 'production';
   const openaiImages = (c.IMAGE_PROVIDER ?? 'openai') === 'openai' && !!c.IMAGE_PROVIDER_API_KEY;
+  const cloudflare =
+    !openaiImages &&
+    !!c.CLOUDFLARE_ACCOUNT_ID &&
+    !!c.CLOUDFLARE_API_TOKEN &&
+    (c.IMAGE_PROVIDER === undefined ||
+      c.IMAGE_PROVIDER === 'cloudflare' ||
+      c.IMAGE_PROVIDER === 'openai');
   const openverse =
     c.IMAGE_PROVIDER === 'openverse' || c.STOCK_IMAGE_PROVIDER === 'openverse' || production;
   return {
@@ -45,9 +57,15 @@ export function createMediaAdapters(c: MediaProviderConfig): MediaAdapters {
         : new MockVoiceAdapter(),
     image: openaiImages
       ? new OpenAiImageAdapter({ apiKey: c.IMAGE_PROVIDER_API_KEY ?? '', model: c.IMAGE_MODEL })
-      : openverse
-        ? new OpenverseImageAdapter()
-        : new MockImageAdapter(),
+      : cloudflare
+        ? new CloudflareImageAdapter({
+            accountId: c.CLOUDFLARE_ACCOUNT_ID ?? '',
+            apiToken: c.CLOUDFLARE_API_TOKEN ?? '',
+            model: c.IMAGE_MODEL,
+          })
+        : openverse
+          ? new OpenverseImageAdapter()
+          : new MockImageAdapter(),
     motion: c.MOTION_PROVIDER === 'mock' ? new FfmpegMockMotionAdapter() : null,
   };
 }

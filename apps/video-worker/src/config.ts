@@ -25,17 +25,28 @@ export const workerConfigSchema = baseEnvSchema
      */
     ELEVENLABS_API_KEY: optional(z.string().min(1)),
     ELEVENLABS_MODEL: optional(z.string().min(1)),
-    IMAGE_PROVIDER: optional(z.enum(['openai', 'openverse'])),
+    IMAGE_PROVIDER: optional(z.enum(['openai', 'cloudflare', 'openverse'])),
     STOCK_IMAGE_PROVIDER: optional(z.enum(['openverse'])),
     VOICE_PROVIDER: optional(z.enum(['elevenlabs', 'espeak'])),
     IMAGE_PROVIDER_API_KEY: optional(z.string().min(1)),
     IMAGE_MODEL: optional(z.string().min(1)),
+    /** Free original pictures: FLUX.2 [klein] 4B on Cloudflare Workers AI (10,000 Neurons a day). */
+    CLOUDFLARE_ACCOUNT_ID: optional(z.string().min(1)),
+    CLOUDFLARE_API_TOKEN: optional(z.string().min(1)),
+    /** House look added to every generated picture. Unset: a generic 3D cartoon for kids' videos. */
+    IMAGE_STYLE: optional(z.string().min(1).max(400)),
     /** `mock`: FFmpeg stand-in for image-to-video (development only). Unset: template motion only. */
     MOTION_PROVIDER: optional(z.enum(['mock'])),
     /** Scratch space for renders; each video gets its own folder, removed when the job ends. */
     TEMP_STORAGE_PATH: z.string().min(1).default('/tmp/universal-video'),
   })
   .superRefine((c, ctx) => {
+    if (c.IMAGE_PROVIDER === 'cloudflare' && !(c.CLOUDFLARE_ACCOUNT_ID && c.CLOUDFLARE_API_TOKEN))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CLOUDFLARE_API_TOKEN'],
+        message: 'IMAGE_PROVIDER=cloudflare needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN',
+      });
     if (c.NODE_ENV !== 'production') return;
     if (c.MOTION_PROVIDER === 'mock')
       ctx.addIssue({
