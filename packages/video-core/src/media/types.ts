@@ -68,6 +68,10 @@ export interface ImageInput {
   prompt: string;
   width: number;
   height: number;
+  /** Same seed and prompt → a similar picture; one seed per project keeps a consistent look. */
+  seed?: number | undefined;
+  /** Character reference pictures to keep characters the same across scenes (models that support it). */
+  references?: { image: Uint8Array; mimeType: string }[] | undefined;
 }
 
 export interface ImageResult {
@@ -85,6 +89,8 @@ export interface ImageResult {
 export interface ImageAdapter {
   readonly provider: string;
   readonly model: string;
+  /** How many reference pictures the model can follow; 0 or unset when it cannot. */
+  readonly maxReferences?: number;
   generate(input: ImageInput, signal?: AbortSignal): Promise<ImageResult>;
 }
 

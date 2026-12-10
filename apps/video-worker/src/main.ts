@@ -47,7 +47,13 @@ startWorkerRuntime({
   },
   handlers: {
     ping,
-    [VIDEO_JOBS.media]: createMediaHandler({ prisma, storage, adapters, logger }),
+    [VIDEO_JOBS.media]: createMediaHandler({
+      prisma,
+      storage,
+      adapters,
+      logger,
+      imageStyle: config.IMAGE_STYLE,
+    }),
     [VIDEO_JOBS.analyse]: createAnalyseHandler({
       prisma,
       storage,

@@ -288,6 +288,9 @@ importers:
       '@uvs/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@uvs/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@uvs/storage':
         specifier: workspace:*
         version: link:../../packages/storage

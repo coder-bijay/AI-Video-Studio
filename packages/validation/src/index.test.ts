@@ -30,3 +30,20 @@ describe('queuePayloadV1', () => {
     expect(() => schema.parse({ ...base, schemaVersion: 2 })).toThrow();
   });
 });
+
+describe('brief character originality', () => {
+  it('refuses a mascot that belongs to someone else and keeps an original one', async () => {
+    const { videoBriefSchema } = await import('./brief.js');
+    const taken = videoBriefSchema.safeParse({
+      character: { name: 'Peppa Pig', description: 'a pink pig' },
+    });
+    expect(taken.success).toBe(false);
+    expect(taken.error?.issues[0]?.message).toBe(
+      'Use your own character: Peppa Pig belongs to someone else',
+    );
+    const own = videoBriefSchema.safeParse({
+      character: { name: 'Gogo the Goat', description: 'a small white goat with a red scarf' },
+    });
+    expect(own.success).toBe(true);
+  });
+});

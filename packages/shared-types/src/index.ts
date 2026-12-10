@@ -134,3 +134,4 @@ export interface JobAccepted {
   jobId: string;
   status: JobStatus;
 }
+export * from './originality.js';

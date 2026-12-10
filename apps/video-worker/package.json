@@ -17,6 +17,7 @@
     "@uvs/database": "workspace:*",
     "@uvs/logger": "workspace:*",
     "@uvs/queue": "workspace:*",
+    "@uvs/shared-types": "workspace:*",
     "@uvs/storage": "workspace:*",
     "@uvs/validation": "workspace:*",
     "@uvs/video-core": "workspace:*"
