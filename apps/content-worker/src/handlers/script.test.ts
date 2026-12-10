@@ -202,6 +202,64 @@ describe('content.script handler (P07-BE-02..06)', () => {
     );
   });
 
+  it('still checks originality against the research when fact checking is off', async () => {
+    const s = await seed({ factCheck: false });
+    const report = await prisma.researchReport.findFirstOrThrow({ where: { ownerId: s.user.id } });
+    const passage =
+      'Domestic cats often purr while they rest in a warm sunny spot, and many owners say the gentle sound helps them relax after a long and tiring day at work in the busy city centre.';
+    await prisma.source.create({
+      data: {
+        ownerId: s.user.id,
+        reportId: report.id,
+        url: 'https://example.org/cat-life',
+        normalizedUrl: 'example.org/cat-life',
+        fingerprint: 'c'.repeat(64),
+        site: 'example.org',
+        title: 'Cat life',
+        retrievedAt: new Date(),
+        status: 'OK',
+        excerpts: [passage],
+        query: 'q',
+        provider: 'static',
+        duplicates: [],
+      },
+    });
+    const real = createMockLlm();
+    const responders = (real as unknown as { responders: Record<string, (r: unknown) => unknown> })
+      .responders;
+    const copying = new MockLlmAdapter({
+      ...responders,
+      [SCRIPT_SCHEMA_NAME]: (req) => {
+        const out = (
+          real as unknown as {
+            responders: Record<
+              string,
+              (r: unknown) => { scenes: { kind: string; narration: string }[] }
+            >;
+          }
+        ).responders[SCRIPT_SCHEMA_NAME]!(req);
+        const intro = out.scenes.find((sc) => sc.kind === 'INTRO') ?? out.scenes[1]!;
+        intro.narration = passage;
+        return out;
+      },
+    });
+    await createScriptHandler({ prisma, llm: copying, logger })(
+      fakeJob({ ...s.data, data: { ...s.data.data, verificationSnapshotId: null } }),
+      undefined,
+    );
+    const en = await prisma.scriptVersion.findFirstOrThrow({
+      where: { language: 'en' },
+      orderBy: { createdAt: 'asc' },
+    });
+    const issues = en.issues as unknown as { code: string; reference?: string }[];
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'COPIED_TEXT', reference: 'Cat life' }),
+      ]),
+    );
+    expect(en.traceable).toBe(false);
+  });
+
   it('still refuses a missing snapshot when fact checking is on', async () => {
     const s = await seed();
     await createScriptHandler({ prisma, llm: createMockLlm(), logger })(

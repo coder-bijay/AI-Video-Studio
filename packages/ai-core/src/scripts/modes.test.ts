@@ -106,6 +106,24 @@ describe('IDEA', () => {
     expect(s.music.mood).toBe('CALM');
   });
 
+  it('never sounds checked without verified facts (fact-check off)', () => {
+    const unchecked = valid(ctx({ item: { ...ctx().item, contentType: 'FACTUAL' } }));
+    const said = [unchecked.intro, unchecked.cta, ...unchecked.scenes.map((x) => x.narration)];
+    expect(said.join(' ')).not.toMatch(/evidence|checked/i);
+    expect(unchecked.suggestions.join(' ')).toContain('No verified claims yet');
+    const checked = valid(
+      ctx({
+        item: { ...ctx().item, contentType: 'FACTUAL' },
+        claims: [{ id: 'c1', text: 'Dentists recommend brushing twice a day.', type: 'FACTUAL' }],
+      }),
+    );
+    expect(checked.intro).toMatch(/evidence/);
+    expect(checked.cta).toMatch(/checked facts/);
+    const ne = valid(ctx({ language: 'ne', item: { ...ctx().item, contentType: 'FACTUAL' } }));
+    expect(ne.intro).not.toContain('प्रमाण');
+    expect(ne.cta).not.toContain('जाँचिएका');
+  });
+
   it('tells a MIXED idea as a story with the verified facts inside it', () => {
     const s = valid(
       ctx({
@@ -494,6 +512,8 @@ describe('story goal from the prompt (offline writer)', () => {
     expect(storyGoal('a fox that finds a lost star, and brings it home')).toBe('find a lost star');
     expect(storyGoal('a bee who flies to the moon')).toBe('fly to the moon');
     expect(storyGoal('a robot who goes to school')).toBe('go to school');
+    expect(storyGoal('A cozy story about a cat who wants to learn to swim')).toBe('learn to swim');
+    expect(storyGoal('a dragon who hopes to make a friend')).toBe('make a friend');
   });
 
   it('ignores clauses it cannot use', () => {

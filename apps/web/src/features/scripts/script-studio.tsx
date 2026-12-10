@@ -860,7 +860,7 @@ function Editor({
         </label>
       </fieldset>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-zinc-200 bg-zinc-50/95 py-3 dark:border-zinc-800 dark:bg-zinc-950/95">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-zinc-200 bg-zinc-50 py-3 dark:border-zinc-800 dark:bg-zinc-950">
         <Button
           disabled={!dirty || save.isPending}
           onClick={() => {

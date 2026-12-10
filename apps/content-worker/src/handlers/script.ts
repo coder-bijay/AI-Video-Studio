@@ -121,6 +121,21 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
         }),
       );
     }
+    if (unchecked) {
+      // Fact-checking is off, but research the user ran is still source text the script must not copy.
+      const report = await prisma.researchReport.findFirst({
+        where: { ownerId, contentItemId: item.id, status: 'COMPLETED' },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      });
+      if (report)
+        references = referencesFromSources(
+          await prisma.source.findMany({
+            where: { ownerId, reportId: report.id },
+            select: { title: true, site: true, excerpts: true },
+          }),
+        );
+    }
     const assertable: ScriptClaim[] = claims
       .filter((c) => !c.removed && (c.status === 'VERIFIED' || c.status === 'NOT_APPLICABLE'))
       .map(({ id, text, type }) => ({ id, text, type }));
