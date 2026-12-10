@@ -106,6 +106,8 @@ export interface MediaPlan {
   language: string;
   traceable: boolean;
   music: string | null;
+  /** The script's video type; kids rhymes can be sung. */
+  mode: string;
   scenes: MediaScene[];
   subtitles: Asset | null;
   job: Job | null;

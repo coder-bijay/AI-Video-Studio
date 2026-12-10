@@ -98,6 +98,13 @@ interface FileFacts {
   height: number;
 }
 
+/** A post's calendar day: when it was published, else when it is scheduled, else when it was made. */
+const inRange = (gte: Date, lt: Date): Prisma.PublishJobWhereInput[] => [
+  { publishedAt: { gte, lt } },
+  { publishedAt: null, scheduledAt: { gte, lt } },
+  { publishedAt: null, scheduledAt: null, createdAt: { gte, lt } },
+];
+
 @Injectable()
 export class PublishingService {
   constructor(
@@ -125,7 +132,8 @@ export class PublishingService {
       [content.success ? content.data.hook : '', content.success ? content.data.cta : '']
         .filter(Boolean)
         .join('\n\n');
-    // Stock photos are public domain; their credits are still listed as a courtesy.
+    // Older videos may still hold public domain photos from before stock was removed; their
+    // credits are still listed as a courtesy. New pictures are all original.
     const credited = await this.prisma.mediaSelection.findMany({
       where: { scriptVersionId: v.scriptVersionId, ownerId, asset: { attribution: { not: null } } },
       orderBy: { sceneIndex: 'asc' },
@@ -568,6 +576,7 @@ export class PublishingService {
       ...(q.contentItemId ? { contentItemId: q.contentItemId } : {}),
       ...(q.status ? { status: q.status } : {}),
       ...(q.platform ? { platform: q.platform } : {}),
+      ...(q.from && q.to ? { OR: inRange(new Date(q.from), new Date(q.to)) } : {}),
     };
     const [total, rows] = await Promise.all([
       this.prisma.publishJob.count({ where }),

@@ -100,6 +100,10 @@ export interface PublishFilters {
   contentItemId?: string;
   videoId?: string;
   page?: number;
+  pageSize?: number;
+  /** Calendar range (ISO times): posts published, scheduled or made in [from, to). */
+  from?: string;
+  to?: string;
 }
 
 export const publishKeys = {

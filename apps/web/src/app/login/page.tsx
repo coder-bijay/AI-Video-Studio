@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { LoginForm } from './login-form';
 
@@ -70,6 +71,14 @@ export default function LoginPage() {
           <Suspense>
             <LoginForm />
           </Suspense>
+          <p className="mt-10 flex gap-4 text-xs text-zinc-500">
+            <Link href="/privacy" className="hover:underline">
+              Privacy policy
+            </Link>
+            <Link href="/terms" className="hover:underline">
+              Terms of service
+            </Link>
+          </p>
         </div>
       </section>
     </main>

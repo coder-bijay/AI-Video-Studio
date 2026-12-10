@@ -48,15 +48,17 @@ export const MEDIA_ENTITY = 'script_version_media';
 const licenseFor = (provider: string, model: string) =>
   provider === 'mock'
     ? 'Placeholder generated locally; replace before publishing'
-    : provider === 'openverse'
-      ? 'Public domain (Openverse, CC0 or public domain mark); the credit is kept as a courtesy'
-      : provider === 'espeak'
-        ? 'Synthesized locally with espeak-ng (free to use)'
-        : provider === 'cloudflare'
-          ? `Original picture generated with FLUX (${model}, Apache 2.0) on Cloudflare Workers AI; free for commercial use`
-          : provider === 'azure'
-            ? "Generated with Azure AI Speech neural voices; use is subject to Microsoft's terms"
-            : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
+    : provider === 'illustration'
+      ? 'Original illustration drawn by this studio (no stock or third-party material); yours to use'
+      : provider === 'openverse'
+        ? 'Public domain (Openverse, CC0 or public domain mark); the credit is kept as a courtesy'
+        : provider === 'espeak'
+          ? 'Synthesized locally with espeak-ng (free to use)'
+          : provider === 'cloudflare'
+            ? `Original picture generated with FLUX (${model}, Apache 2.0) on Cloudflare Workers AI; free for commercial use`
+            : provider === 'azure'
+              ? "Generated with Azure AI Speech neural voices; use is subject to Microsoft's terms"
+              : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
 
 /**
  * video.media: narration per scene, one image per scene and a timed subtitle track for a script
@@ -212,9 +214,9 @@ export function createMediaHandler({
         },
       );
     // Generated pictures: others' characters and studio looks are removed from every prompt, and
-    // the model is told to draw original designs. Stock photos (Openverse) search by keyword instead.
+    // the model is told to draw original designs. The in-house illustrations cannot follow references.
     const image = adapters.image;
-    const generative = image.provider !== 'openverse';
+    const generative = image.provider !== 'illustration';
     const kids = content.data.mode === 'KIDS_RHYME' || item.category === 'CHILDRENS_EDUCATION';
     const style = imageStyle ?? (kids ? KIDS_IMAGE_STYLE : null);
     const seed = data.regenerate ? randomInt(2_147_483_647) : projectSeed(item.projectId);

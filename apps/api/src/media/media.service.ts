@@ -188,6 +188,8 @@ export class MediaService {
       ...v,
       scenes: content.data.scenes,
       music: content.data.music,
+      /** The video type the script was written for (KIDS_RHYME scripts can be sung). */
+      mode: content.data.mode,
       item: v.script.contentItem,
     };
   }
@@ -286,6 +288,7 @@ export class MediaService {
       traceable: v.traceable,
       /** The script's music mood, or null when it has none. */
       music: v.music.mood === 'NONE' ? null : v.music.mood,
+      mode: v.mode,
       scenes: await Promise.all(
         v.scenes.map(async (s, i) => ({
           index: i,

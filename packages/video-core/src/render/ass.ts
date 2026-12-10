@@ -16,6 +16,11 @@ export interface AssInput {
   font?: string;
   /** A short text watermark in a bottom corner, for the whole video. */
   watermark?: { text: string; position: 'BOTTOM_LEFT' | 'BOTTOM_RIGHT'; end: number } | null;
+  /**
+   * Light up each caption word as it is spoken (karaoke fill from white to the highlight). Word
+   * times are shared out by length within each cue, whose own times follow the voice.
+   */
+  highlightWords?: boolean;
   /** The project's brand kit; left out, the plain white look is used. */
   brand?: {
     /** `#RRGGBB`: the title and end card. */
@@ -62,6 +67,33 @@ export const assText = (s: string) =>
     .replace(/\r?\n/g, '\\N')
     .trim();
 
+/**
+ * A cue as karaoke: each word gets `\\kf` centiseconds in proportion to its length (plus a space),
+ * so the fill reaches the last word as the cue ends. Line breaks are kept.
+ */
+export function karaoke(c: Cue): string {
+  const lines = c.text
+    .split(/\r?\n/)
+    .map((l) => l.split(/\s+/).map(assText).filter(Boolean))
+    .filter((l) => l.length);
+  const weight = lines.flat().reduce((n, w) => n + Array.from(w).length + 1, 0) || 1;
+  const total = Math.max(0, Math.round((c.end - c.start) * 100));
+  let used = 0;
+  let acc = 0;
+  return lines
+    .map((words) =>
+      words
+        .map((w) => {
+          acc += Array.from(w).length + 1;
+          const cs = Math.round((acc / weight) * total) - used;
+          used += cs;
+          return `{\\kf${String(cs)}}${w}`;
+        })
+        .join(' '),
+    )
+    .join('\\N');
+}
+
 /** One ASS script for the title card, on-screen text and captions (shaped by libass/HarfBuzz). */
 export function buildAss(i: AssInput): {
   ass: string;
@@ -100,6 +132,14 @@ export function buildAss(i: AssInput): {
           1,
           brand?.captionStyle === 'ACCENT' ? accent : WHITE,
         );
+  // Karaoke captions: words wait in white (secondary) and fill with the highlight (primary).
+  const highlight = brand ? accent : assColour('#FFD23F');
+  const captionLine = i.highlightWords
+    ? captionStyle
+        .split(',')
+        .map((f, n) => (n === 3 ? highlight : n === 4 ? WHITE : f))
+        .join(',')
+    : captionStyle;
   const endCard = brand?.endCard && assText(brand.endCard.text) ? brand.endCard : null;
   const events = [
     ...(i.title && i.title.text
@@ -114,7 +154,8 @@ export function buildAss(i: AssInput): {
           `Dialogue: 1,${stamp(o.start)},${stamp(o.end)},OnScreen,,0,0,0,,{\\fad(150,150)}${assText(o.text)}`,
       ),
     ...i.captions.map(
-      (c) => `Dialogue: 0,${stamp(c.start)},${stamp(c.end)},Caption,,0,0,0,,${assText(c.text)}`,
+      (c) =>
+        `Dialogue: 0,${stamp(c.start)},${stamp(c.end)},Caption,,0,0,0,,${i.highlightWords ? karaoke(c) : assText(c.text)}`,
     ),
     ...(endCard && endCard.end > endCard.start
       ? [
@@ -144,7 +185,7 @@ export function buildAss(i: AssInput): {
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     style('Title', size(0.055), -1, 5, 0, '&H64000000', 1, accent),
     style('OnScreen', size(0.034), -1, 8, top, '&H96000000', 1),
-    captionStyle,
+    captionLine,
     style('EndCard', size(0.06), -1, 5, 0, '&H64000000', 1, accent),
     mark('MarkLeft', 1),
     mark('MarkRight', 3),

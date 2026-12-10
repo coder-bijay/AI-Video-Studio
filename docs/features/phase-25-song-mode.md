@@ -38,5 +38,5 @@ id, thumbnail text and the YouTube text.
 - The voice is espeak-ng: clear enough for words, but robotic and not a real singer. A natural
   Nepali singing voice needs a singing-capable provider; the plan's per-word notes and timings are
   what such a provider would take.
-- Song mode runs from the command line and the library. Next: a "Sing it" switch on kids rhyme
-  scripts in the studio, with the Shorts stored as extra outputs of the render.
+- "Sing it" on the render form of kids rhyme scripts sings the narration (one section per scene,
+  one line per sentence) with karaoke lyrics. Shorts are still cut from the CLI.

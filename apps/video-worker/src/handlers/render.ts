@@ -22,7 +22,12 @@ import {
   thumbnailSize,
   FfmpegError,
   generationKey,
+  buildSongAss,
+  makeSongAudio,
   type MediaAdapters,
+  sectionTimeline,
+  type SongPlan,
+  type SongVideoSection,
   MediaProviderError,
   motionFor,
   planTimeline,
@@ -52,6 +57,8 @@ interface RenderSettings {
   height: number;
   fps: number;
   burnSubtitles: boolean;
+  /** Karaoke captions; missing on older videos. */
+  highlightWords?: boolean;
   showTitle: boolean;
   /** Missing on videos rendered before Phase 15: those had no music or effects. */
   music?: boolean;
@@ -66,6 +73,8 @@ interface RenderSettings {
     | null;
   /** Read through `renderBrandSchema`. */
   brand?: unknown;
+  /** Kids rhymes: sing the narration on a beat with karaoke lyrics (Phase 25); missing before. */
+  song?: boolean;
 }
 type WatermarkCorner = 'BOTTOM_LEFT' | 'BOTTOM_RIGHT';
 
@@ -106,6 +115,36 @@ const exists = (p: string) =>
     () => true,
     () => false,
   );
+
+/** Lyric lines from a scene's narration: its own line breaks, else one line per sentence. */
+export function lyricLines(narration: string): string[] {
+  const byBreak = narration
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (byBreak.length > 1) return byBreak;
+  return (narration.match(/[^.!?।]+[.!?।]*/g) ?? [])
+    .map((l) => l.trim())
+    .filter((l) => /[\p{L}\p{N}]/u.test(l));
+}
+
+/** One song section per scene, in order; a scene with nothing to sing is a short instrumental. */
+export function songSections(
+  scenes: { narration: string; onScreenText: string }[],
+): Pick<SongVideoSection, 'id' | 'title' | 'kind' | 'lines' | 'leadInBars' | 'heading'>[] {
+  return scenes.map((s, i) => {
+    const lines = lyricLines(s.narration);
+    return {
+      id: `scene-${String(i + 1)}`,
+      title: s.onScreenText.trim().slice(0, 60) || `Part ${String(i + 1)}`,
+      heading: null,
+      kind: 'SUNG' as const,
+      lines,
+      // An intro before the first line, and a breath of music for scenes with no words.
+      leadInBars: lines.length ? (i === 0 ? 2 : 0.5) : 2,
+    };
+  });
+}
 
 /**
  * video.render: compose a frozen render request into an MP4 (P09-WK-01..07).
@@ -176,6 +215,7 @@ export function createRenderHandler({
     const brandParsed = renderBrandSchema.safeParse(settings.brand);
     const brand = brandParsed.success ? (brandParsed.data ?? null) : null;
     const output = { width: settings.width, height: settings.height, fps: settings.fps };
+    const sing = settings.song === true && content.data.mode === 'KIDS_RHYME';
     const targets: Target[] = [
       { preset: settings.preset ?? 'main', output, dir, up: '' },
       ...(settings.extraOutputs ?? []).map((f) => ({
@@ -273,14 +313,40 @@ export function createRenderHandler({
     try {
       await mkdir(dir, { recursive: true });
       const n = video.scenes.length;
-      const timeline = planTimeline(
-        video.scenes.map((s) => ({
-          durationSec: s.plannedSec,
-          voiceDurationSec: s.voiceAsset?.durationSec ?? null,
-          transition: s.transition as Transition,
-        })),
-        output.fps,
-      );
+      // Song mode: the narration is sung on the beat over an original nursery backing, and each
+      // scene lasts as long as its part of the song. Otherwise scenes follow their voice-overs.
+      let song: SongPlan | null = null;
+      if (sing) {
+        const planFile = join(dir, 'song', 'plan.json');
+        if (await exists(join(dir, 'song', 'song.wav')))
+          song = JSON.parse(await readFile(planFile, 'utf8')) as SongPlan;
+        else {
+          const sections = songSections(video.scenes).map((x) => ({
+            ...x,
+            visual: { kind: 'image' as const, path: '' },
+          }));
+          song = await makeSongAudio(
+            {
+              title: content.data.title,
+              bpm: content.data.music.bpm || 100,
+              sections,
+              voice: { language: video.language === 'ne' ? 'ne' : 'en', signal },
+            },
+            join(dir, 'song'),
+          );
+        }
+        await progress(12);
+      }
+      const timeline = song
+        ? sectionTimeline(song, output.fps)
+        : planTimeline(
+            video.scenes.map((s) => ({
+              durationSec: s.plannedSec,
+              voiceDurationSec: s.voiceAsset?.durationSec ?? null,
+              transition: s.transition as Transition,
+            })),
+            output.fps,
+          );
 
       // 1. Scene clips for every format (cached for resume).
       for (const [ti, tg] of targets.entries()) {
@@ -367,12 +433,14 @@ export function createRenderHandler({
       }
 
       // 2. Narration, captions and text overlays, timed to the final timeline.
-      const narration: { file: string; start: number }[] = [];
+      const narration: { file: string; start: number }[] = song
+        ? [{ file: 'song/song.wav', start: 0 }]
+        : [];
       const segments = [];
       for (const [i, scene] of video.scenes.entries()) {
         const t = timeline.scenes[i];
         const voice = scene.voiceAsset;
-        if (!t || !voice) continue;
+        if (song || !t || !voice) continue;
         const file = `voice_${String(i)}.${EXT[voice.mimeType] ?? 'wav'}`;
         if (!(await exists(join(dir, file))))
           await writeFile(join(dir, file), await storage.getBytes(voice.storageKey));
@@ -385,7 +453,12 @@ export function createRenderHandler({
           alignment: meta.alignment ?? null,
         });
       }
-      const cues = buildCues(segments);
+      // Sung lyrics: one caption per line, for the subtitle file and the checks.
+      const cues = song
+        ? song.lines
+            .filter((l) => l.text.trim())
+            .map((l, index) => ({ index: index + 1, start: l.start, end: l.end, text: l.text }))
+        : buildCues(segments);
       const first = timeline.scenes[0];
       const layers = targets.map((tg) =>
         buildAss({
@@ -409,6 +482,7 @@ export function createRenderHandler({
             };
           }),
           captions: settings.burnSubtitles ? cues : [],
+          highlightWords: settings.burnSubtitles && settings.highlightWords === true,
           watermark:
             settings.watermark?.kind === 'TEXT'
               ? { ...settings.watermark, end: timeline.total }
@@ -447,19 +521,29 @@ export function createRenderHandler({
         logo = { file, position: settings.watermark.position };
       }
       for (const [ti, tg] of targets.entries())
-        await writeFile(join(tg.dir, 'text.ass'), layers[ti]?.ass ?? '');
+        await writeFile(
+          join(tg.dir, 'text.ass'),
+          song
+            ? buildSongAss(song, {
+                width: tg.output.width,
+                height: tg.output.height,
+                ...(brand?.accentColor ? { highlight: brand.accentColor } : {}),
+              })
+            : (layers[ti]?.ass ?? ''),
+        );
 
       // Original music and sound effects, made here from the script's choices.
       const mood = content.data.music.mood;
       let music: { file: string; volume: number } | null = null;
-      if (settings.music !== false && mood !== 'NONE') {
+      // A song carries its own backing, meows and claps.
+      if (!song && settings.music !== false && mood !== 'NONE') {
         await synthMusic(mood, content.data.music.bpm, timeline.total, join(dir, 'music.wav'), {
           signal,
         });
         music = { file: 'music.wav', volume: settings.musicVolume ?? 0.35 };
       }
       const sfx: { file: string; start: number }[] = [];
-      if (settings.soundEffects !== false) {
+      if (!song && settings.soundEffects !== false) {
         for (const [i, t] of timeline.scenes.entries()) {
           const kind = content.data.scenes[video.scenes[i]?.index ?? i]?.sfx;
           if (!kind) continue;
@@ -499,7 +583,7 @@ export function createRenderHandler({
             ...tg.output,
             durationSec: timeline.total,
             cues,
-            margins: layers[ti]?.margins ?? { side: 0, top: 0, bottom: 0 },
+            margins: song ? null : (layers[ti]?.margins ?? { side: 0, top: 0, bottom: 0 }),
           },
           await decodeCheck(finalPath),
         );

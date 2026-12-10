@@ -211,6 +211,8 @@ export const renderVideoSchema = z
     extraOutputs: z.array(outputPreset).max(3).default([]),
     fps: z.union([z.literal(24), z.literal(25), z.literal(30)]).default(30),
     burnSubtitles: z.boolean().default(true),
+    /** Burned-in captions light up word by word as they are spoken. */
+    highlightWords: z.boolean().default(true),
     showTitle: z.boolean().default(true),
     /** Play the script's original background music, if it has any. */
     music: z.boolean().default(true),
@@ -218,6 +220,11 @@ export const renderVideoSchema = z
     musicVolume: z.number().min(0).max(1).default(0.35),
     /** Play the script's sound effects at scene starts. */
     soundEffects: z.boolean().default(true),
+    /**
+     * Kids rhymes only: sing the narration on the beat over an original nursery backing, with
+     * karaoke lyrics, instead of reading it (song mode). Music and effects come with the song.
+     */
+    song: z.boolean().default(false),
     /** Left out: the project's default watermark, if any. `null`: no watermark. */
     watermark: watermarkSchema.nullable().optional(),
   })

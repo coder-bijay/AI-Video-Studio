@@ -32,15 +32,17 @@ earlier version of the app stay untouched in `public`; drop them when you no lon
 | Job                              | Free (no card)                                                                                      | Paid upgrade (used when its key is set)               |
 | -------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Understanding, scripts           | Gemini: `GEMINI_API_KEY`                                                                            | OpenAI: `OPENAI_API_KEY`; Claude: `ANTHROPIC_API_KEY` |
-| Scene images                     | Public domain photos (Openverse)                                                                    | OpenAI images: `IMAGE_PROVIDER_API_KEY`               |
-| Original characters              | FLUX on Cloudflare: `CLOUDFLARE_*`                                                                  | (free daily allowance; replaces stock photos)         |
+| Scene images                     | Original flat-art illustrations drawn in-house (no key)                                             | OpenAI images: `IMAGE_PROVIDER_API_KEY`               |
+| Original characters              | FLUX on Cloudflare: `CLOUDFLARE_*`                                                                  | (free daily allowance; replaces the illustrations)    |
 | Narration                        | espeak-ng (clear but robotic)                                                                       | ElevenLabs: `ELEVENLABS_API_KEY`                      |
 | Natural Nepali / kids' narration | Azure AI Speech free tier (F0, 0.5M characters a month): `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` | —                                                     |
 
-Stock photos come from Openverse and are public domain only (CC0 or the public domain mark; Flickr
-is left out because its marks are often wrong), so nothing in a video can be claimed. Each keeps
-its credit line as a courtesy, shown in the media library and under "Image credits" in the
-suggested post description.
+No stock or public domain photos are used (owner rule: original assets only). Without an image
+key, each scene gets an original flat-art illustration drawn by the worker itself: a sky, sun or
+moon and land shaped for the scene (hills, sea, forest, city, dunes, snow peaks or space), picked
+from the scene's words. Nothing is fetched, so every picture is yours. Add the Cloudflare keys for
+generated pictures and characters. The old `STOCK_IMAGE_PROVIDER` setting is ignored and can be
+deleted.
 
 ### Free original characters (Cloudflare Workers AI)
 

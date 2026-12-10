@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-const PUBLIC_PATHS = ['/login'];
+const PUBLIC_PATHS = ['/login', '/privacy', '/terms'];
 const SESSION_COOKIES = ['__Host-uvs_rt', 'uvs_rt'];
 
 /**

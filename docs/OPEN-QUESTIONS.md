@@ -39,7 +39,7 @@ Work continues while these are open. Each question lists the default used until 
     as `rebuild/main-backup-2026-12-09`.
 13. **Keys on Render.** Check the `avs-shared` group has `WEB_URL`, `ADMIN_EMAIL`, an AI key
     (`GEMINI_API_KEY` or `OPENAI_API_KEY`) and the `S3_*` settings. Optional upgrades: ElevenLabs
-    and OpenAI image keys. _Until then: free providers (Gemini, espeak-ng voice, Openverse photos)._
+    and OpenAI image keys. _Until then: free providers (Gemini, espeak-ng voice, in-house original illustrations)._
 14. **Originality beyond sources.** Scripts are compared with their research sources (Phase 16). Checking
     against other creators' videos, songs or lyrics needs a licensed service (audio fingerprinting or a
     lyrics database). Do you want one, and which? _Default: sources only; the kids-rhyme writer always
@@ -58,8 +58,9 @@ Work continues while these are open. Each question lists the default used until 
     (c) owner-attested claims, shown as "according to <you>". _Default: (a) only, until you choose;
     the gate is not weakened._
 18. **Privacy policy and terms.** Google, Meta and TikTok all ask for public privacy policy and terms
-    pages before app review. Do you have them, or should we add simple pages to the web app for you to
-    edit? _Until then: none; see `docs/SOCIAL-SETUP.md` for the full list of what each review asks._
+    pages before app review. _Built: `/privacy` and `/terms` on the web app (public, linked from
+    sign-in). Set `NEXT_PUBLIC_OPERATOR_NAME` and `NEXT_PUBLIC_CONTACT_EMAIL` on Vercel, and read
+    them over before submitting; the text lives in `apps/web/src/app/privacy` and `terms`._
 19. **Channels per project.** Which accounts belong to which project (for example Kids Science → its own
     YouTube channel, Instagram and TikTok)? _Until then: every existing account is linked to every
     project; remove the ones a project should not use in project Settings → Channels._
