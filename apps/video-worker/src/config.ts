@@ -38,6 +38,8 @@ export const workerConfigSchema = baseEnvSchema
      */
     NEPALI_VOICE_MODEL: optional(z.string().min(1)),
     NEPALI_VOICE_SPEAKER: z.coerce.number().int().min(0).max(17).default(13),
+    /** General MIDI soundfont (.sf2) for song backings, played by fluidsynth. Unset: code-made instruments. */
+    SONG_SOUNDFONT: optional(z.string().min(1)),
     /** Azure AI Speech, free F0 tier: natural Nepali and kids' voices. Needs AZURE_SPEECH_REGION. */
     AZURE_SPEECH_KEY: optional(z.string().min(1)),
     AZURE_SPEECH_REGION: optional(z.string().regex(/^[a-z0-9]+$/)),

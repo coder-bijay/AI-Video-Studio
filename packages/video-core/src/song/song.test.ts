@@ -18,6 +18,7 @@ import {
 } from './plan.js';
 import { cutShort, shortRange } from './shorts.js';
 import { animalSound } from './animal-sounds.js';
+import { backingMidi } from './soundfont.js';
 import { meow, renderBacking, SR } from './synth.js';
 import { fitTags, timestamp, youtubeChapters, youtubePackageMarkdown } from './youtube.js';
 
@@ -358,4 +359,26 @@ describe('Shorts (real FFmpeg)', () => {
     expect(plan.lines.some((l) => l.end === capped.end)).toBe(true);
     expect(() => shortRange(plan, ['nope'])).toThrow(/nope/);
   });
+});
+
+describe('soundfont backing midi', () => {
+  const plan = planSong(SECTIONS, { bpm: 120, spoken: SPOKEN });
+  const text = (b: Uint8Array, at: number, n: number) =>
+    String.fromCharCode(...b.subarray(at, at + n));
+
+  for (const style of ['playful', 'farm', 'jungle', 'mountain'] as const) {
+    it(`writes a valid single-track MIDI file for the ${style} style`, () => {
+      const midi = backingMidi(plan, style);
+      expect(text(midi, 0, 4)).toBe('MThd');
+      expect(text(midi, 14, 4)).toBe('MTrk');
+      const len = new DataView(midi.buffer, midi.byteOffset).getUint32(18);
+      expect(22 + len).toBe(midi.length);
+      // ends with the end-of-track meta event
+      expect([...midi.subarray(-3)]).toEqual([0xff, 0x2f, 0x00]);
+      // has note-ons on the drum channel and on a melodic channel
+      const body = [...midi.subarray(22)];
+      expect(body.some((b) => b === 0x99)).toBe(true);
+      expect(body.some((b) => b === 0x90 || b === 0x91)).toBe(true);
+    });
+  }
 });

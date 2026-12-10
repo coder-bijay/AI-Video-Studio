@@ -2,12 +2,18 @@
 /* eslint-disable no-console -- a command-line tool reports on the terminal */
 import { readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
-import { makeSongAudio, renderSongPackage, type SongVideoSpec } from '../song/render-song.js';
+import {
+  makeSongAudio,
+  remixSongAudio,
+  renderSongPackage,
+  type SongVideoSpec,
+} from '../song/render-song.js';
 
 /**
  * Song mode from the command line, with free offline tools only (espeak-ng and ffmpeg):
  *
  *   rhyme audio  <spec.json> <out-dir>   sing the lyrics; writes song.wav and plan.json
+ *   rhyme remix  <spec.json> <out-dir>   new music and effects under the saved vocal (no re-voicing)
  *   rhyme render <spec.json> <out-dir>   main video, vertical Shorts, thumbnail, youtube.md
  *
  * Run `audio` first: plan.json holds every section's start and end, so animated clips can be made
@@ -15,8 +21,8 @@ import { makeSongAudio, renderSongPackage, type SongVideoSpec } from '../song/re
  */
 async function main() {
   const [cmd, specPath, outDir] = process.argv.slice(2);
-  if (!cmd || !specPath || !outDir || !['audio', 'render'].includes(cmd)) {
-    console.error('Usage: rhyme <audio|render> <spec.json> <out-dir>');
+  if (!cmd || !specPath || !outDir || !['audio', 'remix', 'render'].includes(cmd)) {
+    console.error('Usage: rhyme <audio|remix|render> <spec.json> <out-dir>');
     process.exit(2);
   }
   const base = dirname(resolve(specPath));
@@ -28,6 +34,7 @@ async function main() {
       s.visualVertical = { ...s.visualVertical, path: abs(s.visualVertical.path) };
   }
   if (spec.thumbnail) spec.thumbnail.frame = abs(spec.thumbnail.frame);
+  if (spec.music?.soundfont) spec.music.soundfont = abs(spec.music.soundfont);
   const dir = resolve(outDir);
   const log = (step: string, done?: number, total?: number) => {
     if (done === undefined || total === undefined) console.log(`• ${step}`);
@@ -39,6 +46,9 @@ async function main() {
     console.log(`Song: ${plan.total.toFixed(1)} s, ${String(plan.lines.length)} lines`);
     for (const s of plan.sections)
       console.log(`  ${s.start.toFixed(2).padStart(7)} – ${s.end.toFixed(2).padStart(7)}  ${s.id}`);
+  } else if (cmd === 'remix') {
+    const plan = await remixSongAudio(spec, dir, log);
+    console.log(`Remixed: ${plan.total.toFixed(1)} s`);
   } else {
     const r = await renderSongPackage(spec, dir, log);
     console.log(JSON.stringify(r, null, 2));
