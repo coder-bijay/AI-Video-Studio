@@ -88,12 +88,28 @@ export type PublishNow = z.output<typeof publishNowSchema>;
 export const schedulePublishSchema = z.strictObject({ ...publishBase, schedule: scheduleSchema });
 export type SchedulePublish = z.output<typeof schedulePublishSchema>;
 
-export const listPublishJobsQuerySchema = paginationQuerySchema.extend({
-  videoId: idSchema.optional(),
-  contentItemId: idSchema.optional(),
-  status: z.enum(PUBLISH_STATUSES).optional(),
-  platform: z.enum(['YOUTUBE', 'INSTAGRAM', 'TIKTOK']).optional(),
-});
+export const listPublishJobsQuerySchema = paginationQuerySchema
+  .extend({
+    videoId: idSchema.optional(),
+    contentItemId: idSchema.optional(),
+    status: z.enum(PUBLISH_STATUSES).optional(),
+    platform: z.enum(['YOUTUBE', 'INSTAGRAM', 'TIKTOK']).optional(),
+    /**
+     * Calendar range: posts scheduled or published in [from, to); posts with neither count from
+     * when they were made. Both or neither, at most 62 days apart.
+     */
+    from: z.iso.datetime({ offset: true }).optional(),
+    to: z.iso.datetime({ offset: true }).optional(),
+  })
+  .refine((q) => !q.from === !q.to, { error: 'Give both from and to', path: ['to'] })
+  .refine(
+    (q) => {
+      if (!q.from || !q.to) return true;
+      const span = Date.parse(q.to) - Date.parse(q.from);
+      return span > 0 && span <= 62 * 86_400_000;
+    },
+    { error: 'to must be after from, at most 62 days later', path: ['to'] },
+  );
 export type ListPublishJobsQuery = z.output<typeof listPublishJobsQuerySchema>;
 
 /** Queue payload: ids only. Tokens and metadata stay in the database. */

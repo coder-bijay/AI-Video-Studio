@@ -98,6 +98,13 @@ interface FileFacts {
   height: number;
 }
 
+/** A post's calendar day: when it was published, else when it is scheduled, else when it was made. */
+const inRange = (gte: Date, lt: Date): Prisma.PublishJobWhereInput[] => [
+  { publishedAt: { gte, lt } },
+  { publishedAt: null, scheduledAt: { gte, lt } },
+  { publishedAt: null, scheduledAt: null, createdAt: { gte, lt } },
+];
+
 @Injectable()
 export class PublishingService {
   constructor(
@@ -570,6 +577,7 @@ export class PublishingService {
       ...(q.contentItemId ? { contentItemId: q.contentItemId } : {}),
       ...(q.status ? { status: q.status } : {}),
       ...(q.platform ? { platform: q.platform } : {}),
+      ...(q.from && q.to ? { OR: inRange(new Date(q.from), new Date(q.to)) } : {}),
     };
     const [total, rows] = await Promise.all([
       this.prisma.publishJob.count({ where }),

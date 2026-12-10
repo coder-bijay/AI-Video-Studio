@@ -717,6 +717,26 @@ describe('Publishing (e2e)', () => {
     ).toBe(1);
     await get('/publish-jobs?status=DONE').expect(400);
 
+    // Calendar range: a post sits on the day it went out, else when it is due, else when made.
+    await t.prisma.publishJob.update({
+      where: { id: c?.id },
+      data: { publishedAt: null, scheduledAt: new Date('2031-03-05T10:00:00Z') },
+    });
+    const range = (from: string, to: string) =>
+      get(`/publish-jobs?videoId=${v.id}&from=${from}&to=${to}`);
+    const march = (await range('2031-03-01T00:00:00Z', '2031-04-01T00:00:00Z').expect(200))
+      .body as { items: Job[] };
+    expect(march.items.map((j) => j.id)).toEqual([c?.id]);
+    expect(
+      (
+        (await range('2031-04-01T00:00:00Z', '2031-05-01T00:00:00Z').expect(200)).body as {
+          total: number;
+        }
+      ).total,
+    ).toBe(0);
+    await get('/publish-jobs?from=2031-03-01T00:00:00Z').expect(400);
+    await range('2031-03-01T00:00:00Z', '2031-06-01T00:00:00Z').expect(400);
+
     // Retrying is refused once the approval is stale.
     await t.prisma.publishJob.update({ where: { id: b?.id }, data: { status: 'FAILED' } });
     await render();
