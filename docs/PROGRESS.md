@@ -65,14 +65,14 @@ for your go-ahead.
 1. ✅ **Background music and sound effects**: original music with ducking under narration, plus
    effects at scene starts (Phase 15).
 2. ✅ **SRT export** next to WebVTT (Phase 15). Word-highlight captions are not built yet.
-3. **Brand kit** per project: logo watermark, colours, fonts, intro and outro cards.
+3. ✅ **Brand kit** per project: logo watermark, colours, fonts, intro and outro cards (P24-08).
 4. ✅ **Presets per video type**: the six video types with their own writers, music and looks (Phase 15).
 5. ✅ **Originality check**: scripts are compared with their source text; long word-for-word copies
    are flagged, and very long ones block production (Phase 16). Comparing with other people's
    videos would need a licensed lookup service (see open questions).
 6. ✅ **Autopilot** (new): script → media → render on its own, stopping at review (Phase 15).
 7. **A/B hooks**: generate 2–3 hook variants per script and render short previews.
-8. **Multi-format export**: render 9:16, 1:1 and 16:9 from one timeline in one click.
-9. **Content calendar**: a scheduled-posts calendar across platforms.
+8. ✅ **Multi-format export** (Phase 22): render 9:16, 1:1 and 16:9 from one timeline in one click.
+9. ✅ **Content calendar** (Publishing → Calendar): a scheduled-posts calendar across platforms.
 10. **Post-publish analytics**: views and likes pulled back from each platform.
 11. **Team roles** (editor, reviewer, publisher) with approval by a different person than the editor.

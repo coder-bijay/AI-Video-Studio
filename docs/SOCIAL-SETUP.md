@@ -15,7 +15,7 @@ which only the owner of the business can do.
 | A public HTTPS address   | `WEB_URL`, for example `https://studio.example.com`. Instagram and TikTok refuse non-HTTPS redirects.   |
 | `ENCRYPTION_KEY`         | Encrypts account tokens at rest. Generate with `openssl rand -base64 32`; keep it in your secret store. |
 | `SOCIAL_PROVIDER_MODE`   | `live` in production (`mock` is refused there).                                                         |
-| Privacy policy and terms | Public pages. All three platforms ask for both during review (open question 18).                        |
+| Privacy policy and terms | `<WEB_URL>/privacy` and `<WEB_URL>/terms` (data deletion: `/privacy#data-deletion`).                    |
 | Public video links       | Instagram downloads the video from a link: storage must be reachable from the internet (see section 4). |
 | An app icon and a demo   | App review asks for a logo and a screen recording of connecting and posting.                            |
 
