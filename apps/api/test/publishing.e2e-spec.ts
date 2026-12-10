@@ -712,7 +712,12 @@ describe('Publishing (e2e)', () => {
     // Partial success: YouTube published, Instagram failed, TikTok still processing.
     await t.prisma.publishJob.update({
       where: { id: a?.id },
-      data: { status: 'PUBLISHED', remoteUrl: 'https://youtu.be/x', publishedAt: new Date() },
+      data: {
+        status: 'PUBLISHED',
+        remoteUrl: 'https://youtu.be/x',
+        remotePostId: 'yt-post-1',
+        publishedAt: new Date(),
+      },
     });
     await t.prisma.publishJob.update({
       where: { id: b?.id },
@@ -750,6 +755,32 @@ describe('Publishing (e2e)', () => {
       (await get('/publish-jobs?platform=YOUTUBE&status=PUBLISHED').expect(200)).body.total,
     ).toBe(1);
     await get('/publish-jobs?status=DONE').expect(400);
+
+    // Post-publish analytics: read back from the platform (stand-in counts in mock mode).
+    expect((await get('/publish-jobs/stats').expect(200)).body).toMatchObject({
+      published: 1,
+      measured: 0,
+      views: 0,
+    });
+    expect((await post('/publish-jobs/stats/refresh').expect(200)).body).toEqual({
+      updated: 1,
+      failed: 0,
+    });
+    const read = (await get(`/publish-jobs/${a?.id ?? ''}`).expect(200)).body as Job & {
+      stats: { views: number; likes: number; comments: number; at: string } | null;
+    };
+    expect(read.stats?.views).toBeGreaterThan(0);
+    expect(read.stats?.likes).toBeGreaterThanOrEqual(0);
+    const sum = (await get('/publish-jobs/stats').expect(200)).body as { views: number };
+    expect(sum.views).toBe(read.stats?.views);
+    // Read again only when asked for one post; otherwise not within 15 minutes.
+    expect((await post('/publish-jobs/stats/refresh').expect(200)).body.updated).toBe(0);
+    expect(
+      (await post(`/publish-jobs/${a?.id ?? ''}/stats/refresh`).expect(200)).body.updated,
+    ).toBe(1);
+    expect((await post(`/publish-jobs/${c?.id ?? ''}/stats/refresh`).expect(409)).body.code).toBe(
+      'NOT_PUBLISHED',
+    );
 
     // Calendar range: a post sits on the day it went out, else when it is due, else when made.
     await t.prisma.publishJob.update({

@@ -30,6 +30,22 @@ const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   TIKTOK: 'TikTok',
 };
 
+const fmt = new Intl.NumberFormat('en', { notation: 'compact' });
+/** "1.2K views · 80 likes · 5 comments", leaving out what the platform does not give. */
+export function statLine(s: {
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+}) {
+  return [
+    s.views === null ? null : `${fmt.format(s.views)} views`,
+    s.likes === null ? null : `${fmt.format(s.likes)} likes`,
+    s.comments === null ? null : `${fmt.format(s.comments)} comments`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /** Publishing (PRD §9, P12-FE-03): every post with its status, logs, retry and cancel. */
 export function PublishingHistory({ videoId, status }: { videoId?: string; status?: string }) {
   const [filters, setFilters] = useState<PublishFilters>({
@@ -207,6 +223,14 @@ function JobRow({
           <a href={job.remoteUrl} target="_blank" rel="noreferrer" className={link}>
             View post
           </a>
+        ) : null}
+        {job.stats ? (
+          <span
+            className="text-xs text-zinc-500 tabular-nums"
+            title={`Read ${formatDate(job.stats.at)}`}
+          >
+            {statLine(job.stats)}
+          </span>
         ) : null}
         <button type="button" className={link} onClick={onToggle} aria-expanded={open}>
           {open ? 'Hide details' : 'Details'}

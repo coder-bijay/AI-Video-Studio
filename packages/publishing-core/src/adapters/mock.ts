@@ -6,6 +6,7 @@ import {
   PlatformError,
   type PublishContext,
   type PublishMetadata,
+  type PostStats,
   type RemoteStatus,
   type SocialAdapter,
   type TokenSet,
@@ -137,6 +138,19 @@ export class MockSocialAdapter implements SocialAdapter {
 
   private url(id: string) {
     return `https://mock.social.invalid/${this.platform.toLowerCase()}/${id}`;
+  }
+
+  /** Stand-in counts that grow with the post's age, so analytics can be shown and tested. */
+  stats(_ctx: PublishContext, remotePostId: string): Promise<PostStats> {
+    const p = MockSocialAdapter.posts.get(remotePostId);
+    const seed = createHash('sha256').update(remotePostId).digest().readUInt16BE(0);
+    const hours = p ? Math.max(1, (Date.now() - p.at.getTime()) / 3_600_000) : 1;
+    const views = Math.round((50 + (seed % 450)) * Math.log2(1 + hours));
+    return Promise.resolve({
+      views,
+      likes: Math.round(views * (0.04 + (seed % 7) / 100)),
+      comments: Math.round(views * 0.006),
+    });
   }
 
   status(_ctx: PublishContext, remoteId: string): Promise<RemoteStatus> {

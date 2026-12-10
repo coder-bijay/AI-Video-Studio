@@ -1196,6 +1196,11 @@ model PublishJob {
   remoteId        String?
   remotePostId    String?
   remoteUrl       String?
+  /// Post-publish analytics, read back from the platform (null: not read, or not given).
+  statsViews      Int?
+  statsLikes      Int?
+  statsComments   Int?
+  statsAt         DateTime?
   attempts        Int            @default(0)
   polls           Int            @default(0)
   error           String?

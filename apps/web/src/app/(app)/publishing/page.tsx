@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/ui/states';
 import { PublishingCalendar } from '@/features/publishing/publishing-calendar';
 import { PublishingHistory } from '@/features/publishing/publishing-history';
+import { StatsSummary } from '@/features/publishing/stats-summary';
 
 const tab = (on: boolean) =>
   `rounded-md px-3 py-1.5 text-sm font-medium ${on ? 'bg-white shadow-sm dark:bg-zinc-800' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'}`;
@@ -21,6 +22,7 @@ export default function PublishingPage() {
         icon="send"
         description="Every post and scheduled post, per account. Failed posts can be retried; scheduled ones can be cancelled until they are sent."
       />
+      {videoId ? null : <StatsSummary />}
       {videoId ? null : (
         <nav
           aria-label="View"

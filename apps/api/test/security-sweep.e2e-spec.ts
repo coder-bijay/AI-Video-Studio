@@ -50,6 +50,8 @@ describe('Security sweep (e2e)', () => {
     'GET /social-accounts',
     'POST /social-accounts/:platform/callback',
     'GET /publish-jobs',
+    'GET /publish-jobs/stats',
+    'POST /publish-jobs/stats/refresh',
     'GET /dashboard',
     'GET /notifications',
     'POST /notifications/read',

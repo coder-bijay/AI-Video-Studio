@@ -63,6 +63,13 @@ export interface PublishJobView {
   status: PublishStatus;
   remotePostId: string | null;
   remoteUrl: string | null;
+  /** Post-publish analytics; null until read. A count is null when the platform gives none. */
+  stats: {
+    views: number | null;
+    likes: number | null;
+    comments: number | null;
+    at: string;
+  } | null;
   attempts: number;
   error: string | null;
   errorKind: string | null;
@@ -166,6 +173,34 @@ export function usePublish(videoId: string) {
       }>(`/videos/${videoId}/${body.schedule ? 'schedule' : 'publish'}`, body),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: publishKeys.all });
+    },
+  });
+}
+
+export interface StatsSummary {
+  published: number;
+  measured: number;
+  views: number;
+  likes: number;
+  comments: number;
+  lastReadAt: string | null;
+}
+
+export function usePublishStats() {
+  return useQuery({
+    queryKey: ['publish-stats'],
+    queryFn: () => api.get<StatsSummary>('/publish-jobs/stats'),
+  });
+}
+
+/** Reads views, likes and comments back from the platforms (the server skips fresh ones). */
+export function useRefreshStats() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<{ updated: number; failed: number }>('/publish-jobs/stats/refresh'),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: publishKeys.all });
+      void qc.invalidateQueries({ queryKey: ['publish-stats'] });
     },
   });
 }

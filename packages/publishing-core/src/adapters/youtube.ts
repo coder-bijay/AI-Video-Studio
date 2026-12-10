@@ -6,6 +6,7 @@ import {
   PlatformError,
   type PublishContext,
   type PublishMetadata,
+  type PostStats,
   type RemoteAccount,
   type RemoteStatus,
   type SocialAdapter,
@@ -13,6 +14,9 @@ import {
   type UploadResult,
   type VideoFile,
 } from '../types.js';
+
+const num = (v: unknown) =>
+  v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v);
 
 const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
@@ -195,6 +199,24 @@ export class YouTubeAdapter implements SocialAdapter {
       ).catch(() => undefined);
     }
     return { remoteId: data.id };
+  }
+
+  /** Views, likes and comments (youtube.readonly, already granted). */
+  async stats(ctx: PublishContext, id: string): Promise<PostStats> {
+    const { data } = await request<{
+      items?: { statistics?: { viewCount?: string; likeCount?: string; commentCount?: string } }[];
+    }>(
+      this.f,
+      `${API}/videos?part=statistics&id=${encodeURIComponent(id)}`,
+      'Reading YouTube views',
+      { headers: this.auth(ctx.accessToken) },
+    );
+    const st = data.items?.[0]?.statistics;
+    return {
+      views: num(st?.viewCount),
+      likes: num(st?.likeCount),
+      comments: num(st?.commentCount),
+    };
   }
 
   async status(ctx: PublishContext, remoteId: string): Promise<RemoteStatus> {

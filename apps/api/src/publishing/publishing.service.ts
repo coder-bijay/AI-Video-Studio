@@ -57,6 +57,15 @@ export const toPublishJobView = (j: JobRow) => ({
   status: j.status,
   remotePostId: j.remotePostId,
   remoteUrl: j.remoteUrl,
+  stats:
+    j.statsAt === null
+      ? null
+      : {
+          views: j.statsViews,
+          likes: j.statsLikes,
+          comments: j.statsComments,
+          at: j.statsAt.toISOString(),
+        },
   attempts: j.attempts,
   error: j.error,
   errorKind: j.errorKind,
@@ -589,6 +598,78 @@ export class PublishingService {
       }),
     ]);
     return { items: rows.map(toPublishJobView), total, page: q.page, pageSize: q.pageSize };
+  }
+
+  /**
+   * Post-publish analytics: reads views, likes and comments back from each platform for the
+   * owner's published posts of the last 90 days (or one post), at most 30 per call, skipping
+   * posts read in the last 15 minutes unless one post is asked for. One post's failure (an
+   * expired account, a deleted post) is counted and never stops the others.
+   */
+  async refreshStats(ownerId: string, id?: string) {
+    if (id) await this.job(ownerId, id); // 404 for another owner's post
+    const now = Date.now();
+    const posts = await this.prisma.publishJob.findMany({
+      where: {
+        ownerId,
+        status: 'PUBLISHED',
+        remotePostId: { not: null },
+        ...(id
+          ? { id }
+          : {
+              publishedAt: { gte: new Date(now - 90 * 86_400_000) },
+              OR: [{ statsAt: null }, { statsAt: { lt: new Date(now - 15 * 60_000) } }],
+            }),
+      },
+      include: { socialAccount: true },
+      orderBy: { publishedAt: 'desc' },
+      take: 30,
+    });
+    if (id && !posts.length)
+      throw conflict('NOT_PUBLISHED', 'Only published posts have views and likes to read');
+    let updated = 0;
+    let failed = 0;
+    for (const p of posts) {
+      try {
+        if (p.socialAccount.status !== 'CONNECTED') throw new Error('account not connected');
+        const s = await this.social.postStats(p.socialAccount, p.remotePostId ?? '');
+        await this.prisma.publishJob.update({
+          where: { id: p.id },
+          data: {
+            statsViews: s.views,
+            statsLikes: s.likes,
+            statsComments: s.comments,
+            statsAt: new Date(),
+          },
+        });
+        updated++;
+      } catch (err) {
+        failed++;
+        this.logger.warn({ jobId: p.id, reason: (err as Error).message }, 'post stats not read');
+      }
+    }
+    return { updated, failed };
+  }
+
+  /** Totals over the owner's published posts that have been read at least once. */
+  async statsSummary(ownerId: string) {
+    const [agg, posts] = await Promise.all([
+      this.prisma.publishJob.aggregate({
+        where: { ownerId, status: 'PUBLISHED', statsAt: { not: null } },
+        _sum: { statsViews: true, statsLikes: true, statsComments: true },
+        _max: { statsAt: true },
+        _count: { _all: true },
+      }),
+      this.prisma.publishJob.count({ where: { ownerId, status: 'PUBLISHED' } }),
+    ]);
+    return {
+      published: posts,
+      measured: agg._count._all,
+      views: agg._sum.statsViews ?? 0,
+      likes: agg._sum.statsLikes ?? 0,
+      comments: agg._sum.statsComments ?? 0,
+      lastReadAt: agg._max.statsAt?.toISOString() ?? null,
+    };
   }
 
   private async job(ownerId: string, id: string) {

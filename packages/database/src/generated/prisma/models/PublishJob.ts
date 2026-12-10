@@ -28,12 +28,18 @@ export type AggregatePublishJob = {
 
 export type PublishJobAvgAggregateOutputType = {
   revision: number | null
+  statsViews: number | null
+  statsLikes: number | null
+  statsComments: number | null
   attempts: number | null
   polls: number | null
 }
 
 export type PublishJobSumAggregateOutputType = {
   revision: number | null
+  statsViews: number | null
+  statsLikes: number | null
+  statsComments: number | null
   attempts: number | null
   polls: number | null
 }
@@ -57,6 +63,10 @@ export type PublishJobMinAggregateOutputType = {
   remoteId: string | null
   remotePostId: string | null
   remoteUrl: string | null
+  statsViews: number | null
+  statsLikes: number | null
+  statsComments: number | null
+  statsAt: Date | null
   attempts: number | null
   polls: number | null
   error: string | null
@@ -87,6 +97,10 @@ export type PublishJobMaxAggregateOutputType = {
   remoteId: string | null
   remotePostId: string | null
   remoteUrl: string | null
+  statsViews: number | null
+  statsLikes: number | null
+  statsComments: number | null
+  statsAt: Date | null
   attempts: number | null
   polls: number | null
   error: string | null
@@ -118,6 +132,10 @@ export type PublishJobCountAggregateOutputType = {
   remoteId: number
   remotePostId: number
   remoteUrl: number
+  statsViews: number
+  statsLikes: number
+  statsComments: number
+  statsAt: number
   attempts: number
   polls: number
   error: number
@@ -133,12 +151,18 @@ export type PublishJobCountAggregateOutputType = {
 
 export type PublishJobAvgAggregateInputType = {
   revision?: true
+  statsViews?: true
+  statsLikes?: true
+  statsComments?: true
   attempts?: true
   polls?: true
 }
 
 export type PublishJobSumAggregateInputType = {
   revision?: true
+  statsViews?: true
+  statsLikes?: true
+  statsComments?: true
   attempts?: true
   polls?: true
 }
@@ -162,6 +186,10 @@ export type PublishJobMinAggregateInputType = {
   remoteId?: true
   remotePostId?: true
   remoteUrl?: true
+  statsViews?: true
+  statsLikes?: true
+  statsComments?: true
+  statsAt?: true
   attempts?: true
   polls?: true
   error?: true
@@ -192,6 +220,10 @@ export type PublishJobMaxAggregateInputType = {
   remoteId?: true
   remotePostId?: true
   remoteUrl?: true
+  statsViews?: true
+  statsLikes?: true
+  statsComments?: true
+  statsAt?: true
   attempts?: true
   polls?: true
   error?: true
@@ -223,6 +255,10 @@ export type PublishJobCountAggregateInputType = {
   remoteId?: true
   remotePostId?: true
   remoteUrl?: true
+  statsViews?: true
+  statsLikes?: true
+  statsComments?: true
+  statsAt?: true
   attempts?: true
   polls?: true
   error?: true
@@ -341,6 +377,10 @@ export type PublishJobGroupByOutputType = {
   remoteId: string | null
   remotePostId: string | null
   remoteUrl: string | null
+  statsViews: number | null
+  statsLikes: number | null
+  statsComments: number | null
+  statsAt: Date | null
   attempts: number
   polls: number
   error: string | null
@@ -395,6 +435,10 @@ export type PublishJobWhereInput = {
   remoteId?: Prisma.StringNullableFilter<"PublishJob"> | string | null
   remotePostId?: Prisma.StringNullableFilter<"PublishJob"> | string | null
   remoteUrl?: Prisma.StringNullableFilter<"PublishJob"> | string | null
+  statsViews?: Prisma.IntNullableFilter<"PublishJob"> | number | null
+  statsLikes?: Prisma.IntNullableFilter<"PublishJob"> | number | null
+  statsComments?: Prisma.IntNullableFilter<"PublishJob"> | number | null
+  statsAt?: Prisma.DateTimeNullableFilter<"PublishJob"> | Date | string | null
   attempts?: Prisma.IntFilter<"PublishJob"> | number
   polls?: Prisma.IntFilter<"PublishJob"> | number
   error?: Prisma.StringNullableFilter<"PublishJob"> | string | null
@@ -431,6 +475,10 @@ export type PublishJobOrderByWithRelationInput = {
   remoteId?: Prisma.SortOrderInput | Prisma.SortOrder
   remotePostId?: Prisma.SortOrderInput | Prisma.SortOrder
   remoteUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  statsViews?: Prisma.SortOrderInput | Prisma.SortOrder
+  statsLikes?: Prisma.SortOrderInput | Prisma.SortOrder
+  statsComments?: Prisma.SortOrderInput | Prisma.SortOrder
+  statsAt?: Prisma.SortOrderInput | Prisma.SortOrder
   attempts?: Prisma.SortOrder
   polls?: Prisma.SortOrder
   error?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -470,6 +518,10 @@ export type PublishJobWhereUniqueInput = Prisma.AtLeast<{
   remoteId?: Prisma.StringNullableFilter<"PublishJob"> | string | null
   remotePostId?: Prisma.StringNullableFilter<"PublishJob"> | string | null
   remoteUrl?: Prisma.StringNullableFilter<"PublishJob"> | string | null
+  statsViews?: Prisma.IntNullableFilter<"PublishJob"> | number | null
+  statsLikes?: Prisma.IntNullableFilter<"PublishJob"> | number | null
+  statsComments?: Prisma.IntNullableFilter<"PublishJob"> | number | null
+  statsAt?: Prisma.DateTimeNullableFilter<"PublishJob"> | Date | string | null
   attempts?: Prisma.IntFilter<"PublishJob"> | number
   polls?: Prisma.IntFilter<"PublishJob"> | number
   error?: Prisma.StringNullableFilter<"PublishJob"> | string | null
@@ -506,6 +558,10 @@ export type PublishJobOrderByWithAggregationInput = {
   remoteId?: Prisma.SortOrderInput | Prisma.SortOrder
   remotePostId?: Prisma.SortOrderInput | Prisma.SortOrder
   remoteUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  statsViews?: Prisma.SortOrderInput | Prisma.SortOrder
+  statsLikes?: Prisma.SortOrderInput | Prisma.SortOrder
+  statsComments?: Prisma.SortOrderInput | Prisma.SortOrder
+  statsAt?: Prisma.SortOrderInput | Prisma.SortOrder
   attempts?: Prisma.SortOrder
   polls?: Prisma.SortOrder
   error?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -545,6 +601,10 @@ export type PublishJobScalarWhereWithAggregatesInput = {
   remoteId?: Prisma.StringNullableWithAggregatesFilter<"PublishJob"> | string | null
   remotePostId?: Prisma.StringNullableWithAggregatesFilter<"PublishJob"> | string | null
   remoteUrl?: Prisma.StringNullableWithAggregatesFilter<"PublishJob"> | string | null
+  statsViews?: Prisma.IntNullableWithAggregatesFilter<"PublishJob"> | number | null
+  statsLikes?: Prisma.IntNullableWithAggregatesFilter<"PublishJob"> | number | null
+  statsComments?: Prisma.IntNullableWithAggregatesFilter<"PublishJob"> | number | null
+  statsAt?: Prisma.DateTimeNullableWithAggregatesFilter<"PublishJob"> | Date | string | null
   attempts?: Prisma.IntWithAggregatesFilter<"PublishJob"> | number
   polls?: Prisma.IntWithAggregatesFilter<"PublishJob"> | number
   error?: Prisma.StringNullableWithAggregatesFilter<"PublishJob"> | string | null
@@ -572,6 +632,10 @@ export type PublishJobCreateInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -608,6 +672,10 @@ export type PublishJobUncheckedCreateInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -636,6 +704,10 @@ export type PublishJobUpdateInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -672,6 +744,10 @@ export type PublishJobUncheckedUpdateInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -704,6 +780,10 @@ export type PublishJobCreateManyInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -731,6 +811,10 @@ export type PublishJobUpdateManyMutationInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -762,6 +846,10 @@ export type PublishJobUncheckedUpdateManyInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -803,6 +891,10 @@ export type PublishJobCountOrderByAggregateInput = {
   remoteId?: Prisma.SortOrder
   remotePostId?: Prisma.SortOrder
   remoteUrl?: Prisma.SortOrder
+  statsViews?: Prisma.SortOrder
+  statsLikes?: Prisma.SortOrder
+  statsComments?: Prisma.SortOrder
+  statsAt?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
   polls?: Prisma.SortOrder
   error?: Prisma.SortOrder
@@ -816,6 +908,9 @@ export type PublishJobCountOrderByAggregateInput = {
 
 export type PublishJobAvgOrderByAggregateInput = {
   revision?: Prisma.SortOrder
+  statsViews?: Prisma.SortOrder
+  statsLikes?: Prisma.SortOrder
+  statsComments?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
   polls?: Prisma.SortOrder
 }
@@ -839,6 +934,10 @@ export type PublishJobMaxOrderByAggregateInput = {
   remoteId?: Prisma.SortOrder
   remotePostId?: Prisma.SortOrder
   remoteUrl?: Prisma.SortOrder
+  statsViews?: Prisma.SortOrder
+  statsLikes?: Prisma.SortOrder
+  statsComments?: Prisma.SortOrder
+  statsAt?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
   polls?: Prisma.SortOrder
   error?: Prisma.SortOrder
@@ -869,6 +968,10 @@ export type PublishJobMinOrderByAggregateInput = {
   remoteId?: Prisma.SortOrder
   remotePostId?: Prisma.SortOrder
   remoteUrl?: Prisma.SortOrder
+  statsViews?: Prisma.SortOrder
+  statsLikes?: Prisma.SortOrder
+  statsComments?: Prisma.SortOrder
+  statsAt?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
   polls?: Prisma.SortOrder
   error?: Prisma.SortOrder
@@ -882,6 +985,9 @@ export type PublishJobMinOrderByAggregateInput = {
 
 export type PublishJobSumOrderByAggregateInput = {
   revision?: Prisma.SortOrder
+  statsViews?: Prisma.SortOrder
+  statsLikes?: Prisma.SortOrder
+  statsComments?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
   polls?: Prisma.SortOrder
 }
@@ -1093,6 +1199,10 @@ export type PublishJobCreateWithoutOwnerInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1127,6 +1237,10 @@ export type PublishJobUncheckedCreateWithoutOwnerInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1188,6 +1302,10 @@ export type PublishJobScalarWhereInput = {
   remoteId?: Prisma.StringNullableFilter<"PublishJob"> | string | null
   remotePostId?: Prisma.StringNullableFilter<"PublishJob"> | string | null
   remoteUrl?: Prisma.StringNullableFilter<"PublishJob"> | string | null
+  statsViews?: Prisma.IntNullableFilter<"PublishJob"> | number | null
+  statsLikes?: Prisma.IntNullableFilter<"PublishJob"> | number | null
+  statsComments?: Prisma.IntNullableFilter<"PublishJob"> | number | null
+  statsAt?: Prisma.DateTimeNullableFilter<"PublishJob"> | Date | string | null
   attempts?: Prisma.IntFilter<"PublishJob"> | number
   polls?: Prisma.IntFilter<"PublishJob"> | number
   error?: Prisma.StringNullableFilter<"PublishJob"> | string | null
@@ -1215,6 +1333,10 @@ export type PublishJobCreateWithoutVideoInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1249,6 +1371,10 @@ export type PublishJobUncheckedCreateWithoutVideoInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1303,6 +1429,10 @@ export type PublishJobCreateWithoutSocialAccountInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1337,6 +1467,10 @@ export type PublishJobUncheckedCreateWithoutSocialAccountInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1391,6 +1525,10 @@ export type PublishJobCreateWithoutRequestInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1425,6 +1563,10 @@ export type PublishJobUncheckedCreateWithoutRequestInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1479,6 +1621,10 @@ export type PublishJobCreateWithoutLogsInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1514,6 +1660,10 @@ export type PublishJobUncheckedCreateWithoutLogsInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1557,6 +1707,10 @@ export type PublishJobUpdateWithoutLogsInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1592,6 +1746,10 @@ export type PublishJobUncheckedUpdateWithoutLogsInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1622,6 +1780,10 @@ export type PublishJobCreateManyOwnerInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1649,6 +1811,10 @@ export type PublishJobUpdateWithoutOwnerInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1683,6 +1849,10 @@ export type PublishJobUncheckedUpdateWithoutOwnerInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1714,6 +1884,10 @@ export type PublishJobUncheckedUpdateManyWithoutOwnerInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1744,6 +1918,10 @@ export type PublishJobCreateManyVideoInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1771,6 +1949,10 @@ export type PublishJobUpdateWithoutVideoInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1805,6 +1987,10 @@ export type PublishJobUncheckedUpdateWithoutVideoInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1836,6 +2022,10 @@ export type PublishJobUncheckedUpdateManyWithoutVideoInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1866,6 +2056,10 @@ export type PublishJobCreateManySocialAccountInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -1893,6 +2087,10 @@ export type PublishJobUpdateWithoutSocialAccountInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1927,6 +2125,10 @@ export type PublishJobUncheckedUpdateWithoutSocialAccountInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1958,6 +2160,10 @@ export type PublishJobUncheckedUpdateManyWithoutSocialAccountInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1988,6 +2194,10 @@ export type PublishJobCreateManyRequestInput = {
   remoteId?: string | null
   remotePostId?: string | null
   remoteUrl?: string | null
+  statsViews?: number | null
+  statsLikes?: number | null
+  statsComments?: number | null
+  statsAt?: Date | string | null
   attempts?: number
   polls?: number
   error?: string | null
@@ -2015,6 +2225,10 @@ export type PublishJobUpdateWithoutRequestInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2049,6 +2263,10 @@ export type PublishJobUncheckedUpdateWithoutRequestInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2080,6 +2298,10 @@ export type PublishJobUncheckedUpdateManyWithoutRequestInput = {
   remoteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remotePostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remoteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statsViews?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsLikes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsComments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  statsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
   polls?: Prisma.IntFieldUpdateOperationsInput | number
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2142,6 +2364,10 @@ export type PublishJobSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   remoteId?: boolean
   remotePostId?: boolean
   remoteUrl?: boolean
+  statsViews?: boolean
+  statsLikes?: boolean
+  statsComments?: boolean
+  statsAt?: boolean
   attempts?: boolean
   polls?: boolean
   error?: boolean
@@ -2179,6 +2405,10 @@ export type PublishJobSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   remoteId?: boolean
   remotePostId?: boolean
   remoteUrl?: boolean
+  statsViews?: boolean
+  statsLikes?: boolean
+  statsComments?: boolean
+  statsAt?: boolean
   attempts?: boolean
   polls?: boolean
   error?: boolean
@@ -2214,6 +2444,10 @@ export type PublishJobSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   remoteId?: boolean
   remotePostId?: boolean
   remoteUrl?: boolean
+  statsViews?: boolean
+  statsLikes?: boolean
+  statsComments?: boolean
+  statsAt?: boolean
   attempts?: boolean
   polls?: boolean
   error?: boolean
@@ -2249,6 +2483,10 @@ export type PublishJobSelectScalar = {
   remoteId?: boolean
   remotePostId?: boolean
   remoteUrl?: boolean
+  statsViews?: boolean
+  statsLikes?: boolean
+  statsComments?: boolean
+  statsAt?: boolean
   attempts?: boolean
   polls?: boolean
   error?: boolean
@@ -2260,7 +2498,7 @@ export type PublishJobSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PublishJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "requestId" | "contentItemId" | "videoId" | "revision" | "checksum" | "format" | "approvalId" | "socialAccountId" | "platform" | "metadata" | "scheduledAt" | "timezone" | "status" | "marker" | "remoteId" | "remotePostId" | "remoteUrl" | "attempts" | "polls" | "error" | "errorKind" | "startedAt" | "publishedAt" | "cancelledAt" | "createdAt" | "updatedAt", ExtArgs["result"]["publishJob"]>
+export type PublishJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "requestId" | "contentItemId" | "videoId" | "revision" | "checksum" | "format" | "approvalId" | "socialAccountId" | "platform" | "metadata" | "scheduledAt" | "timezone" | "status" | "marker" | "remoteId" | "remotePostId" | "remoteUrl" | "statsViews" | "statsLikes" | "statsComments" | "statsAt" | "attempts" | "polls" | "error" | "errorKind" | "startedAt" | "publishedAt" | "cancelledAt" | "createdAt" | "updatedAt", ExtArgs["result"]["publishJob"]>
 export type PublishJobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   request?: boolean | Prisma.PublishRequestDefaultArgs<ExtArgs>
@@ -2326,6 +2564,13 @@ export type $PublishJobPayload<ExtArgs extends runtime.Types.Extensions.Internal
     remoteId: string | null
     remotePostId: string | null
     remoteUrl: string | null
+    /**
+     * Post-publish analytics, read back from the platform (null: not read, or not given).
+     */
+    statsViews: number | null
+    statsLikes: number | null
+    statsComments: number | null
+    statsAt: Date | null
     attempts: number
     polls: number
     error: string | null
@@ -2782,6 +3027,10 @@ export interface PublishJobFieldRefs {
   readonly remoteId: Prisma.FieldRef<"PublishJob", 'String'>
   readonly remotePostId: Prisma.FieldRef<"PublishJob", 'String'>
   readonly remoteUrl: Prisma.FieldRef<"PublishJob", 'String'>
+  readonly statsViews: Prisma.FieldRef<"PublishJob", 'Int'>
+  readonly statsLikes: Prisma.FieldRef<"PublishJob", 'Int'>
+  readonly statsComments: Prisma.FieldRef<"PublishJob", 'Int'>
+  readonly statsAt: Prisma.FieldRef<"PublishJob", 'DateTime'>
   readonly attempts: Prisma.FieldRef<"PublishJob", 'Int'>
   readonly polls: Prisma.FieldRef<"PublishJob", 'Int'>
   readonly error: Prisma.FieldRef<"PublishJob", 'String'>
