@@ -32,6 +32,12 @@ export const workerConfigSchema = baseEnvSchema
     /** Deprecated: any value means the in-house illustrations (stock photos were removed). */
     STOCK_IMAGE_PROVIDER: optional(z.string()),
     VOICE_PROVIDER: optional(z.enum(['elevenlabs', 'azure', 'espeak'])),
+    /**
+     * Free natural Nepali voice for song mode: path to the Piper ne_NP voice (.onnx, with its
+     * .onnx.json beside it) and the speaker (0-17). Unset: songs use espeak-ng.
+     */
+    NEPALI_VOICE_MODEL: optional(z.string().min(1)),
+    NEPALI_VOICE_SPEAKER: z.coerce.number().int().min(0).max(17).default(13),
     /** Azure AI Speech, free F0 tier: natural Nepali and kids' voices. Needs AZURE_SPEECH_REGION. */
     AZURE_SPEECH_KEY: optional(z.string().min(1)),
     AZURE_SPEECH_REGION: optional(z.string().regex(/^[a-z0-9]+$/)),

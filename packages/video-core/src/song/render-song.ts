@@ -93,7 +93,9 @@ export async function makeSongAudio(
     (d, t) => {
       progress('singing', d, t);
     },
-  );
+  ).finally(() => {
+    voice.close();
+  });
   progress('backing track');
   const backing = renderBacking(plan, spec.music?.style ?? 'playful');
   const fx = new Float32Array(backing.length);

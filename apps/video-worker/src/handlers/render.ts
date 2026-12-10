@@ -48,6 +48,8 @@ export interface RenderDeps {
   adapters: MediaAdapters;
   logger: Logger;
   tempDir: string;
+  /** A natural Nepali voice for songs (Piper .onnx model); espeak-ng is used without it. */
+  nepaliVoice?: { model: string; speaker: number } | null;
 }
 
 interface RenderSettings {
@@ -157,6 +159,7 @@ export function createRenderHandler({
   adapters,
   logger,
   tempDir,
+  nepaliVoice = null,
 }: RenderDeps): JobHandler {
   return async (job, _token, signal) => {
     const parsed = renderJobPayloadSchema.safeParse(job.data);
@@ -330,7 +333,13 @@ export function createRenderHandler({
               title: content.data.title,
               bpm: content.data.music.bpm || 100,
               sections,
-              voice: { language: video.language === 'ne' ? 'ne' : 'en', signal },
+              voice: {
+                language: video.language === 'ne' ? 'ne' : 'en',
+                signal,
+                ...(video.language === 'ne' && nepaliVoice
+                  ? { natural: { ...nepaliVoice, lengthScale: 1.08 } }
+                  : {}),
+              },
             },
             join(dir, 'song'),
           );
