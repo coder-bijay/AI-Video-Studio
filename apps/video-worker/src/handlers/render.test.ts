@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -16,7 +17,16 @@ import {
 } from '@uvs/video-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryStorage, resetDb } from '../test-utils.js';
-import { createRenderHandler, echoesNarration } from './render.js';
+import { createRenderHandler, echoesNarration, lyricLines, songSections } from './render.js';
+
+const hasEspeak = (() => {
+  try {
+    execFileSync('espeak-ng', ['--version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 const logger = createLogger({ service: 'test', level: 'silent' });
 let prisma: PrismaClient;
@@ -43,7 +53,13 @@ async function seed(
   storage: MemoryStorage,
   modes: ('TEMPLATE' | 'AI_ANIMATION')[],
   /** Phase 15 fields; left out, the script is stored as before Phase 15. */
-  extra: { music?: { mood: string; bpm: number }; sfx?: string[]; shades?: string[] } | null = null,
+  extra: {
+    music?: { mood: string; bpm: number };
+    sfx?: string[];
+    shades?: string[];
+    mode?: string;
+    song?: boolean;
+  } | null = null,
 ) {
   const user = await prisma.user.create({
     data: { email: `u${String(Date.now())}@x.test`, passwordHash: 'x', displayName: 'U' },
@@ -98,7 +114,7 @@ async function seed(
         metadata: { title: 't', description: 'd', caption: 'c', hashtags: [], thumbnailText: 't' },
         ...(extra
           ? {
-              mode: 'IDEA',
+              mode: extra.mode ?? 'IDEA',
               music: extra.music ?? { mood: 'NONE', bpm: 100 },
               characters: [],
               suggestions: [],
@@ -153,7 +169,14 @@ async function seed(
           ? 'HYBRID'
           : 'AI_ANIMATION'
         : 'TEMPLATE',
-      settings: { width: 180, height: 320, fps: 30, burnSubtitles: true, showTitle: true },
+      settings: {
+        width: 180,
+        height: 320,
+        fps: 30,
+        burnSubtitles: true,
+        showTitle: true,
+        ...(extra?.song ? { song: true } : {}),
+      },
     },
   });
   for (const [i, s] of scenes.entries()) {
@@ -232,6 +255,35 @@ describe('on-screen text', () => {
   });
 });
 
+describe('song mode lyrics', () => {
+  it('sings each line of a scene: its own line breaks, else one per sentence', () => {
+    expect(lyricLines('Meow meow, little cat,\nWhere is your hat?')).toEqual([
+      'Meow meow, little cat,',
+      'Where is your hat?',
+    ]);
+    expect(lyricLines('बिरालो आयो। म्याउँ म्याउँ गर्यो!')).toEqual(['बिरालो आयो।', 'म्याउँ म्याउँ गर्यो!']);
+    expect(lyricLines('  ')).toEqual([]);
+  });
+
+  it('makes one section per scene, with an intro and music for scenes with no words', () => {
+    const s = songSections([
+      { narration: 'Cats purr.', onScreenText: 'Purr!' },
+      { narration: '', onScreenText: '' },
+    ]);
+    expect(s).toEqual([
+      {
+        id: 'scene-1',
+        title: 'Purr!',
+        heading: null,
+        kind: 'SUNG',
+        lines: ['Cats purr.'],
+        leadInBars: 2,
+      },
+      { id: 'scene-2', title: 'Part 2', heading: null, kind: 'SUNG', lines: [], leadInBars: 2 },
+    ]);
+  });
+});
+
 describe('video.render handler (P09-WK-01..07)', () => {
   beforeAll(async () => {
     prisma = createPrismaClient(process.env.DATABASE_URL ?? '');
@@ -295,6 +347,36 @@ describe('video.render handler (P09-WK-01..07)', () => {
     );
     expect(existsSync(join(tempDir, 'videos', s.video.id))).toBe(false); // temp files cleaned (P09-WK-07)
   }, 60_000);
+
+  it.runIf(hasEspeak)(
+    'sings a kids rhyme on the beat with karaoke lyrics when song mode is on (Phase 25)',
+    async () => {
+      const storage = new MemoryStorage();
+      const s = await seed(storage, ['TEMPLATE', 'TEMPLATE'], {
+        mode: 'KIDS_RHYME',
+        music: { mood: 'NURSERY', bpm: 110 },
+        song: true,
+      });
+      await createRenderHandler({ prisma, storage, adapters: adapters(), logger, tempDir })(
+        fakeJob(s.payload(s.gj.id)),
+        undefined,
+      );
+      const v = await prisma.video.findUniqueOrThrow({
+        where: { id: s.video.id },
+        include: { subtitleAsset: true, scenes: { orderBy: { index: 'asc' } } },
+      });
+      expect(v.status).toBe('READY');
+      expect((v.validation as { passed: boolean }).passed).toBe(true);
+      // Scenes follow the song: the first has a two-bar intro at 110 bpm (about 4.4 s).
+      expect(v.scenes[0]?.durationSec ?? 0).toBeGreaterThan(4);
+      expect(v.scenes[1]?.startSec).toBeCloseTo(v.scenes[0]?.durationSec ?? 0, 2);
+      const vtt = new TextDecoder().decode(
+        storage.objects.get(v.subtitleAsset?.storageKey ?? '')?.body,
+      );
+      expect(vtt).toContain('They purr when happy.');
+    },
+    180_000,
+  );
 
   it('renders extra formats of the same revision, each with its own checked file (Phase 22)', async () => {
     const storage = new MemoryStorage();

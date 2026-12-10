@@ -66,6 +66,7 @@ export class VideosService {
         music: true,
         musicVolume: 0.35,
         soundEffects: true,
+        song: false,
       },
     };
   }
@@ -183,9 +184,14 @@ export class VideosService {
       selections.find((s) => s.sceneIndex === i && s.role === role && s.asset.status === 'READY')
         ?.asset;
 
+    if (dto.song && v.mode !== 'KIDS_RHYME')
+      throw unprocessable('SONG_NEEDS_KIDS_RHYME', 'Only kids rhyme scripts can be sung');
+    // A sung video makes its own voice, so only the pictures are needed.
     const missing = v.scenes.flatMap((s, i) => [
       ...(pick(i, 'VISUAL') ? [] : [{ scene: i + 1, role: 'VISUAL' }]),
-      ...(s.narration.trim() && !pick(i, 'VOICE') ? [{ scene: i + 1, role: 'VOICE' }] : []),
+      ...(!dto.song && s.narration.trim() && !pick(i, 'VOICE')
+        ? [{ scene: i + 1, role: 'VOICE' }]
+        : []),
     ]);
     if (missing.length)
       throw unprocessable(
@@ -233,6 +239,7 @@ export class VideosService {
       music: dto.music,
       musicVolume: dto.musicVolume,
       soundEffects: dto.soundEffects,
+      song: dto.song,
       watermark,
       brand,
       extraOutputs: dto.extraOutputs.map((preset) => ({ preset, ...OUTPUT_PRESETS[preset] })),

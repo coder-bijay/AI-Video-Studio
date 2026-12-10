@@ -218,6 +218,11 @@ export const renderVideoSchema = z
     musicVolume: z.number().min(0).max(1).default(0.35),
     /** Play the script's sound effects at scene starts. */
     soundEffects: z.boolean().default(true),
+    /**
+     * Kids rhymes only: sing the narration on the beat over an original nursery backing, with
+     * karaoke lyrics, instead of reading it (song mode). Music and effects come with the song.
+     */
+    song: z.boolean().default(false),
     /** Left out: the project's default watermark, if any. `null`: no watermark. */
     watermark: watermarkSchema.nullable().optional(),
   })

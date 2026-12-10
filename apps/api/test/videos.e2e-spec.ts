@@ -258,6 +258,7 @@ describe('Video rendering (e2e)', () => {
       music: true,
       musicVolume: 0.35,
       soundEffects: true,
+      song: false,
       watermark: null,
       brand: null,
       extraOutputs: [],
@@ -318,6 +319,10 @@ describe('Video rendering (e2e)', () => {
       (await post(`/script-versions/${versionId}/videos`, { mode: 'AI_ANIMATION' }).expect(422))
         .body.code,
     ).toBe('AI_ANIMATION_UNAVAILABLE');
+    // Only kids rhymes can be sung.
+    expect(
+      (await post(`/script-versions/${versionId}/videos`, { song: true }).expect(422)).body.code,
+    ).toBe('SONG_NEEDS_KIDS_RHYME');
     expect(
       (
         await post(`/script-versions/${versionId}/videos`, {

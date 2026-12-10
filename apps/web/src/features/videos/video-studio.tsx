@@ -247,6 +247,8 @@ function RenderForm({
   const [music, setMusic] = useState(true);
   const [musicVolume, setMusicVolume] = useState(35);
   const [soundEffects, setSfx] = useState(true);
+  const canSing = plan.mode === 'KIDS_RHYME';
+  const [song, setSong] = useState(false);
   const [mark, setMark] = useState(initialWatermark);
   const [markError, setMarkError] = useState<string | null>(null);
   const item = useContentItem(itemId);
@@ -286,6 +288,7 @@ function RenderForm({
           music,
           musicVolume: musicVolume / 100,
           soundEffects,
+          song: canSing && song,
         });
       }}
     >
@@ -473,6 +476,27 @@ function RenderForm({
           Sound effects
         </label>
       </div>
+
+      {canSing ? (
+        <label className="flex items-start gap-2 rounded-lg border border-fuchsia-200 bg-fuchsia-50 p-3 text-sm dark:border-fuchsia-900 dark:bg-fuchsia-950/40">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={song}
+            onChange={(e) => {
+              setSong(e.target.checked);
+            }}
+          />
+          <span>
+            <span className="font-semibold">Sing it</span>
+            <span className="block text-zinc-600 dark:text-zinc-400">
+              The rhyme is sung on the beat over original nursery music, with meows and claps, and
+              the lyrics light up word by word. Each scene lasts as long as its part of the song.
+              Replaces the voice-over, music and effects above.
+            </span>
+          </span>
+        </label>
+      ) : null}
 
       <WatermarkField
         value={mark}

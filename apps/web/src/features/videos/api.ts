@@ -48,6 +48,7 @@ export interface VideoView {
     music?: boolean;
     musicVolume?: number;
     soundEffects?: boolean;
+    song?: boolean;
     extraOutputs?: { preset: string; width: number; height: number }[];
   };
   checksum: string | null;
@@ -127,6 +128,8 @@ export interface RenderInput {
   music: boolean;
   musicVolume: number;
   soundEffects: boolean;
+  /** Kids rhymes: sing it with karaoke lyrics. */
+  song?: boolean;
   /** Left out: the project's default; null: none. */
   watermark?: Watermark | null;
 }
