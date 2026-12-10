@@ -13,6 +13,9 @@ const PHRASES = {
     hook: (t: string) => `Ever wondered about ${t}?`,
     intro: (t: string) => `Here is what the evidence says about ${t}.`,
     cta: 'Follow for more short, checked facts.',
+    /** Without verified facts nothing may sound checked: a plain opener and call to action. */
+    openIntro: (t: string) => `Let's take a look at ${t}.`,
+    plainCta: 'Follow for more.',
     storyCta: 'Follow for more stories.',
     ending: 'Thanks for watching.',
     story: 'And so the story goes on.',
@@ -59,6 +62,8 @@ const PHRASES = {
     hook: (t: string) => `के तपाईंले कहिल्यै ${t} बारे सोच्नुभएको छ?`,
     intro: (t: string) => `${t} बारे प्रमाणले के भन्छ, हेरौँ।`,
     cta: 'थप जाँचिएका तथ्यहरूका लागि फलो गर्नुहोस्।',
+    openIntro: (t: string) => `आउनुहोस्, ${t} बारे हेरौँ।`,
+    plainCta: 'थपका लागि फलो गर्नुहोस्।',
     storyCta: 'थप कथाहरूका लागि फलो गर्नुहोस्।',
     ending: 'हेर्नुभएकोमा धन्यवाद।',
     story: 'र कथा यसरी अगाडि बढ्छ।',
@@ -144,6 +149,9 @@ export function storyGoal(prompt: string): string | null {
   // Only a present-tense action ("learns", "finds"); not "is", "was", "has", "can", "will" ...
   if (!/s$/.test(first) || /^(is|was|has|does|lives|loves)$/.test(first)) return null;
   if (/\b(i|me|my|we|us|our|you|your)\b/.test(phrase)) return null;
+  // "who wants to learn to swim": the story says "wanted to …", so the goal is "learn to swim".
+  if (/^(wants|wishes|hopes|needs|tries|longs|plans|dreams)$/.test(first) && rest[0] === 'to')
+    return rest.length > 1 ? rest.slice(1).join(' ') : null;
   return [baseVerb(first), ...rest].join(' ');
 }
 /** File names and system titles say nothing to a viewer ("IMG_2041.jpg", "Poster · … · revision 3"). */
@@ -381,7 +389,11 @@ const writeIdea: Writer = (ctx, h) => {
   const story = fictional || mixed;
   const hook =
     ctx.brief.hook || (story ? h.p.storyHook(capital(h.topic)) : h.p.hook(inSentence(h.topic)));
-  const cta = ctx.brief.cta || ctx.rules.style.callToAction || (story ? h.p.storyCta : h.p.cta);
+  const verified = ctx.claims.some((c) => c.type === 'FACTUAL');
+  const cta =
+    ctx.brief.cta ||
+    ctx.rules.style.callToAction ||
+    (story ? h.p.storyCta : verified ? h.p.cta : h.p.plainCta);
   const creative = ctx.claims.filter((c) => c.type === 'CREATIVE' && c.text);
   const beats = (
     creative.length ? creative.map((c) => c.text) : h.p.storyBeats(h.subject, h.goal)
@@ -391,7 +403,11 @@ const writeIdea: Writer = (ctx, h) => {
     : mixed
       ? [...beats.slice(0, 2), ...h.claimScenes(), ...beats.slice(2).slice(-1)]
       : h.claimScenes();
-  const intro = story ? '' : h.p.intro(inSentence(h.topic));
+  const intro = story
+    ? ''
+    : verified
+      ? h.p.intro(inSentence(h.topic))
+      : h.p.openIntro(inSentence(h.topic));
   return {
     scenes: [
       h.scene('HOOK', hook, { sfx: h.fx('WHOOSH') }),
@@ -936,14 +952,16 @@ export function heuristicTranslate(
   topic = bareTopic(topic);
   // Only the generic IDEA framing has known equivalents; the user's own words are kept as written.
   const generic = source.mode === 'IDEA';
+  // An intro only speaks of evidence when the script carries verified facts.
+  const introOf = source.scenes.some((s) => s.factual) ? p.intro : p.openIntro;
   const fixed: Partial<Record<Scene['kind'], string>> = generic
-    ? { HOOK: p.hook(topic), INTRO: p.intro(topic), ENDING: p.ending }
+    ? { HOOK: p.hook(topic), INTRO: introOf(topic), ENDING: p.ending }
     : {};
   return {
     ...source,
     language: target,
     hook: generic ? p.hook(topic) : source.hook,
-    intro: generic ? p.intro(topic) : source.intro,
+    intro: generic ? introOf(topic) : source.intro,
     ending: generic ? p.ending : source.ending,
     scenes: source.scenes.map((s) => {
       const narration = fixed[s.kind] ?? s.narration;

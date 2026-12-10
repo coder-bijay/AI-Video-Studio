@@ -235,9 +235,23 @@ export class ScriptsService {
       (ctx?.context as { rules?: unknown } | null)?.rules,
     );
     // Edits are checked for copied source text too (originality, PRD §19).
-    const sources = vs
+    // Without a verification snapshot (fact-checking off), the item's latest finished research is used.
+    const reportId =
+      vs?.reportId ??
+      (
+        await this.prisma.researchReport.findFirst({
+          where: {
+            ownerId,
+            status: 'COMPLETED',
+            contentItem: { scripts: { some: { id: parent.scriptId } } },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true },
+        })
+      )?.id;
+    const sources = reportId
       ? await this.prisma.source.findMany({
-          where: { ownerId, reportId: vs.reportId },
+          where: { ownerId, reportId },
           select: { title: true, site: true, excerpts: true },
         })
       : [];

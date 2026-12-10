@@ -428,6 +428,8 @@ for (const run of RUNS) {
         prompt: sc.prompt,
         mode: sc.mode,
         brief: sc.brief,
+        // Fact-checking is optional per video (Phase 23); scenarios with facts test the strict path.
+        factCheck: !!sc.facts,
       });
       const c = await classify(it.id);
       note(
