@@ -17,7 +17,8 @@ import {
   useUsage,
 } from './api';
 
-const card = 'rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900';
+const card =
+  'rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-4 dark:border-zinc-800 dark:bg-zinc-900';
 const th = 'px-2 py-1.5 text-left text-xs font-medium text-zinc-500';
 const td = 'px-2 py-1.5 tabular-nums';
 const QUEUE_LABEL: Record<string, string> = {
@@ -65,7 +66,7 @@ export function Operations() {
       <label className="flex items-center gap-2 text-sm">
         <span className="font-medium">Period</span>
         <select
-          className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
+          className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
           value={days}
           onChange={(e) => {
             setDays(Number(e.target.value));
@@ -265,7 +266,7 @@ function DeadLetters() {
       ) : !letters.data.length ? (
         <p className="text-sm text-zinc-500">None. Everything that failed was handled.</p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
           {letters.data.map((d) => (
             <li
               key={`${d.queue}-${d.id}`}

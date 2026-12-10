@@ -59,7 +59,7 @@ export function ProjectChannels({
     <section
       id="channels"
       aria-labelledby="channels-heading"
-      className="mt-10 max-w-2xl scroll-mt-20 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+      className="mt-10 max-w-2xl scroll-mt-20 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
     >
       <h2 id="channels-heading" className="font-semibold">
         Social accounts
@@ -99,7 +99,7 @@ export function ProjectChannels({
           ))}
         </ul>
       ) : (
-        <p className="mt-4 rounded bg-zinc-100 p-3 text-sm dark:bg-zinc-800">
+        <p className="mt-4 rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800">
           No accounts connected yet. Connect the YouTube, Instagram or TikTok account this project
           publishes to.
         </p>
@@ -161,7 +161,7 @@ function AccountRow({
     a.status === 'EXPIRED' || a.status === 'REVOKED' || a.status === 'NEEDS_PERMISSIONS';
   const error = disconnect.error ?? check.error ?? connect.error;
   return (
-    <li className="rounded border border-zinc-200 p-2 text-sm dark:border-zinc-800">
+    <li className="rounded-xl border border-zinc-200 p-2 text-sm dark:border-zinc-800">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-zinc-500">{platformLabel}</span>
         <span className="font-medium">{a.displayName}</span>

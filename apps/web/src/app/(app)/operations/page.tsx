@@ -8,6 +8,7 @@ export default function OperationsPage() {
     <>
       <PageHeader
         title="Operations"
+        icon="pulse"
         description="Background queues, job times and failures, dead letters, and what providers cost."
       />
       <Operations />

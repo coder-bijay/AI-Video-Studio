@@ -30,7 +30,7 @@ import {
 } from './api';
 
 const input =
-  'w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
+  'w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 const link = 'text-indigo-700 hover:underline dark:text-indigo-300';
 
 type Draft = Omit<DestinationInput, 'hashtags'> & { hashtags: string };
@@ -242,7 +242,7 @@ export function PublishPanel({ video }: { video: VideoDetail }) {
       ) : null}
 
       {!usable.length ? (
-        <p className="rounded bg-zinc-100 p-3 dark:bg-zinc-800">
+        <p className="rounded-lg bg-zinc-100 p-3 dark:bg-zinc-800">
           This project has no channels yet.{' '}
           <Link href={`/projects/${projectId ?? ''}/settings#channels`} className={link}>
             Add YouTube, Instagram or TikTok accounts to this project
@@ -304,7 +304,7 @@ export function PublishPanel({ video }: { video: VideoDetail }) {
         return (
           <fieldset
             key={a.id}
-            className="space-y-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+            className="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
           >
             <legend className="px-1 font-medium">
               {p?.label} · {a.displayName}
@@ -522,7 +522,7 @@ export function PublishPanel({ video }: { video: VideoDetail }) {
       {error ? (
         <p
           role="alert"
-          className="rounded bg-red-50 p-3 text-red-800 dark:bg-red-950 dark:text-red-200"
+          className="rounded-lg bg-red-50 p-3 text-red-800 dark:bg-red-950 dark:text-red-200"
         >
           {error}
         </p>
@@ -530,7 +530,7 @@ export function PublishPanel({ video }: { video: VideoDetail }) {
       {done ? (
         <p
           role="status"
-          className="rounded bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+          className="rounded-lg bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
         >
           {done}{' '}
           <Link href={`/publishing?videoId=${video.id}`} className={link}>

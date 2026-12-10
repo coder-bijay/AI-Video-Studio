@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
+import { ErrorState, LoadingState, StudioIntro } from '@/components/ui/states';
 import { useContentItem, useProject } from '@/features/projects/api';
 import { ScriptStudio } from '@/features/scripts/script-studio';
 
@@ -17,10 +16,7 @@ export default function ScriptPage() {
     );
   return (
     <>
-      <Link href={`/content/${id}`} className="text-sm text-zinc-500 hover:underline">
-        ← {item.data.title}
-      </Link>
-      <PageHeader
+      <StudioIntro
         title="Script Studio"
         description="Scene-by-scene scripts in each language. Every edit is saved as a new version."
       />

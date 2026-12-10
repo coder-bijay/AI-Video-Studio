@@ -14,7 +14,7 @@ import { useApprovalHistory, useDecide, usePublishability, useVideoApproval } fr
 
 const link = 'text-indigo-700 hover:underline dark:text-indigo-300';
 const input =
-  'w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
+  'w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 
 /** Review & Approval (PRD §9): preview, compare revisions, decide, and see the audit history. */
 export function ReviewStudio({
@@ -34,6 +34,7 @@ export function ReviewStudio({
   if (!ready.length)
     return (
       <EmptyState
+        icon="play"
         title="Nothing to review yet"
         description="Render a video in Video Studio first. Each render is a new revision to review."
         action={
@@ -146,7 +147,7 @@ function RevisionReview({
         </>
       ) : null}
       {d.data.review.state === 'APPROVED' ? (
-        <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+        <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
           <PublishPanel video={d.data} />
         </div>
       ) : null}
@@ -178,13 +179,13 @@ function Decision({ itemId, video }: { itemId: string; video: VideoDetail }) {
         Decision
       </h2>
       {state === 'SUPERSEDED' ? (
-        <p className="rounded bg-zinc-100 p-3 dark:bg-zinc-800">
+        <p className="rounded-lg bg-zinc-100 p-3 dark:bg-zinc-800">
           Revision {status.data?.supersededBy ?? ''} replaces this one. Approval never carries over:
           review the newer revision instead.
         </p>
       ) : null}
       {status.data?.approval ? (
-        <p className="rounded bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+        <p className="rounded-lg bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
           Approved {formatDate(status.data.approval.createdAt)}. This approval covers only revision{' '}
           {video.revision} with the checksum below. Any new render needs a new approval.
           {status.data.approval.comment ? (
@@ -366,7 +367,7 @@ function Scenes({ itemId, video }: { itemId: string; video: VideoDetail }) {
         {video.scenes.map((s) => (
           <li
             key={s.index}
-            className="flex gap-3 rounded-lg border border-zinc-200 p-2 dark:border-zinc-800"
+            className="flex gap-3 rounded-xl border border-zinc-200 p-2 dark:border-zinc-800"
           >
             {s.thumbnailUrl ? (
               <img
@@ -418,7 +419,7 @@ function History({ itemId, videos }: { itemId: string; videos: VideoView[] }) {
       {h.data.length ? (
         <ol className="space-y-2">
           {h.data.map((a) => (
-            <li key={a.id} className="rounded border border-zinc-200 p-2 dark:border-zinc-800">
+            <li key={a.id} className="rounded-lg border border-zinc-200 p-2 dark:border-zinc-800">
               <p>
                 <Badge tone={a.decision === 'APPROVED' ? 'green' : 'red'}>
                   {a.decision === 'APPROVED' ? 'Approved' : 'Changes requested'}

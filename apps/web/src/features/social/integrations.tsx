@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Icon, type IconName } from '@/components/ui/icons';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { formatDate } from '@/lib/labels';
 import { useSession } from '@/features/auth/session';
@@ -21,7 +22,15 @@ import {
   useSaveAppCredential,
   usePlatforms,
   useSocialAccounts,
+  type SocialPlatform,
 } from './api';
+
+/** Generic icon and colour per platform (not the platforms' own logos). */
+const PLATFORM_ART: Record<SocialPlatform, { icon: IconName; bg: string }> = {
+  YOUTUBE: { icon: 'play', bg: 'linear-gradient(135deg,#f87171,#b91c1c)' },
+  INSTAGRAM: { icon: 'camera', bg: 'linear-gradient(135deg,#fbbf24,#db2777,#7c3aed)' },
+  TIKTOK: { icon: 'music', bg: 'linear-gradient(135deg,#22d3ee,#1a1633,#ff5c8a)' },
+};
 
 export const ACCOUNT_STATUS: Record<
   AccountStatus,
@@ -83,7 +92,7 @@ export function Integrations({ notice }: { notice?: string | null }) {
       {notice ? (
         <p
           role="status"
-          className="rounded bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+          className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
         >
           {notice}
         </p>
@@ -110,14 +119,25 @@ function PlatformCard({
   return (
     <section
       aria-labelledby={`p-${info.platform}`}
-      className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+      className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_2px_rgb(16_13_34/0.04)] dark:border-zinc-800 dark:bg-zinc-900"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id={`p-${info.platform}`} className="text-lg font-semibold">
-            {info.label} {info.mode === 'mock' ? <Badge tone="amber">test mode</Badge> : null}
-          </h2>
-          <p className="text-xs text-zinc-500">{info.api}</p>
+        <div className="flex items-center gap-3">
+          <span
+            className="grid size-11 shrink-0 place-items-center rounded-xl text-white"
+            style={{ background: PLATFORM_ART[info.platform].bg }}
+          >
+            <Icon name={PLATFORM_ART[info.platform].icon} className="size-5" />
+          </span>
+          <div>
+            <h2
+              id={`p-${info.platform}`}
+              className="flex items-center gap-2 font-display text-lg font-bold"
+            >
+              {info.label} {info.mode === 'mock' ? <Badge tone="amber">test mode</Badge> : null}
+            </h2>
+            <p className="text-xs text-zinc-500">{info.api}</p>
+          </div>
         </div>
         {info.configured ? null : <Badge>Not set up on this server</Badge>}
       </div>
@@ -139,7 +159,7 @@ function PlatformCard({
         <div className="mt-2 space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
           <p>
             Register this exact redirect address in the {info.label} developer console:{' '}
-            <code className="rounded bg-zinc-100 px-1 break-all dark:bg-zinc-800">
+            <code className="rounded-lg bg-zinc-100 px-1 break-all dark:bg-zinc-800">
               {info.redirectUri}
             </code>
           </p>
@@ -148,11 +168,11 @@ function PlatformCard({
             {SETUP_ENV[info.platform].map((e, i) => (
               <span key={e}>
                 {i ? ' and ' : ''}
-                <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{e}</code>
+                <code className="rounded-lg bg-zinc-100 px-1 dark:bg-zinc-800">{e}</code>
               </span>
             ))}{' '}
             on the API and publishing worker, plus{' '}
-            <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">ENCRYPTION_KEY</code>, or
+            <code className="rounded-lg bg-zinc-100 px-1 dark:bg-zinc-800">ENCRYPTION_KEY</code>, or
             have an admin paste the keys under App keys above. Step-by-step guide:{' '}
             <code>docs/SOCIAL-SETUP.md</code>.
           </p>
@@ -241,7 +261,7 @@ function AccountRow({ account: a }: { account: SocialAccountWithProject }) {
   const reconnect =
     a.status === 'EXPIRED' || a.status === 'REVOKED' || a.status === 'NEEDS_PERMISSIONS';
   return (
-    <li className="rounded border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+    <li className="rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{a.displayName}</span>
         {a.handle ? <span className="text-zinc-500">@{a.handle.replace(/^@/, '')}</span> : null}
@@ -371,7 +391,7 @@ function AppKeys({ info }: { info: PlatformInfo }) {
   const input =
     'mt-1 w-full rounded border border-zinc-300 px-2 py-1 text-sm dark:border-zinc-700 dark:bg-zinc-900';
   return (
-    <div className="mt-3 rounded border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+    <div className="mt-3 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800">
       <p className="font-medium">App keys (admin)</p>
       {c.source === 'env' ? (
         <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
@@ -408,7 +428,7 @@ function AppKeys({ info }: { info: PlatformInfo }) {
             </li>
             <li>
               Add this redirect address:{' '}
-              <code className="rounded bg-zinc-100 px-1 break-all dark:bg-zinc-800">
+              <code className="rounded-lg bg-zinc-100 px-1 break-all dark:bg-zinc-800">
                 {c.redirectUri}
               </code>{' '}
               <button

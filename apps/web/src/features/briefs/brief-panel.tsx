@@ -113,7 +113,7 @@ export function BriefPanel({ item }: { item: ContentItem }) {
   return (
     <section
       aria-labelledby="brief-h"
-      className="mb-8 max-w-4xl space-y-3 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+      className="mb-8 max-w-4xl space-y-3 rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-4 dark:border-zinc-800 dark:bg-zinc-900"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="brief-h" className="text-sm font-semibold">

@@ -10,6 +10,7 @@ export default function IntegrationsPage() {
     <>
       <PageHeader
         title="Integrations"
+        icon="plug"
         description="Each project connects its own social accounts from its settings. Here you can see them all, and set up each platform. We only ask for the permissions publishing needs, and keep access tokens encrypted."
       />
       <Integrations notice={connected ? `Connected ${connected}.` : null} />

@@ -46,7 +46,7 @@ const ORIGIN: Record<VersionView['origin'], string> = {
   EDITED: 'Edited',
 };
 const input =
-  'w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
+  'w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const total = (c: ScriptContent) => Math.round(c.scenes.reduce((n, s) => n + s.durationSec, 0));
 
@@ -76,7 +76,7 @@ export function ScriptStudio({ itemId, languages }: { itemId: string; languages:
     <div className="space-y-6">
       {gate.data ? <GateBanner gate={gate.data} /> : null}
       <form
-        className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+        className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
         onSubmit={(e) => {
           e.preventDefault();
           generate.mutate({ languages: chosen, instructions });
@@ -163,6 +163,7 @@ export function ScriptStudio({ itemId, languages }: { itemId: string; languages:
         </>
       ) : running ? null : (
         <EmptyState
+          icon="quote"
           title="No script yet"
           description="Generate a script once verification passes. Factual scenes are written only from verified claims."
         />
@@ -450,7 +451,7 @@ function Editor({
         </label>
       </div>
 
-      <fieldset className="flex flex-wrap items-end gap-4 rounded-lg border border-zinc-200 p-3 text-xs text-zinc-500 dark:border-zinc-800">
+      <fieldset className="flex flex-wrap items-end gap-4 rounded-xl border border-zinc-200 p-3 text-xs text-zinc-500 dark:border-zinc-800">
         <legend className="px-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
           Sound and characters
         </legend>
@@ -546,17 +547,23 @@ function Editor({
           <li
             key={i}
             id={`scene-${String(i)}`}
-            className={`scroll-mt-4 rounded-lg border p-3 ${
+            className={`scroll-mt-20 rounded-2xl border bg-white p-4 shadow-[0_1px_2px_rgb(16_13_34/0.04)] transition dark:bg-zinc-900 ${
               selected === i
-                ? 'border-indigo-400 dark:border-indigo-600'
+                ? 'border-indigo-400 ring-4 ring-indigo-500/10 dark:border-indigo-600'
                 : 'border-zinc-200 dark:border-zinc-800'
             }`}
           >
             <div
-              className="mb-2 flex flex-wrap items-center gap-1 text-xs"
+              className="mb-3 flex flex-wrap items-center gap-1 text-xs"
               role="toolbar"
               aria-label={`Scene ${String(i + 1)} actions`}
             >
+              <span
+                aria-hidden
+                className="mr-2 grid size-7 place-items-center rounded-lg bg-ink-900 font-display text-sm font-bold text-white dark:bg-indigo-600"
+              >
+                {i + 1}
+              </span>
               <SceneAction
                 label="Move up"
                 disabled={i === 0}
@@ -708,7 +715,7 @@ function Editor({
                   onChange={(e) => {
                     setScene(i, { transition: e.target.value as Scene['transition'] });
                   }}
-                  className="rounded border border-zinc-300 px-1 py-0.5 dark:border-zinc-700 dark:bg-zinc-900"
+                  className="rounded-lg border border-zinc-300 px-1 py-0.5 dark:border-zinc-700 dark:bg-zinc-900"
                 >
                   {TRANSITIONS.map((t) => (
                     <option key={t}>{t}</option>
@@ -773,7 +780,7 @@ function Editor({
                   const c = claims.get(id);
                   const src = c?.evidence.find((e) => e.stance === 'SUPPORTS')?.source;
                   return (
-                    <li key={id} className="rounded bg-zinc-100 px-2 py-1 dark:bg-zinc-800">
+                    <li key={id} className="rounded-lg bg-zinc-100 px-2 py-1 dark:bg-zinc-800">
                       <span className="font-medium">Claim:</span> {c?.text ?? id}
                       {src ? (
                         <>
@@ -797,7 +804,7 @@ function Editor({
         ))}
       </ol>
 
-      <fieldset className="grid gap-2 rounded-lg border border-zinc-200 p-3 md:grid-cols-2 dark:border-zinc-800">
+      <fieldset className="grid gap-2 rounded-xl border border-zinc-200 p-3 md:grid-cols-2 dark:border-zinc-800">
         <legend className="px-1 text-sm font-semibold">Platform metadata</legend>
         <label className="text-xs text-zinc-500">
           Video title
@@ -860,7 +867,7 @@ function Editor({
         </label>
       </fieldset>
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-zinc-200 bg-zinc-50 py-3 dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white/90 px-4 py-3 shadow-[0_12px_32px_-16px_rgb(16_13_34/0.45)] backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/90">
         <Button
           disabled={!dirty || save.isPending}
           onClick={() => {
@@ -997,7 +1004,7 @@ function SceneAction({
       title={hint ?? label}
       disabled={disabled}
       onClick={onClick}
-      className="rounded border border-zinc-300 px-1.5 py-0.5 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800"
+      className="rounded-lg border border-zinc-300 px-1.5 py-0.5 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800"
     >
       {children}
     </button>
@@ -1054,7 +1061,7 @@ function Compare({ a, b }: { a: VersionView; b: VersionView }) {
         const x = a.content.scenes[i];
         const y = b.content.scenes[i];
         return (
-          <div key={i} className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+          <div key={i} className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
             <p className="mb-2 text-xs font-semibold">Scene {i + 1}</p>
             {fields.map((f) => {
               const l = x ? String(x[f]) : '—';

@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
+import { ErrorState, LoadingState, StudioIntro } from '@/components/ui/states';
 import { MediaStudio } from '@/features/media/media-studio';
 import { useContentItem } from '@/features/projects/api';
 
@@ -16,10 +15,7 @@ export default function MediaStudioPage() {
     );
   return (
     <>
-      <Link href={`/content/${id}`} className="text-sm text-zinc-500 hover:underline">
-        ← {item.data.title}
-      </Link>
-      <PageHeader
+      <StudioIntro
         title="Media Studio"
         description="Narration, visuals and subtitles for a script version. Swap any scene's media for something from your library."
       />

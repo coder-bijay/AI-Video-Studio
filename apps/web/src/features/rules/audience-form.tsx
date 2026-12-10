@@ -150,7 +150,7 @@ export function AudienceForm({
           setSafetyNotes(e.target.value);
         }}
       />
-      <details className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+      <details className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
         <summary className="cursor-pointer text-sm font-medium">
           Additional rules for this audience
         </summary>
