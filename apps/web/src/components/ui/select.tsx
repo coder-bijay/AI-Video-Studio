@@ -1,7 +1,7 @@
 import { forwardRef, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from 'react';
 
 const control =
-  'rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm shadow-xs outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 aria-invalid:border-red-500 dark:border-zinc-700 dark:bg-zinc-900';
+  'rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm shadow-xs transition outline-none placeholder:text-zinc-400 hover:border-zinc-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 aria-invalid:border-red-500 dark:border-zinc-700 dark:bg-zinc-900';
 
 function FieldShell({
   id,

@@ -5,6 +5,7 @@ import { MUSIC_MOODS, type MusicMood, type VideoBrief } from '@uvs/validation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { Icon } from '@/components/ui/icons';
 import { SelectField, TextareaField } from '@/components/ui/select';
 import { useAnalyseAsset, useAnalysedAsset, useAsset } from '@/features/media/api';
 import { AssetPicker } from '@/features/media/library';
@@ -34,7 +35,7 @@ export function ModePicker({
 }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">What are you making?</legend>
+      <legend className="mb-2.5 font-display text-base font-bold">What are you making?</legend>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {VIDEO_MODES.map((m) => {
           const info = MODE_INFO[m];
@@ -42,7 +43,7 @@ export function ModePicker({
           return (
             <label
               key={m}
-              className={`flex cursor-pointer gap-2 rounded-md border p-3 text-sm transition-colors ${on ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950' : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'}`}
+              className={`group relative flex cursor-pointer gap-3 rounded-xl border bg-white p-3.5 text-sm transition has-focus-visible:ring-2 has-focus-visible:ring-indigo-500 dark:bg-zinc-900 ${on ? 'border-indigo-500 shadow-[0_0_0_3px_rgb(99_102_241/0.15)]' : 'border-zinc-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-zinc-800 dark:hover:border-zinc-700'}`}
             >
               <input
                 type="radio"
@@ -52,17 +53,30 @@ export function ModePicker({
                 onChange={() => {
                   onChange(m);
                 }}
-                className="mt-0.5"
+                className="sr-only"
               />
-              <span>
-                <span className="font-medium">{info.label}</span>
-                <span className="block text-xs text-zinc-500">{info.hint}</span>
+              <span
+                className="grid size-10 shrink-0 place-items-center rounded-lg text-white shadow-sm transition group-hover:scale-105"
+                style={{ background: `linear-gradient(135deg, ${info.from}, ${info.to})` }}
+              >
+                <Icon name={info.icon} className="size-5" />
+              </span>
+              <span className="min-w-0 pr-5">
+                <span className="font-semibold">{info.label}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500">
+                  {info.hint}
+                </span>
                 {info.needs ? (
-                  <span className="mt-1 block text-xs text-indigo-700 dark:text-indigo-300">
+                  <span className="mt-1.5 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                     Needs: {info.needs}
                   </span>
                 ) : null}
               </span>
+              {on ? (
+                <span className="absolute top-2.5 right-2.5 grid size-5 animate-pop place-items-center rounded-full bg-indigo-600 text-white">
+                  <Icon name="check" className="size-3.5" strokeWidth={2.5} />
+                </span>
+              ) : null}
             </label>
           );
         })}
