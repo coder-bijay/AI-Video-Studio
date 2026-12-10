@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { CONTENT_CATEGORIES, type ContentCategory } from '@uvs/shared-types';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { Icon } from '@/components/ui/icons';
+import { CATEGORY_ART, gradient } from '@/features/projects/category-art';
 import { Button, buttonClass } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { type ProjectListQuery, useProjects } from '@/features/projects/api';
@@ -31,9 +32,11 @@ export default function ProjectsPage() {
     <>
       <PageHeader
         title="Projects"
+        icon="folder"
         description="Channels, topics and series. Any subject works: facts, stories, reviews, lessons."
         actions={
           <Link href="/projects/new" className={buttonClass()}>
+            <Icon name="plus" className="size-4" />
             New project
           </Link>
         }
@@ -42,7 +45,7 @@ export default function ProjectsPage() {
         <div
           role="tablist"
           aria-label="Project status"
-          className="flex rounded-md border border-zinc-300 p-0.5 dark:border-zinc-700"
+          className="flex rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-800"
         >
           {(['ACTIVE', 'ARCHIVED'] as const).map((s) => (
             <button
@@ -54,7 +57,7 @@ export default function ProjectsPage() {
                 setStatus(s);
                 setPage(1);
               }}
-              className={`rounded px-3 py-1 text-sm ${status === s ? 'bg-zinc-200 font-medium dark:bg-zinc-800' : 'text-zinc-500'}`}
+              className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${status === s ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-900 dark:text-white' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'}`}
             >
               {s === 'ACTIVE' ? 'Active' : 'Archived'}
             </button>
@@ -70,7 +73,7 @@ export default function ProjectsPage() {
             setCategory(e.target.value as ContentCategory | '');
             setPage(1);
           }}
-          className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+          className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
         >
           <option value="">All categories</option>
           {CONTENT_CATEGORIES.map((c) => (
@@ -91,7 +94,7 @@ export default function ProjectsPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          className="min-w-48 flex-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm sm:flex-none dark:border-zinc-700 dark:bg-zinc-900"
+          className="min-w-56 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm sm:flex-none dark:border-zinc-700 dark:bg-zinc-900"
         />
         {isFetching && !isPending ? <span className="text-xs text-zinc-500">Updating…</span> : null}
       </div>
@@ -102,6 +105,7 @@ export default function ProjectsPage() {
         <ErrorState message="Could not load projects." onRetry={() => void refetch()} />
       ) : data.items.length === 0 ? (
         <EmptyState
+          icon="folder"
           title={
             filtered
               ? 'No matching projects'
@@ -118,10 +122,7 @@ export default function ProjectsPage() {
           }
           action={
             !filtered && status === 'ACTIVE' ? (
-              <Link
-                href="/projects/new"
-                className="text-sm font-medium text-indigo-600 hover:underline"
-              >
+              <Link href="/projects/new" className={buttonClass()}>
                 Create your first project
               </Link>
             ) : undefined
@@ -129,30 +130,62 @@ export default function ProjectsPage() {
         />
       ) : (
         <>
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {data.items.map((p) => (
-              <li key={p.id}>
+          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {data.items.map((p) => {
+              const art = CATEGORY_ART[p.category];
+              return (
+                <li key={p.id}>
+                  <Link
+                    href={`/projects/${p.id}`}
+                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgb(16_13_34/0.5)] focus-visible:outline-2 focus-visible:outline-indigo-600 dark:border-zinc-800 dark:bg-zinc-900"
+                  >
+                    <div
+                      className="relative flex h-28 items-end overflow-hidden p-4 text-white"
+                      style={{ background: gradient(art) }}
+                    >
+                      <Icon
+                        name={art.icon}
+                        className="absolute -top-4 -right-4 size-32 text-white/20 transition duration-500 group-hover:scale-110 group-hover:rotate-6"
+                        strokeWidth={1.25}
+                      />
+                      <span className="rounded-full bg-black/20 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+                        {CATEGORY_LABELS[p.category]}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col gap-1.5 p-4">
+                      <h2 className="font-display text-lg leading-snug font-bold">{p.name}</h2>
+                      {p.description ? (
+                        <p className="line-clamp-2 text-sm text-zinc-500">{p.description}</p>
+                      ) : null}
+                      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-xs text-zinc-500">
+                        <span className="inline-flex items-center gap-1 font-medium text-zinc-700 dark:text-zinc-300">
+                          <Icon name="play" className="size-3.5" />
+                          {p.contentItemCount} video{p.contentItemCount === 1 ? '' : 's'}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Icon name="globe" className="size-3.5" />
+                          {p.languages.map((l) => l.toUpperCase()).join(', ')}
+                        </span>
+                        <span className="ml-auto">Updated {formatDate(p.updatedAt)}</span>
+                      </div>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+            {status === 'ACTIVE' && !filtered ? (
+              <li>
                 <Link
-                  href={`/projects/${p.id}`}
-                  className="flex h-full flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-4 hover:border-indigo-400 dark:border-zinc-800 dark:bg-zinc-900"
+                  href="/projects/new"
+                  className="flex h-full min-h-56 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-zinc-300 text-sm font-semibold text-zinc-500 transition hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-700 dark:border-zinc-700 dark:hover:bg-indigo-950/30"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="font-semibold">{p.name}</h2>
-                    <Badge tone="indigo">{CATEGORY_LABELS[p.category]}</Badge>
-                  </div>
-                  {p.description ? (
-                    <p className="line-clamp-2 text-sm text-zinc-500">{p.description}</p>
-                  ) : null}
-                  <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 pt-2 text-xs text-zinc-500">
-                    <span>
-                      {p.contentItemCount} content idea{p.contentItemCount === 1 ? '' : 's'}
-                    </span>
-                    <span>{p.languages.map((l) => l.toUpperCase()).join(' · ')}</span>
-                    <span>Updated {formatDate(p.updatedAt)}</span>
-                  </div>
+                  <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-spark text-white shadow-lg">
+                    <Icon name="plus" className="size-6" />
+                  </span>
+                  Start a new project
                 </Link>
               </li>
-            ))}
+            ) : null}
           </ul>
           {pages > 1 ? (
             <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">

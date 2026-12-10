@@ -63,7 +63,7 @@ export function ProjectChannels({
     <section
       id="channels"
       aria-labelledby="channels-heading"
-      className="mt-10 max-w-2xl scroll-mt-20 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+      className="mt-10 max-w-2xl scroll-mt-20 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
     >
       <h2 id="channels-heading" className="font-semibold">
         Channels

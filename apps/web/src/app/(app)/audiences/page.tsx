@@ -25,6 +25,7 @@ export default function AudiencesPage() {
     <>
       <PageHeader
         title="Audience profiles"
+        icon="users"
         description="Who a project is for. Child audiences automatically get stricter safety rules."
         actions={
           creating ? null : (
@@ -39,7 +40,7 @@ export default function AudiencesPage() {
         }
       />
       {creating ? (
-        <section className="mb-8 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <section className="mb-8 rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-4 text-lg font-semibold">New audience profile</h2>
           <AudienceForm
             submitLabel="Create audience"
@@ -73,11 +74,12 @@ export default function AudiencesPage() {
         />
       ) : list.data.length === 0 ? (
         <EmptyState
+          icon="users"
           title="No audience profiles yet"
           description="Projects without an audience use the workspace defaults."
         />
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+        <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
           {list.data.map((a) => (
             <li key={a.id}>
               <Link

@@ -96,7 +96,7 @@ export function ResearchStudio({ itemId }: { itemId: string }) {
               }}
               maxLength={300}
               disabled={busy}
-              className="mt-1 w-64 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              className="mt-1 w-64 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </label>
           <label className="flex flex-col text-xs text-zinc-500">
@@ -110,7 +110,7 @@ export function ResearchStudio({ itemId }: { itemId: string }) {
               disabled={busy}
               placeholder="https://your-site.com/product"
               aria-describedby="research-links-help"
-              className="mt-1 w-72 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              className="mt-1 w-72 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
             <span id="research-links-help" className="mt-1 max-w-72 text-[11px] text-zinc-500">
               Your product page or official site. Read and checked like any other source.
@@ -177,7 +177,7 @@ function ReportView({ summary, itemId }: { summary: ResearchReport; itemId: stri
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+      <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold">Plan for “{plan.topic}”</h3>
           <Badge tone={RISK_TONES[plan.riskLevel] ?? 'neutral'}>
@@ -206,7 +206,7 @@ function ReportView({ summary, itemId }: { summary: ResearchReport; itemId: stri
 
       {running ? (
         <div
-          className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+          className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
           aria-live="polite"
         >
           <Spinner label={job?.status === 'RUNNING' ? 'Collecting sources' : 'Waiting to start'} />
@@ -477,7 +477,7 @@ function SourceCard({ source: s, reportId }: { source: Source; reportId: string 
               onChange={(e) => {
                 setReason(e.target.value);
               }}
-              className="mt-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              className="mt-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </label>
           <Button type="submit" disabled={act.isPending || reason.trim().length < 3}>

@@ -77,7 +77,7 @@ export function BrandKitSection({
   const hexOk = /^#[0-9a-f]{6}$/i.test(d.accentColor);
 
   return (
-    <section className="mt-10 max-w-2xl rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+    <section className="mt-10 max-w-2xl rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
       <h2 className="font-semibold">Brand kit</h2>
       <p className="mt-1 mb-4 text-sm text-zinc-500">
         Your look for every new video in this project, autopilot too. Videos already made keep
@@ -115,7 +115,7 @@ export function BrandKitSection({
                 onChange={(e) => {
                   set({ accentColor: e.target.value });
                 }}
-                className="w-28 rounded-md border border-zinc-300 bg-white px-2 py-1 font-mono text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                className="w-28 rounded-lg border border-zinc-300 bg-white px-2 py-1 font-mono text-sm dark:border-zinc-700 dark:bg-zinc-900"
               />
             </span>
             <span className="mt-1 block text-xs font-normal text-zinc-500">
@@ -150,7 +150,7 @@ export function BrandKitSection({
               onChange={(e) => {
                 set({ endCard: e.target.value });
               }}
-              className="mt-1 block w-full rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm font-normal dark:border-zinc-700 dark:bg-zinc-900"
+              className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm font-normal dark:border-zinc-700 dark:bg-zinc-900"
             />
             <span className="mt-1 block text-xs font-normal text-zinc-500">
               Shown over the last seconds of each video.

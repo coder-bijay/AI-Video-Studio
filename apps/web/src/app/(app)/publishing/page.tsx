@@ -12,6 +12,7 @@ export default function PublishingPage() {
     <>
       <PageHeader
         title="Publishing"
+        icon="send"
         description="Every post and scheduled post, per account. Failed posts can be retried; scheduled ones can be cancelled until they are sent."
       />
       <PublishingHistory

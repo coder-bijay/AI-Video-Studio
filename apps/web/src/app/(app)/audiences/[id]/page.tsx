@@ -39,6 +39,7 @@ export default function AudiencePage() {
       </Link>
       <PageHeader
         title={a.name}
+        icon="users"
         actions={
           <>
             <Button
@@ -73,7 +74,7 @@ export default function AudiencePage() {
         </p>
       ) : null}
       {editing ? (
-        <section className="mb-8 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <section className="mb-8 rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-1 text-lg font-semibold">Edit (creates v{a.latestVersion + 1})</h2>
           <p className="mb-4 text-sm text-zinc-500">
             Earlier versions and snapshots that used them stay unchanged.
@@ -97,7 +98,7 @@ export default function AudiencePage() {
         {a.versions.map((v, i) => (
           <li
             key={v.id}
-            className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+            className="rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-4 dark:border-zinc-800 dark:bg-zinc-900"
           >
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="font-medium">Version {v.version}</span>

@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
+import { ErrorState, LoadingState, StudioIntro } from '@/components/ui/states';
 import { useContentItem } from '@/features/projects/api';
 import { ReviewStudio } from '@/features/review/review-studio';
 
@@ -17,10 +16,7 @@ export default function ReviewPage() {
     );
   return (
     <>
-      <Link href={`/content/${id}`} className="text-sm text-zinc-500 hover:underline">
-        ← {item.data.title}
-      </Link>
-      <PageHeader
+      <StudioIntro
         title="Review & approval"
         description="Watch each revision, compare it with earlier ones, and approve or request changes. Approval covers one exact file."
       />

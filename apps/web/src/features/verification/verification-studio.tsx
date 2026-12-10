@@ -61,7 +61,7 @@ const DECISION_LABELS: Record<ReviewDecision, string> = {
 };
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const inputClass =
-  'rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
+  'rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 
 export function GateBanner({ gate }: { gate: Gate }) {
   if (gate.allowed)
@@ -204,7 +204,7 @@ function Claims({ reportId, itemId }: { reportId: string; itemId: string }) {
       )}
 
       <form
-        className="flex flex-wrap items-end gap-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
+        className="flex flex-wrap items-end gap-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800"
         onSubmit={(e) => {
           e.preventDefault();
           add.mutate(

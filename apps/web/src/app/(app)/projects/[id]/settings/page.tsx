@@ -28,7 +28,7 @@ export default function ProjectSettingsPage() {
       <Link href={`/projects/${p.id}`} className="text-sm text-zinc-500 hover:underline">
         ← {p.name}
       </Link>
-      <PageHeader title="Project settings" />
+      <PageHeader title="Project settings" icon="settings" />
       <ProjectForm
         key={p.updatedAt}
         initial={p}
@@ -40,7 +40,7 @@ export default function ProjectSettingsPage() {
       />
       <BrandKitSection projectId={p.id} brand={p.settings.brand} archived={archived} />
       <ProjectChannels projectId={p.id} archived={archived} notice={connected} />
-      <section className="mt-10 max-w-2xl rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+      <section className="mt-10 max-w-2xl rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
         <h2 className="font-semibold">{archived ? 'Restore project' : 'Archive project'}</h2>
         <p className="mt-1 mb-3 text-sm text-zinc-500">
           {archived

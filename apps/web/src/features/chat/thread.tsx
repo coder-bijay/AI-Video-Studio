@@ -84,7 +84,7 @@ export function Thread({ conversationId, project }: { conversationId: string; pr
   const archived = project.status === 'ARCHIVED';
 
   return (
-    <div className="flex min-h-[32rem] flex-1 flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="flex min-h-[32rem] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] dark:border-zinc-800 dark:bg-zinc-900">
       <ol
         aria-label="Messages"
         aria-live="polite"

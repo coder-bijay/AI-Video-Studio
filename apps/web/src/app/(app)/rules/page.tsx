@@ -25,7 +25,7 @@ function NewRuleSet({ onCancel }: { onCancel: () => void }) {
   return (
     <form
       noValidate
-      className="mb-8 flex max-w-2xl flex-col gap-5 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
+      className="mb-8 flex max-w-2xl flex-col gap-5 rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] p-5 dark:border-zinc-800 dark:bg-zinc-900"
       onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) {
@@ -95,6 +95,7 @@ export default function RulesPage() {
     <>
       <PageHeader
         title="Content rules"
+        icon="shield"
         description="Global rules applied to every project, on top of the platform policy."
         actions={
           creating ? null : (
@@ -121,11 +122,12 @@ export default function RulesPage() {
         <ErrorState message="Could not load rule sets." onRetry={() => void sets.refetch()} />
       ) : sets.data.length === 0 ? (
         <EmptyState
+          icon="shield"
           title="No rule sets yet"
           description="Projects already follow the platform policy. Add a rule set for your own style or stricter checks."
         />
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+        <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgb(16_13_34/0.04)] dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
           {sets.data.map((s) => (
             <li key={s.id}>
               <Link

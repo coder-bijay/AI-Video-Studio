@@ -36,7 +36,7 @@ function SettingsForm({ initial }: { initial: WorkspaceSettings }) {
 
   return (
     <form
-      className="flex max-w-2xl flex-col gap-5"
+      className="flex max-w-2xl flex-col gap-5 rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgb(16_13_34/0.04)] dark:border-zinc-800 dark:bg-zinc-900"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -61,6 +61,10 @@ function SettingsForm({ initial }: { initial: WorkspaceSettings }) {
         );
       }}
     >
+      <div>
+        <h2 className="font-display text-lg font-bold">Workspace defaults</h2>
+        <p className="mt-0.5 text-sm text-zinc-500">New projects start from these.</p>
+      </div>
       <Field
         label="Channel name"
         value={v.channelName}
@@ -132,12 +136,12 @@ function PlatformPolicy() {
   if (policy.isError) return <ErrorState message="Could not load the platform policy." />;
   return (
     <section className="mt-10 max-w-2xl">
-      <h2 className="text-lg font-semibold">Platform policy</h2>
+      <h2 className="font-display text-lg font-bold">Platform policy</h2>
       <p className="mt-1 mb-4 text-sm text-zinc-500">
         Applies to every project ({policy.data.version}). Rules, audiences and projects can make
         these stricter but never weaker.
       </p>
-      <dl className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 text-sm dark:divide-zinc-800 dark:border-zinc-800">
+      <dl className="divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 bg-white text-sm dark:bg-zinc-900 dark:divide-zinc-800 dark:border-zinc-800">
         {(['safety', 'verification', 'disclosure'] as const).flatMap((section) =>
           Object.entries(policy.data.rules[section]).map(([k, val]) => (
             <div
@@ -160,7 +164,11 @@ export default function SettingsPage() {
   const settings = useWorkspaceSettings();
   return (
     <>
-      <PageHeader title="Settings" description="Workspace defaults every project starts from." />
+      <PageHeader
+        title="Settings"
+        icon="settings"
+        description="Workspace defaults every project starts from."
+      />
       {settings.isPending ? (
         <LoadingState label="Loading settings" />
       ) : settings.isError ? (

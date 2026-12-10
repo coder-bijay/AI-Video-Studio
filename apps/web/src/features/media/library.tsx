@@ -19,7 +19,7 @@ import {
 } from './api';
 
 const input =
-  'w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
+  'w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 const KIND_LABEL: Record<AssetKind, string> = {
   IMAGE: 'Image',
   AUDIO: 'Audio',
@@ -138,7 +138,7 @@ export function UploadForm({
   const [rights, setRights] = useState(false);
   return (
     <form
-      className="grid gap-3 rounded-lg border border-zinc-200 p-4 md:grid-cols-2 dark:border-zinc-800"
+      className="grid gap-3 rounded-xl border border-zinc-200 p-4 md:grid-cols-2 dark:border-zinc-800"
       onSubmit={(e) => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -264,7 +264,7 @@ function AssetDetailPanel({ id, onClose }: { id: string; onClose: () => void }) 
   return (
     <section
       aria-labelledby="asset-detail"
-      className="space-y-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+      className="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
     >
       <div className="flex items-start justify-between gap-2">
         <h2 id="asset-detail" className="font-semibold">
@@ -418,7 +418,7 @@ function Grid({
       {assets.map((a) => (
         <li
           key={a.id}
-          className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-2 dark:border-zinc-800"
+          className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-2 dark:border-zinc-800"
         >
           <AssetPreview asset={a} />
           <p className="truncate text-sm font-medium" title={a.title}>
@@ -491,6 +491,7 @@ export function MediaLibrary() {
         <ErrorState message="Could not load media." onRetry={() => void q.refetch()} />
       ) : q.data.items.length === 0 ? (
         <EmptyState
+          icon="image"
           title="No media yet"
           description="Upload images, audio or clips, or generate narration and visuals from a script."
         />

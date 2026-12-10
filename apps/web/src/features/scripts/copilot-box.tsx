@@ -51,7 +51,7 @@ export function TellTheEditor({
             setText(e.target.value);
             setResult(null);
           }}
-          className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
+          className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
         />
         <datalist id="tell-the-editor-examples">
           {COPILOT_EXAMPLES.map((ex) => (

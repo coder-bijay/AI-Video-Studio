@@ -8,11 +8,12 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icons';
 import { TextareaField } from '@/components/ui/select';
-import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { ApiError } from '@uvs/api-client';
 import { EMPTY_BRIEF, videoBriefSchema } from '@uvs/validation';
 import { type BriefDraft, BriefEditor, briefErrors } from '@/features/briefs/brief-editor';
 import { MODE_INFO } from '@/features/briefs/modes';
+import { CATEGORY_ART, gradient } from '@/features/projects/category-art';
 import { TEMPLATE_ART, VIDEO_TEMPLATES } from '@/features/briefs/templates';
 import { FactCheckSwitch } from '@/features/briefs/fact-check-switch';
 import { useContentItems, useCreateContentItem, useProject } from '@/features/projects/api';
@@ -141,7 +142,7 @@ function NewContentItem({ projectId, onDone }: { projectId: string; onDone: () =
       <FactCheckSwitch checked={factCheck} onChange={setFactCheck} />
       <div className="flex gap-2">
         <Button type="submit" disabled={create.isPending}>
-          {create.isPending ? 'Adding…' : 'Add content idea'}
+          {create.isPending ? 'Creating…' : 'Create video'}
         </Button>
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
@@ -175,21 +176,58 @@ export default function ProjectDetailPage() {
 
   return (
     <>
-      <Link href="/projects" className="text-sm text-zinc-500 hover:underline">
-        ← Projects
+      <Link
+        href="/projects"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+      >
+        <Icon name="arrowLeft" className="size-4" />
+        Projects
       </Link>
-      <PageHeader
-        title={p.name}
-        description={p.description || undefined}
-        actions={
-          <>
+      <section className="mb-7 overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-[0_20px_50px_-36px_rgb(16_13_34/0.5)] dark:border-zinc-800 dark:bg-zinc-900">
+        <div
+          className="relative h-28 overflow-hidden sm:h-32"
+          style={{ background: gradient(CATEGORY_ART[p.category]) }}
+        >
+          <Icon
+            name={CATEGORY_ART[p.category].icon}
+            className="absolute -top-6 right-6 size-44 text-white/20"
+            strokeWidth={1.1}
+          />
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-5 sm:px-7">
+          <div className="relative z-10 -mt-9 min-w-0">
+            <span
+              className="grid size-16 place-items-center rounded-2xl border-4 border-white text-white shadow-lg dark:border-zinc-900"
+              style={{ background: gradient(CATEGORY_ART[p.category]) }}
+            >
+              <Icon name={CATEGORY_ART[p.category].icon} className="size-7" />
+            </span>
+            <h1 className="mt-3 font-display text-3xl font-bold tracking-tight">{p.name}</h1>
+            {p.description ? (
+              <p className="mt-1 max-w-2xl text-sm text-zinc-500">{p.description}</p>
+            ) : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Badge tone="indigo">{CATEGORY_LABELS[p.category]}</Badge>
+              {p.languages.map((l) => (
+                <Badge key={l}>
+                  {LANGUAGE_LABELS[l]}
+                  {l === p.defaultLanguage ? ' (default)' : ''}
+                </Badge>
+              ))}
+              {archived ? <Badge tone="amber">Archived</Badge> : null}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
             <Link href={`/projects/${p.id}/chat`} className={buttonClass('secondary')}>
+              <Icon name="sparkles" className="size-4" />
               Chat
             </Link>
             <Link href={`/projects/${p.id}/rules`} className={buttonClass('secondary')}>
+              <Icon name="shield" className="size-4" />
               Rules &amp; context
             </Link>
             <Link href={`/projects/${p.id}/settings`} className={buttonClass('secondary')}>
+              <Icon name="settings" className="size-4" />
               Settings
             </Link>
             {!archived ? (
@@ -198,22 +236,13 @@ export default function ProjectDetailPage() {
                   setAdding(true);
                 }}
               >
-                New content idea
+                <Icon name="plus" className="size-4" />
+                New video
               </Button>
             ) : null}
-          </>
-        }
-      />
-      <div className="mb-6 flex flex-wrap gap-2">
-        <Badge tone="indigo">{CATEGORY_LABELS[p.category]}</Badge>
-        {p.languages.map((l) => (
-          <Badge key={l}>
-            {LANGUAGE_LABELS[l]}
-            {l === p.defaultLanguage ? ' (default)' : ''}
-          </Badge>
-        ))}
-        {archived ? <Badge tone="amber">Archived</Badge> : null}
-      </div>
+          </div>
+        </div>
+      </section>
       {archived ? (
         <p className="mb-6 text-sm text-amber-800 dark:text-amber-300">
           This project is archived. Restore it from Settings to add new content.
@@ -229,15 +258,33 @@ export default function ProjectDetailPage() {
         />
       ) : null}
 
-      <h2 className="mb-3 font-display text-xl font-bold">Content ideas</h2>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-xl font-bold">Videos</h2>
+        {items.data?.items.length ? (
+          <span className="text-sm text-zinc-500">{items.data.items.length} in this project</span>
+        ) : null}
+      </div>
       {items.isPending ? (
-        <LoadingState label="Loading content ideas" />
+        <LoadingState label="Loading videos" />
       ) : items.isError ? (
-        <ErrorState message="Could not load content ideas." onRetry={() => void items.refetch()} />
+        <ErrorState message="Could not load the videos." onRetry={() => void items.refetch()} />
       ) : items.data.items.length === 0 ? (
         <EmptyState
-          title="No content ideas yet"
-          description="Each idea becomes one video: researched, verified, scripted and rendered."
+          icon="play"
+          title="No videos yet"
+          description="Each idea becomes one video: scripted, given visuals and a voice, then rendered."
+          action={
+            !archived && !adding ? (
+              <Button
+                onClick={() => {
+                  setAdding(true);
+                }}
+              >
+                <Icon name="plus" className="size-4" />
+                New video
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <ul className="divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
@@ -245,9 +292,17 @@ export default function ProjectDetailPage() {
             <li key={c.id}>
               <Link
                 href={`/content/${c.id}`}
-                className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                className="flex items-center justify-between gap-4 px-4 py-3.5 transition hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
               >
-                <div className="min-w-0">
+                <span
+                  className="grid size-10 shrink-0 place-items-center rounded-xl text-white"
+                  style={{
+                    background: `linear-gradient(135deg, ${MODE_INFO[c.mode].from}, ${MODE_INFO[c.mode].to})`,
+                  }}
+                >
+                  <Icon name={MODE_INFO[c.mode].icon} className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{c.title}</p>
                   {c.prompt ? <p className="truncate text-sm text-zinc-500">{c.prompt}</p> : null}
                 </div>
@@ -255,7 +310,7 @@ export default function ProjectDetailPage() {
                   {c.mode !== 'IDEA' ? (
                     <Badge tone="indigo">{MODE_INFO[c.mode].label}</Badge>
                   ) : null}
-                  {c.brief.autopilot ? <Badge tone="green">Autopilot</Badge> : null}
+                  {c.brief.autopilot ? <Badge tone="green">Auto</Badge> : null}
                   <Badge>{STATUS_LABELS[c.status] ?? c.status}</Badge>
                   <span className="hidden sm:inline">{formatDate(c.updatedAt)}</span>
                 </div>
