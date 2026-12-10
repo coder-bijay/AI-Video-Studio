@@ -24,7 +24,8 @@ const td = 'px-2 py-1.5 tabular-nums';
 const QUEUE_LABEL: Record<string, string> = {
   content: 'Content (chat, research, scripts)',
   verification: 'Verification',
-  video: 'Video (media, render)',
+  video: 'Video (media, reference analysis)',
+  render: 'Render',
   publishing: 'Publishing',
 };
 const KIND_LABEL: Record<string, string> = {

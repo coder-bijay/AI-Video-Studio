@@ -298,6 +298,7 @@ describe('Dashboard, notifications, usage and operations (e2e)', () => {
       'content',
       'verification',
       'video',
+      'render',
       'publishing',
     ]);
     expect(m.jobs).toEqual([

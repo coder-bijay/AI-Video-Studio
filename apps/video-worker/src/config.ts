@@ -19,6 +19,8 @@ export const workerConfigSchema = baseEnvSchema
   .extend(workerEnvSchema.shape)
   .extend({
     VIDEO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(1),
+    /** Renders run on their own queue, beside the short steps, with their own job limit. */
+    RENDER_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(1),
     /**
      * Without keys: free providers in production (espeak-ng voice, in-house original illustrations), deterministic
      * mocks in development.

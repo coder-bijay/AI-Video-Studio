@@ -331,7 +331,7 @@ export class VideosService {
       data: { videoId: created.video.id },
     };
     try {
-      await this.queues.enqueue('video', VIDEO_JOBS.render, payload);
+      await this.queues.enqueue('render', VIDEO_JOBS.render, payload);
     } catch (err) {
       await this.prisma.$transaction([
         this.prisma.generationJob.update({

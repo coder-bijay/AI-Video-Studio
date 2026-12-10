@@ -14,6 +14,11 @@ export const QUEUE_NAMES = {
   content: 'content',
   verification: 'verification',
   video: 'video',
+  /**
+   * Renders have their own queue (fair queue, P23-09): a long render never holds up the short
+   * steps (media, reference analysis) on the video queue. The video worker runs both.
+   */
+  render: 'render',
   publishing: 'publishing',
 } as const;
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];

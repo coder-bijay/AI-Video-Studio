@@ -53,7 +53,10 @@ with ducking, autopilot) are not ported again.
       after three tries leaves it to the person. Other failures (bad input, validation, FFmpeg)
       are never retried on their own.
 - [ ] **P23-08 Fact check follows the prompt** (number of facts asked for, the subject).
-- [ ] **P23-09 Fair job queue**: short steps never wait behind long renders.
+- [x] **P23-09 Fair job queue**: short steps never wait behind long renders. Renders have their
+      own `render` queue; the video worker runs it beside the `video` queue (media, reference
+      analysis), each with its own job limit (`RENDER_WORKER_CONCURRENCY`, default 1). Renders
+      queued before the change still finish on the video queue.
 - [ ] **P23-10 Download names and spoken-word timing.**
 - [x] **P23-11 No step shows "working" forever.** A step that made no progress for 10 minutes and
       that no queue holds any more (its worker died or ran out of memory, or Redis lost its data) is

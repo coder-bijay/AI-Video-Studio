@@ -266,7 +266,7 @@ describe('Video rendering (e2e)', () => {
     });
     expect(res.body.video.formats).toEqual([]);
     const [job] = t.queue.jobs;
-    expect([job?.queue, job?.name]).toEqual(['video', 'video.render']);
+    expect([job?.queue, job?.name]).toEqual(['render', 'video.render']);
     expect((job?.payload as { data: unknown }).data).toEqual({ videoId: res.body.video.id });
 
     expect((await post(`/script-versions/${versionId}/videos`).expect(409)).body.code).toBe(
