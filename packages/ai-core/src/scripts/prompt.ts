@@ -1,3 +1,4 @@
+import { requestedCount } from './count.js';
 import { UNTRUSTED_CLOSE, UNTRUSTED_OPEN } from '../understanding/prompt.js';
 import type { ScriptContext } from './context.js';
 import type { ScriptContent } from './schema.js';
@@ -67,6 +68,15 @@ rule above about claims:
 - If the user's own words state something doubtful, keep their wording (as the mode requires) and add a
   suggestion that it should be checked.`;
 
+/** The "N facts" line for the writer, when the prompt asks for a number of items (P23-08). */
+export function countInstruction(ctx: ScriptContext): string {
+  if (ctx.mode === 'EXACT_BRIEF' || ctx.mode === 'FOOTAGE') return '';
+  const asked = requestedCount(`${ctx.item.title}\n${ctx.item.prompt}`);
+  if (!asked) return '';
+  const n = String(asked.count);
+  return `\nThe user asked for ${n} ${asked.noun}: give exactly ${n} POINT scenes and ${n} keyPoints, one per item, all about the subject they named. If fewer verified facts are available, use every one and say how many are missing in suggestions; never invent one to reach ${n}.`;
+}
+
 export function buildScriptPrompt(ctx: ScriptContext): { system: string; input: string } {
   const json = JSON.stringify(ctx, null, 1).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
   return {
@@ -74,7 +84,7 @@ export function buildScriptPrompt(ctx: ScriptContext): { system: string; input: 
       ctx.factCheck === false
         ? `${SCRIPT_SYSTEM_PROMPT}\n\n${CAREFUL_FACT_RULES}`
         : SCRIPT_SYSTEM_PROMPT,
-    input: `Write the script in ${LANG[ctx.language]}, mode ${ctx.mode}, about ${String(ctx.defaults.durationSec)} seconds long${ctx.mode === 'EXACT_BRIEF' ? " (or as long as the user's words take)" : ''}.\n${UNTRUSTED_OPEN}\n${json}\n${UNTRUSTED_CLOSE}`,
+    input: `Write the script in ${LANG[ctx.language]}, mode ${ctx.mode}, about ${String(ctx.defaults.durationSec)} seconds long${ctx.mode === 'EXACT_BRIEF' ? " (or as long as the user's words take)" : ''}.${countInstruction(ctx)}\n${UNTRUSTED_OPEN}\n${json}\n${UNTRUSTED_CLOSE}`,
   };
 }
 

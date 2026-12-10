@@ -52,12 +52,19 @@ with ducking, autopilot) are not ported again.
       ("This usually passes: autopilot tries the script again by itself in about 8 minutes"), and
       after three tries leaves it to the person. Other failures (bad input, validation, FFmpeg)
       are never retried on their own.
-- [ ] **P23-08 Fact check follows the prompt** (number of facts asked for, the subject).
+- [x] **P23-08 Fact check follows the prompt** (number of facts asked for, the subject).
+      `requestedCount` reads "5 facts about cats", "top 10 …", "seven ways …" and Nepali
+      ("५ वटा तथ्य", "पाँच उपाय"). The writer is told to give exactly that many POINT scenes and key
+      points on the named subject, and never to invent one to reach the number; the offline writer
+      takes that many verified facts and says in suggestions when there are too few.
 - [x] **P23-09 Fair job queue**: short steps never wait behind long renders. Renders have their
       own `render` queue; the video worker runs it beside the `video` queue (media, reference
       analysis), each with its own job limit (`RENDER_WORKER_CONCURRENCY`, default 1). Renders
       queued before the change still finish on the video queue.
-- [ ] **P23-10 Download names and spoken-word timing.**
+- [x] **P23-10 Download names and spoken-word timing.** Downloads are named after the video
+      (`why-cats-purr-r2.mp4`, `…-r2-landscape-1080.mp4`, `…-r2-thumbnail.jpg`, `…-r2.srt`).
+      Captions follow the voice's own word timings where the provider gives them (ElevenLabs,
+      Azure) and are shared by length otherwise (espeak-ng); burned-in words light up as spoken.
 - [x] **P23-11 No step shows "working" forever.** A step that made no progress for 10 minutes and
       that no queue holds any more (its worker died or ran out of memory, or Redis lost its data) is
       marked failed with a plain reason, and so is the video or research report it was making

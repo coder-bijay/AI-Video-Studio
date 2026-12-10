@@ -66,6 +66,28 @@ describe('assembleScriptContext (P07-BE-02)', () => {
 });
 
 describe('heuristicScript (P07-BE-03/04/05)', () => {
+  it('gives as many facts as the prompt asks for, and says when there are too few (P23-08)', () => {
+    const three = [
+      {
+        id: 'c1',
+        text: 'Cats purr at frequencies between 25 and 150 hertz.',
+        type: 'FACTUAL' as const,
+      },
+      { id: 'c2', text: 'Purring is produced by the laryngeal muscles.', type: 'FACTUAL' as const },
+      { id: 'c3', text: 'Kittens purr from a few days old.', type: 'FACTUAL' as const },
+    ];
+    const item = { ...ctx().item, prompt: '2 facts about purring' };
+    const two = heuristicScript(ctx({ item, claims: three }));
+    expect(two.scenes.filter((x) => x.factual).length).toBe(2);
+    const five = heuristicScript(
+      ctx({ item: { ...item, prompt: '5 facts about purring' }, claims: three }),
+    );
+    expect(five.scenes.filter((x) => x.factual).length).toBe(3);
+    expect(five.suggestions.join(' ')).toMatch(/asked for 5 facts but only 3/);
+    expect(buildScriptPrompt(ctx({ item })).input).toContain('give exactly 2 POINT scenes');
+    expect(buildScriptPrompt(ctx()).input).not.toContain('POINT scenes');
+  });
+
   it('builds a valid, timed script whose facts are verified claims', () => {
     const s = scriptContentSchema.parse(heuristicScript(ctx()));
     expect(s.scenes.map((x) => x.kind)).toEqual([
