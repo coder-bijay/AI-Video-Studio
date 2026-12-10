@@ -12,6 +12,8 @@ export const PRICE_PER_UNIT: Record<string, Partial<Record<UsageKind, number>>> 
   anthropic: { LLM: 6 / 1_000_000 },
   // Voice: per character.
   elevenlabs: { VOICE: 0.18 / 1000 },
+  // Azure free tier (F0): 0.5 million characters a month at no cost; requests stop beyond it.
+  azure: { VOICE: 0 },
   // Motion: per second of generated video.
   runway: { MOTION: 0.05 },
   luma: { MOTION: 0.04 },

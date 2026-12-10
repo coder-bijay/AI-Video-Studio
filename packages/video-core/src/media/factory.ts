@@ -1,3 +1,4 @@
+import { AzureVoiceAdapter } from './azure.js';
 import { ElevenLabsVoiceAdapter } from './elevenlabs.js';
 import { EspeakVoiceAdapter } from './espeak.js';
 import { MockImageAdapter, MockVoiceAdapter } from './mock.js';
@@ -8,8 +9,15 @@ import type { ImageAdapter, MotionAdapter, VoiceAdapter } from './types.js';
 
 export interface MediaProviderConfig {
   NODE_ENV?: string | undefined;
-  /** `espeak`: free offline voice. Default without an ElevenLabs key: espeak in production, mock otherwise. */
+  /**
+   * Picks the voice provider when more than one is configured. Default: ElevenLabs when its key
+   * is set, then Azure (free tier) when its key is set, then espeak in production, mock otherwise.
+   */
   VOICE_PROVIDER?: string | undefined;
+  /** Azure AI Speech key (free F0 tier): natural Nepali voices and kids' voices. */
+  AZURE_SPEECH_KEY?: string | undefined;
+  /** The Azure Speech resource's region, e.g. `centralindia`. Required with AZURE_SPEECH_KEY. */
+  AZURE_SPEECH_REGION?: string | undefined;
   /** `openverse` (or IMAGE_PROVIDER=openverse): public domain photos (CC0 / public domain mark), no key needed. */
   STOCK_IMAGE_PROVIDER?: string | undefined;
   ELEVENLABS_API_KEY?: string | undefined;
@@ -38,11 +46,7 @@ export function createMediaAdapters(c: MediaProviderConfig): MediaAdapters {
   const openverse =
     c.IMAGE_PROVIDER === 'openverse' || c.STOCK_IMAGE_PROVIDER === 'openverse' || production;
   return {
-    voice: c.ELEVENLABS_API_KEY
-      ? new ElevenLabsVoiceAdapter({ apiKey: c.ELEVENLABS_API_KEY, model: c.ELEVENLABS_MODEL })
-      : c.VOICE_PROVIDER === 'espeak' || production
-        ? new EspeakVoiceAdapter()
-        : new MockVoiceAdapter(),
+    voice: createVoiceAdapter(c, production),
     image: openaiImages
       ? new OpenAiImageAdapter({ apiKey: c.IMAGE_PROVIDER_API_KEY ?? '', model: c.IMAGE_MODEL })
       : openverse
@@ -50,4 +54,28 @@ export function createMediaAdapters(c: MediaProviderConfig): MediaAdapters {
         : new MockImageAdapter(),
     motion: c.MOTION_PROVIDER === 'mock' ? new FfmpegMockMotionAdapter() : null,
   };
+}
+
+function createVoiceAdapter(c: MediaProviderConfig, production: boolean): VoiceAdapter {
+  const azure =
+    c.AZURE_SPEECH_KEY && c.AZURE_SPEECH_REGION
+      ? () =>
+          new AzureVoiceAdapter({
+            apiKey: c.AZURE_SPEECH_KEY ?? '',
+            region: c.AZURE_SPEECH_REGION ?? '',
+          })
+      : null;
+  const elevenlabs = c.ELEVENLABS_API_KEY
+    ? () =>
+        new ElevenLabsVoiceAdapter({
+          apiKey: c.ELEVENLABS_API_KEY ?? '',
+          model: c.ELEVENLABS_MODEL,
+        })
+    : null;
+  if (c.VOICE_PROVIDER === 'azure' && azure) return azure();
+  if (c.VOICE_PROVIDER === 'elevenlabs' && elevenlabs) return elevenlabs();
+  if (c.VOICE_PROVIDER === 'espeak') return new EspeakVoiceAdapter();
+  if (elevenlabs) return elevenlabs();
+  if (azure) return azure();
+  return production ? new EspeakVoiceAdapter() : new MockVoiceAdapter();
 }

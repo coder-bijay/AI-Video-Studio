@@ -27,7 +27,10 @@ export const workerConfigSchema = baseEnvSchema
     ELEVENLABS_MODEL: optional(z.string().min(1)),
     IMAGE_PROVIDER: optional(z.enum(['openai', 'openverse'])),
     STOCK_IMAGE_PROVIDER: optional(z.enum(['openverse'])),
-    VOICE_PROVIDER: optional(z.enum(['elevenlabs', 'espeak'])),
+    VOICE_PROVIDER: optional(z.enum(['elevenlabs', 'azure', 'espeak'])),
+    /** Azure AI Speech, free F0 tier: natural Nepali and kids' voices. Needs AZURE_SPEECH_REGION. */
+    AZURE_SPEECH_KEY: optional(z.string().min(1)),
+    AZURE_SPEECH_REGION: optional(z.string().regex(/^[a-z0-9]+$/)),
     IMAGE_PROVIDER_API_KEY: optional(z.string().min(1)),
     IMAGE_MODEL: optional(z.string().min(1)),
     /** `mock`: FFmpeg stand-in for image-to-video (development only). Unset: template motion only. */

@@ -43,7 +43,9 @@ const licenseFor = (provider: string, model: string) =>
       ? 'Public domain (Openverse, CC0 or public domain mark); the credit is kept as a courtesy'
       : provider === 'espeak'
         ? 'Synthesized locally with espeak-ng (free to use)'
-        : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
+        : provider === 'azure'
+          ? "Generated with Azure AI Speech neural voices; use is subject to Microsoft's terms"
+          : `Generated with ${provider} (${model}); use is subject to the provider's terms`;
 
 /**
  * video.media: narration per scene, one image per scene and a timed subtitle track for a script
