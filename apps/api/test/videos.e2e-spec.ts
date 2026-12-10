@@ -254,6 +254,7 @@ describe('Video rendering (e2e)', () => {
       height: 1920,
       fps: 30,
       burnSubtitles: true,
+      highlightWords: true,
       showTitle: true,
       music: true,
       musicVolume: 0.35,

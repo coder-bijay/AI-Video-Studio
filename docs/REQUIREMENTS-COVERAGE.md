@@ -57,6 +57,8 @@ publish, plus autopilot), and each of your eight video types by `infrastructure/
 - ✅ Since built: brand kit (P24-08), multi-format export (Phase 22), karaoke lyrics in song mode
   (Phase 25), content calendar on the Publishing page, public privacy and terms pages, and
   original in-house illustrations instead of stock photos.
+- ✅ Word-highlight (karaoke) captions for narration: "Highlight words as they are spoken", on by
+  default.
 - ❌ A/B hooks and post-publish analytics: suggestions in `docs/PROGRESS.md`.
 - ❌ Originality checks against other creators' videos or songs: needs a licensed service (open
   question 14).

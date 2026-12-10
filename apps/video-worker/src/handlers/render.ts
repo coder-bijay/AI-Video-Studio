@@ -57,6 +57,8 @@ interface RenderSettings {
   height: number;
   fps: number;
   burnSubtitles: boolean;
+  /** Karaoke captions; missing on older videos. */
+  highlightWords?: boolean;
   showTitle: boolean;
   /** Missing on videos rendered before Phase 15: those had no music or effects. */
   music?: boolean;
@@ -480,6 +482,7 @@ export function createRenderHandler({
             };
           }),
           captions: settings.burnSubtitles ? cues : [],
+          highlightWords: settings.burnSubtitles && settings.highlightWords === true,
           watermark:
             settings.watermark?.kind === 'TEXT'
               ? { ...settings.watermark, end: timeline.total }

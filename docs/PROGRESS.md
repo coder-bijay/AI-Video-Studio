@@ -64,7 +64,7 @@ for your go-ahead.
 
 1. ✅ **Background music and sound effects**: original music with ducking under narration, plus
    effects at scene starts (Phase 15).
-2. ✅ **SRT export** next to WebVTT (Phase 15). Word-highlight captions are not built yet.
+2. ✅ **SRT export** next to WebVTT (Phase 15), and word-highlight captions.
 3. ✅ **Brand kit** per project: logo watermark, colours, fonts, intro and outro cards (P24-08).
 4. ✅ **Presets per video type**: the six video types with their own writers, music and looks (Phase 15).
 5. ✅ **Originality check**: scripts are compared with their source text; long word-for-word copies

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { encodePng } from '../media/png.js';
 import { buildCues } from '../media/subtitles.js';
 import { synthWav } from '../media/wav.js';
-import { assColour, assText, buildAss, SAFE_AREA } from './ass.js';
+import { assColour, assText, buildAss, karaoke, SAFE_AREA } from './ass.js';
 import { probe } from './ffmpeg.js';
 import { FfmpegMockMotionAdapter } from './mock-motion.js';
 import { kenBurnsFilter, motionFor } from './motion.js';
@@ -86,6 +86,25 @@ describe('templates', () => {
     expect(assColour('#FF8000')).toBe('&H000080FF');
     expect(assColour('12abEF', 0x50)).toBe('&H50EFAB12');
     expect(() => assColour('red')).toThrow();
+  });
+
+  it('lights caption words up as they are spoken, sharing the cue by word length', () => {
+    const cue = { index: 1, start: 1, end: 3, text: 'Cats purr\nwhen happy {x}' };
+    const k = karaoke(cue);
+    expect(k).toBe('{\\kf43}Cats {\\kf44}purr\\N{\\kf43}when {\\kf53}happy {\\kf17}x');
+    const cs = [...k.matchAll(/kf(\d+)/g)].reduce((n, m) => n + Number(m[1]), 0);
+    expect(cs).toBe(200);
+    const ass = buildAss({
+      width: 1080,
+      height: 1920,
+      title: null,
+      overlays: [],
+      captions: [cue],
+      highlightWords: true,
+    }).ass;
+    // Words wait in white (secondary) and fill with the highlight (primary).
+    expect(ass).toMatch(/Style: Caption,[^,]+,\d+,&H003FD2FF,&H00FFFFFF,/);
+    expect(ass).toContain(`Caption,,0,0,0,,${k}`);
   });
 
   it('applies a brand kit: accent title, caption style and an end card', () => {

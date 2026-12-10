@@ -128,6 +128,8 @@ export interface RenderInput {
   music: boolean;
   musicVolume: number;
   soundEffects: boolean;
+  /** Burned-in captions light up word by word. */
+  highlightWords?: boolean;
   /** Kids rhymes: sing it with karaoke lyrics. */
   song?: boolean;
   /** Left out: the project's default; null: none. */

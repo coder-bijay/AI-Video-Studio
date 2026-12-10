@@ -211,6 +211,8 @@ export const renderVideoSchema = z
     extraOutputs: z.array(outputPreset).max(3).default([]),
     fps: z.union([z.literal(24), z.literal(25), z.literal(30)]).default(30),
     burnSubtitles: z.boolean().default(true),
+    /** Burned-in captions light up word by word as they are spoken. */
+    highlightWords: z.boolean().default(true),
     showTitle: z.boolean().default(true),
     /** Play the script's original background music, if it has any. */
     music: z.boolean().default(true),

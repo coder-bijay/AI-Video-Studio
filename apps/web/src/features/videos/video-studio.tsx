@@ -243,6 +243,7 @@ function RenderForm({
   const [platforms, setPlatforms] = useState<PlatformTarget[]>([]);
   const [fps, setFps] = useState(30);
   const [burnSubtitles, setBurn] = useState(true);
+  const [highlightWords, setHighlight] = useState(true);
   const [showTitle, setTitle] = useState(true);
   const [music, setMusic] = useState(true);
   const [musicVolume, setMusicVolume] = useState(35);
@@ -284,6 +285,7 @@ function RenderForm({
           extraOutputs,
           fps,
           burnSubtitles,
+          highlightWords: burnSubtitles && highlightWords,
           showTitle,
           music,
           musicVolume: musicVolume / 100,
@@ -428,6 +430,18 @@ function RenderForm({
           />
           Burn in subtitles
         </label>
+        {burnSubtitles ? (
+          <label className="inline-flex items-center gap-1.5 text-sm">
+            <input
+              type="checkbox"
+              checked={highlightWords}
+              onChange={(e) => {
+                setHighlight(e.target.checked);
+              }}
+            />
+            Highlight words as they are spoken
+          </label>
+        ) : null}
         <label className="inline-flex items-center gap-1.5 text-sm">
           <input
             type="checkbox"
