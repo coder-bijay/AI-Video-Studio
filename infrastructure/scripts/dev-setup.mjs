@@ -109,6 +109,10 @@ if (!existsSync(envFile)) {
   step('created .env from .env.example — add your API keys there');
 }
 
+// Prisma only reads packages/database/.env, so hand the root .env to every command run below
+// (values already set in the shell win).
+process.loadEnvFile(envFile);
+
 // 2. infra
 if (process.env.DEV_SKIP_INFRA === '1') {
   step('DEV_SKIP_INFRA=1 — not starting Docker services');
