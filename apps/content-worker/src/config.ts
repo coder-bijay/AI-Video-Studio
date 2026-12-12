@@ -29,7 +29,7 @@ export const workerConfigSchema = baseEnvSchema
     /** Claude, the last fallback. */
     ANTHROPIC_API_KEY: optional(z.string().min(1)),
     ANTHROPIC_MODEL: optional(z.string().min(1)),
-    OPENAI_MODEL: optional(z.string().min(1)).transform((v) => v ?? 'gpt-5-mini'),
+    OPENAI_MODEL: optional(z.string().min(1)).transform((v) => v ?? 'gpt-5.4-mini'),
     OPENAI_BASE_URL: optional(z.url()),
     /** Per-page limits for research retrieval (untrusted URLs). */
     RESEARCH_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),

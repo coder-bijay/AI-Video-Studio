@@ -92,10 +92,10 @@ describe('GeminiAdapter', () => {
     const llm = createLlmAdapter({
       AI_PROVIDER: 'gemini',
       GEMINI_API_KEY: 'k',
-      GEMINI_MODELS: 'gemini-2.5-flash',
+      GEMINI_MODELS: 'gemini-3.5-flash',
       OPENAI_MODEL: 'unused',
     });
     expect(llm.provider).toBe('gemini');
-    expect(llm.model).toBe('gemini-2.5-flash');
+    expect(llm.model).toBe('gemini-3.5-flash');
   });
 });

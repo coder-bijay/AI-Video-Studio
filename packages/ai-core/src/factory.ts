@@ -29,9 +29,9 @@ export interface LlmConfig {
   ANTHROPIC_MODEL?: string | undefined;
 }
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
 /** Free-tier Gemini models, each with its own daily allowance. */
-export const DEFAULT_GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'] as const;
+export const DEFAULT_GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'] as const;
 
 /** Gemini models in order: GEMINI_MODEL first, then GEMINI_MODELS (or the free defaults). */
 export function geminiModels(c: Pick<LlmConfig, 'GEMINI_MODEL' | 'GEMINI_MODELS'>): string[] {

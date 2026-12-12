@@ -15,7 +15,7 @@ describe('content worker config', () => {
       OPENAI_API_KEY: '',
       OPENAI_MODEL: '',
     });
-    expect(c).toMatchObject({ AI_PROVIDER: 'mock', OPENAI_MODEL: 'gpt-5-mini' });
+    expect(c).toMatchObject({ AI_PROVIDER: 'mock', OPENAI_MODEL: 'gpt-5.4-mini' });
   });
 
   it('uses OpenAI when a key is present', () => {

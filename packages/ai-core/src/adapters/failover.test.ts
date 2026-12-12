@@ -93,7 +93,7 @@ describe('FailoverLlmAdapter', () => {
 });
 
 describe('createLlmAdapter failover order', () => {
-  const base = { OPENAI_MODEL: 'gpt-5-mini' };
+  const base = { OPENAI_MODEL: 'gpt-5.4-mini' };
   it('chains OpenAI, every Gemini model, then Claude; AI_PROVIDER goes first', () => {
     const all = {
       ...base,
@@ -102,17 +102,17 @@ describe('createLlmAdapter failover order', () => {
       ANTHROPIC_API_KEY: 'a',
     };
     expect(createLlmAdapter({ ...all, AI_PROVIDER: 'openai' }).model).toBe(
-      'openai:gpt-5-mini → gemini:gemini-2.5-flash → gemini:gemini-2.5-flash-lite → anthropic:claude-opus-5-5',
+      'openai:gpt-5.4-mini → gemini:gemini-3.5-flash → gemini:gemini-3.5-flash-lite → anthropic:claude-opus-5-5',
     );
     expect(createLlmAdapter({ ...all, AI_PROVIDER: 'anthropic' }).model).toMatch(
-      /^anthropic:claude-opus-5-5 → openai:gpt-5-mini → gemini:/,
+      /^anthropic:claude-opus-5-5 → openai:gpt-5.4-mini → gemini:/,
     );
     expect(createLlmAdapter({ ...base, AI_PROVIDER: 'mock' }).provider).toBe('mock');
     expect(() => createLlmAdapter({ ...base, AI_PROVIDER: 'openai' })).toThrow(/No API key/);
   });
   it('reads the Gemini models from settings without repeats', () => {
     expect(geminiModels({ GEMINI_MODEL: 'b', GEMINI_MODELS: 'a, b ,c' })).toEqual(['b', 'a', 'c']);
-    expect(geminiModels({})).toEqual(['gemini-2.5-flash', 'gemini-2.5-flash-lite']);
+    expect(geminiModels({})).toEqual(['gemini-3.5-flash', 'gemini-3.5-flash-lite']);
   });
 });
 
