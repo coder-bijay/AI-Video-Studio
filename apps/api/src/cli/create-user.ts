@@ -6,12 +6,14 @@
  */
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
+import { cliArgs } from './args.js';
 import { createPrismaClient } from '@uvs/database';
 import { z } from '@uvs/validation';
 import { MIN_PASSWORD_LENGTH, PasswordService } from '../auth/password.service.js';
 
 async function main() {
   const { values } = parseArgs({
+    args: cliArgs(),
     options: {
       email: { type: 'string' },
       name: { type: 'string' },
