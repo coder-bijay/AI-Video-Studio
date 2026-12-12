@@ -255,7 +255,30 @@ def word_times(audio, sr, phon, spans):
     return out
 
 
+def take_key(text):
+    """File name of a recorded take for a line: sha1 of its NFC text without outer spaces."""
+    import hashlib
+    import unicodedata
+    return hashlib.sha1(unicodedata.normalize('NFC', text.strip()).encode()).hexdigest()[:16]
+
+
+def recorded_take(folder, text, sr):
+    """A recorded or pre-made take of this line (<key>.wav in `folder`) as int16 at `sr`, or None."""
+    import os
+    import subprocess
+    import numpy as np
+    f = os.path.join(folder, take_key(text) + '.wav')
+    if not os.path.exists(f):
+        return None
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', f, '-ac', '1', '-ar', str(sr), '-f', 's16le', '-'],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.int16).copy()
+
+
 def main():
+    if sys.argv[1] == '--take-key':
+        print(take_key(sys.argv[2]))
+        return
     if sys.argv[1] == '--g2p':
         phon, _ = g2p(sys.argv[2])
         print(''.join(phon))
@@ -264,11 +287,25 @@ def main():
     from piper import PiperVoice, SynthesisConfig
 
     voice = PiperVoice.load(sys.argv[1])
+    takes = sys.argv[2] if len(sys.argv) > 2 else None
     for raw in sys.stdin:
         if not raw.strip():
             continue
         job = json.loads(raw)
         phon, spans = g2p(job['text'])
+        take = recorded_take(takes, job['text'], voice.config.sample_rate) if takes else None
+        if take is not None:
+            pcm, sr = take, voice.config.sample_rate
+            with wave.open(job['out'], 'wb') as f:
+                f.setnchannels(1)
+                f.setsampwidth(2)
+                f.setframerate(sr)
+                f.writeframes(pcm.tobytes())
+            res = {'out': job['out'], 'sampleRate': sr, 'duration': len(pcm) / sr, 'recorded': True,
+                   'phonemes': ''.join(phon), 'words': word_times(pcm, sr, phon, spans)}
+            sys.stdout.write(json.dumps(res, ensure_ascii=False) + '\n')
+            sys.stdout.flush()
+            continue
         ids = voice.phonemes_to_ids(phon)
         cfg = SynthesisConfig(speaker_id=int(job.get('speaker', 0)), length_scale=float(job.get('lengthScale', 1.0)),
                               noise_scale=float(job.get('noiseScale', 0.55)), noise_w_scale=float(job.get('noiseW', 0.6)))

@@ -41,3 +41,16 @@ describe.skipIf(!hasPython)('Nepali pronunciation for the natural voice', () => 
     expect(g2p('सानो कुकुर, प्यारो कुकुर।')).toBe(nfd('sˈaːnoː kˈukuɾ, pjˈaːɾoː kˈukuɾ.'));
   });
 });
+
+describe.skipIf(!hasPython)('recorded takes', () => {
+  const key = (text: string) =>
+    execFileSync('python3', [PIPER_NE_SCRIPT, '--take-key', text], { encoding: 'utf8' }).trim();
+
+  it('names a take by its line, ignoring outer spaces and Unicode form', () => {
+    const k = key('सानो कुकुर, प्यारो कुकुर,');
+    expect(k).toMatch(/^[0-9a-f]{16}$/);
+    expect(key('  सानो कुकुर, प्यारो कुकुर, ')).toBe(k);
+    expect(key('सानो कुकुर, प्यारो कुकुर,'.normalize('NFD'))).toBe(k);
+    expect(key('सानो कुकुर।')).not.toBe(k);
+  });
+});
