@@ -29,13 +29,14 @@ earlier version of the app stay untouched in `public`; drop them when you no lon
 
 ## Providers: free by default, paid when you add a key
 
-| Job                              | Free (no card)                                                                                      | Paid upgrade (used when its key is set)               |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Understanding, scripts           | Gemini: `GEMINI_API_KEY`                                                                            | OpenAI: `OPENAI_API_KEY`; Claude: `ANTHROPIC_API_KEY` |
-| Scene images                     | Original flat-art illustrations drawn in-house (no key)                                             | OpenAI images: `IMAGE_PROVIDER_API_KEY`               |
-| Original characters              | FLUX on Cloudflare: `CLOUDFLARE_*`                                                                  | (free daily allowance; replaces the illustrations)    |
-| Narration                        | espeak-ng (clear but robotic)                                                                       | ElevenLabs: `ELEVENLABS_API_KEY`                      |
-| Natural Nepali / kids' narration | Azure AI Speech free tier (F0, 0.5M characters a month): `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` | —                                                     |
+| Job                                 | Free (no card)                                                                                                                                                                   | Paid upgrade (used when its key is set)               |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Understanding, scripts              | Gemini: `GEMINI_API_KEY`                                                                                                                                                         | OpenAI: `OPENAI_API_KEY`; Claude: `ANTHROPIC_API_KEY` |
+| Scene images                        | Original flat-art illustrations drawn in-house (no key)                                                                                                                          | OpenAI images: `IMAGE_PROVIDER_API_KEY`               |
+| Original characters                 | FLUX on Cloudflare: `CLOUDFLARE_*`                                                                                                                                               | (free daily allowance; replaces the illustrations)    |
+| Narration                           | espeak-ng (clear but robotic)                                                                                                                                                    | ElevenLabs: `ELEVENLABS_API_KEY`                      |
+| Natural Nepali / kids' narration    | Azure AI Speech free tier (F0, 0.5M characters a month): `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`                                                                              | —                                                     |
+| Natural narration (English, Nepali) | Gemini voices with the same `GEMINI_API_KEY` (free tier: about 10 scenes a day per voice model; `GEMINI_TTS_MODELS` sets the order). Set the key on the API and the video worker | —                                                     |
 
 No stock or public domain photos are used (owner rule: original assets only). Without an image
 key, each scene gets an original flat-art illustration drawn by the worker itself: a sky, sun or

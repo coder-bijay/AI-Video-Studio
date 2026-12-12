@@ -2,6 +2,7 @@ import { AzureVoiceAdapter } from './azure.js';
 import { CloudflareImageAdapter } from './cloudflare-image.js';
 import { ElevenLabsVoiceAdapter } from './elevenlabs.js';
 import { EspeakVoiceAdapter } from './espeak.js';
+import { GeminiVoiceAdapter } from './gemini-tts.js';
 import { IllustrationImageAdapter } from './illustration.js';
 import { MockImageAdapter, MockVoiceAdapter } from './mock.js';
 import { OpenAiImageAdapter } from './openai-image.js';
@@ -12,13 +13,18 @@ export interface MediaProviderConfig {
   NODE_ENV?: string | undefined;
   /**
    * Picks the voice provider when more than one is configured. Default: ElevenLabs when its key
-   * is set, then Azure (free tier) when its key is set, then espeak in production, mock otherwise.
+   * is set, then Azure (free tier) when its key is set, then Gemini when its key is set, then espeak
+   * in production, mock otherwise.
    */
   VOICE_PROVIDER?: string | undefined;
   /** Azure AI Speech key (free F0 tier): natural Nepali voices and kids' voices. */
   AZURE_SPEECH_KEY?: string | undefined;
   /** The Azure Speech resource's region, e.g. `centralindia`. Required with AZURE_SPEECH_KEY. */
   AZURE_SPEECH_REGION?: string | undefined;
+  /** Google AI Studio key (the text models' key): natural Gemini voices, a few requests a day free. */
+  GEMINI_API_KEY?: string | undefined;
+  /** Comma-separated Gemini text-to-speech models, tried in order. Empty: the defaults. */
+  GEMINI_TTS_MODELS?: string | undefined;
   /**
    * No longer used: stock photos were removed (owner rule: original pictures only). Any value,
    * including the old `openverse`, now means the in-house illustrations.
@@ -97,10 +103,15 @@ function createVoiceAdapter(c: MediaProviderConfig, production: boolean): VoiceA
           model: c.ELEVENLABS_MODEL,
         })
     : null;
+  const gemini = c.GEMINI_API_KEY
+    ? () => new GeminiVoiceAdapter({ apiKey: c.GEMINI_API_KEY ?? '', models: c.GEMINI_TTS_MODELS })
+    : null;
   if (c.VOICE_PROVIDER === 'azure' && azure) return azure();
+  if (c.VOICE_PROVIDER === 'gemini' && gemini) return gemini();
   if (c.VOICE_PROVIDER === 'elevenlabs' && elevenlabs) return elevenlabs();
   if (c.VOICE_PROVIDER === 'espeak') return new EspeakVoiceAdapter();
   if (elevenlabs) return elevenlabs();
   if (azure) return azure();
+  if (gemini) return gemini();
   return production ? new EspeakVoiceAdapter() : new MockVoiceAdapter();
 }

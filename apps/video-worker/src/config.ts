@@ -31,7 +31,7 @@ export const workerConfigSchema = baseEnvSchema
     IMAGE_PROVIDER: optional(z.enum(['openai', 'cloudflare', 'illustration', 'openverse'])),
     /** Deprecated: any value means the in-house illustrations (stock photos were removed). */
     STOCK_IMAGE_PROVIDER: optional(z.string()),
-    VOICE_PROVIDER: optional(z.enum(['elevenlabs', 'azure', 'espeak'])),
+    VOICE_PROVIDER: optional(z.enum(['elevenlabs', 'azure', 'gemini', 'espeak'])),
     /**
      * Free natural Nepali voice for song mode: path to the Piper ne_NP voice (.onnx, with its
      * .onnx.json beside it) and the speaker (0-17). Unset: songs use espeak-ng.
@@ -43,6 +43,9 @@ export const workerConfigSchema = baseEnvSchema
     /** Azure AI Speech, free F0 tier: natural Nepali and kids' voices. Needs AZURE_SPEECH_REGION. */
     AZURE_SPEECH_KEY: optional(z.string().min(1)),
     AZURE_SPEECH_REGION: optional(z.string().regex(/^[a-z0-9]+$/)),
+    /** Natural Gemini voices with the AI Studio key (free tier: a few requests a day per model). */
+    GEMINI_API_KEY: optional(z.string().min(1)),
+    GEMINI_TTS_MODELS: optional(z.string().min(1)),
     IMAGE_PROVIDER_API_KEY: optional(z.string().min(1)),
     IMAGE_MODEL: optional(z.string().min(1)),
     /** Free original pictures: FLUX.2 [klein] 4B on Cloudflare Workers AI (10,000 Neurons a day). */
