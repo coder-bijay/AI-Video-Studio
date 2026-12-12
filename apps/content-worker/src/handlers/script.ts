@@ -3,6 +3,7 @@ import {
   applyReferenceRhythm,
   assembleScriptContext,
   generateScript,
+  reviseScript,
   type LlmAdapter,
   LlmError,
   type ScriptAsset,
@@ -287,13 +288,8 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
       disallowedTopics: rules.data.safety.disallowedTopics,
       bannedPhrases: rules.data.style.bannedPhrases,
     };
-    const store = async (
-      content: ScriptContent,
-      origin: 'GENERATED' | 'TRANSLATED',
-      parentVersionId: string | null,
-      notes: string[],
-    ) => {
-      const issues = scriptIssues(content, {
+    const issuesOf = (content: ScriptContent) =>
+      scriptIssues(content, {
         claims,
         // Claims are quoted from (English) sources; wording is compared only in that language.
         compareWording: content.language === CLAIMS_LANGUAGE,
@@ -302,6 +298,15 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
         rules: checkRules,
         references: rules.data.safety.requireOriginality ? references : [],
       });
+    const blocking = (content: ScriptContent) =>
+      issuesOf(content).filter((i) => i.severity === 'error');
+    const store = async (
+      content: ScriptContent,
+      origin: 'GENERATED' | 'TRANSLATED',
+      parentVersionId: string | null,
+      notes: string[],
+    ) => {
+      const issues = issuesOf(content);
       return prisma.$transaction(async (tx) => {
         const script = await tx.script.upsert({
           where: { contentItemId_language: { contentItemId: item.id, language: content.language } },
@@ -365,6 +370,26 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
       const written = await generateScript(llm, context, signal);
       if (rhythm) written.content = applyReferenceRhythm(written.content, rhythm);
       await used(written.usage);
+      // A model draft that fails the fact checks (wording drifted from a claim, a number its claims
+      // don't hold) gets one revision round with the failed checks; the better draft is kept.
+      const problems = blocking(written.content);
+      if (problems.length && llm.provider !== 'mock') {
+        try {
+          const revised = await reviseScript(
+            llm,
+            context,
+            written.content,
+            problems.map((p) => p.message),
+            signal,
+          );
+          await used(revised.usage);
+          if (rhythm) revised.content = applyReferenceRhythm(revised.content, rhythm);
+          if (blocking(revised.content).length < problems.length) written.content = revised.content;
+        } catch (err) {
+          if (signal?.aborted) throw err;
+          logger.warn({ reason: safeMessage(err), generationJobId }, 'script revision failed');
+        }
+      }
       const first = await store(written.content, 'GENERATED', null, []);
       versionIds.push(first.id);
       await prisma.generationJob.updateMany({

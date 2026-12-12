@@ -321,6 +321,40 @@ describe('content.script handler (P07-BE-02..06)', () => {
     expect(v.traceable).toBe(true);
   });
 
+  it('gives a draft whose wording drifted from its claim one revision round', async () => {
+    const s = await seed();
+    const real = createMockLlm();
+    const write = (
+      real as unknown as {
+        responders: Record<
+          string,
+          (r: unknown) => { scenes: { factual: boolean; narration: string }[] }
+        >;
+      }
+    ).responders[SCRIPT_SCHEMA_NAME]!;
+    let drafts = 0;
+    const drifting = new MockLlmAdapter({
+      ...(real as unknown as { responders: Record<string, (r: unknown) => unknown> }).responders,
+      [SCRIPT_SCHEMA_NAME]: (req) => {
+        const out = write(req);
+        drafts += 1;
+        if (drafts === 1)
+          for (const sc of out.scenes) if (sc.factual) sc.narration = 'Cats make a happy sound.';
+        return out;
+      },
+    });
+    // The revision round is for real models; the keyless mock writer would only repeat itself.
+    Object.defineProperty(drifting, 'provider', { value: 'test' });
+    await createScriptHandler({ prisma, llm: drifting, logger })(fakeJob(s.data), undefined);
+    expect(drafts).toBe(2);
+    const en = await prisma.scriptVersion.findFirstOrThrow({
+      where: { language: 'en' },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(en.traceable).toBe(true);
+    expect(en.issues).toEqual([]);
+  });
+
   it('fails without storing when the model cites a claim it was not given', async () => {
     const s = await seed();
     const real = createMockLlm();

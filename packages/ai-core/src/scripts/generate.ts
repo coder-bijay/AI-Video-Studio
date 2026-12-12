@@ -1,7 +1,7 @@
 import type { GenerationUsage, LlmAdapter } from '../llm.js';
 import { LlmError } from '../llm.js';
 import type { ScriptContext } from './context.js';
-import { buildScriptPrompt, buildTranslatePrompt } from './prompt.js';
+import { buildReviseScriptPrompt, buildScriptPrompt, buildTranslatePrompt } from './prompt.js';
 import { type ScriptContent, scriptContentSchema } from './schema.js';
 
 export const SCRIPT_SCHEMA_NAME = 'video_script';
@@ -106,6 +106,17 @@ export function checkTranslationConsistency(
 const fail = (issues: StructureIssue[]) =>
   new LlmError(`The script failed validation: ${issues.map((i) => i.message).join('; ')}`, true);
 
+function checkedDraft(ctx: ScriptContext, output: ScriptContent): ScriptContent {
+  const content: ScriptContent = { ...output, language: ctx.language, mode: ctx.mode };
+  const issues = [
+    ...checkClaimReferences(content, new Set(ctx.claims.map((c) => c.id)), ctx.factCheck !== false),
+    ...checkAssetReferences(content, new Set(ctx.assets.map((a) => a.id))),
+    ...(ctx.mode === 'EXACT_BRIEF' ? checkExactScript(content, ctx.brief.script) : []),
+  ];
+  if (issues.length) throw fail(issues);
+  return content;
+}
+
 export async function generateScript(
   llm: LlmAdapter,
   ctx: ScriptContext,
@@ -119,14 +130,29 @@ export async function generateScript(
     schemaName: SCRIPT_SCHEMA_NAME,
     ...(signal ? { signal } : {}),
   });
-  const content: ScriptContent = { ...output, language: ctx.language, mode: ctx.mode };
-  const issues = [
-    ...checkClaimReferences(content, new Set(ctx.claims.map((c) => c.id)), ctx.factCheck !== false),
-    ...checkAssetReferences(content, new Set(ctx.assets.map((a) => a.id))),
-    ...(ctx.mode === 'EXACT_BRIEF' ? checkExactScript(content, ctx.brief.script) : []),
-  ];
-  if (issues.length) throw fail(issues);
-  return { content, usage };
+  return { content: checkedDraft(ctx, output), usage };
+}
+
+/**
+ * Rewrites a draft that failed the traceability checks (claims, numbers, wording), with the same
+ * structural validation as a fresh draft. The caller re-runs its checks on the result.
+ */
+export async function reviseScript(
+  llm: LlmAdapter,
+  ctx: ScriptContext,
+  draft: ScriptContent,
+  problems: string[],
+  signal?: AbortSignal,
+): Promise<{ content: ScriptContent; usage: GenerationUsage }> {
+  const { system, input } = buildReviseScriptPrompt(ctx, draft, problems);
+  const { output, usage } = await llm.generateStructured({
+    system,
+    input,
+    schema: scriptContentSchema,
+    schemaName: SCRIPT_SCHEMA_NAME,
+    ...(signal ? { signal } : {}),
+  });
+  return { content: checkedDraft(ctx, output), usage };
 }
 
 export async function translateScript(
