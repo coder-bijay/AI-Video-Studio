@@ -23,6 +23,11 @@ export interface NaturalVoiceOptions {
    * beats and tune, which is more song-like but less clear with today's word timing.
    */
   fit?: 'line' | 'word';
+  /**
+   * Folder of ready-made takes, one WAV per line named by `piper_ne.py --take-key <line>` (a real
+   * singer's recordings, or lines from another voice). A line with a take uses it instead of Piper.
+   */
+  takes?: string;
   python?: string;
   script?: string;
 }
@@ -48,9 +53,13 @@ export class PiperNe {
 
   private start() {
     if (this.proc) return this.proc;
-    const p = spawn(this.o.python ?? 'python3', [this.o.script ?? PIPER_NE_SCRIPT, this.o.model], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
+    const p = spawn(
+      this.o.python ?? 'python3',
+      [this.o.script ?? PIPER_NE_SCRIPT, this.o.model, ...(this.o.takes ? [this.o.takes] : [])],
+      {
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    );
     let stderr = '';
     p.stderr.on('data', (d: Buffer) => {
       stderr = (stderr + d.toString()).slice(-2000);
