@@ -141,6 +141,8 @@ try {
   );
   if (factual.contentType !== 'FACTUAL')
     throw new Error(`expected FACTUAL, got ${factual.contentType}`);
+  // Fact-checking is optional per video and off by default; this path tests it switched on.
+  await call('PATCH', `/content-items/${factual.id}`, { factCheck: true });
   await step('gate blocks a script before research', () =>
     expectRefused('script before research', () =>
       post(`/content-items/${factual.id}/scripts/generate`, {}),
@@ -159,15 +161,14 @@ try {
       show('verify', v);
       if (v.job?.id) await job('verification', v.job.id);
       const claims = await until('claims', async () => {
-        const list = await get(`/research-reports/${report.id}/claims`);
-        const items = list.items ?? list;
-        return items.length ? items : null;
+        const { claims } = await get(`/research-reports/${report.id}/claims`);
+        return claims.length ? claims : null;
       });
+      // Only VERIFIED and NOT_APPLICABLE claims may be asserted; remove the rest.
       for (const c of claims) {
-        if (c.removedAt || c.status === 'REMOVED') continue;
-        const decision = c.status === 'SUPPORTED' || c.type === 'CREATIVE' ? 'APPROVE' : 'REMOVE';
+        if (c.removed || c.status === 'VERIFIED' || c.status === 'NOT_APPLICABLE') continue;
         await post(`/claims/${c.id}/review`, {
-          decision,
+          decision: 'REMOVE',
           rationale: 'Smoke test: decision based on the evidence status.',
         });
       }
