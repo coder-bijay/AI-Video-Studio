@@ -162,7 +162,7 @@ const MACHINE_TITLE =
 const hashtag = (s: string) =>
   `#${s
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '')
     .slice(0, 40)}`;
 const CATEGORY_TAGS: Record<string, string[]> = {
   AUTOMOTIVE_PRODUCTS: ['#automotive'],
