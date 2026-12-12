@@ -9,7 +9,7 @@
     "@uvs/publishing-worker": "workspace:*",
     "@uvs/verification-worker": "workspace:*",
     "@uvs/video-worker": "workspace:*",
-    "ioredis": "^5.8.2",
+    "ioredis": "^5.11.1",
     "pg": "^8.23.1"
   }
 }

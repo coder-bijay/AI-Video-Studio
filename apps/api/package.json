@@ -34,25 +34,25 @@
     "@uvs/video-core": "workspace:*",
     "argon2": "^0.45.2",
     "cookie-parser": "^1.4.7",
-    "helmet": "^8.3.0",
-    "ioredis": "^5.8.2",
-    "jose": "^6.2.19",
+    "helmet": "^8.3.1",
+    "ioredis": "^5.11.1",
+    "jose": "^6.3.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@nestjs/testing": "^12.6.3",
-    "@swc/core": "^1.16.22",
+    "@swc/core": "^1.16.30",
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
-    "@types/node": "^22.19.0",
+    "@types/node": "^22.20.8",
     "@types/supertest": "^7.2.1",
     "@uvs/eslint-config": "workspace:*",
     "@uvs/typescript-config": "workspace:*",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "supertest": "^7.3.2",
     "typescript": "~6.0.3",
     "unplugin-swc": "^2.0.0",
-    "vitest": "^5.1.2",
-    "@types/cookie-parser": "^1.4.10"
+    "vitest": "^5.1.2"
   }
 }
