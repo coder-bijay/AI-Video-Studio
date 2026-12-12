@@ -4,6 +4,7 @@
  *   1. creates .env from .env.example when it is missing
  *   2. starts postgres, redis and minio in Docker and waits until they are healthy
  *   3. applies pending Prisma migrations (non-interactive `migrate deploy`)
+ *   0. first, links workspace packages / installs dependencies when they are out of date
  * Prisma client generation and package builds are already run by turbo (`dev` dependsOn).
  *
  * Skip parts with DEV_SKIP_INFRA=1 (you run the services yourself) or DEV_SKIP_MIGRATE=1.
@@ -100,6 +101,15 @@ function waitHealthy(ids, timeoutMs = 90_000) {
     spawnSync('sleep', ['1']);
   }
   return false;
+}
+
+// 0. dependencies — after a pull a package may depend on a workspace package that is not linked
+// yet ("Cannot find module '@uvs/…'"). With nothing to do this takes about a second.
+if (process.env.DEV_SKIP_INSTALL !== '1') {
+  if (!run('pnpm', ['install', '--frozen-lockfile', '--prefer-offline', '--reporter=silent'])) {
+    warn('pnpm install failed — see the output above (lockfile changed? run `pnpm install`).');
+    process.exit(1);
+  }
 }
 
 // 1. .env
