@@ -108,8 +108,11 @@ export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Prom
   if (c.logo) args.push('-loop', '1', '-t', sec(timeline.total), '-i', c.logo.file);
 
   const f: string[] = [];
+  // concat outputs the 1/1000000 timebase while clips carry their encoder's (1/15360), and xfade
+  // refuses inputs whose timebases differ, so every clip is put on the same timebase first.
+  c.clips.forEach((_, i) => f.push(`[${s(i)}:v]settb=AVTB[c${s(i)}]`));
   // Video: chain each scene onto the previous one, by cut (concat) or transition (xfade).
-  let acc = '[0:v]';
+  let acc = '[c0]';
   let accDur = timeline.scenes[0]?.duration ?? 0;
   for (let i = 1; i < c.clips.length; i++) {
     const sc = timeline.scenes[i];
@@ -118,11 +121,11 @@ export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Prom
     const xf = XFADE[sc.transitionIn.type];
     if (xf && sc.transitionIn.duration > 0) {
       f.push(
-        `${acc}[${s(i)}:v]xfade=transition=${xf}:duration=${sec(sc.transitionIn.duration)}:offset=${sec(accDur - sc.transitionIn.duration)}${label}`,
+        `${acc}[c${s(i)}]xfade=transition=${xf}:duration=${sec(sc.transitionIn.duration)}:offset=${sec(accDur - sc.transitionIn.duration)}${label}`,
       );
       accDur += sc.duration - sc.transitionIn.duration;
     } else {
-      f.push(`${acc}[${s(i)}:v]concat=n=2:v=1:a=0${label}`);
+      f.push(`${acc}[c${s(i)}]concat=n=2:v=1:a=0${label}`);
       accDur += sc.duration;
     }
     acc = label;
