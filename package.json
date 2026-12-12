@@ -7,7 +7,9 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "node infrastructure/scripts/dev-setup.mjs && turbo run dev",
+    "dev:apps": "turbo run dev",
+    "dev:setup": "node infrastructure/scripts/dev-setup.mjs",
     "build": "turbo run build",
     "build:affected": "turbo run build --filter=...[origin/develop]",
     "lint": "turbo run lint",

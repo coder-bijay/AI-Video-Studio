@@ -18,6 +18,22 @@ pnpm db:seed -- --email you@example.com   # optional: sample projects (idempoten
 pnpm dev                    # web :3000, api :4000, workers (health ports 4101-4104)
 ```
 
+### What `pnpm dev` / `npm run dev` does for you
+
+`dev` first runs `infrastructure/scripts/dev-setup.mjs` (also `pnpm dev:setup` on its own), so after
+the first run a plain `npm run dev` is enough:
+
+1. creates `.env` from `.env.example` if it is missing;
+2. skips Docker if postgres, redis and minio already answer on 5432/6379/9000; otherwise opens
+   Docker Desktop (macOS) when needed, restarts the containers this folder created before (keeps
+   your data), or runs `docker compose up -d --wait postgres redis minio` on a fresh machine;
+3. runs `prisma migrate status` and applies only pending migrations (`migrate deploy`). If the
+   database holds migrations this repo does not know (an older schema) it stops and changes nothing:
+   point `DATABASE_URL` at a fresh database or reset that one yourself.
+
+Then turbo builds the packages, generates the Prisma client and starts web, API and workers.
+`DEV_SKIP_INFRA=1` or `DEV_SKIP_MIGRATE=1` skip steps 2 or 3; `pnpm dev:apps` starts only the apps.
+
 There is no public sign-up. `user:create` creates the workspace user, or resets the password
 (and ends all sessions) if the user exists. It prompts for the password, or reads `UVS_PASSWORD`.
 

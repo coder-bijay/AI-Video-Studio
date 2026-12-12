@@ -22,7 +22,7 @@ pnpm + Turborepo · Next.js · NestJS · PostgreSQL/Prisma · Redis/BullMQ · S3
 ## Quick start
 
 ```bash
-pnpm install && cp .env.example .env && pnpm infra:up && pnpm db:migrate && pnpm dev
+pnpm install && pnpm dev   # dev also creates .env, starts Docker services and migrates
 ```
 
 See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for details. Never commit real secrets.
