@@ -50,6 +50,11 @@ export interface SynthesisResult {
   extension: string;
   durationSec: number;
   alignment: Alignment | null;
+  /** Set when a backup provider spoke instead of the adapter's first choice. */
+  provider?: string;
+  model?: string;
+  /** The voice that actually spoke, when a backup provider used its closest twin. */
+  voiceId?: string;
 }
 
 /** Text-to-speech adapter (ElevenLabs in production, mock in tests and local runs). */

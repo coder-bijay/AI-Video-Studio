@@ -311,17 +311,19 @@ export function createMediaHandler({
               },
               signal,
             );
-            await used('VOICE', voice.provider, voice.model, spoken.length, 'characters');
+            const spokeBy = r.provider ?? voice.provider;
+            const spokeModel = r.model ?? voice.model;
+            await used('VOICE', spokeBy, spokeModel, spoken.length, 'characters');
             asset = await store(r.audio, r.mimeType, r.extension, 'AUDIO', {
               title: `Narration · ${label}`,
               tags: ['narration', version.language],
               durationSec: r.durationSec,
               language: version.language,
-              provider: voice.provider,
-              model: voice.model,
+              provider: spokeBy,
+              model: spokeModel,
               prompt: scene.narration,
-              voiceId: data.voiceId,
-              license: licenseFor(voice.provider, voice.model),
+              voiceId: r.voiceId ?? data.voiceId,
+              license: licenseFor(spokeBy, spokeModel),
               generationKey: key,
               metadata: {
                 spokenText: spoken,

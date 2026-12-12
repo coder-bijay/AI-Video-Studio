@@ -157,15 +157,22 @@ describe('GeminiVoiceAdapter', () => {
 });
 
 describe('voice provider selection', () => {
-  it('uses Gemini voices when only the Gemini key is set, and keeps Azure and ElevenLabs ahead of it', () => {
+  it('uses Gemini voices when only the Gemini key is set, and Azure first with Gemini as backup when both are', () => {
+    const both = { GEMINI_API_KEY: 'g', AZURE_SPEECH_KEY: 'a', AZURE_SPEECH_REGION: 'eastus' };
     expect(createMediaAdapters({ GEMINI_API_KEY: 'g' }).voice.provider).toBe('gemini');
+    expect(createMediaAdapters(both).voice.provider).toBe('azure+gemini');
+    expect(createMediaAdapters({ ...both, VOICE_PROVIDER: 'azure' }).voice.provider).toBe(
+      'azure+gemini',
+    );
+    expect(createMediaAdapters({ ...both, VOICE_PROVIDER: 'gemini' }).voice.provider).toBe(
+      'gemini',
+    );
     expect(
-      createMediaAdapters({
-        GEMINI_API_KEY: 'g',
-        AZURE_SPEECH_KEY: 'a',
-        AZURE_SPEECH_REGION: 'eastus',
-      }).voice.provider,
+      createMediaAdapters({ AZURE_SPEECH_KEY: 'a', AZURE_SPEECH_REGION: 'eastus' }).voice.provider,
     ).toBe('azure');
+    expect(createMediaAdapters({ ...both, ELEVENLABS_API_KEY: 'e' }).voice.provider).toBe(
+      'elevenlabs',
+    );
     expect(
       createMediaAdapters({ GEMINI_API_KEY: 'g', VOICE_PROVIDER: 'espeak' }).voice.provider,
     ).toBe('espeak');
