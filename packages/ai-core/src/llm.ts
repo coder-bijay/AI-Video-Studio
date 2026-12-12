@@ -31,6 +31,21 @@ export interface LlmAdapter {
  * Provider failure with a message safe to store and show (never includes keys or raw bodies).
  * `retryable` tells the queue whether another attempt can help.
  */
+/**
+ * A model answer that parsed but broke the schema. The message names where (paths and rule codes,
+ * never the values, which can quote untrusted input), so a failing field can be found in the logs.
+ */
+export function structureError(issues: readonly { path: PropertyKey[]; code: string }[]): LlmError {
+  const where = issues
+    .slice(0, 3)
+    .map((i) => `${i.path.map(String).join('.') || '(root)'} ${i.code}`)
+    .join('; ');
+  return new LlmError(
+    `AI response did not match the expected structure${where ? ` (${where})` : ''}`,
+    true,
+  );
+}
+
 export class LlmError extends Error {
   override name = 'LlmError';
   constructor(

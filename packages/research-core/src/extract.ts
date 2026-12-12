@@ -69,23 +69,33 @@ export function extractMetadata(html: string): PageMetadata {
   };
 }
 
+const FOOTNOTE =
+  /\[\s*(?:\d{1,3}|[a-z]|note \d{1,3}|citation needed|clarification needed|when\?|who\?|by whom\?|according to whom\?|dubious[^\]]{0,30}|failed verification|better source needed|edit)\s*\]/gi;
+
 /** Visible text: drops scripts, styles, navigation chrome and markup. */
 export function htmlToText(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<head\b[\s\S]*?<\/head>/gi, ' ')
-      .replace(
-        /<(script|style|noscript|svg|nav|header|footer|aside|form|iframe)\b[\s\S]*?<\/\1>/gi,
-        ' ',
-      )
-      .replace(/<\/(p|div|li|h[1-6]|tr|section|article|br)>/gi, '\n')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<[^>]+>/g, ' '),
-  )
-    .replace(/[ \t\f\v]+/g, ' ')
-    .replace(/\n\s*\n+/g, '\n')
-    .trim();
+  return (
+    decodeEntities(
+      html
+        .replace(/<!--[\s\S]*?-->/g, ' ')
+        .replace(/<head\b[\s\S]*?<\/head>/gi, ' ')
+        .replace(
+          /<(script|style|noscript|svg|nav|header|footer|aside|form|iframe)\b[\s\S]*?<\/\1>/gi,
+          ' ',
+        )
+        .replace(/<\/(p|div|li|h[1-6]|tr|section|article|br)>/gi, '\n')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, ' '),
+    )
+      // Footnote markers ("[4]", "[citation needed]", "[a]") are page furniture, not the claim.
+      .replace(FOOTNOTE, ' ')
+      .replace(/[ \t\f\v]+/g, ' ')
+      // Inline markup leaves a space before punctuation ("blue hue , and"); close it up.
+      .replace(/ ([,.;:!?)\]])/g, '$1')
+      .replace(/([([]) /g, '$1')
+      .replace(/\n\s*\n+/g, '\n')
+      .trim()
+  );
 }
 
 const STOP = new Set(

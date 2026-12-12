@@ -12,7 +12,7 @@ import {
 } from './generate.js';
 import { heuristicScript } from './heuristic.js';
 import { buildScriptPrompt, CAREFUL_FACT_RULES, SCRIPT_SYSTEM_PROMPT } from './prompt.js';
-import { scriptContentSchema, totalDuration } from './schema.js';
+import { platformMetadataSchema, scriptContentSchema, totalDuration } from './schema.js';
 
 const ctx = (over: Partial<ScriptContext> = {}): ScriptContext => ({
   language: 'en',
@@ -177,5 +177,26 @@ describe('fact check off (owner decision 2026-12-07)', () => {
     expect(assembleScriptContext(ctx({ claims: [], factCheck: false })).hash).not.toBe(
       assembleScriptContext(ctx({ claims: [] })).hash,
     );
+  });
+});
+
+describe('platformMetadataSchema hashtags', () => {
+  const meta = (hashtags: string[]) => ({
+    title: 'T',
+    description: '',
+    caption: '',
+    hashtags,
+    thumbnailText: '',
+  });
+  it('tidies loosely written tags instead of failing the whole script', () => {
+    expect(
+      platformMetadataSchema.parse(meta(['bedtime story', '#Kids-Songs', '##owl', '#!!'])).hashtags,
+    ).toEqual(['#bedtimestory', '#KidsSongs', '#owl']);
+  });
+  it('keeps Devanagari vowel signs in Nepali tags', () => {
+    expect(platformMetadataSchema.parse(meta(['#बिरालो', '#नेपाली गीत'])).hashtags).toEqual([
+      '#बिरालो',
+      '#नेपालीगीत',
+    ]);
   });
 });

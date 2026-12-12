@@ -4,6 +4,7 @@
  * Demonstrates three unrelated topics in one workspace (Phase 2 acceptance).
  */
 import { parseArgs } from 'node:util';
+import { cliArgs } from './args.js';
 import { type ContentCategory, createPrismaClient } from '@uvs/database';
 import { z } from '@uvs/validation';
 
@@ -60,7 +61,11 @@ const SAMPLES: Sample[] = [
 ];
 
 async function main() {
-  const { values } = parseArgs({ options: { email: { type: 'string' } }, allowPositionals: true });
+  const { values } = parseArgs({
+    args: cliArgs(),
+    options: { email: { type: 'string' } },
+    allowPositionals: true,
+  });
   const email = z
     .email()
     .parse(values.email ?? process.env.SEED_OWNER_EMAIL)

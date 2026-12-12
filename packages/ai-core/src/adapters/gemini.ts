@@ -3,6 +3,7 @@ import {
   type GenerationUsage,
   type LlmAdapter,
   LlmError,
+  structureError,
   type StructuredGenerationRequest,
 } from '../llm.js';
 import { strictJsonSchema } from './json-schema.js';
@@ -94,8 +95,7 @@ export class GeminiAdapter implements LlmAdapter {
       throw new LlmError('AI response was not valid JSON', true);
     }
     const result = req.schema.safeParse(parsed);
-    if (!result.success)
-      throw new LlmError('AI response did not match the expected structure', true);
+    if (!result.success) throw structureError(result.error.issues);
 
     return {
       output: result.data,

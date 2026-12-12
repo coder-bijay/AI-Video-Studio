@@ -50,11 +50,26 @@ export const sceneSchema = z.strictObject({
 });
 export type Scene = z.infer<typeof sceneSchema>;
 
+/**
+ * Models write hashtags loosely ("bedtime story", "#Kids-Songs"). One tag is "#" and its letters,
+ * marks and digits: Devanagari vowel signs are marks (\p{M}), so "#बिरालो" keeps them.
+ */
+const cleanHashtag = (v: unknown) =>
+  typeof v === 'string'
+    ? `#${v
+        .normalize('NFC')
+        .replace(/[^\p{L}\p{M}\p{N}_]+/gu, '')
+        .slice(0, 60)}`
+    : v;
+
 export const platformMetadataSchema = z.strictObject({
   title: z.string().trim().min(1).max(100),
   description: z.string().max(5000),
   caption: z.string().max(2200),
-  hashtags: z.array(z.string().regex(/^#[\p{L}\p{N}_]{1,60}$/u)).max(30),
+  hashtags: z.preprocess(
+    (v) => (Array.isArray(v) ? v.map(cleanHashtag).filter((t) => t !== '#') : v),
+    z.array(z.string().regex(/^#[\p{L}\p{M}\p{N}_]{1,60}$/u)).max(30),
+  ),
   thumbnailText: z.string().max(60),
 });
 export type PlatformMetadata = z.infer<typeof platformMetadataSchema>;

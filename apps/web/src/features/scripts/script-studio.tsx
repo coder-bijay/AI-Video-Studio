@@ -166,7 +166,11 @@ export function ScriptStudio({ itemId, languages }: { itemId: string; languages:
         <EmptyState
           icon="quote"
           title="No script yet"
-          description="Generate a script once verification passes. Factual scenes are written only from verified claims."
+          description={
+            gate.data?.path === 'FACTUAL'
+              ? 'Generate a script once verification passes. Factual scenes are written only from verified claims.'
+              : 'Pick the languages and press Generate script.'
+          }
         />
       )}
     </div>

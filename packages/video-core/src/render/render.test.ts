@@ -256,6 +256,40 @@ describe('render (real FFmpeg, small output)', () => {
     expect((await probe(join(dir, 'poster.jpg'))).streams[0]?.codec_name).toBe('mjpeg');
   }, 60_000);
 
+  it('joins a transition after a cut (concat and xfade output different timebases)', async () => {
+    const t = planTimeline(
+      [
+        { durationSec: 1, voiceDurationSec: null, transition: 'CUT' },
+        { durationSec: 1, voiceDurationSec: null, transition: 'CUT' },
+        { durationSec: 1, voiceDurationSec: null, transition: 'FADE' },
+        { durationSec: 1, voiceDurationSec: null, transition: 'FADE' },
+      ],
+      o.fps,
+    );
+    const clips: string[] = [];
+    for (const [i, sc] of t.scenes.entries()) {
+      clips.push(`tb${String(i)}.mp4`);
+      await renderSceneClip(
+        { kind: 'image', path: join(dir, i % 2 ? 'b.png' : 'a.png') },
+        sc.duration,
+        'still',
+        join(dir, `tb${String(i)}.mp4`),
+        o,
+      );
+    }
+    await composeVideo({
+      clips,
+      timeline: t,
+      narration: [],
+      ass: null,
+      out: 'tb.mp4',
+      output: o,
+      cwd: dir,
+    });
+    const p = await probe(join(dir, 'tb.mp4'));
+    expect(Number(p.format.duration)).toBeCloseTo(t.total, 1);
+  }, 60_000);
+
   it('grades scenes, lays original music under the voice and places sound effects', async () => {
     const t = planTimeline(
       [

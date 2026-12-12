@@ -22,7 +22,7 @@ const hashtag = z
       .string()
       .min(1)
       .max(60)
-      .regex(/^[\p{L}\p{N}_]+$/u, { error: 'Hashtags use letters, numbers and _ only' }),
+      .regex(/^[\p{L}\p{M}\p{N}_]+$/u, { error: 'Hashtags use letters, numbers and _ only' }),
   );
 
 /** Metadata for one destination. Platform-specific limits are checked by the API (P12-BE-02). */

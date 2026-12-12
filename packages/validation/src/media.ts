@@ -28,7 +28,7 @@ const tagsSchema = z
       .toLowerCase()
       .min(1)
       .max(40)
-      .regex(/^[\p{L}\p{N} _-]+$/u, { error: 'Tags use letters, numbers, spaces, - and _' }),
+      .regex(/^[\p{L}\p{M}\p{N} _-]+$/u, { error: 'Tags use letters, numbers, spaces, - and _' }),
   )
   .max(20)
   .transform((t) => [...new Set(t)]);

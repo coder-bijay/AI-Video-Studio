@@ -96,6 +96,17 @@ describe('extraction', () => {
     expect(text).not.toContain('Menu');
   });
 
+  it('drops footnote markers and the gaps inline markup leaves before punctuation', () => {
+    const text = htmlToText(
+      '<p>He studied the <a href="/s">sky</a>, and its <b>blue hue</b> .' +
+        '<sup class="reference"><a href="#c4">[4]</a></sup> It scatters light.' +
+        '<sup>[<i>citation needed</i>]</sup> A list [1, 2] stays.</p>',
+    );
+    expect(text).toBe(
+      'He studied the sky, and its blue hue. It scatters light. A list [1, 2] stays.',
+    );
+  });
+
   it('quotes source sentences verbatim and never invents one', () => {
     const text =
       'Cats purr by vibrating their laryngeal muscles very quickly. The weather was nice today in town. Purring in cats may also help with healing bones.';
