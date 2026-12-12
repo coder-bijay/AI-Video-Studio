@@ -112,12 +112,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+      - name: Today (refreshes the security-update layer daily)
+        id: today
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Build image (no push)
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ${{ matrix.dockerfile }}
-          build-args: APP=${{ matrix.app }}
+          build-args: |
+            APP=${{ matrix.app }}
+            SECURITY_UPDATES_DATE=${{ steps.today.outputs.date }}
           push: false
           load: true
           tags: uvs-${{ matrix.app }}:ci

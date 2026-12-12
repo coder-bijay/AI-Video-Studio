@@ -21,6 +21,9 @@ ENV NODE_ENV=production \
     NEPALI_VOICE_MODEL=/opt/voices/ne_NP-google-medium.onnx \
     SONG_SOUNDFONT=/usr/share/sounds/sf2/FluidR3_GM.sf2
 # Security updates first; npm and corepack are not needed at runtime (see node-service.Dockerfile).
+# Changes daily in CI/deploy (build-arg), so the security-update layer below is rebuilt instead of
+# reused from the build cache with packages that have known fixes since.
+ARG SECURITY_UPDATES_DATE=unset
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
               /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \

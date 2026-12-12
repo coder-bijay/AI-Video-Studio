@@ -64,12 +64,17 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Today (refreshes the security-update layer daily)
+        id: today
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Build (load locally for scanning)
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ${{ inputs.dockerfile }}
-          build-args: APP=${{ inputs.service }}
+          build-args: |
+            APP=${{ inputs.service }}
+            SECURITY_UPDATES_DATE=${{ steps.today.outputs.date }}
           load: true
           tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
           cache-from: type=gha,scope=${{ inputs.service }}
