@@ -60,7 +60,7 @@ export const apiEnvSchema = baseEnvSchema
     ),
     ELEVENLABS_MODEL: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
     /** Must match the video worker: `espeak` lists the free voices without an ElevenLabs key. */
-    VOICE_PROVIDER: blank(z.enum(['elevenlabs', 'azure', 'espeak']).optional()),
+    VOICE_PROVIDER: blank(z.enum(['elevenlabs', 'azure', 'gemini', 'espeak']).optional()),
     /** Must match the video worker: Azure AI Speech (free F0 tier) for Nepali and kids' voices. */
     AZURE_SPEECH_KEY: blank(z.string().min(1).optional()),
     AZURE_SPEECH_REGION: blank(

@@ -26,7 +26,11 @@ const storage = new ObjectStorage({
   secretAccessKey: config.S3_SECRET_KEY,
   forcePathStyle: config.S3_FORCE_PATH_STYLE,
 });
-const adapters = createMediaAdapters(config);
+const adapters = createMediaAdapters(config, {
+  onVoiceFallback: (from, to, reason) => {
+    logger.warn({ from, to, reason }, 'voice provider failed; the backup provider takes over');
+  },
+});
 logger.info(
   {
     voice: adapters.voice.provider,

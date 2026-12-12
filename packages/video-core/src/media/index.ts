@@ -12,4 +12,6 @@ export * from './cloudflare-image.js';
 export * from './illustration.js';
 export * from './espeak.js';
 export * from './azure.js';
+export * from './gemini-tts.js';
+export * from './fallback.js';
 export * from './factory.js';
