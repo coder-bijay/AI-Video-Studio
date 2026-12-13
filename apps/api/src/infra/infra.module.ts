@@ -5,7 +5,8 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { createPrismaClient, type PrismaClient } from '@uvs/database';
+import { fileLinkSettings } from '@uvs/config';
+import { createDatabaseFileStore, createPrismaClient, type PrismaClient } from '@uvs/database';
 import { createLogger, type Logger } from '@uvs/logger';
 import { ObjectStorage } from '@uvs/storage';
 import { Redis } from 'ioredis';
@@ -44,9 +45,13 @@ export { LOGGER, PRISMA, REDIS, STORAGE };
     },
     {
       provide: STORAGE,
-      inject: [API_CONFIG],
-      useFactory: (c: ApiConfig) =>
+      inject: [API_CONFIG, PRISMA],
+      useFactory: (c: ApiConfig, prisma: PrismaClient) =>
         new ObjectStorage({
+          database: {
+            store: createDatabaseFileStore(prisma),
+            ...fileLinkSettings(c),
+          },
           endpoint: c.S3_ENDPOINT,
           publicEndpoint: c.S3_PUBLIC_ENDPOINT,
           region: c.S3_REGION,

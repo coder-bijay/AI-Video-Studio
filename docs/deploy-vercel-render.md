@@ -11,14 +11,14 @@ The browser only talks to the Vercel address, so login cookies stay first-party.
 
 ## What runs where
 
-| Piece             | Where                                   | Defined in                       |
-| ----------------- | --------------------------------------- | -------------------------------- |
-| Web app           | Vercel, root directory `apps/web`       | `apps/web/vercel.json`           |
-| API + 4 workers   | Render `avs-backend` (free web service) | `render.yaml`, `deploy/render/*` |
-| Database          | Render `avs-db` (free Postgres)         | `render.yaml`                    |
-| Queues            | Render `avs-redis` (free Key Value)     | `render.yaml`                    |
-| Files             | Cloudflare R2, Backblaze B2 or S3       | `S3_*` settings                  |
-| Always-on workers | optional, paid                          | `deploy/render/render.paid.yaml` |
+| Piece             | Where                                   | Defined in                                                              |
+| ----------------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| Web app           | Vercel, root directory `apps/web`       | `apps/web/vercel.json`                                                  |
+| API + 4 workers   | Render `avs-backend` (free web service) | `render.yaml`, `deploy/render/*`                                        |
+| Database          | Render `avs-db` (free Postgres)         | `render.yaml`                                                           |
+| Queues            | Render `avs-redis` (free Key Value)     | `render.yaml`                                                           |
+| Files             | Cloudflare R2, Backblaze B2 or S3       | `S3_*` settings (optional: without them files are kept in the database) |
+| Always-on workers | optional, paid                          | `deploy/render/render.paid.yaml`                                        |
 
 At start-up `avs-backend` applies the database migrations, creates the first login if it does not
 exist, then starts the API and the four workers. If any of them stops, the container stops and

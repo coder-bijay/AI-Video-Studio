@@ -34,3 +34,4 @@ export async function isDatabaseHealthy(client: PrismaClient): Promise<boolean> 
 export * from './usage.js';
 export * from './dead-letter.js';
 export * from './lost-jobs.js';
+export * from './file-store.js';

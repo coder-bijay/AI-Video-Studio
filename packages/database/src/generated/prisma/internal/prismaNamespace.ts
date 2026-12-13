@@ -437,7 +437,8 @@ export const ModelName = {
   PublishRequest: 'PublishRequest',
   PublishJob: 'PublishJob',
   PublishLog: 'PublishLog',
-  UsageEvent: 'UsageEvent'
+  UsageEvent: 'UsageEvent',
+  StoredFile: 'StoredFile'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -453,7 +454,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "videoFormat" | "approval" | "platformAppCredential" | "socialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "videoFormat" | "approval" | "platformAppCredential" | "socialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent" | "storedFile"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3491,6 +3492,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    StoredFile: {
+      payload: Prisma.$StoredFilePayload<ExtArgs>
+      fields: Prisma.StoredFileFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StoredFileFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StoredFileFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload>
+        }
+        findFirst: {
+          args: Prisma.StoredFileFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StoredFileFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload>
+        }
+        findMany: {
+          args: Prisma.StoredFileFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload>[]
+        }
+        create: {
+          args: Prisma.StoredFileCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload>
+        }
+        createMany: {
+          args: Prisma.StoredFileCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StoredFileCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload>[]
+        }
+        delete: {
+          args: Prisma.StoredFileDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload>
+        }
+        update: {
+          args: Prisma.StoredFileUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload>
+        }
+        deleteMany: {
+          args: Prisma.StoredFileDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StoredFileUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StoredFileUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload>[]
+        }
+        upsert: {
+          args: Prisma.StoredFileUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StoredFilePayload>
+        }
+        aggregate: {
+          args: Prisma.StoredFileAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStoredFile>
+        }
+        groupBy: {
+          args: Prisma.StoredFileGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StoredFileGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StoredFileCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StoredFileCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -4287,6 +4362,18 @@ export const UsageEventScalarFieldEnum = {
 export type UsageEventScalarFieldEnum = (typeof UsageEventScalarFieldEnum)[keyof typeof UsageEventScalarFieldEnum]
 
 
+export const StoredFileScalarFieldEnum = {
+  key: 'key',
+  contentType: 'contentType',
+  size: 'size',
+  sha256: 'sha256',
+  data: 'data',
+  createdAt: 'createdAt'
+} as const
+
+export type StoredFileScalarFieldEnum = (typeof StoredFileScalarFieldEnum)[keyof typeof StoredFileScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -4851,6 +4938,20 @@ export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
     
 
+
+/**
+ * Reference to a field of type 'Bytes'
+ */
+export type BytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes'>
+    
+
+
+/**
+ * Reference to a field of type 'Bytes[]'
+ */
+export type ListBytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -5043,6 +5144,7 @@ export type GlobalOmitConfig = {
   publishJob?: Prisma.PublishJobOmit
   publishLog?: Prisma.PublishLogOmit
   usageEvent?: Prisma.UsageEventOmit
+  storedFile?: Prisma.StoredFileOmit
 }
 
 /* Types for Logging */

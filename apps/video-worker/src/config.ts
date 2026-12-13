@@ -3,7 +3,8 @@ import {
   databaseEnvSchema,
   loadConfig,
   redisEnvSchema,
-  s3EnvSchema,
+  fileLinkEnvSchema,
+  optionalS3EnvSchema,
   workerEnvSchema,
   z,
 } from '@uvs/config';
@@ -15,7 +16,8 @@ const optional = <T extends z.ZodType>(schema: T) =>
 export const workerConfigSchema = baseEnvSchema
   .extend(redisEnvSchema.shape)
   .extend(databaseEnvSchema.shape)
-  .extend(s3EnvSchema.shape)
+  .extend(optionalS3EnvSchema.shape)
+  .extend(fileLinkEnvSchema.shape)
   .extend(workerEnvSchema.shape)
   .extend({
     VIDEO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(1),

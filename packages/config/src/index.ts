@@ -43,6 +43,29 @@ export const isS3Configured = (c: {
   S3_SECRET_KEY?: string | undefined;
 }) => !!(c.S3_BUCKET && c.S3_ACCESS_KEY && c.S3_SECRET_KEY);
 
+/**
+ * Links to files kept in the database (no bucket): where browsers reach the API and the secret
+ * that signs the links. The public address defaults to Render's own address, then WEB_URL.
+ */
+export const fileLinkEnvSchema = z.object({
+  FILES_PUBLIC_URL: blankOptional(z.url()),
+  /** Set by Render on every service. */
+  RENDER_EXTERNAL_URL: blankOptional(z.url()),
+  WEB_URL: blankOptional(z.url()),
+  JWT_ACCESS_SECRET: blankOptional(z.string().min(32)),
+});
+
+/** The database storage's link settings from the environment (undefined parts: no links). */
+export const fileLinkSettings = (c: {
+  FILES_PUBLIC_URL?: string | undefined;
+  RENDER_EXTERNAL_URL?: string | undefined;
+  WEB_URL?: string | undefined;
+  JWT_ACCESS_SECRET?: string | undefined;
+}) => ({
+  signingSecret: c.JWT_ACCESS_SECRET,
+  publicBaseUrl: c.FILES_PUBLIC_URL ?? c.RENDER_EXTERNAL_URL ?? c.WEB_URL,
+});
+
 export const workerEnvSchema = z.object({
   HEALTH_PORT: z.coerce.number().int().positive().optional(),
 });

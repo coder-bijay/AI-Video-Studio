@@ -17,10 +17,10 @@ describe('QueueService without keys', () => {
       },
     });
   });
-  it('refuses video and publishing jobs without storage', () => {
+  it('runs video and publishing jobs without a bucket (files go to the database)', () => {
     const q = svc({ GEMINI_API_KEY: 'g' });
-    expect(q.notReady('video')).toMatch(/S3_/);
-    expect(q.notReady('publishing')).toMatch(/S3_/);
+    expect(q.notReady('video')).toBeNull();
+    expect(q.notReady('publishing')).toBeNull();
     expect(q.notReady('content')).toBeNull();
     expect(q.notReady('verification')).toBeNull();
   });

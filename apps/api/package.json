@@ -50,6 +50,7 @@
     "@uvs/eslint-config": "workspace:*",
     "@uvs/typescript-config": "workspace:*",
     "eslint": "^10.17.0",
+    "express": "5.3.0",
     "supertest": "^7.3.2",
     "typescript": "~6.0.3",
     "unplugin-swc": "^2.0.0",

@@ -1267,3 +1267,14 @@ model UsageEvent {
   @@index([ownerId, projectId])
   @@index([generationJobId])
 }
+
+/// File contents kept in the database when no S3 bucket is set up (free plans). Keys are the
+/// same owner-scoped object keys as in S3; links to them are signed by the API.
+model StoredFile {
+  key         String   @id
+  contentType String
+  size        Int
+  sha256      String
+  data        Bytes
+  createdAt   DateTime @default(now())
+}

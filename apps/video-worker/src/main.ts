@@ -1,5 +1,6 @@
 import { join } from 'node:path';
-import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
+import { fileLinkSettings } from '@uvs/config';
+import { createDatabaseFileStore, createPrismaClient, markDeadLetterFailed } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
 import { ObjectStorage, scheduleTempSweep } from '@uvs/storage';
@@ -18,7 +19,9 @@ const logger = createLogger({
   pretty: config.NODE_ENV === 'development',
 });
 const prisma = createPrismaClient(config.DATABASE_URL);
+// Without a bucket, files are kept in the database (free plans).
 const storage = new ObjectStorage({
+  database: { store: createDatabaseFileStore(prisma), ...fileLinkSettings(config) },
   endpoint: config.S3_ENDPOINT,
   region: config.S3_REGION,
   bucket: config.S3_BUCKET,
