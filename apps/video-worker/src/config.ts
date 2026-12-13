@@ -53,8 +53,16 @@ export const workerConfigSchema = baseEnvSchema
     CLOUDFLARE_API_TOKEN: optional(z.string().min(1)),
     /** House look added to every generated picture. Unset: a generic 3D cartoon for kids' videos. */
     IMAGE_STYLE: optional(z.string().min(1).max(400)),
-    /** `mock`: FFmpeg stand-in for image-to-video (development only). Unset: template motion only. */
-    MOTION_PROVIDER: optional(z.enum(['mock'])),
+    /**
+     * Scene animation. `free`: living-picture clips made here with FFmpeg (no key, no cost).
+     * `gemini`: Google's video model with GEMINI_API_KEY (paid tier only). `mock`: FFmpeg
+     * stand-in (development only). Unset: template motion only.
+     */
+    MOTION_PROVIDER: optional(z.enum(['free', 'gemini', 'mock'])),
+    /** Google video model for MOTION_PROVIDER=gemini. Unset: gemini-omni-1.2-flash. */
+    GEMINI_VIDEO_MODEL: optional(z.string().min(1)),
+    /** `360p` costs about a third of `720p` (the default). */
+    GEMINI_VIDEO_RESOLUTION: optional(z.enum(['360p', '720p', '1080p'])),
     /** Scratch space for renders; each video gets its own folder, removed when the job ends. */
     TEMP_STORAGE_PATH: z.string().min(1).default('/tmp/universal-video'),
   })
@@ -64,6 +72,12 @@ export const workerConfigSchema = baseEnvSchema
         code: 'custom',
         path: ['CLOUDFLARE_API_TOKEN'],
         message: 'IMAGE_PROVIDER=cloudflare needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN',
+      });
+    if (c.MOTION_PROVIDER === 'gemini' && !c.GEMINI_API_KEY)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GEMINI_API_KEY'],
+        message: 'MOTION_PROVIDER=gemini needs GEMINI_API_KEY',
       });
     if (c.NODE_ENV !== 'production') return;
     if (c.MOTION_PROVIDER === 'mock')

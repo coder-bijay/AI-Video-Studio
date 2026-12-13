@@ -320,7 +320,11 @@ function RenderForm({
                     {unavailable ? 'No image-to-video provider is configured.' : m.hint}
                     {m.value !== 'TEMPLATE' && o.aiAnimationProvider === 'mock'
                       ? ' (placeholder animation)'
-                      : ''}
+                      : m.value !== 'TEMPLATE' && o.aiAnimationProvider === 'free'
+                        ? ' (free living-picture motion)'
+                        : m.value !== 'TEMPLATE' && o.aiAnimationProvider === 'gemini'
+                          ? ' (Google video, billed per second)'
+                          : ''}
                   </span>
                 </span>
               </label>
