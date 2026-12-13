@@ -70,7 +70,10 @@ export const apiEnvSchema = baseEnvSchema
         .optional(),
     ),
     /** Must match the video worker: whether AI animation (image-to-video) can be offered. */
-    MOTION_PROVIDER: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['mock']).optional()),
+    MOTION_PROVIDER: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.enum(['gemini', 'mock']).optional(),
+    ),
     /** 32 bytes (base64 or hex) for encrypting OAuth tokens at rest. Required in production. */
     ENCRYPTION_KEY: blank(z.string().min(32).optional()),
     /** Old keys, comma-separated, kept only to decrypt during a key rotation. */
