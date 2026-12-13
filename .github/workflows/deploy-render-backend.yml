@@ -1,0 +1,61 @@
+# Deploys the free Render backend (avs-backend: API + workers in one container) after CI passes on
+# main. Render's own GitHub auto-deploy stopped firing on 10 Dec 2026 even though Auto-Deploy is
+# "On Commit", so merges sat on GitHub without going live. Render's deploy hook does not depend on
+# that link.
+#
+# Setup (once): Render → avs-backend → Settings → Deploy Hook → copy the URL, then GitHub → this
+# repo → Settings → Secrets and variables → Actions → New repository secret named
+# RENDER_DEPLOY_HOOK_URL. Without the secret this workflow does nothing.
+name: Deploy Render backend
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-render-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Only after a green CI run for a push to main (or when started by hand).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Trigger the Render deploy hook
+        id: hook
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK_URL is not set; the Render backend was not deployed. See the setup note at the top of this workflow."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Deploy exactly the commit CI tested.
+          sep='?'; case "$HOOK" in *\?*) sep='&';; esac
+          curl -fsS --retry 3 -X POST "${HOOK}${sep}ref=${SHA}" -o /dev/null
+          echo "Deploy of ${SHA} requested."
+      - name: Wait for the backend to report ready
+        if: steps.hook.outputs.skipped != 'true'
+        env:
+          HEALTH: ${{ vars.BACKEND_READY_URL || 'https://avs-backend-k8df.onrender.com/api/v1/health' }}
+        run: |
+          # A free instance builds for a few minutes and may spin up slowly; wait up to 25 min.
+          sleep 120
+          for i in $(seq 1 69); do
+            if curl -fsS -m 20 "$HEALTH" >/dev/null; then echo "Backend is up."; exit 0; fi
+            sleep 20
+          done
+          echo "::error::The backend did not answer $HEALTH. Check the deploy log on Render."
+          exit 1
