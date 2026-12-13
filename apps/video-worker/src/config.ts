@@ -54,10 +54,11 @@ export const workerConfigSchema = baseEnvSchema
     /** House look added to every generated picture. Unset: a generic 3D cartoon for kids' videos. */
     IMAGE_STYLE: optional(z.string().min(1).max(400)),
     /**
-     * Image-to-video. `gemini`: Google's video model with GEMINI_API_KEY (paid tier only).
-     * `mock`: FFmpeg stand-in (development only). Unset: template motion only.
+     * Scene animation. `free`: living-picture clips made here with FFmpeg (no key, no cost).
+     * `gemini`: Google's video model with GEMINI_API_KEY (paid tier only). `mock`: FFmpeg
+     * stand-in (development only). Unset: template motion only.
      */
-    MOTION_PROVIDER: optional(z.enum(['gemini', 'mock'])),
+    MOTION_PROVIDER: optional(z.enum(['free', 'gemini', 'mock'])),
     /** Google video model for MOTION_PROVIDER=gemini. Unset: gemini-omni-1.2-flash. */
     GEMINI_VIDEO_MODEL: optional(z.string().min(1)),
     /** `360p` costs about a third of `720p` (the default). */

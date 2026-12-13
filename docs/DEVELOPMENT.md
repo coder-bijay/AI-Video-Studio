@@ -179,6 +179,7 @@ If your registry access differs, set `MINIO_IMAGE` to another S3-compatible MinI
 - The video worker needs `ffmpeg` and `ffprobe` with libass (the Docker image installs them with Noto fonts).
   A blank `FFMPEG_PATH` means the binary on `PATH`.
 - Set `MOTION_PROVIDER=mock` for both the API and the video worker to try AI-animation and hybrid renders locally.
+- Set `MOTION_PROVIDER=free` for both to animate scenes at no cost with FFmpeg living-picture clips.
 - Set `MOTION_PROVIDER=gemini` (with `GEMINI_API_KEY` on a billed project) for both to animate scenes with Google's video model. `GEMINI_VIDEO_RESOLUTION=360p` keeps test clips cheap.
   It is refused in production.
 - Render scratch files live in `TEMP_STORAGE_PATH/videos/<videoId>` and are removed when the job ends.

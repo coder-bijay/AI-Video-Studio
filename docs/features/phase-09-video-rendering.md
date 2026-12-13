@@ -21,7 +21,7 @@
 ## Video worker
 
 - [x] `P09-WK-01` Implement Video and VideoScene with immutable revisions.
-- [x] `P09-WK-02` Integrate AI image-to-video generation. _Google's Gemini Omni Flash on the Gemini API (`MOTION_PROVIDER=gemini`, same `GEMINI_API_KEY`, paid tier only). The FFmpeg stand-in (`MOTION_PROVIDER=mock`) stays for development._
+- [x] `P09-WK-02` Integrate AI image-to-video generation. _Free: `MOTION_PROVIDER=free` makes living-picture clips on the worker with FFmpeg (no key). Paid: Google's Gemini Omni Flash on the Gemini API (`MOTION_PROVIDER=gemini`, same `GEMINI_API_KEY`, paid tier only). The FFmpeg stand-in (`MOTION_PROVIDER=mock`) stays for development._
 - [ ] `P09-WK-03` Build Remotion templates for titles, captions, transitions and overlays. _Titles, on-screen text, captions, transitions and pan/zoom motion are built as FFmpeg + libass templates instead. Remotion was not adopted: it needs a paid company licence for organisations above three people and a headless Chrome in the worker. Revisit if richer animated layouts are needed._
 - [x] `P09-WK-04` Use FFmpeg for composition, encoding, audio mix and optional subtitle burn-in.
 - [x] `P09-WK-05` Support default 9:16, 1080×1920, 30 FPS, H.264/AAC output.

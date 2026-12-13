@@ -8,6 +8,7 @@ import { GeminiMotionAdapter, type GeminiVideoResolution } from './gemini-video.
 import { IllustrationImageAdapter } from './illustration.js';
 import { MockImageAdapter, MockVoiceAdapter } from './mock.js';
 import { OpenAiImageAdapter } from './openai-image.js';
+import { FreeMotionAdapter } from '../render/free-motion.js';
 import { FfmpegMockMotionAdapter } from '../render/mock-motion.js';
 import type { ImageAdapter, MotionAdapter, VoiceAdapter } from './types.js';
 
@@ -43,9 +44,10 @@ export interface MediaProviderConfig {
   CLOUDFLARE_ACCOUNT_ID?: string | undefined;
   CLOUDFLARE_API_TOKEN?: string | undefined;
   /**
-   * Image-to-video. `gemini`: Google's video model (Gemini Omni Flash, as in Google Vids) with
-   * GEMINI_API_KEY, paid tier only. `mock`: FFmpeg stand-in. Unset: no AI animation (template
-   * motion only).
+   * Scene animation. `free`: "living picture" clips made on the worker with FFmpeg (no key, no
+   * cost; camera, sway and light move, characters do not). `gemini`: Google's video model (Gemini
+   * Omni Flash, as in Google Vids) with GEMINI_API_KEY, paid tier only. `mock`: development
+   * stand-in. Unset: no animation mode (template motion only).
    */
   MOTION_PROVIDER?: string | undefined;
   /** Google video model for MOTION_PROVIDER=gemini. Empty: gemini-omni-1.2-flash. */
@@ -103,6 +105,7 @@ export function createMediaAdapters(
 }
 
 function createMotionAdapter(c: MediaProviderConfig): MotionAdapter | null {
+  if (c.MOTION_PROVIDER === 'free') return new FreeMotionAdapter();
   if (c.MOTION_PROVIDER === 'mock') return new FfmpegMockMotionAdapter();
   if (c.MOTION_PROVIDER === 'gemini' && c.GEMINI_API_KEY)
     return new GeminiMotionAdapter({
