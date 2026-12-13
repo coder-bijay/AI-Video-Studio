@@ -125,8 +125,13 @@ export function ScriptStudio({ itemId, languages }: { itemId: string; languages:
         ) : null}
       </form>
       {running ? (
-        <div aria-live="polite">
+        <div aria-live="polite" className="space-y-1">
           <Spinner label={`Writing the script (${String(job.progress)}%)`} />
+          {job.error ? (
+            <p className="text-sm text-amber-700 dark:text-amber-300">
+              Waiting on the AI provider: {job.error}
+            </p>
+          ) : null}
         </div>
       ) : null}
       {job?.status === 'FAILED' ? (

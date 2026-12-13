@@ -232,3 +232,39 @@ describe('inputs', () => {
     expect(claimsHash([a])).not.toBe(claimsHash([{ ...a, revision: 2 }]));
   });
 });
+
+describe('claims from the brief and opinion filter (live test, Dec 2026)', () => {
+  it('turns product price and highlights into claims', async () => {
+    const { claimsFromBrief } = await import('./extract.js');
+    expect(
+      claimsFromBrief({
+        product: {
+          name: 'Xpulse 210',
+          brand: 'Hero',
+          price: 'Rs 5,99,900',
+          highlights: ['6-speed gearbox with slipper clutch', 'x'],
+        },
+      }),
+    ).toEqual([
+      'The Hero Xpulse 210 is priced at Rs 5,99,900.',
+      'The Hero Xpulse 210 has 6-speed gearbox with slipper clutch.',
+    ]);
+    expect(claimsFromBrief({})).toEqual([]);
+  });
+  it('does not offer marketing sentences as claims', async () => {
+    const { extractClaims } = await import('./extract.js');
+    const out = extractClaims('Xpulse 210', [
+      {
+        id: 's1',
+        url: 'https://a.example/x',
+        site: 'a.example',
+        status: 'OK',
+        flagged: false,
+        excerpts: [
+          'These features make the Xpulse 210 one of the most feature-packed bikes in Nepal. The Xpulse 210 has a 13-litre fuel tank.',
+        ],
+      } as never,
+    ]);
+    expect(out.map((c) => c.text)).toEqual(['The Xpulse 210 has a 13-litre fuel tank.']);
+  });
+});

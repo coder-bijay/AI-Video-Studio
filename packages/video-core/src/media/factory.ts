@@ -10,7 +10,15 @@ import { MockImageAdapter, MockVoiceAdapter } from './mock.js';
 import { OpenAiImageAdapter } from './openai-image.js';
 import { FreeMotionAdapter } from '../render/free-motion.js';
 import { FfmpegMockMotionAdapter } from '../render/mock-motion.js';
-import type { ImageAdapter, MotionAdapter, VoiceAdapter } from './types.js';
+import {
+  type ImageAdapter,
+  MediaProviderError,
+  type MotionAdapter,
+  type SynthesisInput,
+  type SynthesisResult,
+  type Voice,
+  type VoiceAdapter,
+} from './types.js';
 
 export interface MediaProviderConfig {
   NODE_ENV?: string | undefined;
@@ -117,6 +125,62 @@ function createMotionAdapter(c: MediaProviderConfig): MotionAdapter | null {
 }
 
 function createVoiceAdapter(
+  c: MediaProviderConfig,
+  production: boolean,
+  onFallback?: (from: string, to: string, reason: string) => void,
+): VoiceAdapter {
+  const chosen = chooseVoiceAdapter(c, production, onFallback);
+  // In production the offline espeak-ng voice is always the last resort: a natural voice whose
+  // free allowance is used up (Gemini allows about 10 requests a day, one per scene) or that is
+  // down then gives a plainer voice instead of failing the whole video.
+  if (!production || chosen instanceof EspeakVoiceAdapter) return chosen;
+  return new LastResortVoiceAdapter(chosen, new EspeakVoiceAdapter(), onFallback);
+}
+
+/**
+ * The chosen voice provider, with espeak-ng reading only when it fails. Its name, voice list and
+ * library stay the chosen provider's, so nothing else in the app changes; a result read by the
+ * last resort says so (provider "espeak"), and the fallback hook is told why.
+ */
+export class LastResortVoiceAdapter implements VoiceAdapter {
+  readonly provider: string;
+  readonly model: string;
+  readonly findKidsVoices?: VoiceAdapter['findKidsVoices'];
+  readonly addLibraryVoice?: VoiceAdapter['addLibraryVoice'];
+
+  constructor(
+    private readonly main: VoiceAdapter,
+    private readonly last: VoiceAdapter,
+    private readonly onFallback?: (from: string, to: string, reason: string) => void,
+  ) {
+    this.provider = main.provider;
+    this.model = main.model;
+    if (main.findKidsVoices) this.findKidsVoices = main.findKidsVoices.bind(main);
+    if (main.addLibraryVoice) this.addLibraryVoice = main.addLibraryVoice.bind(main);
+  }
+
+  listVoices(signal?: AbortSignal): Promise<Voice[]> {
+    return this.main.listVoices(signal);
+  }
+
+  async synthesize(input: SynthesisInput, signal?: AbortSignal): Promise<SynthesisResult> {
+    try {
+      return await this.main.synthesize(input, signal);
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      const reason = err instanceof MediaProviderError ? err.message : 'unexpected error';
+      this.onFallback?.(this.main.provider, this.last.provider, reason);
+      try {
+        const r = await this.last.synthesize(input, signal);
+        return { ...r, provider: this.last.provider, model: this.last.model };
+      } catch {
+        throw err;
+      }
+    }
+  }
+}
+
+function chooseVoiceAdapter(
   c: MediaProviderConfig,
   production: boolean,
   onFallback?: (from: string, to: string, reason: string) => void,

@@ -6,6 +6,6 @@ import { VerificationService } from './verification.service.js';
 @Module({
   controllers: [VerificationController],
   providers: [VerificationService, VerificationGateService],
-  exports: [VerificationGateService],
+  exports: [VerificationGateService, VerificationService],
 })
 export class VerificationModule {}

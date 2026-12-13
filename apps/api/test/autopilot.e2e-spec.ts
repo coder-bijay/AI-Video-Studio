@@ -244,21 +244,51 @@ describe('Autopilot (e2e)', () => {
   });
 
   it('waits at the verification gate for factual items and at a failed step', async () => {
+    // A factual item: autopilot starts the research and the automatic claim checks itself...
     const id = await item('How tides work', 'FACTUAL');
-    const s = await advance(id);
+    await advance(id);
+    expect(t.queue.jobs.map((j) => j.name)).toEqual(['content.research']);
+    expect(await status(id)).toMatchObject({ stage: 'WORKING' });
+    const report = await t.prisma.researchReport.findFirstOrThrow({ where: { contentItemId: id } });
+    await t.prisma.researchReport.update({
+      where: { id: report.id },
+      data: { status: 'COMPLETED' },
+    });
+    await t.prisma.researchSnapshot.create({
+      data: {
+        ownerId: report.ownerId,
+        reportId: report.id,
+        version: 1,
+        sources: [],
+        summary: {},
+        hash: 'h',
+      },
+    });
+    expect((await status(id)).message).toMatch(/check the claims/);
+    await advance(id);
+    expect(t.queue.jobs.map((j) => j.name)).toEqual(['content.research', 'verification.run']);
+    await t.prisma.generationJob.updateMany({
+      where: { entityId: report.id },
+      data: { status: 'SUCCEEDED' },
+    });
+    // ...but approving claims is the person's: it waits there, and writes no script.
+    const s = await status(id);
     expect(s.stage).toBe('WAITING');
-    expect(s.message).toMatch(/verify the factual claims/);
-    expect(t.queue.jobs).toHaveLength(0);
-    expect(await t.prisma.generationJob.count()).toBe(0);
+    expect(s.message).toMatch(/approve or remove the claims/);
+    await advance(id);
+    expect(t.queue.jobs).toHaveLength(2);
 
     // A fictional item whose script job failed is not retried on its own.
     const story = await item('A story', 'FICTIONAL');
     await advance(story);
-    await t.prisma.generationJob.updateMany({ data: { status: 'FAILED', error: 'model down' } });
+    await t.prisma.generationJob.updateMany({
+      where: { entityId: story },
+      data: { status: 'FAILED', error: 'model down' },
+    });
     expect(await status(story)).toMatchObject({ stage: 'FAILED' });
     expect((await status(story)).message).toContain('model down');
     await advance(story);
-    expect(t.queue.jobs).toHaveLength(1);
+    expect(t.queue.jobs).toHaveLength(3);
   });
 
   it('releases a step whose worker died, tries it once more, then waits for the person', async () => {
@@ -367,7 +397,12 @@ describe('Autopilot (e2e)', () => {
 
   it('reaches new items however many others are waiting', async () => {
     // Items waiting for a person never change; the sweep must still get past them.
-    for (const n of [1, 2, 3, 4, 5]) await item(`Fact ${n}`, 'FACTUAL');
+    // Factual items whose research is already running.
+    for (const n of [1, 2, 3, 4, 5]) {
+      const f = await item(`Fact ${n}`, 'FACTUAL');
+      await advance(f);
+    }
+    t.queue.jobs.length = 0;
     await item('A new story', 'FICTIONAL');
     expect(await t.app.get(AutopilotService).run(2)).toBe(1);
     expect(t.queue.jobs.map((j) => j.name)).toEqual(['content.script']);

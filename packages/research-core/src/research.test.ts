@@ -323,3 +323,51 @@ describe('runResearch (P05-BE-02/04/05, P05-QA-01)', () => {
     expect(out).toMatchObject({ usable: 0, meetsPlan: false });
   });
 });
+
+describe('research fixes (live test, Dec 2026)', () => {
+  it('decodes curly quotes and double-encoded entities', async () => {
+    const { decodeEntities } = await import('./extract.js');
+    expect(decodeEntities('brand&rsquo;s')).toBe('brand’s');
+    expect(decodeEntities('brand&amp;rsquo;s')).toBe('brand’s');
+    expect(decodeEntities('A &amp; B')).toBe('A & B');
+  });
+  it('reads dateModified from JSON-LD', async () => {
+    const { extractMetadata } = await import('./extract.js');
+    const m = extractMetadata(
+      '<script type="application/ld+json">{"datePublished":"2005-09-04T00:00:00Z","dateModified":"2026-11-30T10:00:00Z"}</script>',
+    );
+    expect(m.modifiedAt).toBe('2026-11-30T10:00:00.000Z');
+  });
+  it('ignores framing words and years when matching the topic', async () => {
+    const { keywords, evidenceExcerpts } = await import('./extract.js');
+    expect(keywords("Hero Xpulse 210 Nepal 2026 buyer's guide")).toEqual([
+      'hero',
+      'xpulse',
+      '210',
+      'nepal',
+    ]);
+    const text = 'The Hero Xpulse 210 has a 210cc liquid-cooled engine and a six-speed gearbox.';
+    expect(evidenceExcerpts(text, "Hero Xpulse 210 Nepal 2026 buyer's guide")).toEqual([text]);
+  });
+  it('searches with a cleaned video title', async () => {
+    const { searchableTitle } = await import('./plan.js');
+    expect(searchableTitle('Xpulse 210 Nepal 2026: Price, Mileage, Pros & Cons (Auto)')).toBe(
+      'Xpulse 210 Nepal 2026 Price, Mileage, Pros & Cons',
+    );
+  });
+  it('merges search providers and survives one failing', async () => {
+    const { CombinedSearchAdapter } = await import('./search/brave.js');
+    const s = new CombinedSearchAdapter([
+      { provider: 'a', search: () => Promise.reject(new Error('quota')) },
+      {
+        provider: 'b',
+        search: () =>
+          Promise.resolve([
+            { url: 'https://x.com/p', title: 'P', snippet: '' },
+            { url: 'https://x.com/p/', title: 'P again', snippet: '' },
+          ]),
+      },
+    ]);
+    expect((await s.search('q')).map((r) => r.title)).toEqual(['P']);
+  });
+});

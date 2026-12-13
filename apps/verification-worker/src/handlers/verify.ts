@@ -5,6 +5,7 @@ import { verificationJobPayloadSchema } from '@uvs/validation';
 import {
   evaluateClaim,
   type EvidenceMatch,
+  claimsFromBrief,
   extractClaims,
   isTimeSensitive,
   jaccard,
@@ -58,7 +59,10 @@ export function createVerifyHandler({ prisma, logger }: VerifyDeps): JobHandler 
     };
     const report = await prisma.researchReport.findFirst({
       where: { id: data.reportId, ownerId },
-      include: { contextSnapshot: true, contentItem: { select: { contentType: true } } },
+      include: {
+        contextSnapshot: true,
+        contentItem: { select: { contentType: true, brief: true } },
+      },
     });
     if (!report || report.status !== 'COMPLETED') return fail('The research report is not ready');
     const snapshot = await prisma.researchSnapshot.findFirst({
@@ -82,11 +86,20 @@ export function createVerifyHandler({ prisma, logger }: VerifyDeps): JobHandler 
     const sourceIds = sources.map((s) => s.id);
     const existing = await prisma.factClaim.findMany({ where: { reportId: report.id, ownerId } });
     const fictional = report.contentItem.contentType === 'FICTIONAL';
-    const fresh = fictional
+    // The brief's own facts (price, highlights) first: they are what the video will say.
+    const fromBrief = fictional
       ? []
-      : extractClaims(report.topic, sources, MAX_EXTRACTED).filter(
-          (c) => !existing.some((e) => jaccard(e.text, c.text) >= 0.6),
-        );
+      : claimsFromBrief(report.contentItem.brief).map((text) => ({
+          text,
+          timeSensitive: isTimeSensitive(text),
+          sourceIds: [] as string[],
+        }));
+    const fresh = (
+      fictional ? [] : [...fromBrief, ...extractClaims(report.topic, sources, MAX_EXTRACTED)]
+    )
+      .filter((c, i, all) => all.findIndex((o) => jaccard(o.text, c.text) >= 0.6) === i)
+      .filter((c) => !existing.some((e) => jaccard(e.text, c.text) >= 0.6))
+      .slice(0, MAX_EXTRACTED + fromBrief.length);
 
     const counts: Record<string, number> = {};
     await prisma.$transaction(

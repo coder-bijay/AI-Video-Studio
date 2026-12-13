@@ -92,10 +92,11 @@ describe('GeminiAdapter', () => {
     const llm = createLlmAdapter({
       AI_PROVIDER: 'gemini',
       GEMINI_API_KEY: 'k',
-      GEMINI_MODELS: 'gemini-3.5-flash',
+      GEMINI_MODEL: 'gemini-3.8-flash',
+      GEMINI_MODELS: 'gemini-3.8-flash',
       OPENAI_MODEL: 'unused',
     });
-    expect(llm.provider).toBe('gemini');
-    expect(llm.model).toBe('gemini-3.5-flash');
+    // The chosen model first; the other free models follow as fallbacks.
+    expect(llm.model).toMatch(/^gemini:gemini-3\.8-flash → gemini:gemini-3\.5-flash-lite/);
   });
 });

@@ -9,6 +9,12 @@ export interface ExtractedClaim {
 }
 
 const QUESTION = /\?\s*$/;
+/**
+ * Marketing and opinion wording ("one of the most feature-packed", "a fresh chapter", "after
+ * months of buzz"). Such sentences cannot be checked, so they are not offered as claims.
+ */
+const OPINION =
+  /\b(?:most|best|finest|greatest|ultimate|perfect|stunning|amazing|incredible|impressive|exciting|iconic|legendary|fresh chapter|new benchmark|game[- ]changer|much[- ]awaited|highly anticipated|buzz|speculation|finally|critically|counters with|signals? a)\b/i;
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 /**
@@ -29,6 +35,7 @@ export function extractClaims(
       for (const sentence of splitSentences(excerpt)) {
         const n = words(sentence);
         if (n < 5 || n > 45 || QUESTION.test(sentence) || !/[.!]$/.test(sentence)) continue;
+        if (OPINION.test(sentence)) continue;
         const g = groups.find((x) => jaccard(x.text, sentence) >= 0.6);
         if (g) g.sourceIds.add(src.id);
         else groups.push({ text: sentence, sourceIds: new Set([src.id]), first: order++ });
@@ -44,4 +51,28 @@ export function extractClaims(
       timeSensitive: isTimeSensitive(g.text),
       sourceIds: [...g.sourceIds],
     }));
+}
+
+/** The parts of a video brief that make factual statements the video will say out loud. */
+export interface BriefFacts {
+  product?: { name?: string; brand?: string; highlights?: string[]; price?: string } | null;
+}
+
+/**
+ * Claims taken from the person's own brief (product name, price and highlights): the facts the
+ * video will actually state. They are checked first, ahead of sentences picked from the sources,
+ * so verification is about what the video says rather than about whatever the pages said.
+ */
+export function claimsFromBrief(brief: unknown): string[] {
+  const b = (brief && typeof brief === 'object' ? brief : {}) as BriefFacts;
+  const p = b.product;
+  if (!p?.name) return [];
+  const name = [p.brand, p.name].filter(Boolean).join(' ').trim();
+  const out: string[] = [];
+  if (p.price?.trim()) out.push(`The ${name} is priced at ${p.price.trim()}.`);
+  for (const h of p.highlights ?? []) {
+    const t = h.trim().replace(/[.;,]+$/, '');
+    if (t.split(/\s+/).length >= 2) out.push(`The ${name} has ${t}.`);
+  }
+  return out.slice(0, 8);
 }

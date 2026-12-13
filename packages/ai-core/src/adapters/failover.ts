@@ -14,11 +14,14 @@ export const COOLDOWN_MS = {
   credentials: 60 * 60_000,
   /** Server error, timeout or unreachable. */
   unavailable: 30_000,
+  /** Unknown or retired model (HTTP 404): it will not come back on its own. */
+  missingModel: 6 * 60 * 60_000,
 } as const;
 
 const cooldownFor = (e: LlmError): number => {
   if (e.status === 429) return COOLDOWN_MS.rateLimit;
   if (e.status === 401 || e.status === 403) return COOLDOWN_MS.credentials;
+  if (e.status === 404) return COOLDOWN_MS.missingModel;
   if (e.retryable && !/JSON|structure|incomplete|no output/.test(e.message))
     return COOLDOWN_MS.unavailable;
   return 0;
@@ -54,6 +57,7 @@ export class FailoverLlmAdapter implements LlmAdapter {
     const order = ready.length ? ready : this.adapters;
     let retryable = false;
     let last: LlmError | null = null;
+    const reasons: string[] = [];
     for (const a of order) {
       if (req.signal?.aborted) throw new LlmError('Cancelled', false);
       try {
@@ -65,15 +69,19 @@ export class FailoverLlmAdapter implements LlmAdapter {
         if (e.message === 'Cancelled') throw e;
         retryable ||= e.retryable;
         last = e;
+        reasons.push(`${a.provider}:${a.model}: ${e.message}`);
         const cool = cooldownFor(e);
         if (cool) this.benchedUntil.set(a, this.now() + cool);
       }
     }
     if (order.length === 1 && last) throw last;
+    // Name each provider's reason, so the person (and the Operations page) can see the cause:
+    // a retired model, a used-up free allowance and a bad key need different fixes.
+    const why = reasons.length ? ` (${reasons.join('; ')})` : '';
     throw new LlmError(
       retryable
-        ? 'Every AI provider is busy or unavailable right now; it will be tried again'
-        : `No AI provider could answer: ${last?.message ?? 'unknown error'}`,
+        ? `Every AI provider is busy or unavailable right now; it will be tried again${why}`
+        : `No AI provider could answer${why || `: ${last?.message ?? 'unknown error'}`}`,
       retryable,
       last?.status,
     );
