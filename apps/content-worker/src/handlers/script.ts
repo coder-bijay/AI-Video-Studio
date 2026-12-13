@@ -3,6 +3,7 @@ import {
   applyReferenceRhythm,
   assembleScriptContext,
   generateScript,
+  heuristicScript,
   reviseScript,
   type LlmAdapter,
   LlmError,
@@ -366,14 +367,37 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
           logger.warn({ err: safeMessage(err) }, 'usage not recorded');
         },
       );
+    // Languages whose translation could not be made (AI busy or down): the script in the first
+    // language is still kept, and the job says which languages to generate again.
+    const skipped: string[] = [];
     try {
-      const written = await generateScript(llm, context, signal);
+      // "Follow my script exactly" needs no AI to keep the words: when every provider is busy or
+      // down, the person's own script is split into scenes on its blank lines instead of failing.
+      const written = await generateScript(llm, context, signal).catch((err: unknown) => {
+        if (context.mode !== 'EXACT_BRIEF' || !(err instanceof LlmError) || signal?.aborted)
+          throw err;
+        logger.warn(
+          { reason: safeMessage(err), generationJobId },
+          'AI unavailable: exact script split without it',
+        );
+        return {
+          content: heuristicScript(context),
+          usage: {
+            provider: 'heuristic',
+            model: 'exact-split',
+            inputTokens: 0,
+            outputTokens: 0,
+            latencyMs: 0,
+          },
+        };
+      });
       if (rhythm) written.content = applyReferenceRhythm(written.content, rhythm);
-      await used(written.usage);
+      const offline = written.usage.provider === 'heuristic';
+      if (!offline) await used(written.usage);
       // A model draft that fails the fact checks (wording drifted from a claim, a number its claims
       // don't hold) gets one revision round with the failed checks; the better draft is kept.
       const problems = blocking(written.content);
-      if (problems.length && llm.provider !== 'mock') {
+      if (problems.length && llm.provider !== 'mock' && !offline) {
         try {
           const revised = await reviseScript(
             llm,
@@ -397,7 +421,18 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
         data: { progress: others.length ? 60 : 90 },
       });
       for (const lang of others) {
-        const t = await translateScript(llm, written.content, lang, signal);
+        const t = await translateScript(llm, written.content, lang, signal).catch(
+          (err: unknown) => {
+            if (!(err instanceof LlmError) || !err.retryable || signal?.aborted) throw err;
+            logger.warn(
+              { reason: safeMessage(err), generationJobId, lang },
+              'translation skipped: AI unavailable',
+            );
+            skipped.push(lang);
+            return null;
+          },
+        );
+        if (!t) continue;
         await used(t.usage);
         const notes =
           llm.provider === 'mock'
@@ -438,7 +473,15 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
 
     await prisma.generationJob.update({
       where: { id: gj.id },
-      data: { status: 'SUCCEEDED', progress: 100, error: null, finishedAt: new Date() },
+      data: {
+        status: 'SUCCEEDED',
+        progress: 100,
+        // Shown on the Script page: the written script is ready, a translation is still missing.
+        error: skipped.length
+          ? `Translation into ${skipped.join(', ')} was skipped because the AI is busy or unavailable; press Generate script again to add it.`
+          : null,
+        finishedAt: new Date(),
+      },
     });
     await finishItem();
     await job.updateProgress(100);

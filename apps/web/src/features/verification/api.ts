@@ -50,7 +50,7 @@ export interface GateIssue {
 
 export interface Gate {
   allowed: boolean;
-  path: 'FACTUAL' | 'FICTIONAL';
+  path: 'FACTUAL' | 'FICTIONAL' | 'UNCHECKED';
   contentType: string | null;
   reportId: string | null;
   verificationSnapshotId: string | null;

@@ -29,14 +29,40 @@ export interface LlmConfig {
   ANTHROPIC_MODEL?: string | undefined;
 }
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
-/** Free-tier Gemini models, each with its own daily allowance. */
-export const DEFAULT_GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'] as const;
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+/** Free-tier Gemini models, each with its own daily allowance (stable models, Dec 2026). */
+export const DEFAULT_GEMINI_MODELS = [
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+] as const;
 
-/** Gemini models in order: GEMINI_MODEL first, then GEMINI_MODELS (or the free defaults). */
+/**
+ * Gemini models Google has shut down (they answer HTTP 404), mapped to the current model that
+ * replaces them. A retired name left in GEMINI_MODEL or GEMINI_MODELS is swapped, so an old
+ * setting cannot stop every script, research and chat job.
+ */
+export const RETIRED_GEMINI_MODELS: Readonly<Record<string, string>> = {
+  'gemini-3.5-flash': 'gemini-3.8-flash',
+  'gemini-3-pro-preview': 'gemini-3.8-flash',
+  'gemini-3.1-flash-lite-preview': 'gemini-3.1-flash-lite',
+  'gemini-2.0-flash': 'gemini-3.5-flash-lite',
+  'gemini-2.0-flash-lite': 'gemini-3.1-flash-lite',
+};
+
+/**
+ * Gemini models in order: GEMINI_MODEL first, then GEMINI_MODELS, then the free defaults as a
+ * last resort. Retired names are replaced by their successors and duplicates dropped.
+ */
 export function geminiModels(c: Pick<LlmConfig, 'GEMINI_MODEL' | 'GEMINI_MODELS'>): string[] {
-  const listed = c.GEMINI_MODELS?.split(',').map((m) => m.trim()) ?? [...DEFAULT_GEMINI_MODELS];
-  return [...new Set([c.GEMINI_MODEL, ...listed].filter((m): m is string => !!m))];
+  const listed = c.GEMINI_MODELS?.split(',').map((m) => m.trim()) ?? [];
+  return [
+    ...new Set(
+      [c.GEMINI_MODEL, ...listed, ...DEFAULT_GEMINI_MODELS]
+        .filter((m): m is string => !!m)
+        .map((m) => RETIRED_GEMINI_MODELS[m] ?? m),
+    ),
+  ];
 }
 
 /** Keyless mock with the heuristic analyser (tests and local development only). */

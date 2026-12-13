@@ -23,6 +23,8 @@ export const workerConfigSchema = baseEnvSchema
     OPENAI_API_KEY: optional(z.string().min(1)),
     /** Free alternative to OpenAI (Google AI Studio key); tried after OpenAI. */
     GEMINI_API_KEY: optional(z.string().min(1)),
+    // Web search for research (free plan available). Without it only Wikipedia is searched.
+    BRAVE_SEARCH_API_KEY: optional(z.string().min(1)),
     GEMINI_MODEL: optional(z.string().min(1)),
     /** Comma-separated Gemini models tried in order (default: the free flash models). */
     GEMINI_MODELS: optional(z.string().min(1)),

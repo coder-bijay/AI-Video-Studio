@@ -67,9 +67,11 @@ export class GeminiAdapter implements LlmAdapter {
       const message =
         res.status === 401 || res.status === 403
           ? 'AI provider rejected the credentials'
-          : res.status === 429
-            ? 'AI provider rate limit reached'
-            : `AI provider error (HTTP ${String(res.status)})`;
+          : res.status === 404
+            ? `AI model "${this.model}" was not found (HTTP 404); it may be retired, so update GEMINI_MODEL / GEMINI_MODELS`
+            : res.status === 429
+              ? 'AI provider rate limit reached'
+              : `AI provider error (HTTP ${String(res.status)})`;
       throw new LlmError(message, retryable, res.status);
     }
 

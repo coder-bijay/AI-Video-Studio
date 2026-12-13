@@ -129,8 +129,10 @@ export function buildResearchPlan(input: ResearchPlanInput): ResearchPlan {
 
   const base = input.topic.trim();
   const queries = [base];
-  if (input.title && input.title.toLowerCase() !== base.toLowerCase())
-    queries.push(input.title.trim());
+  // A video title is written for viewers ("Xpulse 210: Buy or Skip? (Manual)"): drop the
+  // bracketed notes and punctuation before searching with it.
+  const title = searchableTitle(input.title ?? '');
+  if (title && title.toLowerCase() !== base.toLowerCase()) queries.push(title);
   for (const e of (input.entities ?? []).slice(0, 2))
     if (!base.toLowerCase().includes(e.toLowerCase())) queries.push(`${e} ${base}`);
 
@@ -150,4 +152,14 @@ export function buildResearchPlan(input: ResearchPlanInput): ResearchPlan {
     riskLevel: risk,
     rationale,
   };
+}
+
+/** A title as a search query: bracketed notes removed, punctuation turned into spaces. */
+export function searchableTitle(title: string): string {
+  return title
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .replace(/[:|?!\u2013\u2014"\u201c\u201d]+/g, ' ')
+    .replace(/\s+-\s+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }

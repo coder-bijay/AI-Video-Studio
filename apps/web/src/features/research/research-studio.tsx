@@ -66,10 +66,9 @@ export function ResearchStudio({ itemId }: { itemId: string }) {
     start.mutate(
       { extraQueries, sourceUrls },
       {
+        // The terms and links stay in the boxes, so "Run research again" reuses them.
         onSuccess: (r) => {
           setSelected(r.report.id);
-          setExtra('');
-          setLinks('');
         },
       },
     );
@@ -113,7 +112,8 @@ export function ResearchStudio({ itemId }: { itemId: string }) {
               className="mt-1 w-72 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
             <span id="research-links-help" className="mt-1 max-w-72 text-[11px] text-zinc-500">
-              Your product page or official site. Read and checked like any other source.
+              Your product page, official site or reviews. Separate several links with commas or
+              spaces. Read and checked like any other source.
             </span>
           </label>
           <Button onClick={run} disabled={busy || start.isPending}>

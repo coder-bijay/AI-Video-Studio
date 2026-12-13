@@ -310,7 +310,7 @@ export default function ProjectDetailPage() {
                   {c.mode !== 'IDEA' ? (
                     <Badge tone="indigo">{MODE_INFO[c.mode].label}</Badge>
                   ) : null}
-                  {c.brief.autopilot ? <Badge tone="green">Auto</Badge> : null}
+                  {c.brief.autopilot ? <Badge tone="green">Auto</Badge> : <Badge>Manual</Badge>}
                   <Badge>{STATUS_LABELS[c.status] ?? c.status}</Badge>
                   <span className="hidden sm:inline">{formatDate(c.updatedAt)}</span>
                 </div>

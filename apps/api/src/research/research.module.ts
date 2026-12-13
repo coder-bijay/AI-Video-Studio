@@ -9,5 +9,6 @@ import { ResearchService } from './research.service.js';
   imports: [ProjectsModule, ContentItemsModule, ContextModule],
   controllers: [ResearchController],
   providers: [ResearchService],
+  exports: [ResearchService],
 })
 export class ResearchModule {}

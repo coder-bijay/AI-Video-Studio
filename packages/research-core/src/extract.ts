@@ -8,13 +8,50 @@ const ENTITIES: Record<string, string> = {
   apos: "'",
   nbsp: ' ',
   '#39': "'",
+  rsquo: '\u2019',
+  lsquo: '\u2018',
+  rdquo: '\u201d',
+  ldquo: '\u201c',
+  sbquo: '\u201a',
+  bdquo: '\u201e',
+  ndash: '\u2013',
+  mdash: '\u2014',
+  hellip: '\u2026',
+  middot: '\u00b7',
+  bull: '\u2022',
+  times: '\u00d7',
+  deg: '\u00b0',
+  copy: '\u00a9',
+  reg: '\u00ae',
+  trade: '\u2122',
+  euro: '\u20ac',
+  pound: '\u00a3',
+  yen: '\u00a5',
+  cent: '\u00a2',
+  frac12: '\u00bd',
+  frac14: '\u00bc',
+  frac34: '\u00be',
+  shy: '',
+  zwj: '\u200d',
+  zwnj: '\u200c',
+  thinsp: '\u2009',
+  ensp: '\u2002',
+  emsp: '\u2003',
 };
 
-export function decodeEntities(s: string): string {
-  return s
+const decodeOnce = (s: string) =>
+  s
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/&([a-z]+|#39);/gi, (m, n: string) => ENTITIES[n.toLowerCase()] ?? m);
+    .replace(/&([a-z][a-z0-9]*|#39);/gi, (m, n: string) => ENTITIES[n.toLowerCase()] ?? m);
+
+/**
+ * Decodes HTML entities. Pages often encode twice ("&amp;rsquo;"), which one pass would leave as
+ * "&rsquo;" in a quoted claim, so a second pass runs when the first left an entity behind.
+ */
+export function decodeEntities(s: string): string {
+  const once = decodeOnce(s);
+  return /&(?:[a-z][a-z0-9]*|#\d+|#x[0-9a-f]+);/i.test(once) ? decodeOnce(once) : once;
 }
 
 const meta = (html: string, names: string[]): string | null => {
@@ -55,6 +92,8 @@ export function extractMetadata(html: string): PageMetadata {
     meta(html, ['og:title', 'twitter:title']) ??
     decodeEntities(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '').trim();
   const ldDate = /"datePublished"\s*:\s*"([^"]+)"/.exec(html)?.[1] ?? null;
+  // JSON-LD dateModified: Wikipedia and many news sites only state the last update here.
+  const ldModified = /"dateModified"\s*:\s*"([^"]+)"/.exec(html)?.[1] ?? null;
   return {
     title: title || null,
     description: meta(html, ['description', 'og:description']),
@@ -64,7 +103,10 @@ export function extractMetadata(html: string): PageMetadata {
       meta(html, ['article:published_time', 'datePublished', 'date', 'dc.date', 'pubdate']) ??
         ldDate,
     ),
-    modifiedAt: isoDate(meta(html, ['article:modified_time', 'dateModified', 'last-modified'])),
+    modifiedAt: isoDate(
+      meta(html, ['article:modified_time', 'dateModified', 'last-modified', 'og:updated_time']) ??
+        ldModified,
+    ),
     language: /<html[^>]*\slang=["']([a-zA-Z-]+)["']/i.exec(html)?.[1]?.toLowerCase() ?? null,
   };
 }
@@ -103,9 +145,19 @@ const STOP = new Set(
     ' ',
   ),
 );
+/**
+ * Framing words in a video title ("buyer's guide", "honest review", "2026") that a source about
+ * the subject rarely repeats. Matching on them made a maker's own product page score "no
+ * passage matches the topic".
+ */
+const FRAMING = new Set(
+  'guide guides buyer buyers buying review reviews honest complete ultimate full explained everything need know latest update updated vs versus worth should skip buy auto manual video'.split(
+    ' ',
+  ),
+);
 export const keywords = (s: string) =>
   [...new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])].filter(
-    (w) => w.length > 2 && !STOP.has(w),
+    (w) => w.length > 2 && !STOP.has(w) && !FRAMING.has(w) && !/^(19|20)\d\d$/.test(w),
   );
 
 /**

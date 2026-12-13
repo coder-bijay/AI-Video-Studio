@@ -273,6 +273,23 @@ function ReferenceVideo({
 }
 
 /** Every brief field the chosen mode uses. Controlled: the parent keeps the draft and saves it. */
+/** Calm narration runs at about 2.5 words a second (150 a minute). */
+const WORDS_PER_SECOND = 2.5;
+
+/**
+ * How long a word-for-word script takes to say, and a warning when that is well past the length
+ * asked for: the narration is never cut, so the video runs longer than the target.
+ */
+export function speechHint(script: string, target: number | null | undefined): string {
+  const words = script.trim() ? script.trim().split(/\s+/).length : 0;
+  if (!words) return '';
+  const secs = Math.round(words / WORDS_PER_SECOND);
+  const base = ` ${String(words)} words, about ${String(secs)} s to say.`;
+  if (target && secs > target * 1.1)
+    return `${base} That is longer than the ${String(target)} s target: shorten it by about ${String(Math.ceil((secs - target) * WORDS_PER_SECOND))} words, or raise the length.`;
+  return base;
+}
+
 export function BriefEditor({
   draft,
   onChange,
@@ -367,7 +384,7 @@ export function BriefEditor({
           error={errors['brief.script']}
           hint={
             mode === 'EXACT_BRIEF'
-              ? 'Narration follows this exactly. Blank lines start a new scene.'
+              ? `Narration follows this exactly. Blank lines start a new scene.${speechHint(brief.script, brief.durationSec)}`
               : 'Used as the backbone; the studio fills in what is missing.'
           }
           onChange={(e) => {

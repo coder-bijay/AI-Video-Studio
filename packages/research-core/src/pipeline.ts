@@ -176,7 +176,13 @@ export async function runResearch(
         continue;
       }
       seenContent.set(contentHash, src);
-      const newest = src.modifiedAt ?? src.publishedAt;
+      // The newest date any signal gives: page metadata, or the search provider's own date (for
+      // Wikipedia, the last edit). An article created in 2005 and edited last week is current.
+      const dates = [src.modifiedAt, src.publishedAt, base.publishedAt]
+        .filter((d): d is string => !!d)
+        .map((d) => new Date(d).getTime())
+        .filter((t) => !Number.isNaN(t));
+      const newest = dates.length ? new Date(Math.max(...dates)).toISOString() : null;
       if (plan.maxSourceAgeDays !== null && newest) {
         const ageDays = (now().getTime() - new Date(newest).getTime()) / 86_400_000;
         if (ageDays > plan.maxSourceAgeDays) {

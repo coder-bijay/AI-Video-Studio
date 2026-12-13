@@ -105,3 +105,36 @@ describe('FallbackVoiceAdapter', () => {
     expect(gemini.calls).toHaveLength(0);
   });
 });
+
+describe('LastResortVoiceAdapter (live test, Dec 2026)', () => {
+  it('keeps the main voice list and reads with the last resort only when the main one fails', async () => {
+    const { LastResortVoiceAdapter } = await import('./factory.js');
+    const { MediaProviderError } = await import('./types.js');
+    const audio = {
+      audio: new Uint8Array([1]),
+      mimeType: 'audio/wav',
+      extension: 'wav',
+      durationSec: 1,
+      alignment: null,
+    };
+    const main = {
+      provider: 'gemini',
+      model: 'gemini-3.8-flash-tts',
+      listVoices: () => Promise.resolve([{ id: 'g', name: 'G', languages: ['en'] }]),
+      synthesize: () => Promise.reject(new MediaProviderError('Daily allowance used up', true)),
+    };
+    const last = {
+      provider: 'espeak',
+      model: 'espeak-ng',
+      listVoices: () => Promise.resolve([]),
+      synthesize: () => Promise.resolve(audio),
+    };
+    const why: string[] = [];
+    const v = new LastResortVoiceAdapter(main as never, last, (_f, _t, r) => why.push(r));
+    expect(v.provider).toBe('gemini');
+    expect((await v.listVoices()).map((x) => x.id)).toEqual(['g']);
+    const r = await v.synthesize({ text: 'Hi', voiceId: 'g', language: 'en' } as never);
+    expect(r.provider).toBe('espeak');
+    expect(why).toEqual(['Daily allowance used up']);
+  });
+});

@@ -1,4 +1,10 @@
-import { createMockLlm, MockLlmAdapter, SCRIPT_SCHEMA_NAME } from '@uvs/ai-core';
+import {
+  createMockLlm,
+  type LlmAdapter,
+  LlmError,
+  MockLlmAdapter,
+  SCRIPT_SCHEMA_NAME,
+} from '@uvs/ai-core';
 import { createPrismaClient, type Prisma, type PrismaClient } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import type { Job } from '@uvs/queue';
@@ -499,6 +505,24 @@ describe('content.script handler (P07-BE-02..06)', () => {
       expect(v.claimIds).toEqual([e.claim.id]);
       expect(content.suggestions.join(' ')).toMatch(/16 hours/);
       expect(v.needsReview).toBe(true);
+    });
+
+    it('exact brief: when every AI provider is down, the script is split without it', async () => {
+      const script = 'The Xpulse 210 is finally in Nepal.\n\nIt costs Rs 5,99,900.';
+      const e = await withBrief('EXACT_BRIEF', { script });
+      const down: LlmAdapter = {
+        provider: 'failover',
+        model: 'gemini:gemini-3.5-flash',
+        generateStructured: () =>
+          Promise.reject(new LlmError('Every AI provider is busy or unavailable right now', true)),
+      };
+      await createScriptHandler({ prisma, llm: down, logger })(fakeJob(e.data), undefined);
+      const v = await prisma.scriptVersion.findFirstOrThrow();
+      const content = v.content as { scenes: { narration: string }[] };
+      expect(content.scenes.map((x) => x.narration).join(' ')).toBe(
+        'The Xpulse 210 is finally in Nepal. It costs Rs 5,99,900.',
+      );
+      expect((await prisma.generationJob.findFirstOrThrow()).status).toBe('SUCCEEDED');
     });
 
     it('kids rhyme: original mascot and nursery music are stored with the script', async () => {
