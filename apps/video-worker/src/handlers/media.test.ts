@@ -229,6 +229,16 @@ describe('video.media handler (P08-BE-02..06)', () => {
       undefined,
     );
     expect(synth).toHaveBeenCalledTimes(2); // a different voice is new work
+
+    // Files lost in a storage switch are made again instead of reused.
+    storage.objects.clear();
+    const gj4 = await s.newJob();
+    const r4 = await createMediaHandler({ prisma, storage, adapters: a, logger })(
+      fakeJob(s.payload(gj4.id, { include: { voice: true, images: false, subtitles: false } })),
+      undefined,
+    );
+    expect(r4).toEqual({ scenes: 2, reused: 0 });
+    expect(synth).toHaveBeenCalledTimes(4);
   });
 
   it('keeps a visual the user uploaded unless asked to regenerate', async () => {

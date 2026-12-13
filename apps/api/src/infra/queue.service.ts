@@ -11,12 +11,7 @@ import {
 } from '@uvs/queue';
 import type { QueueEnvelopeV1 } from '@uvs/validation';
 import { AppError } from '../common/errors.js';
-import {
-  aiConfigured,
-  API_CONFIG,
-  type ApiConfig,
-  storageConfigured,
-} from '../config/app-config.js';
+import { aiConfigured, API_CONFIG, type ApiConfig } from '../config/app-config.js';
 import { LOGGER } from './tokens.js';
 
 const ENQUEUE_TIMEOUT_MS = 5_000;
@@ -69,13 +64,7 @@ export class QueueService implements OnApplicationShutdown {
   notReady(name: QueueName): string | null {
     if (name === QUEUE_NAMES.content && !aiConfigured(this.config))
       return 'AI is not set up yet: add GEMINI_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY, then redeploy';
-    if (
-      (name === QUEUE_NAMES.video ||
-        name === QUEUE_NAMES.render ||
-        name === QUEUE_NAMES.publishing) &&
-      !storageConfigured(this.config)
-    )
-      return 'File storage is not set up yet: add the S3_* settings, then redeploy';
+    // Storage is always available: without a bucket, files are kept in the database.
     return null;
   }
 

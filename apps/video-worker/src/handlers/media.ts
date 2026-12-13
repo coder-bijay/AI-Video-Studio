@@ -28,6 +28,8 @@ import { mediaJobPayloadSchema } from '@uvs/validation';
 export interface MediaStorage {
   put(key: string, body: Uint8Array, contentType: string): Promise<{ checksum: string }>;
   getBytes(key: string): Promise<Uint8Array>;
+  /** Whether a file is still stored (null when gone). Without it, stored files are assumed kept. */
+  head?(key: string): Promise<unknown>;
 }
 
 export interface MediaDeps {
@@ -130,13 +132,17 @@ export function createMediaHandler({
         create: { ownerId, scriptVersionId: version.id, sceneIndex, role, assetId },
         update: { assetId },
       });
-    const reusable = (key: string) =>
-      data.regenerate
-        ? Promise.resolve(null)
-        : prisma.asset.findFirst({
-            where: { ownerId, generationKey: key, status: 'READY', deletedAt: null },
-            orderBy: { createdAt: 'desc' },
-          });
+    // An earlier asset with the same inputs, while its file is still stored (a storage switch,
+    // e.g. bucket to database, leaves records whose files are gone: those are made again).
+    const reusable = async (key: string) => {
+      if (data.regenerate) return null;
+      const asset = await prisma.asset.findFirst({
+        where: { ownerId, generationKey: key, status: 'READY', deletedAt: null },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (!asset || !storage.head) return asset;
+      return (await storage.head(asset.storageKey).catch(() => null)) ? asset : null;
+    };
     const store = async (
       bytes: Uint8Array,
       mimeType: string,

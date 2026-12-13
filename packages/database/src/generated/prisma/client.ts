@@ -252,3 +252,9 @@ export type PublishLog = Prisma.PublishLogModel
  * Costs are estimates from a price table; the provider's bill is the source of truth.
  */
 export type UsageEvent = Prisma.UsageEventModel
+/**
+ * Model StoredFile
+ * File contents kept in the database when no S3 bucket is set up (free plans). Keys are the
+ * same owner-scoped object keys as in S3; links to them are signed by the API.
+ */
+export type StoredFile = Prisma.StoredFileModel

@@ -12,6 +12,10 @@ export class MemoryStorage implements MediaStorage {
     const o = this.objects.get(key);
     return o ? Promise.resolve(o.body) : Promise.reject(new Error(`missing object ${key}`));
   }
+  head(key: string) {
+    const o = this.objects.get(key);
+    return Promise.resolve(o ? { size: o.body.byteLength, contentType: o.contentType } : null);
+  }
 }
 
 /** Wipe all tables (test database only). */

@@ -4,7 +4,6 @@ import {
   loadConfig,
   redisEnvSchema,
   optionalS3EnvSchema,
-  isS3Configured,
   z,
 } from '@uvs/config';
 import { parseKey } from '@uvs/publishing-core';
@@ -28,6 +27,9 @@ export const apiEnvSchema = baseEnvSchema
     GEMINI_API_KEY: blank(z.string().min(1).optional()),
     ANTHROPIC_API_KEY: blank(z.string().min(1).optional()),
     PORT: z.coerce.number().int().positive().default(4000),
+    /** Public address for database-kept file links; default: Render's address, then WEB_URL. */
+    FILES_PUBLIC_URL: blank(z.url().optional()),
+    RENDER_EXTERNAL_URL: blank(z.url().optional()),
     WEB_URL: z.url().default('http://localhost:3000'),
     /** HS256 signing key for short-lived access JWTs. */
     JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
@@ -143,6 +145,3 @@ type FeatureKeys = Pick<
 /** Whether text AI can run: in production the content worker needs a real provider key. */
 export const aiConfigured = (c: FeatureKeys) =>
   c.NODE_ENV !== 'production' || !!(c.OPENAI_API_KEY ?? c.GEMINI_API_KEY ?? c.ANTHROPIC_API_KEY);
-
-/** Whether file storage (uploads, narration, images, videos) is set up. */
-export const storageConfigured = (c: FeatureKeys) => isS3Configured(c);
