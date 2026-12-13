@@ -121,6 +121,15 @@ https://<your-app>.vercel.app/integrations/callback/tiktok
 
 They changed from the earlier version (`/api/v1/social-accounts/youtube/callback`).
 
+## Deploying new code to Render
+
+Render's own GitHub auto-deploy stopped firing on 10 Dec 2026, so merges to `main` did not reach
+`avs-backend` until someone pressed **Manual Deploy → Deploy latest commit**. The workflow
+`.github/workflows/deploy-render-backend.yml` now asks Render to deploy after every green CI run on
+`main`. Set it up once: copy **avs-backend → Settings → Deploy Hook** into a GitHub Actions secret
+named `RENDER_DEPLOY_HOOK_URL`. Without the secret the workflow only prints a warning. It can also
+be started by hand from the Actions tab.
+
 ## Limits of the free plan
 
 - `avs-backend` sleeps after 15 idle minutes and takes about a minute to wake. Background jobs
