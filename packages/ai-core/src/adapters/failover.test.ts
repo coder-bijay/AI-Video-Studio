@@ -73,7 +73,8 @@ describe('FailoverLlmAdapter', () => {
     const err = await llm.generateStructured(req).catch((e: unknown) => e);
     expect(err).toMatchObject({ name: 'LlmError', retryable: true });
     expect((err as Error).message).toBe(
-      'Every AI provider is busy or unavailable right now; it will be tried again',
+      'Every AI provider is busy or unavailable right now; it will be tried again ' +
+        '(openai:openai-model: AI provider rate limit reached; gemini:gemini-model: AI provider rate limit reached)',
     );
     // All benched: they are still asked rather than failing without trying.
     const again = await llm.generateStructured(req).catch((e: unknown) => e);
@@ -102,7 +103,7 @@ describe('createLlmAdapter failover order', () => {
       ANTHROPIC_API_KEY: 'a',
     };
     expect(createLlmAdapter({ ...all, AI_PROVIDER: 'openai' }).model).toBe(
-      'openai:gpt-5.4-mini → gemini:gemini-3.5-flash → gemini:gemini-3.5-flash-lite → anthropic:claude-opus-5-5',
+      'openai:gpt-5.4-mini → gemini:gemini-3.8-flash → gemini:gemini-3.5-flash-lite → gemini:gemini-3.1-flash-lite → anthropic:claude-opus-5-5',
     );
     expect(createLlmAdapter({ ...all, AI_PROVIDER: 'anthropic' }).model).toMatch(
       /^anthropic:claude-opus-5-5 → openai:gpt-5.4-mini → gemini:/,
@@ -111,8 +112,33 @@ describe('createLlmAdapter failover order', () => {
     expect(() => createLlmAdapter({ ...base, AI_PROVIDER: 'openai' })).toThrow(/No API key/);
   });
   it('reads the Gemini models from settings without repeats', () => {
-    expect(geminiModels({ GEMINI_MODEL: 'b', GEMINI_MODELS: 'a, b ,c' })).toEqual(['b', 'a', 'c']);
-    expect(geminiModels({})).toEqual(['gemini-3.5-flash', 'gemini-3.5-flash-lite']);
+    const defaults = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+    expect(geminiModels({ GEMINI_MODEL: 'b', GEMINI_MODELS: 'a, b ,c' })).toEqual([
+      'b',
+      'a',
+      'c',
+      ...defaults,
+    ]);
+    expect(geminiModels({})).toEqual(defaults);
+  });
+  it('swaps retired Gemini models for their successors', () => {
+    // gemini-3.5-flash answers HTTP 404 since Google shut it down.
+    expect(
+      geminiModels({ GEMINI_MODEL: 'gemini-3.5-flash', GEMINI_MODELS: 'gemini-3.5-flash' }),
+    ).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+  });
+  it('benches a missing model for hours and names it in the error', async () => {
+    let now = 0;
+    const gone = fake(
+      'gemini',
+      fail(new LlmError('AI model "x" was not found (HTTP 404)', false, 404)),
+    );
+    const next = fake('gemini', ok('from next'));
+    const llm = new FailoverLlmAdapter([gone.a, next.a], () => now);
+    expect((await llm.generateStructured(req)).output).toEqual({ answer: 'from next' });
+    now += COOLDOWN_MS.rateLimit * 10;
+    await llm.generateStructured(req);
+    expect(gone.calls).toHaveBeenCalledTimes(1);
   });
 });
 

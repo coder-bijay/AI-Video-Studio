@@ -2,7 +2,13 @@ import { createLlmAdapter } from '@uvs/ai-core';
 import { createPrismaClient, markDeadLetterFailed } from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
-import { safeFetch, WikipediaSearchAdapter } from '@uvs/research-core';
+import {
+  BraveSearchAdapter,
+  CombinedSearchAdapter,
+  safeFetch,
+  type SearchAdapter,
+  WikipediaSearchAdapter,
+} from '@uvs/research-core';
 import { CONTENT_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
 import { ping } from './handlers/ping.js';
@@ -19,6 +25,14 @@ const logger = createLogger({
 const prisma = createPrismaClient(config.DATABASE_URL);
 const llm = createLlmAdapter(config);
 logger.info({ provider: llm.provider, model: llm.model }, 'AI provider configured');
+// Web search finds news, reviews and maker pages; Wikipedia alone misses anything recent or local.
+const searchers: SearchAdapter[] = [
+  ...(config.BRAVE_SEARCH_API_KEY ? [new BraveSearchAdapter(config.BRAVE_SEARCH_API_KEY)] : []),
+  new WikipediaSearchAdapter(),
+];
+const search = searchers.length > 1 ? new CombinedSearchAdapter(searchers) : searchers[0];
+if (!config.BRAVE_SEARCH_API_KEY)
+  logger.warn('BRAVE_SEARCH_API_KEY is not set: research searches Wikipedia only');
 
 // The runtime handles SIGTERM/SIGINT: in-flight jobs finish, then the process exits.
 startWorkerRuntime({
@@ -38,7 +52,7 @@ startWorkerRuntime({
     [CONTENT_JOBS.research]: createResearchHandler({
       prisma,
       logger,
-      search: new WikipediaSearchAdapter(),
+      search: search ?? new WikipediaSearchAdapter(),
       fetchPage: (url) =>
         safeFetch(url, {
           timeoutMs: config.RESEARCH_FETCH_TIMEOUT_MS,

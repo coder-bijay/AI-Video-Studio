@@ -6,7 +6,7 @@ export const RULE_FIELD_LABELS: Record<string, string> = {
   'safety.disallowedTopics': 'Disallowed topics',
   'safety.requireOriginality': 'Originality check',
   'safety.requireRightsCheck': 'Rights check',
-  'verification.requireForFactual': 'Verify factual claims',
+  'verification.requireForFactual': 'Verify factual claims (videos with fact-checking on)',
   'verification.minSourcesPerClaim': 'Sources per claim',
   'verification.minIndependentSourcesHighRisk': 'Independent sources (high risk)',
   'verification.maxSourceAgeDays': 'Max source age (days)',

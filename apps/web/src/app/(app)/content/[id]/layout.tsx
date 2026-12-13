@@ -75,7 +75,7 @@ export default function ContentLayout({ children }: { children: ReactNode }) {
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                 <span className="text-zinc-500">{MODE_INFO[c.mode].label}</span>
                 <Badge>{STATUS_LABELS[c.status] ?? c.status}</Badge>
-                {c.brief.autopilot ? <Badge tone="green">Auto</Badge> : null}
+                {c.brief.autopilot ? <Badge tone="green">Auto</Badge> : <Badge>Manual</Badge>}
               </div>
             </div>
           </div>

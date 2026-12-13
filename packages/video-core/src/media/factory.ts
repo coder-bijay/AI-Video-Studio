@@ -4,11 +4,21 @@ import { ElevenLabsVoiceAdapter } from './elevenlabs.js';
 import { FallbackVoiceAdapter } from './fallback.js';
 import { EspeakVoiceAdapter } from './espeak.js';
 import { GeminiVoiceAdapter } from './gemini-tts.js';
+import { GeminiMotionAdapter, type GeminiVideoResolution } from './gemini-video.js';
 import { IllustrationImageAdapter } from './illustration.js';
 import { MockImageAdapter, MockVoiceAdapter } from './mock.js';
 import { OpenAiImageAdapter } from './openai-image.js';
+import { FreeMotionAdapter } from '../render/free-motion.js';
 import { FfmpegMockMotionAdapter } from '../render/mock-motion.js';
-import type { ImageAdapter, MotionAdapter, VoiceAdapter } from './types.js';
+import {
+  type ImageAdapter,
+  MediaProviderError,
+  type MotionAdapter,
+  type SynthesisInput,
+  type SynthesisResult,
+  type Voice,
+  type VoiceAdapter,
+} from './types.js';
 
 export interface MediaProviderConfig {
   NODE_ENV?: string | undefined;
@@ -41,8 +51,17 @@ export interface MediaProviderConfig {
   /** Free original pictures (FLUX on Cloudflare Workers AI): both set → used unless OpenAI is chosen. */
   CLOUDFLARE_ACCOUNT_ID?: string | undefined;
   CLOUDFLARE_API_TOKEN?: string | undefined;
-  /** `mock`: FFmpeg stand-in for image-to-video. Unset: no AI animation (template motion only). */
+  /**
+   * Scene animation. `free`: "living picture" clips made on the worker with FFmpeg (no key, no
+   * cost; camera, sway and light move, characters do not). `gemini`: Google's video model (Gemini
+   * Omni Flash, as in Google Vids) with GEMINI_API_KEY, paid tier only. `mock`: development
+   * stand-in. Unset: no animation mode (template motion only).
+   */
   MOTION_PROVIDER?: string | undefined;
+  /** Google video model for MOTION_PROVIDER=gemini. Empty: gemini-omni-1.2-flash. */
+  GEMINI_VIDEO_MODEL?: string | undefined;
+  /** `360p` (cheapest), `720p` (default) or `1080p`. */
+  GEMINI_VIDEO_RESOLUTION?: GeminiVideoResolution | undefined;
 }
 
 export interface MediaAdapters {
@@ -89,11 +108,79 @@ export function createMediaAdapters(
         : illustration
           ? new IllustrationImageAdapter()
           : new MockImageAdapter(),
-    motion: c.MOTION_PROVIDER === 'mock' ? new FfmpegMockMotionAdapter() : null,
+    motion: createMotionAdapter(c),
   };
 }
 
+function createMotionAdapter(c: MediaProviderConfig): MotionAdapter | null {
+  if (c.MOTION_PROVIDER === 'free') return new FreeMotionAdapter();
+  if (c.MOTION_PROVIDER === 'mock') return new FfmpegMockMotionAdapter();
+  if (c.MOTION_PROVIDER === 'gemini' && c.GEMINI_API_KEY)
+    return new GeminiMotionAdapter({
+      apiKey: c.GEMINI_API_KEY,
+      model: c.GEMINI_VIDEO_MODEL,
+      resolution: c.GEMINI_VIDEO_RESOLUTION,
+    });
+  return null;
+}
+
 function createVoiceAdapter(
+  c: MediaProviderConfig,
+  production: boolean,
+  onFallback?: (from: string, to: string, reason: string) => void,
+): VoiceAdapter {
+  const chosen = chooseVoiceAdapter(c, production, onFallback);
+  // In production the offline espeak-ng voice is always the last resort: a natural voice whose
+  // free allowance is used up (Gemini allows about 10 requests a day, one per scene) or that is
+  // down then gives a plainer voice instead of failing the whole video.
+  if (!production || chosen instanceof EspeakVoiceAdapter) return chosen;
+  return new LastResortVoiceAdapter(chosen, new EspeakVoiceAdapter(), onFallback);
+}
+
+/**
+ * The chosen voice provider, with espeak-ng reading only when it fails. Its name, voice list and
+ * library stay the chosen provider's, so nothing else in the app changes; a result read by the
+ * last resort says so (provider "espeak"), and the fallback hook is told why.
+ */
+export class LastResortVoiceAdapter implements VoiceAdapter {
+  readonly provider: string;
+  readonly model: string;
+  readonly findKidsVoices?: VoiceAdapter['findKidsVoices'];
+  readonly addLibraryVoice?: VoiceAdapter['addLibraryVoice'];
+
+  constructor(
+    private readonly main: VoiceAdapter,
+    private readonly last: VoiceAdapter,
+    private readonly onFallback?: (from: string, to: string, reason: string) => void,
+  ) {
+    this.provider = main.provider;
+    this.model = main.model;
+    if (main.findKidsVoices) this.findKidsVoices = main.findKidsVoices.bind(main);
+    if (main.addLibraryVoice) this.addLibraryVoice = main.addLibraryVoice.bind(main);
+  }
+
+  listVoices(signal?: AbortSignal): Promise<Voice[]> {
+    return this.main.listVoices(signal);
+  }
+
+  async synthesize(input: SynthesisInput, signal?: AbortSignal): Promise<SynthesisResult> {
+    try {
+      return await this.main.synthesize(input, signal);
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      const reason = err instanceof MediaProviderError ? err.message : 'unexpected error';
+      this.onFallback?.(this.main.provider, this.last.provider, reason);
+      try {
+        const r = await this.last.synthesize(input, signal);
+        return { ...r, provider: this.last.provider, model: this.last.model };
+      } catch {
+        throw err;
+      }
+    }
+  }
+}
+
+function chooseVoiceAdapter(
   c: MediaProviderConfig,
   production: boolean,
   onFallback?: (from: string, to: string, reason: string) => void,

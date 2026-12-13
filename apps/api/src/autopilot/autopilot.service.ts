@@ -28,12 +28,15 @@ import { QueueService } from '../infra/queue.service.js';
 import { LOGGER, PRISMA } from '../infra/tokens.js';
 import { MEDIA_ENTITY, MediaService, pickVoice } from '../media/media.service.js';
 import { SCRIPT_ENTITY, ScriptsService } from '../scripts/scripts.service.js';
+import { ResearchService } from '../research/research.service.js';
 import { VerificationGateService } from '../verification/verification-gate.service.js';
+import { VERIFICATION_ENTITY, VerificationService } from '../verification/verification.service.js';
 import { VideosService } from '../videos/videos.service.js';
 
 /**
  * Where an autopilot item stands. Autopilot only takes the steps a person could take with one
- * click (script, media, render), through the same services and gates; it never verifies claims,
+ * click (research, claim checks, script, media, render), through the same services and gates; it
+ * never approves claims, finalises verification,
  * approves a video or publishes.
  */
 export type AutopilotStage =
@@ -98,6 +101,8 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     @Inject(API_CONFIG) private readonly config: ApiConfig,
     private readonly items: ContentItemsService,
     private readonly gate: VerificationGateService,
+    private readonly research: ResearchService,
+    private readonly verification: VerificationService,
     private readonly scripts: ScriptsService,
     private readonly media: MediaService,
     private readonly videos: VideosService,
@@ -239,6 +244,55 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     };
   }
 
+  /**
+   * Before the script of a factual video: autopilot runs research and the automatic claim checks
+   * itself, as a person would with "Start research" and "Extract and verify claims". Approving
+   * claims and finalising verification stay with the person: they are signed with their name.
+   */
+  private async factPlan(item: ContentItem, enabled: boolean): Promise<Plan> {
+    const ownerId = item.ownerId;
+    const report = await this.prisma.researchReport.findFirst({
+      where: { ownerId, contentItemId: item.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    const startResearch = () =>
+      this.research.start(ownerId, item.id, { extraQueries: [], sourceUrls: [] });
+    if (!report)
+      return {
+        enabled,
+        stage: 'SCRIPT',
+        message: 'Next: research the facts this video will state.',
+        act: startResearch,
+      };
+    if (report.status === 'QUEUED' || report.status === 'RUNNING')
+      return { enabled, stage: 'WORKING', message: 'Researching the facts…' };
+    if (report.status !== 'COMPLETED')
+      return {
+        enabled,
+        stage: 'FAILED',
+        message: 'Research could not finish. Run it again from the Overview page.',
+      };
+    const check = await this.prisma.generationJob.findFirst({
+      where: { ownerId, entityType: VERIFICATION_ENTITY, entityId: report.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (check && ACTIVE.has(check.status))
+      return { enabled, stage: 'WORKING', message: 'Checking the claims against the sources…' };
+    if (!check)
+      return {
+        enabled,
+        stage: 'SCRIPT',
+        message: 'Next: check the claims against the sources.',
+        act: () => this.verification.start(ownerId, report.id),
+      };
+    return {
+      enabled,
+      stage: 'WAITING',
+      message:
+        'Waiting for you: approve or remove the claims on the Overview page and press Finalise verification; then autopilot writes the script.',
+    };
+  }
+
   private async plan(item: ContentItem): Promise<Plan> {
     const ownerId = item.ownerId;
     const brief = readBrief(item.brief);
@@ -286,13 +340,7 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
         await this.gate.assertAllowed(ownerId, item.id);
       } catch (err) {
         if (!(err instanceof AppError)) throw err;
-        return {
-          enabled,
-          stage: 'WAITING',
-          message: item.contentType
-            ? 'Waiting for you: research and verify the factual claims, then autopilot writes the script.'
-            : 'Waiting for you: start research on this idea. It is checked for factual claims, and those are verified before any script is written.',
-        };
+        return this.factPlan(item, enabled);
       }
       return {
         enabled,

@@ -29,6 +29,9 @@ envVarGroups:
       # Vercel's proxy and Render's load balancer sit in front of the API.
       - key: TRUST_PROXY_HOPS
         value: '2'
+      # Free scene animation: living-picture clips made on the worker with FFmpeg (no key).
+      - key: MOTION_PROVIDER
+        value: free
       # Without the S3_* settings, files (uploads, narration, pictures, videos) are kept in avs-db
       # (up to 100 MB each, about 1 GB in all on the free plan); add a bucket for more. Files kept
       # in the database keep working after a bucket is added.
