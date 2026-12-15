@@ -1,0 +1,49 @@
+{
+  "id": "830de381-e377-4afe-a0b6-e32fdfca922e",
+  "kind": "VIDEO",
+  "origin": "UPLOADED",
+  "status": "READY",
+  "title": "reference",
+  "filename": "reference.mp4",
+  "mimeType": "video/mp4",
+  "sizeBytes": 14941,
+  "checksum": "5bd06ff93f482a93cd6ddc4a349918fcf1e55163a524657d9ef65956e91f1e58",
+  "tags": [],
+  "durationSec": 8,
+  "width": 720,
+  "height": 1280,
+  "language": null,
+  "projectId": "6eff1a77-7a54-46a2-850e-a1e0d0df444f",
+  "contentItemId": null,
+  "provenance": {
+    "provider": null,
+    "model": null,
+    "prompt": null,
+    "voiceId": null,
+    "license": "Original test media made by the QA audit",
+    "sourceUrl": null,
+    "attribution": null,
+    "generationJobId": null
+  },
+  "analysis": {
+    "status": "READY",
+    "rhythm": {
+      "durationSec": 8,
+      "width": 720,
+      "height": 1280,
+      "fps": 30,
+      "aspect": "9:16",
+      "cuts": [1, 2, 3, 4, 5, 6, 7],
+      "shotLengths": [1, 1, 1, 1, 1, 1, 1, 1],
+      "avgShotSec": 1,
+      "medianShotSec": 1,
+      "pace": "FAST",
+      "analysedSec": 8
+    },
+    "error": null
+  },
+  "createdAt": "2026-12-15T02:56:30.747Z",
+  "previewUrl": "http://localhost:3000/api/v1/files/<signed-link-token>",
+  "downloadUrl": "http://localhost:3000/api/v1/files/<signed-link-token>",
+  "usedBy": []
+}

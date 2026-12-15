@@ -1,0 +1,95 @@
+✓ desktop /dashboard                                                   200 1177ms
+✓ desktop /projects                                                    200 1126ms
+✓ desktop /projects/new                                                200 1084ms
+✓ desktop /media                                                       200 1494ms
+✓ desktop /publishing                                                  200 1061ms
+✓ desktop /rules                                                       200 1035ms
+✓ desktop /audiences                                                   200 1046ms
+✓ desktop /integrations                                                200 1071ms
+✓ desktop /operations                                                  200 1115ms
+✓ desktop /settings                                                    200 1037ms
+✓ desktop /privacy                                                     200 965ms
+✓ desktop /terms                                                       200 979ms
+✓ desktop /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a               200 1355ms
+✓ desktop /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/chat          200 1252ms
+✓ desktop /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/rules         200 1138ms
+✓ desktop /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/settings      200 1160ms
+✓ desktop /projects/1d5f877a-8acc-4ecd-a69b-f3346af667f2               200 1175ms
+✓ desktop /content/901ab554-e8bc-4543-a87c-2471401e09cd                200 1226ms
+✓ desktop /content/901ab554-e8bc-4543-a87c-2471401e09cd/script         200 1214ms
+✓ desktop /content/901ab554-e8bc-4543-a87c-2471401e09cd/media          200 1212ms
+✓ desktop /content/901ab554-e8bc-4543-a87c-2471401e09cd/video          200 1305ms
+✓ desktop /content/901ab554-e8bc-4543-a87c-2471401e09cd/review         200 1317ms
+✓ laptop  /dashboard                                                   200 1263ms
+✓ laptop  /projects                                                    200 1115ms
+✓ laptop  /projects/new                                                200 1110ms
+✓ laptop  /media                                                       200 1472ms
+✓ laptop  /publishing                                                  200 1127ms
+✓ laptop  /rules                                                       200 1058ms
+✓ laptop  /audiences                                                   200 1104ms
+✓ laptop  /integrations                                                200 1090ms
+✓ laptop  /operations                                                  200 1106ms
+✓ laptop  /settings                                                    200 1102ms
+✓ laptop  /privacy                                                     200 971ms
+✓ laptop  /terms                                                       200 972ms
+✓ laptop  /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a               200 1144ms
+✓ laptop  /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/chat          200 1198ms
+✓ laptop  /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/rules         200 1100ms
+✓ laptop  /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/settings      200 1168ms
+✓ laptop  /projects/1d5f877a-8acc-4ecd-a69b-f3346af667f2               200 1138ms
+✓ laptop  /content/901ab554-e8bc-4543-a87c-2471401e09cd                200 1095ms
+✓ laptop  /content/901ab554-e8bc-4543-a87c-2471401e09cd/script         200 1201ms
+✓ laptop  /content/901ab554-e8bc-4543-a87c-2471401e09cd/media          200 1174ms
+✓ laptop  /content/901ab554-e8bc-4543-a87c-2471401e09cd/video          200 1280ms
+✓ laptop  /content/901ab554-e8bc-4543-a87c-2471401e09cd/review         200 1283ms
+✓ tablet  /dashboard                                                   200 1248ms
+✓ tablet  /projects                                                    200 1119ms
+✓ tablet  /projects/new                                                200 1067ms
+✓ tablet  /media                                                       200 1522ms
+✓ tablet  /publishing                                                  200 1087ms
+✓ tablet  /rules                                                       200 1046ms
+✓ tablet  /audiences                                                   200 1026ms
+✓ tablet  /integrations                                                200 1033ms
+✓ tablet  /operations                                                  200 1108ms
+✓ tablet  /settings                                                    200 1053ms
+✓ tablet  /privacy                                                     200 987ms
+✓ tablet  /terms                                                       200 1005ms
+✓ tablet  /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a               200 1182ms
+✓ tablet  /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/chat          200 1078ms
+✓ tablet  /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/rules         200 1048ms
+✓ tablet  /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/settings      200 1125ms
+✓ tablet  /projects/1d5f877a-8acc-4ecd-a69b-f3346af667f2               200 1145ms
+✗ tablet  /content/901ab554-e8bc-4543-a87c-2471401e09cd                200 1187ms overflowX=70px a.flex shrink-0 items-center gap-2 border-,span.size-2 rounded-full bg-zinc-300 dark:bg-,span.sr-only
+✗ tablet  /content/901ab554-e8bc-4543-a87c-2471401e09cd/script         200 1140ms overflowX=70px a.flex shrink-0 items-center gap-2 border-,span.size-2 rounded-full bg-zinc-300 dark:bg-,span.sr-only
+✗ tablet  /content/901ab554-e8bc-4543-a87c-2471401e09cd/media          200 1234ms overflowX=70px a.flex shrink-0 items-center gap-2 border-,span.size-2 rounded-full bg-zinc-300 dark:bg-,span.sr-only
+✗ tablet  /content/901ab554-e8bc-4543-a87c-2471401e09cd/video          200 1258ms overflowX=74px a.flex shrink-0 items-center gap-2 border-,span.size-2 rounded-full bg-zinc-300 dark:bg-,span.sr-only
+✗ tablet  /content/901ab554-e8bc-4543-a87c-2471401e09cd/review         200 1225ms overflowX=70px a.flex shrink-0 items-center gap-2 border-,span.size-2 rounded-full bg-zinc-300 dark:bg-,span.sr-only
+✗ phone   /dashboard                                                   200 1065ms overflowX=79px span.absolute -top-8 -right-8 size-24 rounded,span.absolute -top-8 -right-8 size-24 rounded,span.absolute -top-8 -right-8 size-24 rounded
+✓ phone   /projects                                                    200 1033ms
+✓ phone   /projects/new                                                200 988ms
+✓ phone   /media                                                       200 1323ms
+✓ phone   /publishing                                                  200 989ms
+✓ phone   /rules                                                       200 969ms
+✓ phone   /audiences                                                   200 962ms
+✓ phone   /integrations                                                200 979ms
+✓ phone   /operations                                                  200 975ms
+✓ phone   /settings                                                    200 982ms
+✓ phone   /privacy                                                     200 957ms
+✓ phone   /terms                                                       200 953ms
+✓ phone   /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a               200 1120ms
+✓ phone   /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/chat          200 1009ms
+✓ phone   /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/rules         200 1008ms
+✓ phone   /projects/caaa7c96-81c0-4169-9c28-a61ede461e6a/settings      200 1020ms
+✓ phone   /projects/1d5f877a-8acc-4ecd-a69b-f3346af667f2               200 1035ms
+✗ phone   /content/901ab554-e8bc-4543-a87c-2471401e09cd                200 1064ms overflowX=244px a.flex shrink-0 items-center gap-2 border-,svg.[object SVGAnimatedString],span.size-2 rounded-full bg-emerald-500
+✗ phone   /content/901ab554-e8bc-4543-a87c-2471401e09cd/script         200 1034ms overflowX=244px a.flex shrink-0 items-center gap-2 border-,svg.[object SVGAnimatedString],span.size-2 rounded-full bg-emerald-500
+✗ phone   /content/901ab554-e8bc-4543-a87c-2471401e09cd/media          200 1072ms overflowX=244px a.flex shrink-0 items-center gap-2 border-,svg.[object SVGAnimatedString],span.size-2 rounded-full bg-emerald-500
+✗ phone   /content/901ab554-e8bc-4543-a87c-2471401e09cd/video          200 1169ms overflowX=244px a.flex shrink-0 items-center gap-2 border-,svg.[object SVGAnimatedString],span.size-2 rounded-full bg-emerald-500
+✗ phone   /content/901ab554-e8bc-4543-a87c-2471401e09cd/review         200 1172ms overflowX=244px a.flex shrink-0 items-center gap-2 border-,svg.[object SVGAnimatedString],span.size-2 rounded-full bg-emerald-500
+✓ signed-out /dashboard → /login?next=%2Fdashboard
+✓ signed-out /projects → /login?next=%2Fprojects
+✓ signed-out /settings → /login?next=%2Fsettings
+■ firefox: BLOCKED browserType.launch: Executable doesn't exist at /opt/pw-browsers/firefox-1543/firefox/firefox
+■ webkit: BLOCKED browserType.launch: Executable doesn't exist at /opt/pw-browsers/webkit-2359/pw_run.sh
+
+UI pass: 93 checks, 11 failed → /tmp/qa/ui/ui-results.json

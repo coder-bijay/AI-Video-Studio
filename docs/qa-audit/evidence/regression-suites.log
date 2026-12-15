@@ -1,0 +1,981 @@
+
+   • turbo 2.11.14
+   • Packages in scope: @uvs/ai-core, @uvs/api, @uvs/api-client, @uvs/config, @uvs/content-worker, @uvs/database, @uvs/eslint-config, @uvs/logger, @uvs/publishing-core, @uvs/publishing-worker, @uvs/queue, @uvs/render-workers, @uvs/research-core, @uvs/shared-types, @uvs/storage, @uvs/typescript-config, @uvs/validation, @uvs/verification-core, @uvs/verification-worker, @uvs/video-core, @uvs/video-worker, @uvs/web
+   • Running lint, typecheck, test in 22 packages
+   • Remote caching disabled
+
+@uvs/database:db:generate: cache bypass, force executing bb3f2f7d66d390fb
+@uvs/shared-types:build: cache bypass, force executing 1d5c68c5fabc0f2a
+@uvs/config:build: cache bypass, force executing 8fad21efa77f75bb
+@uvs/logger:build: cache bypass, force executing d77754ee046e6275
+@uvs/config:lint: cache bypass, force executing 5e2b4b512e6953a0
+@uvs/config:test: cache bypass, force executing ddc2b3a8ab850a67
+@uvs/storage:build: cache bypass, force executing 37df1a5c4fed4dff
+@uvs/storage:lint: cache bypass, force executing 04af9b08e49cb7a6
+@uvs/config:typecheck: cache bypass, force executing 3599eb7f323db922
+@uvs/storage:typecheck: cache bypass, force executing 9326e247faa536b2
+@uvs/config:lint: 
+@uvs/config:lint: > @uvs/config@0.0.0 lint /home/user/ai-video-studio/packages/config
+@uvs/config:lint: > eslint .
+@uvs/config:lint: 
+@uvs/config:build: 
+@uvs/config:build: > @uvs/config@0.0.0 build /home/user/ai-video-studio/packages/config
+@uvs/config:build: > tsc -p tsconfig.build.json
+@uvs/config:build: 
+@uvs/storage:lint: 
+@uvs/storage:lint: > @uvs/storage@0.0.0 lint /home/user/ai-video-studio/packages/storage
+@uvs/storage:lint: > eslint .
+@uvs/storage:lint: 
+@uvs/config:test: 
+@uvs/config:test: > @uvs/config@0.0.0 test /home/user/ai-video-studio/packages/config
+@uvs/config:test: > vitest run --passWithNoTests
+@uvs/config:test: 
+@uvs/logger:build: 
+@uvs/logger:build: > @uvs/logger@0.0.0 build /home/user/ai-video-studio/packages/logger
+@uvs/logger:build: > tsc -p tsconfig.build.json
+@uvs/logger:build: 
+@uvs/database:db:generate: 
+@uvs/database:db:generate: > @uvs/database@0.0.0 db:generate /home/user/ai-video-studio/packages/database
+@uvs/database:db:generate: > prisma generate
+@uvs/database:db:generate: 
+@uvs/storage:build: 
+@uvs/storage:build: > @uvs/storage@0.0.0 build /home/user/ai-video-studio/packages/storage
+@uvs/storage:build: > tsc -p tsconfig.build.json
+@uvs/storage:build: 
+@uvs/storage:typecheck: 
+@uvs/storage:typecheck: > @uvs/storage@0.0.0 typecheck /home/user/ai-video-studio/packages/storage
+@uvs/storage:typecheck: > tsc --noEmit
+@uvs/storage:typecheck: 
+@uvs/config:typecheck: 
+@uvs/config:typecheck: > @uvs/config@0.0.0 typecheck /home/user/ai-video-studio/packages/config
+@uvs/config:typecheck: > tsc --noEmit
+@uvs/config:typecheck: 
+@uvs/shared-types:build: 
+@uvs/shared-types:build: > @uvs/shared-types@0.0.0 build /home/user/ai-video-studio/packages/shared-types
+@uvs/shared-types:build: > tsc -p tsconfig.build.json
+@uvs/shared-types:build: 
+@uvs/config:test: 
+@uvs/config:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/config
+@uvs/config:test: 
+@uvs/config:test:  ✓ src/index.test.ts (3 tests) 37ms
+@uvs/config:test: 
+@uvs/config:test:  Test Files  1 passed (1)
+@uvs/config:test:       Tests  3 passed (3)
+@uvs/config:test:    Start at  02:46:06
+@uvs/config:test:    Duration  815ms (import 50%, transform 39%, tests 10%, worker 1%)
+@uvs/config:test: 
+@uvs/storage:test: cache bypass, force executing f701c4e9b555ceda
+@uvs/shared-types:lint: cache bypass, force executing d4f5e218d514c12a
+@uvs/storage:test: 
+@uvs/storage:test: > @uvs/storage@0.0.0 test /home/user/ai-video-studio/packages/storage
+@uvs/storage:test: > vitest run --passWithNoTests
+@uvs/storage:test: 
+@uvs/shared-types:typecheck: cache bypass, force executing 57c43678705291a8
+@uvs/shared-types:test: cache bypass, force executing 80ac051b84d325f6
+@uvs/storage:test: 
+@uvs/storage:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/storage
+@uvs/storage:test: 
+@uvs/shared-types:lint: 
+@uvs/shared-types:lint: > @uvs/shared-types@0.0.0 lint /home/user/ai-video-studio/packages/shared-types
+@uvs/shared-types:lint: > eslint .
+@uvs/shared-types:lint: 
+@uvs/logger:lint: cache bypass, force executing 12fe4411b15b4550
+@uvs/shared-types:test: 
+@uvs/shared-types:test: > @uvs/shared-types@0.0.0 test /home/user/ai-video-studio/packages/shared-types
+@uvs/shared-types:test: > vitest run --passWithNoTests
+@uvs/shared-types:test: 
+@uvs/storage:test:  ✓ src/temp.test.ts (2 tests) 98ms
+@uvs/shared-types:typecheck: 
+@uvs/shared-types:typecheck: > @uvs/shared-types@0.0.0 typecheck /home/user/ai-video-studio/packages/shared-types
+@uvs/shared-types:typecheck: > tsc --noEmit
+@uvs/shared-types:typecheck: 
+@uvs/storage:test:  ✓ src/database.test.ts (5 tests) 132ms
+@uvs/storage:test:  ✓ src/index.test.ts (7 tests) 111ms
+@uvs/storage:test: 
+@uvs/storage:test:  Test Files  3 passed (3)
+@uvs/storage:test:       Tests  14 passed (14)
+@uvs/storage:test:    Start at  02:46:09
+@uvs/storage:test:    Duration  959ms (import 61%, tests 28%, transform 10%, worker 2%)
+@uvs/storage:test: 
+@uvs/logger:typecheck: cache bypass, force executing 943a164da5510e6e
+@uvs/logger:test: cache bypass, force executing 4b4665c65625250f
+@uvs/database:db:generate: Loaded Prisma config from prisma.config.ts.
+@uvs/database:db:generate: 
+@uvs/logger:lint: 
+@uvs/logger:lint: > @uvs/logger@0.0.0 lint /home/user/ai-video-studio/packages/logger
+@uvs/logger:lint: > eslint .
+@uvs/logger:lint: 
+@uvs/shared-types:test: 
+@uvs/shared-types:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/shared-types
+@uvs/shared-types:test: 
+@uvs/logger:typecheck: 
+@uvs/logger:typecheck: > @uvs/logger@0.0.0 typecheck /home/user/ai-video-studio/packages/logger
+@uvs/logger:typecheck: > tsc --noEmit
+@uvs/logger:typecheck: 
+@uvs/ai-core:test: cache bypass, force executing cbfc265bdab574b1
+@uvs/shared-types:test:  ✓ src/originality.test.ts (5 tests) 69ms
+@uvs/shared-types:test: 
+@uvs/shared-types:test:  Test Files  1 passed (1)
+@uvs/shared-types:test:       Tests  5 passed (5)
+@uvs/shared-types:test:    Start at  02:46:11
+@uvs/shared-types:test:    Duration  689ms (tests 53%, transform 27%, import 17%, worker 2%)
+@uvs/shared-types:test: 
+@uvs/verification-core:build: cache bypass, force executing 8c145e28881d6c28
+@uvs/database:db:generate: Prisma schema loaded from ../../prisma/schema.prisma.
+@uvs/logger:test: 
+@uvs/logger:test: > @uvs/logger@0.0.0 test /home/user/ai-video-studio/packages/logger
+@uvs/logger:test: > vitest run --passWithNoTests
+@uvs/logger:test: 
+@uvs/verification-core:typecheck: cache bypass, force executing 3622a5d69e2b9430
+@uvs/ai-core:test: 
+@uvs/ai-core:test: > @uvs/ai-core@0.0.0 test /home/user/ai-video-studio/packages/ai-core
+@uvs/ai-core:test: > vitest run --passWithNoTests
+@uvs/ai-core:test: 
+@uvs/verification-core:build: 
+@uvs/verification-core:build: > @uvs/verification-core@0.0.0 build /home/user/ai-video-studio/packages/verification-core
+@uvs/verification-core:build: > tsc -p tsconfig.build.json
+@uvs/verification-core:build: 
+@uvs/logger:test: 
+@uvs/logger:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/logger
+@uvs/logger:test: 
+@uvs/ai-core:test: 
+@uvs/ai-core:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/ai-core
+@uvs/ai-core:test: 
+@uvs/logger:test:  ✓ src/index.test.ts (2 tests) 39ms
+@uvs/verification-core:typecheck: 
+@uvs/verification-core:typecheck: > @uvs/verification-core@0.0.0 typecheck /home/user/ai-video-studio/packages/verification-core
+@uvs/verification-core:typecheck: > tsc --noEmit
+@uvs/verification-core:typecheck: 
+@uvs/logger:test: 
+@uvs/logger:test:  Test Files  1 passed (1)
+@uvs/logger:test:       Tests  2 passed (2)
+@uvs/logger:test:    Start at  02:46:13
+@uvs/logger:test:    Duration  620ms (import 53%, tests 31%, transform 14%, worker 3%)
+@uvs/logger:test: 
+@uvs/research-core:lint: cache bypass, force executing 3324d858a4b8cf24
+@uvs/research-core:typecheck: cache bypass, force executing ad53c1bdc8dd12b0
+@uvs/ai-core:test:  ✓ src/adapters/openai.test.ts (8 tests) 214ms
+@uvs/database:db:generate: 
+@uvs/database:db:generate: ✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 1.97s
+@uvs/database:db:generate: 
+@uvs/video-core:build: cache bypass, force executing 85c9a6f348d5bece
+@uvs/video-core:typecheck: cache bypass, force executing 67de4c683129465b
+@uvs/research-core:typecheck: 
+@uvs/research-core:typecheck: > @uvs/research-core@0.0.0 typecheck /home/user/ai-video-studio/packages/research-core
+@uvs/research-core:typecheck: > tsc --noEmit
+@uvs/research-core:typecheck: 
+@uvs/research-core:lint: 
+@uvs/research-core:lint: > @uvs/research-core@0.0.0 lint /home/user/ai-video-studio/packages/research-core
+@uvs/research-core:lint: > eslint .
+@uvs/research-core:lint: 
+@uvs/ai-core:test:  ✓ src/understanding/understand.test.ts (27 tests) 153ms
+@uvs/ai-core:test:  ✓ src/adapters/gemini.test.ts (7 tests) 165ms
+@uvs/video-core:test: cache bypass, force executing f5b83b607c170a8d
+@uvs/video-core:build: 
+@uvs/video-core:build: > @uvs/video-core@0.0.0 build /home/user/ai-video-studio/packages/video-core
+@uvs/video-core:build: > tsc -p tsconfig.build.json
+@uvs/video-core:build: 
+@uvs/video-core:typecheck: 
+@uvs/video-core:typecheck: > @uvs/video-core@0.0.0 typecheck /home/user/ai-video-studio/packages/video-core
+@uvs/video-core:typecheck: > tsc --noEmit
+@uvs/video-core:typecheck: 
+@uvs/ai-core:test:  ✓ src/scripts/scripts.test.ts (14 tests) 95ms
+@uvs/ai-core:test:  ✓ src/scripts/rhythm.test.ts (3 tests) 93ms
+@uvs/video-core:test: 
+@uvs/video-core:test: > @uvs/video-core@0.0.0 test /home/user/ai-video-studio/packages/video-core
+@uvs/video-core:test: > vitest run --passWithNoTests
+@uvs/video-core:test: 
+@uvs/ai-core:test:  ✓ src/scripts/modes.test.ts (27 tests) 170ms
+@uvs/ai-core:test:  ✓ src/briefs/detect.test.ts (7 tests) 38ms
+@uvs/api-client:build: cache bypass, force executing 44a807632e6222c4
+@uvs/ai-core:test:  ✓ src/scripts/count.test.ts (2 tests) 27ms
+@uvs/ai-core:test:  ✓ src/adapters/failover.test.ts (10 tests) 61ms
+@uvs/ai-core:test: 
+@uvs/ai-core:test:  Test Files  9 passed (9)
+@uvs/ai-core:test:       Tests  105 passed (105)
+@uvs/ai-core:test:    Start at  02:46:13
+@uvs/ai-core:test:    Duration  3.90s (import 74%, tests 16%, transform 9%, worker 1%)
+@uvs/ai-core:test: 
+@uvs/ai-core:test:     Isolate  9 workers spawned · ~413ms startup each (spawn + environment, per file)
+@uvs/ai-core:test:              at least ~827ms faster with isolate: false — reuses workers across files instead of one per file
+@uvs/ai-core:test: 
+@uvs/ai-core:build: cache bypass, force executing d23d70c510242611
+@uvs/verification-core:test: cache bypass, force executing 3285422bf50d0467
+@uvs/ai-core:lint: cache bypass, force executing 2c9fab03583fedee
+@uvs/video-core:test: 
+@uvs/video-core:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/video-core
+@uvs/video-core:test: 
+@uvs/ai-core:typecheck: cache bypass, force executing d659abb805ba3359
+@uvs/api-client:build: 
+@uvs/api-client:build: > @uvs/api-client@0.0.0 build /home/user/ai-video-studio/packages/api-client
+@uvs/api-client:build: > tsc -p tsconfig.build.json
+@uvs/api-client:build: 
+@uvs/ai-core:build: 
+@uvs/ai-core:build: > @uvs/ai-core@0.0.0 build /home/user/ai-video-studio/packages/ai-core
+@uvs/ai-core:build: > tsc -p tsconfig.build.json
+@uvs/ai-core:build: 
+@uvs/ai-core:lint: 
+@uvs/ai-core:lint: > @uvs/ai-core@0.0.0 lint /home/user/ai-video-studio/packages/ai-core
+@uvs/ai-core:lint: > eslint .
+@uvs/ai-core:lint: 
+@uvs/verification-core:test: 
+@uvs/verification-core:test: > @uvs/verification-core@0.0.0 test /home/user/ai-video-studio/packages/verification-core
+@uvs/verification-core:test: > vitest run --passWithNoTests
+@uvs/verification-core:test: 
+@uvs/api-client:lint: cache bypass, force executing 0a874aa9b26bb24f
+@uvs/ai-core:typecheck: 
+@uvs/ai-core:typecheck: > @uvs/ai-core@0.0.0 typecheck /home/user/ai-video-studio/packages/ai-core
+@uvs/ai-core:typecheck: > tsc --noEmit
+@uvs/ai-core:typecheck: 
+@uvs/verification-core:test: 
+@uvs/verification-core:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/verification-core
+@uvs/verification-core:test: 
+@uvs/verification-core:test:  ✓ src/claims/traceability.test.ts (7 tests) 64ms
+@uvs/api-client:lint: 
+@uvs/api-client:lint: > @uvs/api-client@0.0.0 lint /home/user/ai-video-studio/packages/api-client
+@uvs/api-client:lint: > eslint .
+@uvs/api-client:lint: 
+@uvs/verification-core:test:  ✓ src/claims/originality.test.ts (8 tests) 67ms
+@uvs/verification-core:test:  ✓ src/claims/claims.test.ts (20 tests) 536ms
+@uvs/verification-core:test:    ✓ inputs (1)
+@uvs/verification-core:test:      ✓ reads policy from a context snapshot, falling back to the platform rules 461ms
+@uvs/verification-core:test:  ✓ src/rules/resolve.test.ts (8 tests) 45ms
+@uvs/verification-core:test: 
+@uvs/verification-core:test:  Test Files  4 passed (4)
+@uvs/verification-core:test:       Tests  43 passed (43)
+@uvs/verification-core:test:    Start at  02:46:20
+@uvs/verification-core:test:    Duration  1.54s (tests 53%, import 32%, transform 12%, worker 3%)
+@uvs/verification-core:test: 
+@uvs/api-client:typecheck: cache bypass, force executing fdfced10460c7cf3
+@uvs/research-core:test: cache bypass, force executing 5ef8665791251442
+@uvs/research-core:test: 
+@uvs/research-core:test: > @uvs/research-core@0.0.0 test /home/user/ai-video-studio/packages/research-core
+@uvs/research-core:test: > vitest run --passWithNoTests
+@uvs/research-core:test: 
+@uvs/api-client:typecheck: 
+@uvs/api-client:typecheck: > @uvs/api-client@0.0.0 typecheck /home/user/ai-video-studio/packages/api-client
+@uvs/api-client:typecheck: > tsc --noEmit
+@uvs/api-client:typecheck: 
+@uvs/verification-core:lint: cache bypass, force executing f94646de6c2b8064
+@uvs/publishing-core:lint: cache bypass, force executing 9636b3c00f0f44de
+@uvs/research-core:test: 
+@uvs/research-core:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/research-core
+@uvs/research-core:test: 
+@uvs/video-core:test:  ✓ src/render/free-motion.test.ts (3 tests) 5910ms
+@uvs/video-core:test:    ✓ FreeMotionAdapter (3)
+@uvs/video-core:test:      ✓ turns a still into a portrait clip of whole seconds, with no key 5908ms
+@uvs/verification-core:lint: 
+@uvs/verification-core:lint: > @uvs/verification-core@0.0.0 lint /home/user/ai-video-studio/packages/verification-core
+@uvs/verification-core:lint: > eslint .
+@uvs/verification-core:lint: 
+@uvs/research-core:test:  ✓ src/snapshot.test.ts (3 tests) 36ms
+@uvs/video-core:test:  ✓ src/song/song.test.ts (26 tests) 7176ms
+@uvs/video-core:test:    ✓ original instruments (5)
+@uvs/video-core:test:      ✓ renders a backing exactly as long as the plan, the same every time 680ms
+@uvs/video-core:test:      ✓ gives each music style its own band, all the same length and in range 1687ms
+@uvs/video-core:test:      ✓ makes animal calls that are short, loud enough and never clip 1217ms
+@uvs/video-core:test:    ✓ Shorts (real FFmpeg) (2)
+@uvs/video-core:test:      ✓ cuts a range into a vertical clip with a title, blurred fill and sound 2080ms
+@uvs/research-core:test:  ✓ src/research.test.ts (20 tests) 136ms
+@uvs/publishing-core:lint: 
+@uvs/publishing-core:lint: > @uvs/publishing-core@0.0.0 lint /home/user/ai-video-studio/packages/publishing-core
+@uvs/publishing-core:lint: > eslint .
+@uvs/publishing-core:lint: 
+@uvs/research-core:test:  ✓ src/net/net.test.ts (36 tests) 175ms
+@uvs/research-core:test: 
+@uvs/research-core:test:  Test Files  3 passed (3)
+@uvs/research-core:test:       Tests  59 passed (59)
+@uvs/research-core:test:    Start at  02:46:24
+@uvs/research-core:test:    Duration  1.36s (import 60%, tests 21%, transform 17%, worker 2%, environment 1%)
+@uvs/research-core:test: 
+@uvs/publishing-core:typecheck: cache bypass, force executing 4fc1f6c59b583239
+@uvs/publishing-core:test: cache bypass, force executing 93bfd6b7db38e7aa
+@uvs/video-core:lint: cache bypass, force executing e98f07c409a1b9a4
+@uvs/research-core:build: cache bypass, force executing f00ed153552c0229
+@uvs/publishing-core:typecheck: 
+@uvs/publishing-core:typecheck: > @uvs/publishing-core@0.0.0 typecheck /home/user/ai-video-studio/packages/publishing-core
+@uvs/publishing-core:typecheck: > tsc --noEmit
+@uvs/publishing-core:typecheck: 
+@uvs/research-core:build: 
+@uvs/research-core:build: > @uvs/research-core@0.0.0 build /home/user/ai-video-studio/packages/research-core
+@uvs/research-core:build: > tsc -p tsconfig.build.json
+@uvs/research-core:build: 
+@uvs/publishing-core:test: 
+@uvs/publishing-core:test: > @uvs/publishing-core@0.0.0 test /home/user/ai-video-studio/packages/publishing-core
+@uvs/publishing-core:test: > vitest run --passWithNoTests
+@uvs/publishing-core:test: 
+@uvs/video-core:lint: 
+@uvs/video-core:lint: > @uvs/video-core@0.0.0 lint /home/user/ai-video-studio/packages/video-core
+@uvs/video-core:lint: > eslint .
+@uvs/video-core:lint: 
+@uvs/api-client:test: cache bypass, force executing 69a1d9b2ff652054
+@uvs/video-core:test:  ✓ src/song/natural-voice.test.ts (4 tests) 2667ms
+@uvs/video-core:test:    ✓ Nepali pronunciation for the natural voice (3)
+@uvs/video-core:test:      ✓ drops the final vowel of a plain word, but keeps it after a cluster, छ and य 856ms
+@uvs/video-core:test:      ✓ keeps one-syllable words whole and joins case endings to the stem 639ms
+@uvs/video-core:test:      ✓ reads conjuncts, nasals and punctuation 552ms
+@uvs/video-core:test:    ✓ recorded takes (1)
+@uvs/video-core:test:      ✓ names a take by its line, ignoring outer spaces and Unicode form 617ms
+@uvs/publishing-core:test: 
+@uvs/publishing-core:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/publishing-core
+@uvs/publishing-core:test: 
+@uvs/video-core:test:  ✓ src/media/free-providers.test.ts (8 tests) 3949ms
+@uvs/video-core:test:    ✓ IllustrationImageAdapter (3)
+@uvs/video-core:test:      ✓ draws an original picture in-house, scaled down, the same for the same prompt and seed 3562ms
+@uvs/publishing-core:test:  ✓ src/reseal.test.ts (3 tests) 23ms
+@uvs/api-client:test: 
+@uvs/api-client:test: > @uvs/api-client@0.0.0 test /home/user/ai-video-studio/packages/api-client
+@uvs/api-client:test: > vitest run --passWithNoTests
+@uvs/api-client:test: 
+@uvs/publishing-core:test:  ✓ src/app-credentials.test.ts (4 tests) 48ms
+@uvs/publishing-core:test:  ✓ src/publishing-core.test.ts (12 tests) 233ms
+@uvs/publishing-core:test:  ✓ src/validate.test.ts (4 tests) 22ms
+@uvs/publishing-core:test: 
+@uvs/publishing-core:test:  Test Files  4 passed (4)
+@uvs/publishing-core:test:       Tests  23 passed (23)
+@uvs/publishing-core:test:    Start at  02:46:29
+@uvs/publishing-core:test:    Duration  1.38s (transform 38%, tests 28%, import 26%, worker 8%)
+@uvs/publishing-core:test: 
+@uvs/publishing-core:build: cache bypass, force executing a7877896dd206806
+@uvs/database:test: cache bypass, force executing fdd19660c05cbcdf
+@uvs/video-core:test:  ✓ src/render/thumbnail.test.ts (4 tests) 1567ms
+@uvs/video-core:test:    ✓ renderThumbnail (real FFmpeg) (1)
+@uvs/video-core:test:      ✓ writes a JPEG of the thumbnail size, with and without a headline 1494ms
+@uvs/api-client:test: 
+@uvs/api-client:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/api-client
+@uvs/api-client:test: 
+@uvs/video-core:test:  ✓ src/render/analyse.test.ts (5 tests) 1254ms
+@uvs/video-core:test:    ✓ analyseVideo (real FFmpeg) (1)
+@uvs/video-core:test:      ✓ finds the cuts between three shots 1196ms
+@uvs/publishing-core:build: 
+@uvs/publishing-core:build: > @uvs/publishing-core@0.0.0 build /home/user/ai-video-studio/packages/publishing-core
+@uvs/publishing-core:build: > tsc -p tsconfig.build.json
+@uvs/publishing-core:build: 
+@uvs/video-core:test:  ✓ src/media/gemini-tts.test.ts (8 tests) 139ms
+@uvs/api-client:test:  ✓ src/index.test.ts (6 tests) 158ms
+@uvs/api-client:test: 
+@uvs/api-client:test:  Test Files  1 passed (1)
+@uvs/api-client:test:       Tests  6 passed (6)
+@uvs/api-client:test:    Start at  02:46:31
+@uvs/api-client:test:    Duration  655ms (tests 67%, import 13%, transform 11%, worker 8%)
+@uvs/api-client:test: 
+@uvs/database:build: cache bypass, force executing 4f36a6ff9627683d
+@uvs/video-core:test:  ✓ src/media/media.test.ts (17 tests) 312ms
+@uvs/database:test: 
+@uvs/database:test: > @uvs/database@0.0.0 test /home/user/ai-video-studio/packages/database
+@uvs/database:test: > vitest run --passWithNoTests
+@uvs/database:test: 
+@uvs/database:lint: cache bypass, force executing 3f0a02e41cccd3ef
+@uvs/video-core:test:  ✓ src/media/fallback.test.ts (6 tests) 154ms
+@uvs/database:typecheck: cache bypass, force executing e6ccee5e00a4b586
+@uvs/video-core:test:  ✓ src/media/gemini-video.test.ts (8 tests) 87ms
+@uvs/database:test: 
+@uvs/database:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/database
+@uvs/database:test: 
+@uvs/database:test:  ✓ src/dead-letter.test.ts (2 tests) 17ms
+@uvs/video-core:test:  ✓ src/media/azure.test.ts (8 tests) 172ms
+@uvs/database:test: 
+@uvs/database:test:  Test Files  1 passed (1)
+@uvs/database:test:       Tests  2 passed (2)
+@uvs/database:test:    Start at  02:46:32
+@uvs/database:test:    Duration  382ms (import 34%, tests 24%, transform 24%, worker 12%, environment 6%)
+@uvs/database:test: 
+@uvs/database:build: 
+@uvs/database:build: > @uvs/database@0.0.0 build /home/user/ai-video-studio/packages/database
+@uvs/database:build: > tsc -p tsconfig.build.json
+@uvs/database:build: 
+@uvs/validation:lint: cache bypass, force executing 8150357d09b12a50
+@uvs/video-core:test:  ✓ src/media/cloudflare-image.test.ts (5 tests) 73ms
+@uvs/database:lint: 
+@uvs/database:lint: > @uvs/database@0.0.0 lint /home/user/ai-video-studio/packages/database
+@uvs/database:lint: > eslint .
+@uvs/database:lint: 
+@uvs/database:typecheck: 
+@uvs/database:typecheck: > @uvs/database@0.0.0 typecheck /home/user/ai-video-studio/packages/database
+@uvs/database:typecheck: > tsc --noEmit
+@uvs/database:typecheck: 
+@uvs/validation:lint: 
+@uvs/validation:lint: > @uvs/validation@0.0.0 lint /home/user/ai-video-studio/packages/validation
+@uvs/validation:lint: > eslint .
+@uvs/validation:lint: 
+@uvs/validation:build: cache bypass, force executing 91508175d4d4602b
+@uvs/validation:typecheck: cache bypass, force executing 706015da833e23be
+@uvs/validation:test: cache bypass, force executing 73826f0ec8aa5a87
+@uvs/validation:build: 
+@uvs/validation:build: > @uvs/validation@0.0.0 build /home/user/ai-video-studio/packages/validation
+@uvs/validation:build: > tsc -p tsconfig.build.json
+@uvs/validation:build: 
+@uvs/validation:typecheck: 
+@uvs/validation:typecheck: > @uvs/validation@0.0.0 typecheck /home/user/ai-video-studio/packages/validation
+@uvs/validation:typecheck: > tsc --noEmit
+@uvs/validation:typecheck: 
+@uvs/validation:test: 
+@uvs/validation:test: > @uvs/validation@0.0.0 test /home/user/ai-video-studio/packages/validation
+@uvs/validation:test: > vitest run --passWithNoTests
+@uvs/validation:test: 
+@uvs/validation:test: 
+@uvs/validation:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/validation
+@uvs/validation:test: 
+@uvs/validation:test:  ✓ src/time.test.ts (3 tests) 123ms
+@uvs/validation:test:  ✓ src/publishing.test.ts (1 test) 27ms
+@uvs/validation:test:  ✓ src/index.test.ts (5 tests) 67ms
+@uvs/validation:test:  ✓ src/projects.test.ts (5 tests) 24ms
+@uvs/validation:test:  ✓ src/platforms.test.ts (3 tests) 48ms
+@uvs/validation:test:  ✓ src/limits.test.ts (4 tests) 37ms
+@uvs/validation:test: 
+@uvs/validation:test:  Test Files  6 passed (6)
+@uvs/validation:test:       Tests  21 passed (21)
+@uvs/validation:test:    Start at  02:46:38
+@uvs/validation:test:    Duration  2.17s (import 67%, transform 19%, tests 12%, worker 2%)
+@uvs/validation:test: 
+@uvs/validation:test:     Isolate  6 workers spawned · ~438ms startup each (spawn + environment, per file)
+@uvs/validation:test:              at least ~438ms faster with isolate: false — reuses workers across files instead of one per file
+@uvs/validation:test: 
+@uvs/video-core:test:  ✓ src/render/render.test.ts (15 tests) 23127ms
+@uvs/video-core:test:    ✓ render (real FFmpeg, small output) (7)
+@uvs/video-core:test:      ✓ renders mixed scenes with a transition, narration and captions, and passes checks (AC-09.1/3) 7383ms
+@uvs/video-core:test:      ✓ joins a transition after a cut (concat and xfade output different timebases) 4594ms
+@uvs/video-core:test:      ✓ grades scenes, lays original music under the voice and places sound effects 7325ms
+@uvs/video-core:test:      ✓ overlays a logo in a bottom corner without changing size or length 2870ms
+@uvs/video-core:test:      ✓ makes the nursery bed, meow and clap in code, at the asked length 577ms
+@uvs/video-core:test: 
+@uvs/video-core:test:  Test Files  13 passed (13)
+@uvs/video-core:test:       Tests  117 passed (117)
+@uvs/video-core:test:    Start at  02:46:17
+@uvs/video-core:test:    Duration  23.78s (tests 96%, import 2%, transform 1%)
+@uvs/video-core:test: 
+@uvs/video-core:test:     Isolate  13 workers spawned · ~411ms startup each (spawn + environment, per file)
+@uvs/video-core:test:              at least ~1.37s faster with isolate: false — reuses workers across files instead of one per file
+@uvs/video-core:test: 
+@uvs/queue:lint: cache bypass, force executing d499febabf2c7255
+@uvs/queue:typecheck: cache bypass, force executing 73315c7670c68342
+@uvs/queue:test: cache bypass, force executing 1a82129886344668
+@uvs/web:lint: cache bypass, force executing 957fdd68a4a150e8
+@uvs/web:build: cache bypass, force executing bf68943a06a9f664
+@uvs/queue:build: cache bypass, force executing 21aae3d4020b4d15
+@uvs/web:test: cache bypass, force executing c4a23472c66cbe76
+@uvs/web:build: 
+@uvs/web:build: > @uvs/web@0.0.0 build /home/user/ai-video-studio/apps/web
+@uvs/web:build: > next build
+@uvs/web:build: 
+@uvs/queue:build: 
+@uvs/queue:build: > @uvs/queue@0.0.0 build /home/user/ai-video-studio/packages/queue
+@uvs/queue:build: > tsc -p tsconfig.build.json
+@uvs/queue:build: 
+@uvs/web:lint: 
+@uvs/web:lint: > @uvs/web@0.0.0 lint /home/user/ai-video-studio/apps/web
+@uvs/web:lint: > eslint .
+@uvs/web:lint: 
+@uvs/queue:typecheck: 
+@uvs/queue:typecheck: > @uvs/queue@0.0.0 typecheck /home/user/ai-video-studio/packages/queue
+@uvs/queue:typecheck: > tsc --noEmit
+@uvs/queue:typecheck: 
+@uvs/queue:test: 
+@uvs/queue:test: > @uvs/queue@0.0.0 test /home/user/ai-video-studio/packages/queue
+@uvs/queue:test: > vitest run --passWithNoTests
+@uvs/queue:test: 
+@uvs/queue:lint: 
+@uvs/queue:lint: > @uvs/queue@0.0.0 lint /home/user/ai-video-studio/packages/queue
+@uvs/queue:lint: > eslint .
+@uvs/queue:lint: 
+@uvs/web:test: 
+@uvs/web:test: > @uvs/web@0.0.0 test /home/user/ai-video-studio/apps/web
+@uvs/web:test: > vitest run --passWithNoTests
+@uvs/web:test: 
+@uvs/web:build: ▲ Next.js 16.5.1 (Turbopack)
+@uvs/queue:test: 
+@uvs/queue:test:  RUN  v5.1.2 /home/user/ai-video-studio/packages/queue
+@uvs/queue:test: 
+@uvs/web:build: ✓ Running next.config.ts took 146ms
+@uvs/web:test: 
+@uvs/web:test:  RUN  v5.1.2 /home/user/ai-video-studio/apps/web
+@uvs/web:test: 
+@uvs/web:build: 
+@uvs/web:build:   Creating an optimized production build ...
+@uvs/queue:test:  ✓ src/index.test.ts (4 tests) 18ms
+@uvs/web:test:  ✓ src/features/scripts/timeline.test.ts (5 tests) 57ms
+@uvs/web:test:  ✓ src/features/scripts/quick-edits.test.ts (4 tests) 43ms
+@uvs/web:test:  ✓ src/features/scripts/copilot.test.ts (9 tests) 86ms
+@uvs/queue:test:  ✓ src/redis.integration.test.ts (2 tests) 488ms
+@uvs/queue:test: 
+@uvs/queue:test:  Test Files  2 passed (2)
+@uvs/queue:test:       Tests  6 passed (6)
+@uvs/queue:test:    Start at  02:46:44
+@uvs/queue:test:    Duration  2.00s (import 67%, tests 20%, transform 12%, worker 1%)
+@uvs/queue:test: 
+@uvs/verification-worker:test: cache bypass, force executing a1618f5ed43f439f
+@uvs/publishing-worker:build: cache bypass, force executing 89d886acf439e095
+@uvs/content-worker:typecheck: cache bypass, force executing f555a53a492ab7c7
+@uvs/verification-worker:typecheck: cache bypass, force executing ac5ceadb39ba91bd
+@uvs/web:test:  ✓ src/lib/api.test.ts (2 tests) 3ms
+@uvs/web:test:  ✓ src/features/scripts/hooks.test.ts (3 tests) 18ms
+@uvs/web:test:  ✓ src/features/projects/brand-draft.test.ts (2 tests) 21ms
+@uvs/web:test:  ✓ src/features/briefs/templates.test.ts (2 tests) 26ms
+@uvs/web:test: 
+@uvs/web:test:  Test Files  7 passed (7)
+@uvs/web:test:       Tests  27 passed (27)
+@uvs/web:test:    Start at  02:46:45
+@uvs/web:test:    Duration  2.85s (import 65%, transform 28%, tests 6%, worker 1%)
+@uvs/web:test: 
+@uvs/web:test:     Isolate  7 workers spawned · ~360ms startup each (spawn + environment, per file)
+@uvs/web:test:              at least ~479ms faster with isolate: false — reuses workers across files instead of one per file
+@uvs/web:test: 
+@uvs/content-worker:typecheck: 
+@uvs/content-worker:typecheck: > @uvs/content-worker@0.0.0 typecheck /home/user/ai-video-studio/apps/content-worker
+@uvs/content-worker:typecheck: > tsc --noEmit
+@uvs/content-worker:typecheck: 
+@uvs/verification-worker:test: 
+@uvs/verification-worker:test: > @uvs/verification-worker@0.0.0 test /home/user/ai-video-studio/apps/verification-worker
+@uvs/verification-worker:test: > vitest run --passWithNoTests
+@uvs/verification-worker:test: 
+@uvs/web:build: ✓ Compiled successfully in 2.0s
+@uvs/web:build:   Running TypeScript ...
+@uvs/api:lint: cache bypass, force executing e7a1750e8e8cd8ea
+@uvs/verification-worker:typecheck: 
+@uvs/verification-worker:typecheck: > @uvs/verification-worker@0.0.0 typecheck /home/user/ai-video-studio/apps/verification-worker
+@uvs/verification-worker:typecheck: > tsc --noEmit
+@uvs/verification-worker:typecheck: 
+@uvs/api:typecheck: cache bypass, force executing fdac90481b95058f
+@uvs/publishing-worker:build: 
+@uvs/publishing-worker:build: > @uvs/publishing-worker@0.0.0 build /home/user/ai-video-studio/apps/publishing-worker
+@uvs/publishing-worker:build: > tsc -p tsconfig.build.json
+@uvs/publishing-worker:build: 
+@uvs/api:lint: 
+@uvs/api:lint: > @uvs/api@0.0.0 lint /home/user/ai-video-studio/apps/api
+@uvs/api:lint: > eslint .
+@uvs/api:lint: 
+@uvs/api:typecheck: 
+@uvs/api:typecheck: > @uvs/api@0.0.0 typecheck /home/user/ai-video-studio/apps/api
+@uvs/api:typecheck: > tsc --noEmit
+@uvs/api:typecheck: 
+@uvs/verification-worker:test: 
+@uvs/verification-worker:test:  RUN  v5.1.2 /home/user/ai-video-studio/apps/verification-worker
+@uvs/verification-worker:test: 
+@uvs/web:build:   Finished TypeScript in 3.0s ...
+@uvs/web:build:   Collecting page data using 3 workers ...
+@uvs/api:test: cache bypass, force executing 879cb4363d21ce3a
+@uvs/video-worker:lint: cache bypass, force executing 246bddf5edaa4fca
+@uvs/api:test: 
+@uvs/api:test: > @uvs/api@0.0.0 test /home/user/ai-video-studio/apps/api
+@uvs/api:test: > vitest run
+@uvs/api:test: 
+@uvs/web:build:   Generating static pages using 3 workers (0/16) ...
+@uvs/video-worker:lint: 
+@uvs/video-worker:lint: > @uvs/video-worker@0.0.0 lint /home/user/ai-video-studio/apps/video-worker
+@uvs/video-worker:lint: > eslint .
+@uvs/video-worker:lint: 
+@uvs/api:test: 
+@uvs/api:test:  RUN  v5.1.2 /home/user/ai-video-studio/apps/api
+@uvs/api:test: 
+@uvs/web:build:   Generating static pages using 3 workers (4/16) 
+@uvs/web:build:   Generating static pages using 3 workers (8/16) 
+@uvs/verification-worker:test:  ✓ src/handlers/verify.test.ts (4 tests) 3353ms
+@uvs/verification-worker:test:    ✓ verification.run handler (P06-BE-02..05) (4)
+@uvs/verification-worker:test:      ✓ extracts claims from the snapshot, links evidence and logs each decision (AC-06.1) 1451ms
+@uvs/verification-worker:test:      ✓ keeps human decisions while evidence is unchanged and resets them when it changes (P06-BE-07) 755ms
+@uvs/verification-worker:test:      ✓ does not extract factual claims for fictional content (AC-06.4) 479ms
+@uvs/verification-worker:test:      ✓ rejects invalid payloads and unfinished reports 512ms
+@uvs/verification-worker:test: 
+@uvs/verification-worker:test:  Test Files  1 passed (1)
+@uvs/verification-worker:test:       Tests  4 passed (4)
+@uvs/verification-worker:test:    Start at  02:46:49
+@uvs/verification-worker:test:    Duration  5.33s (tests 71%, import 21%, transform 9%)
+@uvs/verification-worker:test: 
+@uvs/video-worker:typecheck: cache bypass, force executing 0ac3ea59c24ec7d8
+@uvs/web:build:   Generating static pages using 3 workers (12/16) 
+@uvs/web:build: ✓ Generating static pages using 3 workers (16/16) in 2.3s
+@uvs/web:build:   Finalizing page optimization ...
+@uvs/video-worker:typecheck: 
+@uvs/video-worker:typecheck: > @uvs/video-worker@0.0.0 typecheck /home/user/ai-video-studio/apps/video-worker
+@uvs/video-worker:typecheck: > tsc --noEmit
+@uvs/video-worker:typecheck: 
+@uvs/video-worker:test: cache bypass, force executing a5313244ea21f5c3
+@uvs/web:build: 
+@uvs/web:build: Route (app)
+@uvs/web:build: ┌ ○ /
+@uvs/web:build: ├ ○ /_not-found
+@uvs/web:build: ├ ƒ /api/health
+@uvs/web:build: ├ ○ /audiences
+@uvs/web:build: ├ ƒ /audiences/[id]
+@uvs/web:build: ├ ƒ /content/[id]
+@uvs/web:build: ├ ƒ /content/[id]/media
+@uvs/web:build: ├ ƒ /content/[id]/review
+@uvs/web:build: ├ ƒ /content/[id]/script
+@uvs/web:build: ├ ƒ /content/[id]/video
+@uvs/web:build: ├ ○ /dashboard
+@uvs/web:build: ├ ○ /integrations
+@uvs/web:build: ├ ƒ /integrations/callback/[platform]
+@uvs/web:build: ├ ○ /login
+@uvs/web:build: ├ ○ /media
+@uvs/web:build: ├ ○ /operations
+@uvs/web:build: ├ ○ /privacy
+@uvs/web:build: ├ ○ /projects
+@uvs/web:build: ├ ƒ /projects/[id]
+@uvs/web:build: ├ ƒ /projects/[id]/chat
+@uvs/web:build: ├ ƒ /projects/[id]/rules
+@uvs/web:build: ├ ƒ /projects/[id]/settings
+@uvs/web:build: ├ ○ /projects/new
+@uvs/web:build: ├ ○ /publishing
+@uvs/web:build: ├ ○ /rules
+@uvs/web:build: ├ ƒ /rules/[id]
+@uvs/web:build: ├ ○ /settings
+@uvs/web:build: └ ○ /terms
+@uvs/web:build: 
+@uvs/web:build: 
+@uvs/web:build: ƒ Proxy (Middleware)
+@uvs/web:build: 
+@uvs/web:build: ○  (Static)   prerendered as static content
+@uvs/web:build: ƒ  (Dynamic)  server-rendered on demand
+@uvs/web:build: 
+@uvs/content-worker:build: cache bypass, force executing a6e798e382247ace
+@uvs/video-worker:test: 
+@uvs/video-worker:test: > @uvs/video-worker@0.0.0 test /home/user/ai-video-studio/apps/video-worker
+@uvs/video-worker:test: > vitest run --passWithNoTests
+@uvs/video-worker:test: 
+@uvs/content-worker:build: 
+@uvs/content-worker:build: > @uvs/content-worker@0.0.0 build /home/user/ai-video-studio/apps/content-worker
+@uvs/content-worker:build: > tsc -p tsconfig.build.json
+@uvs/content-worker:build: 
+@uvs/content-worker:test: cache bypass, force executing fedf41a6f22dafd9
+@uvs/video-worker:test: 
+@uvs/video-worker:test:  RUN  v5.1.2 /home/user/ai-video-studio/apps/video-worker
+@uvs/video-worker:test: 
+@uvs/content-worker:test: 
+@uvs/content-worker:test: > @uvs/content-worker@0.0.0 test /home/user/ai-video-studio/apps/content-worker
+@uvs/content-worker:test: > vitest run --passWithNoTests
+@uvs/content-worker:test: 
+@uvs/content-worker:test: 
+@uvs/content-worker:test:  RUN  v5.1.2 /home/user/ai-video-studio/apps/content-worker
+@uvs/content-worker:test: 
+@uvs/video-worker:build: cache bypass, force executing 4169753b3cf86ba4
+@uvs/video-worker:build: 
+@uvs/video-worker:build: > @uvs/video-worker@0.0.0 build /home/user/ai-video-studio/apps/video-worker
+@uvs/video-worker:build: > tsc -p tsconfig.build.json
+@uvs/video-worker:build: 
+@uvs/verification-worker:build: cache bypass, force executing e346e14bd19cf379
+@uvs/verification-worker:build: 
+@uvs/verification-worker:build: > @uvs/verification-worker@0.0.0 build /home/user/ai-video-studio/apps/verification-worker
+@uvs/verification-worker:build: > tsc -p tsconfig.build.json
+@uvs/verification-worker:build: 
+@uvs/content-worker:lint: cache bypass, force executing 6b58a65fb7deee25
+@uvs/content-worker:lint: 
+@uvs/content-worker:lint: > @uvs/content-worker@0.0.0 lint /home/user/ai-video-studio/apps/content-worker
+@uvs/content-worker:lint: > eslint .
+@uvs/content-worker:lint: 
+@uvs/content-worker:test:  ✓ src/handlers/script.test.ts (15 tests) 8871ms
+@uvs/content-worker:test:    ✓ content.script handler (P07-BE-02..06) (15)
+@uvs/content-worker:test:      ✓ writes English, translates to Nepali, and links factual scenes to claims (AC-07.2/3/4) 2008ms
+@uvs/content-worker:test:      ✓ writes without sources when fact checking is off for the video 492ms
+@uvs/content-worker:test:      ✓ still checks originality against the research when fact checking is off 459ms
+@uvs/content-worker:test:      ✓ still refuses a missing snapshot when fact checking is on 376ms
+@uvs/content-worker:test:      ✓ never overwrites: regenerating adds version 2 (P07-QA-03) 446ms
+@uvs/content-worker:test:      ✓ refuses to run when verification failed or went stale (AC-07.1) 458ms
+@uvs/content-worker:test:      ✓ takes the fictional path without claims but still runs checks 380ms
+@uvs/content-worker:test:      ✓ gives a draft whose wording drifted from its claim one revision round 406ms
+@uvs/content-worker:test:      ✓ fails without storing when the model cites a claim it was not given 520ms
+@uvs/content-worker:test:      ✓ video modes (Phase 15) (6)
+@uvs/content-worker:test:        ✓ footage: one scene per ready asset in brief order; deleted ones are skipped 588ms
+@uvs/content-worker:test:        ✓ footage with a reference video: scenes follow its measured shot lengths 314ms
+@uvs/content-worker:test:        ✓ footage without usable assets and exact brief without a script fail clearly 808ms
+@uvs/content-worker:test:        ✓ exact brief: the narration is the user script; unverified facts send it to review 437ms
+@uvs/content-worker:test:        ✓ exact brief: when every AI provider is down, the script is split without it 510ms
+@uvs/content-worker:test:        ✓ kids rhyme: original mascot and nursery music are stored with the script 518ms
+@uvs/publishing-worker:typecheck: cache bypass, force executing 37417a583bfd29c5
+@uvs/api:typecheck: src/config/app-config.spec.ts(24,16): error TS2339: Property 'COOKIE_SECURE' does not exist on type '{ JWT_ACCESS_SECRET: string; JWT_REFRESH_SECRET: string; }'.
+@uvs/api:typecheck:  ELIFECYCLE  Command failed with exit code 2.
+@uvs/publishing-worker:lint: cache bypass, force executing c9ed6905e1965688
+@uvs/api#typecheck:  WARNING  command finished with error, but continuing...
+@uvs/publishing-worker:test: cache bypass, force executing 56ed9755ac12af45
+@uvs/publishing-worker:typecheck: 
+@uvs/publishing-worker:typecheck: > @uvs/publishing-worker@0.0.0 typecheck /home/user/ai-video-studio/apps/publishing-worker
+@uvs/publishing-worker:typecheck: > tsc --noEmit
+@uvs/publishing-worker:typecheck: 
+@uvs/verification-worker:lint: cache bypass, force executing 6a43159f7456211e
+@uvs/publishing-worker:lint: 
+@uvs/publishing-worker:lint: > @uvs/publishing-worker@0.0.0 lint /home/user/ai-video-studio/apps/publishing-worker
+@uvs/publishing-worker:lint: > eslint .
+@uvs/publishing-worker:lint: 
+@uvs/publishing-worker:test: 
+@uvs/publishing-worker:test: > @uvs/publishing-worker@0.0.0 test /home/user/ai-video-studio/apps/publishing-worker
+@uvs/publishing-worker:test: > vitest run --passWithNoTests
+@uvs/publishing-worker:test: 
+@uvs/verification-worker:lint: 
+@uvs/verification-worker:lint: > @uvs/verification-worker@0.0.0 lint /home/user/ai-video-studio/apps/verification-worker
+@uvs/verification-worker:lint: > eslint .
+@uvs/verification-worker:lint: 
+@uvs/publishing-worker:test: 
+@uvs/publishing-worker:test:  RUN  v5.1.2 /home/user/ai-video-studio/apps/publishing-worker
+@uvs/publishing-worker:test: 
+@uvs/content-worker:test:  ✓ src/handlers/understand.test.ts (8 tests) 5110ms
+@uvs/content-worker:test:    ✓ content.understand handler (8)
+@uvs/content-worker:test:      ✓ writes an assistant reply with validated intent and completes the job 1286ms
+@uvs/content-worker:test:      ✓ makes the language a request is written in lead on the item, keeping the others 779ms
+@uvs/content-worker:test:      ✓ is idempotent when the job is delivered twice 441ms
+@uvs/content-worker:test:      ✓ marks the linked item as needing clarification for vague requests 536ms
+@uvs/content-worker:test:      ✓ skips cancelled jobs without calling the model 485ms
+@uvs/content-worker:test:      ✓ fails without retry on a non-retryable provider error, storing a safe message 511ms
+@uvs/content-worker:test:      ✓ keeps the job running between retryable attempts and fails on the last one 531ms
+@uvs/content-worker:test:      ✓ rejects payloads for another owner 383ms
+@uvs/api:test:  ✓ test/scripts.e2e-spec.ts (12 tests) 21979ms
+@uvs/api:test:    ✓ Script Studio (e2e) (12)
+@uvs/api:test:      ✓ blocks factual script generation at the API until verification passes (AC-07.1, P06-QA-01) 2605ms
+@uvs/api:test:      ✓ queues generation with frozen references once verified, then closes again when stale 2226ms
+@uvs/api:test:      ✓ writes in the item's first enabled language by default 1503ms
+@uvs/api:test:      ✓ only allows enabled languages 1559ms
+@uvs/api:test:      ✓ stores edits as new versions and re-checks traceability (P07-QA-01/03, AC-07.3) 2386ms
+@uvs/api:test:      ✓ flags banned phrases from the rules on edit 1358ms
+@uvs/api:test:      ✓ flags text copied from a source on edit, but allows the cited claim wording (originality) 1469ms
+@uvs/api:test:      ✓ still flags copied source text when fact-checking is off (originality uses the research) 1469ms
+@uvs/api:test:      ✓ lets fiction through without research (AC-06.4) 1228ms
+@uvs/api:test:      ✓ starts one script when Generate is pressed twice at once (QA audit) 1612ms
+@uvs/api:test:      ✓ writes the script without research when fact checking is off, and the gate returns when it is on 1459ms
+@uvs/api:test:      ✓ hides another owner's scripts (404) 2417ms
+@uvs/content-worker:test:  ✓ src/handlers/research.test.ts (4 tests) 2337ms
+@uvs/content-worker:test:    ✓ content.research handler (P05-BE-02..06) (4)
+@uvs/content-worker:test:      ✓ stores sources with provenance, records failures and freezes snapshot v1 1261ms
+@uvs/content-worker:test:      ✓ marks the report failed after the last attempt when search breaks 331ms
+@uvs/content-worker:test:      ✓ rejects an invalid payload and skips cancelled jobs 408ms
+@uvs/content-worker:test:  ✓ src/config.test.ts (4 tests) 42ms
+@uvs/content-worker:test: 
+@uvs/content-worker:test:  Test Files  4 passed (4)
+@uvs/content-worker:test:       Tests  31 passed (31)
+@uvs/content-worker:test:    Start at  02:46:59
+@uvs/content-worker:test:    Duration  23.87s (tests 72%, import 21%, transform 6%)
+@uvs/content-worker:test: 
+@uvs/web:typecheck: cache bypass, force executing 56457765697786ea
+@uvs/web:typecheck: 
+@uvs/web:typecheck: > @uvs/web@0.0.0 typecheck /home/user/ai-video-studio/apps/web
+@uvs/web:typecheck: > tsc --noEmit
+@uvs/web:typecheck: 
+@uvs/publishing-worker:test:  ✓ src/handlers/publish.test.ts (19 tests) 10502ms
+@uvs/publishing-worker:test:    ✓ publishing.publish (19)
+@uvs/publishing-worker:test:      ✓ uploads, polls processing as delayed follow-ups, then marks the post and item published 1686ms
+@uvs/publishing-worker:test:      ✓ waits when a scheduled job wakes up early 382ms
+@uvs/publishing-worker:test:      ✓ refuses to publish when the approval was withdrawn or a newer revision exists 587ms
+@uvs/publishing-worker:test:      ✓ refuses a stored file that no longer matches the approved checksum 498ms
+@uvs/publishing-worker:test:      ✓ sends an approved extra format, checked against its own file (Phase 22) 627ms
+@uvs/publishing-worker:test:      ✓ refuses an extra format the approval does not cover, or whose file changed 685ms
+@uvs/publishing-worker:test:      ✓ reconciles a lost upload response instead of posting twice 632ms
+@uvs/publishing-worker:test:      ✓ marks the account revoked and fails when the token cannot be refreshed 506ms
+@uvs/publishing-worker:test:      ✓ refreshes an expiring token and stores it encrypted before posting 472ms
+@uvs/publishing-worker:test:      ✓ fails a disconnected account without calling the platform 481ms
+@uvs/publishing-worker:test:      ✓ skips cancelled jobs and jobs that no longer exist 420ms
+@uvs/publishing-worker:test:      ✓ rejects an invalid payload 404ms
+@uvs/publishing-worker:test:      ✓ re-checks TikTok privacy options at send time 536ms
+@uvs/publishing-worker:test:      ✓ stops polling after the limit, keeps the handle, and a retry only checks the status 448ms
+@uvs/publishing-worker:test:      ✓ retries outages with backoff and fails cleanly on the last attempt 380ms
+@uvs/publishing-worker:test:      ✓ fails at once on a permanent platform error 404ms
+@uvs/publishing-worker:test:      ✓ expires the account when the platform refuses the token mid-upload 424ms
+@uvs/publishing-worker:test:      ✓ uses the poster as the YouTube thumbnail and never leaves temp files behind 550ms
+@uvs/publishing-worker:test: 
+@uvs/publishing-worker:test:  Test Files  1 passed (1)
+@uvs/publishing-worker:test:       Tests  19 passed (19)
+@uvs/publishing-worker:test:    Start at  02:47:17
+@uvs/publishing-worker:test:    Duration  13.28s (tests 81%, import 12%, transform 6%)
+@uvs/publishing-worker:test: 
+@uvs/api:test: (node:5602) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+@uvs/api:test: (Use `node --trace-deprecation ...` to show where the warning was created)
+@uvs/api:test:  ✓ test/videos.e2e-spec.ts (10 tests) 9351ms
+@uvs/api:test:    ✓ Video rendering (e2e) (10)
+@uvs/api:test:      ✓ reports what can be rendered without exposing provider details 1902ms
+@uvs/api:test:      ✓ needs a visual and narration for every scene 1098ms
+@uvs/api:test:      ✓ records extra formats of the same revision and refuses repeats (Phase 22) 1045ms
+@uvs/api:test:      ✓ uses the project watermark unless the render chooses its own; logos must be the owner's (Phase 23) 925ms
+@uvs/api:test:      ✓ freezes the project's brand kit into each new revision (P24-08) 586ms
+@uvs/api:test:      ✓ queues a new revision with frozen scenes, defaulting to 1080×1920 at 30 fps (AC-09.4, P09-WK-05) 631ms
+@uvs/api:test:      ✓ queues one render when Render is pressed twice at once (QA audit) 520ms
+@uvs/api:test:      ✓ checks modes: AI animation needs a provider or clips, hybrid needs a mode per scene (AC-09.2) 495ms
+@uvs/api:test:      ✓ refuses versions with blocking issues and hides other owners’ videos 813ms
+@uvs/api:test:      ✓ exports SubRip subtitles: planned from the script, exact from the rendered video 912ms
+@uvs/api:test:  ✓ src/config/app-config.spec.ts (2 tests) 9ms
+@uvs/api:test: (node:8032) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+@uvs/api:test: (Use `node --trace-deprecation ...` to show where the warning was created)
+@uvs/api:test:  ✓ test/publishing.e2e-spec.ts (11 tests) 6985ms
+@uvs/api:test:    ✓ Publishing (e2e) (11)
+@uvs/api:test:      ✓ refuses unapproved, stale and mismatched revisions and needs confirmation (P12-QA-01, AC-12.1/2) 1078ms
+@uvs/api:test:      ✓ creates one job per destination, queues ids only, and never duplicates (P12-QA-02, AC-12.3/4) 658ms
+@uvs/api:test:      ✓ sends the chosen format per destination, approved with the revision (Phase 22) 534ms
+@uvs/api:test:      ✓ checks every destination against its platform and account (P12-BE-02) 649ms
+@uvs/api:test:      ✓ only publishes to the video's own project accounts 610ms
+@uvs/api:test:      ✓ refuses an account when its project was archived during sign-in 336ms
+@uvs/api:test:      ✓ keeps each owner's project accounts private 584ms
+@uvs/api:test:      ✓ schedules in the user’s time zone, refuses impossible times, and cancels (P12-QA-04, P12-FE-03/04) 558ms
+@uvs/api:test:      ✓ retries failed destinations independently and lists history per platform (P12-QA-03) 821ms
+@uvs/api:test:      ✓ cancels scheduled posts when the revision is rejected or re-rendered (AC-12.2) 578ms
+@uvs/api:test:      ✓ suggests metadata from the script 429ms
+@uvs/video-worker:test:  ✓ src/handlers/render.test.ts (14 tests) 42410ms
+@uvs/video-worker:test:    ✓ video.render handler (P09-WK-01..07) (11)
+@uvs/video-worker:test:      ✓ renders a template-motion video that passes every check (AC-09.1, AC-09.3) 7941ms
+@uvs/video-worker:test:      ✓ sings a kids rhyme on the beat with karaoke lyrics when song mode is on (Phase 25) 14304ms
+@uvs/video-worker:test:      ✓ renders extra formats of the same revision, each with its own checked file (Phase 22) 8422ms
+@uvs/video-worker:test:      ✓ lays original music, sound effects and colour shades from the script (Phase 15) 2211ms
+@uvs/video-worker:test:      ✓ adds a text or logo watermark, and refuses a logo that is not the owner's (Phase 23) 1989ms
+@uvs/video-worker:test:      ✓ renders with the project brand kit, and with a malformed one as the plain look (P24-08) 1783ms
+@uvs/video-worker:test:      ✓ animates AI scenes in hybrid mode and reuses the clip next time (AC-09.2) 2973ms
+@uvs/video-worker:test:      ✓ keeps nothing from a render cancelled while it runs, and never reports it finished (QA audit) 1117ms
+@uvs/video-worker:test:      ✓ resumes from finished scenes after a failed attempt (P09-WK-07, P09-QA-02) 1144ms
+@uvs/video-worker:test:  ✓ src/handlers/media.test.ts (8 tests) 2001ms
+@uvs/video-worker:test:    ✓ video.media handler (P08-BE-02..06) (8)
+@uvs/video-worker:test:      ✓ stores narration, visuals and subtitles with provenance and selects them (AC-08.1/2) 463ms
+@uvs/video-worker:test:      ✓ reuses successful assets on a re-run instead of calling providers again (P08-BE-06) 393ms
+@uvs/video-worker:test:      ✓ draws original characters, keeps them in the project library and reuses them 312ms
+@uvs/video-worker:test:  ✓ src/handlers/analyse.test.ts (3 tests) 688ms
+@uvs/video-worker:test:    ✓ video.analyse handler (P24-03) (3)
+@uvs/video-worker:test:      ✓ measures an uploaded video and stores its rhythm, length and size 460ms
+@uvs/video-worker:test: 
+@uvs/video-worker:test:  Test Files  3 passed (3)
+@uvs/video-worker:test:       Tests  25 passed (25)
+@uvs/video-worker:test:    Start at  02:46:58
+@uvs/video-worker:test:    Duration  50.08s (tests 91%, import 5%, transform 3%)
+@uvs/video-worker:test: 
+@uvs/api:test:  ✓ test/conversations.e2e-spec.ts (10 tests) 6338ms
+@uvs/api:test:    ✓ Project chat (e2e) (10)
+@uvs/api:test:      ✓ queues analysis with a versioned payload and returns 202 630ms
+@uvs/api:test:      ✓ serialises messages while analysis is running 372ms
+@uvs/api:test:      ✓ validates messages and attachments 335ms
+@uvs/api:test:      ✓ creates a content item from a confirmed intent and links the conversation 334ms
+@uvs/api:test:      ✓ marks the job failed and returns 503 when the queue is down, then allows retry 342ms
+@uvs/api:test:      ✓ streams job progress over SSE until the job finishes 2842ms
+@uvs/api:test:      ✓ scopes conversations to their project and owner 430ms
+@uvs/api:test:      ✓ classifies a form-made item through the same understanding job (no manual type) 432ms
+@uvs/api:test: (node:12126) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+@uvs/api:test: (Use `node --trace-deprecation ...` to show where the warning was created)
+@uvs/api:test:  ✓ test/autopilot.e2e-spec.ts (9 tests) 4007ms
+@uvs/api:test:    ✓ Autopilot (e2e) (9)
+@uvs/api:test:      ✓ runs script → media → render and stops at review, never approving 822ms
+@uvs/api:test:      ✓ renders in a reference video's frame (P24-03) 373ms
+@uvs/api:test:      ✓ waits at the verification gate for factual items and at a failed step 406ms
+@uvs/api:test:      ✓ a lost render fails its video, so it never shows rendering forever 313ms
+@uvs/api:test:      ✓ tries a temporary failure again by itself after a wait, a few times, then asks the person 325ms
+@uvs/api:test:      ✓ reaches new items however many others are waiting 465ms
+@uvs/api:test:      ✓ does nothing when off, and is owner-scoped 393ms
+@uvs/api:test:      ✓ reports each step from research to publishing for the item page (progress) 461ms
+@uvs/api:test:  ✓ test/assets.e2e-spec.ts (10 tests) 3368ms
+@uvs/api:test:    ✓ Assets and media (e2e) (10)
+@uvs/api:test:      ✓ uploads (P08-BE-01, P08-QA-01) (5)
+@uvs/api:test:        ✓ signs a short-lived upload into a private owner-scoped key, then confirms it 526ms
+@uvs/api:test:        ✓ queues an uploaded video for analysis and can analyse it again (P24-03) 318ms
+@uvs/api:test:      ✓ library (P08-FE-02, AC-08.3) (1)
+@uvs/api:test:        ✓ lists, filters, tags and deletes owned assets only 487ms
+@uvs/api:test:      ✓ media generation and selection (AC-08.1) (4)
+@uvs/api:test:        ✓ refuses versions with blocking issues, unknown voices and unverified factual scripts 313ms
+@uvs/api:test:        ✓ reuses a library asset in a scene and protects assets that are in use 310ms
+@uvs/api:test:  ✓ test/verification.e2e-spec.ts (7 tests) 2981ms
+@uvs/api:test:    ✓ Verification and the generation gate (e2e) (7)
+@uvs/api:test:      ✓ blocks factual content until research exists, then queues verification (202) 584ms
+@uvs/api:test:      ✓ evaluates claims with evidence, finalises, and only opens the gate when all pass (AC-06.1/2) 415ms
+@uvs/api:test:      ✓ re-verifies edited claims and makes earlier snapshots stale (P06-BE-07) 364ms
+@uvs/api:test:      ✓ requires recorded human decisions for high-risk claims (P06-QA-04/05, AC-06.3) 332ms
+@uvs/api:test:      ✓ cannot be bypassed by sending status or unknown decisions (P06-QA-01, AC-06.5) 313ms
+@uvs/api:test:      ✓ verifies only the factual part of mixed content and skips sourcing for fiction (P06-QA-02/03) 386ms
+@uvs/api:test:      ✓ hides another owner's claims, reports and gate (404) 454ms
+@uvs/api:test:  ✓ test/auth.e2e-spec.ts (13 tests) 3091ms
+@uvs/api:test:    ✓ Auth (e2e) (13)
+@uvs/api:test:      ✓ rejects protected routes without a session 315ms
+@uvs/api:test:      ✓ gives the same error for a wrong password and an unknown email 372ms
+@uvs/api:test: (node:16170) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+@uvs/api:test: (Use `node --trace-deprecation ...` to show where the warning was created)
+@uvs/api:test:  ✓ test/approvals.e2e-spec.ts (5 tests) 2649ms
+@uvs/api:test:    ✓ Review and exact-revision approval (e2e) (5)
+@uvs/api:test:      ✓ binds approval to revision N and its checksum; rendering N+1 leaves N+1 unapproved (P10-QA-01, AC-10.2/3) 826ms
+@uvs/api:test:      ✓ records rejections with a comment, and lets a failed render leave the last revision reviewable (P10-QA-02) 439ms
+@uvs/api:test:      ✓ the publishing guard rejects unapproved, stale, mismatched and altered revisions (P10-QA-03, AC-10.4) 429ms
+@uvs/api:test:      ✓ approves every format of a revision together and guards each file (Phase 22) 344ms
+@uvs/api:test:      ✓ applies the verification gate again at approval time and hides other owners’ reviews 471ms
+@uvs/api:test:  ✓ test/projects.e2e-spec.ts (8 tests) 2646ms
+@uvs/api:test:    ✓ Projects & content items (e2e) (8)
+@uvs/api:test:      ✓ creates unrelated generic projects in one workspace without schema changes 465ms
+@uvs/api:test:      ✓ paginates, filters by category and searches by name 420ms
+@uvs/api:test:      ✓ denies access to another owner's projects and content items (404) 378ms
+@uvs/api:test:  ✓ test/rules.e2e-spec.ts (7 tests) 2388ms
+@uvs/api:test:    ✓ Global rules, audiences & resolved context (e2e) (7)
+@uvs/api:test:      ✓ returns default workspace settings and updates them 439ms
+@uvs/api:test:      ✓ applies child-audience safety and validates audience assignment 308ms
+@uvs/api:test:      ✓ hides other owners rules, audiences, overrides and snapshots (404) 396ms
+@uvs/api:test:  ✓ test/research.e2e-spec.ts (6 tests) 2323ms
+@uvs/api:test:    ✓ Research and sources (e2e) (6)
+@uvs/api:test:      ✓ builds a plan from the frozen rules and queues research with a versioned payload (AC-05.1) 513ms
+@uvs/api:test:      ✓ reads the user's own links, and a product video's official link, as sources 313ms
+@uvs/api:test:      ✓ shows sources with provenance and curates them with an audit trail (AC-05.2, P05-FE-03) 360ms
+@uvs/api:test:      ✓ freezes immutable snapshot versions from the current curation (P05-BE-06) 305ms
+@uvs/api:test:      ✓ hides another owner's reports, sources and snapshots (404) 422ms
+@uvs/api:test:  ✓ test/social.e2e-spec.ts (5 tests) 1973ms
+@uvs/api:test:    ✓ Social accounts (e2e) (5)
+@uvs/api:test:      ✓ documents each platform’s requirements and capabilities (P11-FE-02, AC-11.4) 467ms
+@uvs/api:test:      ✓ connects with a single-use state and stores tokens only encrypted (AC-11.1, AC-11.2) 322ms
+@uvs/api:test:      ✓ rejects states from another user, another platform, expired ones and declined consent 416ms
+@uvs/api:test:      ✓ refreshes expiring tokens, flags revoked access and disconnects (P11-QA-02) 402ms
+@uvs/api:test:  ✓ test/operations.e2e-spec.ts (5 tests) 2092ms
+@uvs/api:test:    ✓ Dashboard, notifications, usage and operations (e2e) (5)
+@uvs/api:test:      ✓ shows the real state on the dashboard, scoped to the owner (P13-FE-01, AC-13.1) 583ms
+@uvs/api:test:      ✓ derives notifications with links and tracks what was read (P13-FE-02, AC-13.2) 379ms
+@uvs/api:test:      ✓ aggregates usage and estimated cost by kind, provider, project and day (P13-BE-03, AC-13.3) 303ms
+@uvs/api:test:      ✓ reports queue depth, job durations, failures and renders (P13-BE-02) 324ms
+@uvs/api:test:      ✓ lists only the owner’s dead letters and retries them in a controlled way (P13-BE-04) 366ms
+@uvs/api:test:  ✓ test/video-modes.e2e-spec.ts (6 tests) 2246ms
+@uvs/api:test:    ✓ Video modes and briefs (e2e) (6)
+@uvs/api:test:      ✓ defaults to IDEA with an empty brief, and old rows read with defaults 519ms
+@uvs/api:test:      ✓ refuses another owner's, deleted, unfinished or audio assets in a brief 315ms
+@uvs/api:test:      ✓ accepts only the owner's own ready video as a reference edit (P24-03) 336ms
+@uvs/api:test:      ✓ reads the mode and brief from a chat request 333ms
+@uvs/api:test:  ✓ test/security-sweep.e2e-spec.ts (4 tests) 1460ms
+@uvs/api:test:    ✓ Security sweep (e2e) (4)
+@uvs/api:test:      ✓ never shows or changes another owner’s data, and never crashes 573ms
+@uvs/api:test:  ✓ test/voices.e2e-spec.ts (5 tests) 1393ms
+@uvs/api:test:    ✓ Voices: kids voices and provider outages (Phase 23) (5)
+@uvs/api:test:      ✓ lists kids voices first and keeps the last list during an outage 455ms
+@uvs/api:test:  ✓ test/app-credentials.e2e-spec.ts (3 tests) 1746ms
+@uvs/api:test:    ✓ Platform app keys (e2e) (3)
+@uvs/api:test:      ✓ the first account is the admin when ADMIN_EMAILS is empty 700ms
+@uvs/api:test:      ✓ saves keys encrypted, never returns the secret, and shows where each platform’s keys come from 493ms
+@uvs/api:test:      ✓ only an admin can read or change the keys, and bad input is refused 419ms
+@uvs/api:test:  ✓ test/owner-scope.e2e-spec.ts (3 tests) 1448ms
+@uvs/api:test:    ✓ Owner scoping (e2e) (3)
+@uvs/api:test:      ✓ returns 404 (not 403) for another owner's job 584ms
+@uvs/api:test:      ✓ lets the owner read, list and cancel their job exactly once 373ms
+@uvs/api:test:      ✓ returns 404 for random ids and 400 for malformed ids 320ms
+@uvs/api:test:  ✓ test/session.e2e-spec.ts (5 tests) 1331ms
+@uvs/api:test:    ✓ SessionService (integration) (5)
+@uvs/api:test:      ✓ allows a rotated token again inside the grace window (refresh race) 391ms
+@uvs/api:test:  ✓ test/retention.e2e-spec.ts (4 tests) 1171ms
+@uvs/api:test:    ✓ Retention sweep (e2e) (4)
+@uvs/api:test:      ✓ removes expired OAuth states and long-ended logins, keeps live ones 400ms
+@uvs/api:test:  ✓ test/health.e2e-spec.ts (4 tests) 127ms
+@uvs/api:test:  ✓ src/files/file-route.spec.ts (3 tests) 52ms
+@uvs/api:test:  ✓ src/infra/queue.service.spec.ts (3 tests) 5ms
+@uvs/api:test:  ✓ src/autopilot/retry.spec.ts (2 tests) 4ms
+@uvs/api:test:  ✓ src/cli/args.spec.ts (2 tests) 4ms
+@uvs/api:test: 
+@uvs/api:test:  Test Files  27 passed (27)
+@uvs/api:test:       Tests  164 passed (164)
+@uvs/api:test:    Start at  02:46:54
+@uvs/api:test:    Duration  111.46s (tests 77%, import 20%, transform 3%)
+@uvs/api:test: 
+@uvs/api#typecheck:  ERROR  command (/home/user/ai-video-studio/apps/api) /opt/node22/bin/pnpm run typecheck exited (2)
+
+ Tasks:    75 successful, 76 total
+Cached:    0 cached, 76 total
+  Time:    2m40.25s 
+Failed:    @uvs/api#typecheck
+
+ WARNING  no output files found for task @uvs/ai-core#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/api#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/api-client#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/config#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/content-worker#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/database#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/logger#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/publishing-core#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/publishing-worker#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/queue#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/research-core#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/shared-types#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/storage#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/validation#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/verification-core#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/verification-worker#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/video-core#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/video-worker#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/web#test. Please check your `outputs` key in `turbo.json`
+ ERROR  run failed: command  exited (2)
+EXIT 2

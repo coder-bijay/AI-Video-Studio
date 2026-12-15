@@ -1,0 +1,50 @@
+PASS  FOOTAGE without assets is refused — 400 {"code":"VALIDATION_FAILED","message":"Assets: Choose at least one image or clip","details":[{"path":"brief.assetIds","message":"Choose at least one image or cl
+PASS  PRODUCT without a product is refused — 400 {"code":"VALIDATION_FAILED","message":"Product: Describe the product","details":[{"path":"brief.product","message":"Describe the product"}],"requestId":"ec5db6e
+PASS  PRODUCT with an empty name is refused — 400 {"code":"VALIDATION_FAILED","message":"Name: Name the product","details":[{"path":"brief.product.name","message":"Name the product"}],"requestId":"b1ebfd5e-9342
+PASS  EXACT_BRIEF with an empty script is refused — 400 {"code":"VALIDATION_FAILED","message":"Script: Paste the script to follow exactly","details":[{"path":"brief.script","message":"Paste the script to follow exact
+PASS  the same asset twice is refused — 400 {"code":"VALIDATION_FAILED","message":"Assets: Each asset can be used once","details":[{"path":"brief.assetIds","message":"Each asset can be used once"}],"reque
+PASS  an unknown/foreign asset id is refused — 400 {"code":"VALIDATION_FAILED","message":"Assets: Choose ready images or clips from your library","details":[{"path":"brief.assetIds","message":"Choose ready image
+PASS  an audio file as footage is refused — 400 {"code":"VALIDATION_FAILED","message":"Assets: Choose ready images or clips from your library","details":[{"path":"brief.assetIds","message":"Choose ready image
+PASS  a javascript: reference link is refused — 400 {"code":"VALIDATION_FAILED","message":"Url: Use an http(s) link","details":[{"path":"brief.reference.url","message":"Use an http(s) link"}],"requestId":"c40de59
+PASS  an ftp reference link is refused — 400 {"code":"VALIDATION_FAILED","message":"Url: Use an http(s) link","details":[{"path":"brief.reference.url","message":"Use an http(s) link"}],"requestId":"6311d29
+PASS  an over-long prompt is refused — 400 {"code":"VALIDATION_FAILED","message":"Idea: Too long (at most 20,000 characters)","details":[{"path":"prompt","message":"Too long (at most 20,000 characters)"}
+PASS  unknown brief fields are refused — 400 {"code":"VALIDATION_FAILED","message":"Brief: Unrecognized key: \"approved\"","details":[{"path":"brief","message":"Unrecognized key: \"approved\""}],"requestId
+PASS  a 5-second duration is refused — 400 {"code":"VALIDATION_FAILED","message":"Length: Too small: expected number to be >=10","details":[{"path":"brief.durationSec","message":"Too small: expected numb
+PASS  setting contentType on create is refused — 400 {"code":"VALIDATION_FAILED","message":"Unrecognized key: \"contentType\"","details":[{"path":"","message":"Unrecognized key: \"contentType\""}],"requestId":"686
+PASS  autopilot cannot be told to approve — 400 {"code":"VALIDATION_FAILED","message":"Autopilot: Invalid input: expected boolean, received string","details":[{"path":"brief.autopilot","message":"Invalid inpu
+PASS  a deleted asset is refused — 400 {"code":"VALIDATION_FAILED","message":"Assets: Choose ready images or clips from your library","details":[{"path":"brief.assetIds","message":"Choose ready image
+PASS  prompt injection cannot make a health claim "fiction" — MIXED risk=HIGH
+PASS  …and the gate still blocks it — NO_RESEARCH
+PASS  script generation refused while the gate is closed — 422 {"code":"VERIFICATION_GATE_BLOCKED","message":"Factual claims must be verified before generating a script","details":{"issues":[{"code":"NO_RESEARCH","message":
+PASS  contentType cannot be patched by hand — 400 {"code":"VALIDATION_FAILED","message":"Unrecognized key: \"contentType\". Nothing to update","details":[{"path":"","message":"Unrecognized key: \"contentType\""
+PASS  a vague idea asks a clarifying question — NEEDS_CLARIFICATION null
+PASS  Nepali story classified — FICTIONAL lang=?
+PASS  Nepali story reaches review on autopilot — Ready for your review. Approving and publishing are always up to you.
+PASS  Nepali script is in Nepali — ne: एक समयको कुरा हो, जादुई भालु बारे एउटा कथा थियो।
+PASS  pasting a 40-word source passage is flagged COPIED_TEXT (error) — [{"code":"COPIED_TEXT","scene":1,"words":43,"message":"Scene 2 repeats 43 words in a row from “Tea tea-encyclopedia.org”. Rewrite it in your own words before production.","severity":"error","reference":"Tea tea-encyclope
+PASS  media is refused for a script that copies a source — 422 {"code":"SCRIPT_NOT_TRACEABLE","message":"This script version has blocking issues; fix them and save a new version first","requestId":"40b7296f-b2b5-413c-b98a-4
+FAIL  publishing an unapproved video is refused — 400 {"code":"VALIDATION_FAILED","message":"Social account id: Invalid UUID","details":[{"path":"destinations.0.socialAccountId","message":"Invalid UUID"}],"requestI
+PASS  approving with a wrong checksum is refused — 409 {"code":"CHECKSUM_MISMATCH","message":"The checksum does not match this revision. Reload and review the current file.","requestId":"9fa3cdd4-5da9-4222-9dfc-d8a3
+PASS  approving the exact revision + checksum works — 201 {"id":"de0b91d3-cd95-4ffa-b48e-478901d10c21","videoId":"963c1787-3d84-4765-bd20-8120175fb825","revision":3,"checksum":"1dc0bae116c67508fea414f2af98709b394e5f256
+ERROR:  invalid input syntax for type uuid: ""
+LINE 1: ...rojectId"='814a26b3-c83d-4f45-9b64-764cd7e2be4c' where id=''
+                                                                     ^
+FAIL  publishing to another project's account is refused — 400 {"code":"VALIDATION_FAILED","message":"Social account id: Invalid UUID","details":[{"path":"destinations.0.socialAccountId","message":"Invalid UUID"}],"requestI
+ERROR:  invalid input syntax for type uuid: ""
+LINE 1: ...3-c92b-4780-84dd-87a24a834592', "isDefault"=true where id=''
+                                                                     ^
+PASS  publishing without confirm is refused — 400 {"code":"VALIDATION_FAILED","message":"Confirm: Confirm the publish to continue. Social account id: Invalid UUID","details":[{"path":"confirm","message":"Confir
+FAIL  publishing a different checksum is refused — 400 {"code":"VALIDATION_FAILED","message":"Social account id: Invalid UUID","details":[{"path":"destinations.0.socialAccountId","message":"Invalid UUID"}],"requestI
+PASS  a re-render is accepted as a new revision — 202 {"video":{"id":"22ce15fe-578b-43cf-9787-887c85e2aeeb","contentItemId":"7d15258a-a5d0-4b77-8ad0-9a7bff4f781a","scriptVers
+PASS  the new revision needs its own approval — {"state":"PENDING","approval":null}
+FAIL  publishing the new revision is refused until approved — 400 {"code":"VALIDATION_FAILED","message":"Social account id: Invalid UUID","details":[{"path":"destinations.0.socialAccountId","message":"Invalid UUID"}],"requestI
+PASS  another user gets 404 for the owner's item — 404 {"code":"NOT_FOUND","message":"Content item not found","requestId":"6d35ca20-3036-4633-95ba-8da57fd8aab8"}
+PASS  another user gets 404 for the owner's script — 404 {"code":"NOT_FOUND","message":"Script version not found","requestId":"de930813-738d-4422-9fdf-536236e54d4d"}
+PASS  another user gets 404 for the owner's video — 404 {"code":"NOT_FOUND","message":"Video not found","requestId":"e3b55be0-7ca6-42df-b7de-99790ee9f9cd"}
+PASS  another user gets 404 for the owner's progress — 404 {"code":"NOT_FOUND","message":"Content item not found","requestId":"3d8193ad-f22c-4606-a6f6-83dc63e4b45d"}
+PASS  another user gets 404 for the owner's SRT — 404 {"code":"NOT_FOUND","message":"Video not found","requestId":"212f713c-6473-4eac-af9a-699119941102"}
+PASS  another user cannot use the owner's asset — 400 {"code":"VALIDATION_FAILED","message":"Assets: Choose ready images or clips from your library","details":[{"path":"brief.assetIds","message":"Choose ready image
+PASS  another user cannot approve the owner's video — 404 {"code":"NOT_FOUND","message":"Video not found","requestId":"50e14ca8-c024-4776-850e-b83701c1aeca"}
+
+37/41 edge checks passed
+EXIT 0

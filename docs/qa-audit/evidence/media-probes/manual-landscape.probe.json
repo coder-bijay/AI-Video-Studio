@@ -1,0 +1,19 @@
+{
+  "file": "/tmp/qa/regress/media/manual-landscape.mp4",
+  "container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "duration": 13.4,
+  "sizeBytes": 937185,
+  "vcodec": "h264",
+  "width": 1280,
+  "height": 720,
+  "fps": 25,
+  "pixFmt": "yuv420p",
+  "acodec": "aac",
+  "audioChannels": 2,
+  "audioDuration": 13.4,
+  "black": [],
+  "silence": [],
+  "maxVolumeDb": -5.6,
+  "meanVolumeDb": -23.9,
+  "decodeErrors": 0
+}

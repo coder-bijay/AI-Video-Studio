@@ -1,0 +1,19 @@
+{
+  "file": "/tmp/qa/regress/media/auto-parrots.mp4",
+  "container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "duration": 19.5,
+  "sizeBytes": 3213635,
+  "vcodec": "h264",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "pixFmt": "yuv420p",
+  "acodec": "aac",
+  "audioChannels": 2,
+  "audioDuration": 19.5,
+  "black": [],
+  "silence": [],
+  "maxVolumeDb": -6,
+  "meanVolumeDb": -24.6,
+  "decodeErrors": 0
+}

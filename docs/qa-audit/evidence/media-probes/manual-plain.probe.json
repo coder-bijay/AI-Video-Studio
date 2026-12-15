@@ -1,0 +1,19 @@
+{
+  "file": "/tmp/qa/regress/media/manual-plain.mp4",
+  "container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "duration": 13.4,
+  "sizeBytes": 709466,
+  "vcodec": "h264",
+  "width": 480,
+  "height": 854,
+  "fps": 30,
+  "pixFmt": "yuv420p",
+  "acodec": "aac",
+  "audioChannels": 2,
+  "audioDuration": 13.4,
+  "black": [],
+  "silence": [],
+  "maxVolumeDb": -6,
+  "meanVolumeDb": -24.6,
+  "decodeErrors": 0
+}

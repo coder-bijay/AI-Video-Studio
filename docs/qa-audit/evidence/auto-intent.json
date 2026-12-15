@@ -1,0 +1,31 @@
+{
+  "id": "a5d8ccc8-081d-478c-9492-bb90f7be68e1",
+  "role": "ASSISTANT",
+  "content": "A factual video about cinematic educational video about parrots for children.\nCheck the details below. You can correct anything by replying, or create a content item from it.",
+  "attachments": [],
+  "preferences": {},
+  "intent": {
+    "title": "Cinematic educational video about parrots",
+    "topic": "cinematic educational video about parrots",
+    "summary": "A factual video about cinematic educational video about parrots for children.",
+    "audience": {
+      "ageMax": 12,
+      "ageMin": 6,
+      "description": "Children"
+    },
+    "category": "CHILDRENS_EDUCATION",
+    "entities": [],
+    "language": "en",
+    "riskLevel": "MEDIUM",
+    "contentType": "FACTUAL",
+    "durationSec": 60,
+    "riskSignals": ["MINORS"],
+    "deliverables": ["SHORT_VIDEO"],
+    "needsClarification": false,
+    "clarifyingQuestions": [],
+    "factualClaimsExpected": true
+  },
+  "replyToId": "b138998b-ac49-4b4f-a1e8-4e6d59267a9e",
+  "job": null,
+  "createdAt": "2026-12-15T02:54:21.202Z"
+}

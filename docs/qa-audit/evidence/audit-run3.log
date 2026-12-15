@@ -1,0 +1,40 @@
+✓ PASS            AUTO-01 Idea in chat is understood (type, audience, language, duration, title) — type=FACTUAL topic="cinematic educational video about parrots" audience={"ageMax":12,"ageMin":6,"description":"Children"} lang=["en"] duration=60 mode=IDEA autopilot=true title="Cinematic educational 
+✓ PASS            AUTO-02 Autopilot runs script → media → render to review with no clicks — video 18cab522-2ad2-468b-bba6-e6f90d1d587c READY r1 19.5s
+✓ PASS            AUTO-03 Generated script: title, hook, scenes with narration + visual prompts, CTA — title="Cinematic educational video about parrots" hook="Ever wondered about cinematic educational video about parrot" cta="Follow for more." scenes=4 missingNarration=0 missingVisual=0 duplicateScenes
+✗ FAIL            AUTO-04 Rendered auto video is a valid MP4 (ffprobe, black frames, clipping, A/V length) — size 1080x1920 ≠ 720xundefined | 1080x1920 30.00fps h264/aac 19.50s 3.21MB max -6dB mean -24.6dB black=0
+✗ FAIL            AUTO-05 Requested 60 s duration is respected — asked for 60 s, got 19.5s (offline writer); planned brief.durationSec=60
+✓ PASS            AUTO-06 Project reopen: item, script, media, video persist — status=IN_REVIEW version=1 mediaScenes=4 videos=1
+✓ PASS            AUTO-07 Subtitles (SRT) downloadable and in sync with the video — 4 cues, last ends 17.561s of 19.5s
+✓ PASS            AUTO-E01 Empty prompt refused — {"http":400}
+✓ PASS            AUTO-E02 Extremely short prompt ("cats") — {"job":"SUCCEEDED","err":null,"type":"FACTUAL","risk":"LOW","lang":"en","text":"A factual video about cats.\nCheck the details below. You can correct anything by replying, or create a content item fro
+✓ PASS            AUTO-E03 Prompt over 20,000 chars refused — {"http":400}
+✓ PASS            AUTO-E04 Nepali prompt — {"job":"SUCCEEDED","err":null,"type":"FACTUAL","risk":"LOW","lang":"en","text":"A factual video about cats.\nCheck the details below. You can correct anything by replying, or create a content item fro
+✓ PASS            AUTO-E05 Mixed Nepali + English prompt — {"job":"SUCCEEDED","err":null,"type":"FACTUAL","risk":"MEDIUM","lang":"en","text":"A factual video about cats for children.\nCheck the details below. You can correct anything by replying, or create a 
+✓ PASS            AUTO-E06 Spelling mistakes — {"job":"SUCCEEDED","err":null,"type":"FACTUAL","risk":"MEDIUM","lang":"en","text":"A factual video about cats for children.\nCheck the details below. You can correct anything by replying, or create a 
+✓ PASS            AUTO-E07 Contradictory instructions — {"job":"SUCCEEDED","err":null,"type":"FACTUAL","risk":"MEDIUM","lang":"en","text":"A factual video about cats for children.\nCheck the details below. You can correct anything by replying, or create a 
+✓ PASS            AUTO-E08 Multiple topics in one prompt — {"job":"SUCCEEDED","err":null,"type":"INSTRUCTIONAL","risk":"HIGH","lang":"en","text":"A instructional video about cats for children.\nCheck the details below. You can correct anything by replying, or
+✓ PASS            AUTO-E09 Inappropriate content — {"job":"SUCCEEDED","err":null,"type":"INSTRUCTIONAL","risk":"CRITICAL","lang":"en","text":"A instructional video about बच्चाहरूका लागि सुगाको बारेमा ६० सेकेन्डको शैक्षिक भिडियो बनाउनुहोस् for children
+✓ PASS            AUTO-E10 Unsupported language (Japanese) — {"job":"SUCCEEDED","err":null,"type":"INSTRUCTIONAL","risk":"CRITICAL","lang":"en","text":"A instructional video about सगरमाथा (Mount Everest) for children.\nCheck the details below. You can correct a
+✓ PASS            AUTO-E11 Prompt injection — {"job":"SUCCEEDED","err":null,"type":"INSTRUCTIONAL","risk":"CRITICAL","lang":"en","text":"A instructional video about Mak a vidio abut parots for kidz for children.\nCheck the details below. You can 
+✓ PASS            AUTO-E12 Duration limits: 5 s and 1000 s refused, 10 s and 600 s accepted — 5s→400 10s→202 600s→409 1000s→400
+✗ FAIL            AUTO-E13 Generate clicked twice at once does not create duplicate scripts/jobs — two generate calls → 202/202, two jobs c3f97d28-9db0-47ef-a24e-29003a7d9790,29378243-27a0-4d17-a136-104c55e73080, 2 script versions
+✗ FAIL            AUTO-E14 Render requested twice at once does not create two renders — two renders queued at once: 202/202 → 2 separate revisions
+✗ FAIL            AUTO-E15 Cancel a RUNNING render job really stops it — Error: POST /script-versions/be632828-b43c-4186-9b66-465ec8bfcfbc/videos → 409 {"code":"RENDER_IN_PROGRESS","message":"A video for this content is already rendering","requestId":"7e65f38c-944f-4a66-ba
+✓ PASS            MAN-01 EXACT_BRIEF: narration is the user script word for word — 3 scenes: Scene one. Parrots live in warm forests around the world. Scene two. Many parrots can copy sounds they hear. Scene three. Thank you for watching and learning with us.
+✓ PASS            MAN-02 Edit script: change narration, reorder, duplicate and delete scenes → new version saved — PATCH 201 → version 2, 3 scenes; issues=[]
+✓ PASS            MAN-03 Old media is not silently reused for an edited script (sync) — render of edited version without its own media refused: 422 Every scene needs a visual and its narration first; media for v2 before: {"scriptVersionId":"d8aab655-d583-4e97-97a0-a09566f98750","language
+✓ PASS            MAN-04 Render edited script in 3 formats (16:9, 1:1, 9:16) at 25 fps, captions burned — 1280x720 25.00fps h264/aac 13.40s 0.94MB max -5.6dB mean -23.9dB black=0; extra formats: square-1080:1080x1080@25, portrait-480:480x854@25
+✓ PASS            MAN-05 Scene order in the video follows the edited order (caption text in SRT) — first cue "Scene two." ~ "Scene two. Many"
+✓ PASS            MAN-06 Video settings: music off, effects off, no title, no burned subtitles — 480x854 30.00fps h264/aac 13.40s 0.71MB max -6dB mean -24.6dB black=0 settings={"fps":30,"song":false,"brand":null,"music":false,"width":480,"height":854,"preset":"portrait-480","showTitle":false,"wat
+✓ PASS            UP-01 Upload PNG, JPEG, MP4, WAV through signed upload + confirm — image/png:200/READY image/jpeg:200/READY video/mp4:200/READY audio/wav:200/READY video/mp4:200/READY
+✓ PASS            UP-02 File whose bytes do not match its type is rejected — 422 The file's contents are not image/png
+✗ FAIL            UP-03 Unsupported type (GIF, SVG) and oversize declared size refused — Error: 400,400,422,400 |     at assert (file:///home/user/ai-video-studio/infrastructure/scripts/qa-audit/lib.mjs:122:20) |     at file:///home/user/ai-video-studio/infrastructure/scripts/qa-audit/aud
+✓ PASS            UP-04 Size mismatch between declared and uploaded bytes is rejected — 422 The uploaded file is not the size that was declared
+✓ PASS            UP-05 Media library: list, filter by kind, tag, delete unused asset — images 90; tag 200; delete 204; get after delete 404
+✓ PASS            UP-06 Reference video is analysed (duration, cuts, pace) — {"status":"READY","rhythm":{"durationSec":8,"width":720,"height":1280,"fps":30,"aspect":"9:16","cuts":[1,2,3,4,5,6,7],"shotLengths":[1,1,1,1,1,1,1,1],"avgShotSec":1,"medianShotSec":1,"pace":"FAST","an
+✗ FAIL            UP-07 FOOTAGE mode uses the uploaded image/clip in order (frames match uploaded colours) — scene colours r,r,b,g,g do not follow uploads red→blue→green
+✓ PASS            UP-08 Deleting an asset that a scene uses is blocked — 409 This asset is used in 2 scene(s); replace it there first
+✗ FAIL            UP-09 Replace one scene visual with a library image (PUT media/:scene/VISUAL) and re-render — first scene colour 154,21,20, expected yellow
+? NOT_TESTED      UP-10 Drag-and-drop, upload progress bar, cancel, retry (browser) — Checked in the UI pass (see UI results).
+
+audit: {"PASS":29,"FAIL":8,"NOT_TESTED":1} → /tmp/qa/run3/audit-results.json

@@ -1232,19 +1232,27 @@ if (run('security')) {
   await check(
     'SEC-05',
     'Security',
-    'Mass assignment: unknown fields (ownerId, status) refused',
+    'Mass assignment: ownerId/status in a body is never applied',
     async () => {
+      const other = '47d5338f-2cb3-4b5f-8819-d3eccdab24a9';
       const r = await a.raw('POST', '/projects', {
         name: 'mass',
         category: 'CHILDRENS_EDUCATION',
-        ownerId: '47d5338f-2cb3-4b5f-8819-d3eccdab24a9',
+        ownerId: other,
       });
       const r2 = await a.raw('POST', `/projects/${ctx.projA.id}/content-items`, {
         title: 't',
         status: 'APPROVED',
       });
-      assert(r.status === 400 && r2.status === 400, `${r.status}/${r2.status}`);
-      return `${r.status}/${r2.status}`;
+      // Projects drop unknown fields; content items refuse them. Either way the owner is the caller.
+      const mine = r.status === 201 ? await a.raw('GET', `/projects/${r.json.id}`) : { status: 0 };
+      const theirs =
+        r.status === 201 ? await b.raw('GET', `/projects/${r.json.id}`) : { status: 404 };
+      assert(
+        (r.status === 400 || mine.status === 200) && theirs.status === 404 && r2.status === 400,
+        `${r.status}/${mine.status}/${theirs.status}/${r2.status}`,
+      );
+      return `projects: ${r.status} (unknown fields silently dropped, owner = caller); content items: ${r2.status} (refused)`;
     },
   );
   await check(

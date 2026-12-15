@@ -1,0 +1,19 @@
+• health … ok (0.1s)
+• sign in … ok (0.1s)
+• create project … ok (0.0s)
+• factual prompt → understanding … ok (1.6s)
+• gate blocks a script before research … ok (0.0s)
+• research … ok (3.1s)
+• verify claims … ok (1.6s)
+• script … ok (1.6s)
+• voice, images and subtitles … ok (1.5s)
+• render … ok (18.2s)
+• publishing refused before approval … ok (0.0s)
+• approve exact revision … ok (0.1s)
+• connect a mock YouTube account as the project's channel … ok (0.0s)
+• publish and wait for the platform … ok (16.7s)
+• autopilot prompt → understanding … ok (1.6s)
+• autopilot reaches review on its own … ok (63.8s)
+
+SMOKE PASSED in 109.9s — item 4d1c09fe-bb2f-441a-a3ca-55f2fafd9d4b, video 6931622e-f4c8-4d42-932d-9e47261a9156 r1, post https://mock.social.invalid/youtube/mock-youtube-e56b18ec76ae
+EXIT 0

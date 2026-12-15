@@ -358,6 +358,17 @@ function Editor({
     () => JSON.stringify(draft) !== JSON.stringify(version.content),
     [draft, version.content],
   );
+  // Unsaved script edits were lost without warning on refresh or when the tab was closed.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [dirty]);
   /** A change to the draft. Edits to one top-level field merge into one undo step. */
   const setDraft = (next: ScriptContent, key?: string) => {
     setHist((h) => {
