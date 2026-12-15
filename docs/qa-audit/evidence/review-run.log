@@ -1,0 +1,30 @@
+# review.mjs, before the BUG-11 fix
+R-01a	FAIL	cancel queued render → 200; new render while the cancelled one waits in the queue → 409 RENDER_IN_PROGRESS
+R-01b	PASS	cancelled render once the worker resumed: job CANCELLED, video FAILED (Cancelled)
+R-04	PASS	rotate 200; replay old token after 11 s 401; real owner afterwards 401
+
+# review.mjs, after the BUG-11 fix
+R-01a	PASS	cancel queued render → 200; new render while the cancelled one waits in the queue → 202
+R-01b	PASS	cancelled render once the worker resumed: job CANCELLED, video FAILED (Cancelled)
+R-01c	PASS	render queued after the cancel: READY
+R-02	PASS	link valid 600s; HEAD 200; expiry pushed by a day → 403; PUT with a GET link → 403; Range → 206; sig 43 chars
+R-03	PASS	independent re-probe: 480x854 7.167s, audio 7.167s, max -5.7 dB, silences []
+R-04	PASS	rotate 200; replay old token after 11 s 401; real owner afterwards 401
+
+# Render killed twice (kill -9 of the video worker and FFmpeg), after the fix
+2026-12-15T03:40:11.703Z kill 1 attempt 1
+2026-12-15T03:41:16.551Z kill 2 attempt 2
+{"job":["FAILED","This job could not be processed and was set aside. See Operations → Dead letters to retry it."],"video":["FAILED","This job could not be processed and was set aside. See Operations → Dead letters to retry it."],"item":"DRAFT","newRender":[202,null]}
+
+# Real UI (Playwright, Chromium), user A
+chat reply understood: Children (6–12), English, 60 seconds; "Create content item" pressed
+autopilot: script 04:02:15, media 04:02:30, render 04:02:45 → stage REVIEW
+player {"readyState":4,"duration":19.5,"t":2.908151,"w":1080,"h":1920}
+downloaded cinematic-educational-video-about-parrots-r1.mp4 (h264/aac 1080x1920 19.5 s)
+
+# Real UI, user B opening user A's pages
+ok /content/<A item> → Something went wrong Could not load this content idea. Try again
+ok /content/<A item>/review → same
+ok /content/<A item>/video → same
+ok /projects/<A project> → Project not found
+ok /projects/<A project>/chat → Something went wrong Could not load the project. Try again

@@ -155,6 +155,37 @@ export function songSections(
  * Scene clips are cached in the job's folder so a retry resumes where it stopped; the folder is
  * removed when the job succeeds or finally fails.
  */
+/**
+ * Ends a render that will never run (cancelled, or dead-lettered after its worker died): the
+ * video is marked FAILED if it is still queued or rendering, and its item leaves PRODUCING (to
+ * review when it has a playable revision, else back to draft).
+ */
+export async function closeOpenVideo(
+  prisma: Pick<PrismaClient, 'video' | 'contentItem'>,
+  ownerId: string,
+  videoId: string,
+  error: string,
+): Promise<void> {
+  await prisma.video.updateMany({
+    where: { id: videoId, ownerId, status: { in: ['QUEUED', 'RENDERING'] } },
+    data: { status: 'FAILED', error },
+  });
+  const itemId = (
+    await prisma.video.findFirst({
+      where: { id: videoId, ownerId },
+      select: { contentItemId: true },
+    })
+  )?.contentItemId;
+  if (!itemId) return;
+  const reviewable = await prisma.video.count({
+    where: { ownerId, contentItemId: itemId, status: 'READY' },
+  });
+  await prisma.contentItem.updateMany({
+    where: { id: itemId, ownerId, status: 'PRODUCING' },
+    data: { status: reviewable ? 'IN_REVIEW' : 'DRAFT' },
+  });
+}
+
 export function createRenderHandler({
   prisma,
   storage,
@@ -176,25 +207,7 @@ export function createRenderHandler({
      * so it no longer counts as "already rendering" and blocks every later render of the item.
      */
     const closeCancelled = async () => {
-      await prisma.video.updateMany({
-        where: { id: data.videoId, ownerId, status: { in: ['QUEUED', 'RENDERING'] } },
-        data: { status: 'FAILED', error: 'Cancelled' },
-      });
-      const itemId = (
-        await prisma.video.findFirst({
-          where: { id: data.videoId, ownerId },
-          select: { contentItemId: true },
-        })
-      )?.contentItemId;
-      if (itemId) {
-        const reviewable = await prisma.video.count({
-          where: { ownerId, contentItemId: itemId, status: 'READY' },
-        });
-        await prisma.contentItem.updateMany({
-          where: { id: itemId, ownerId, status: 'PRODUCING' },
-          data: { status: reviewable ? 'IN_REVIEW' : 'DRAFT' },
-        });
-      }
+      await closeOpenVideo(prisma, ownerId, data.videoId, 'Cancelled');
       return { skipped: 'CANCELLED' };
     };
     if (gj?.status === 'CANCELLED') return closeCancelled();

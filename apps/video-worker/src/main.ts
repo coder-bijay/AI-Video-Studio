@@ -1,6 +1,11 @@
 import { join } from 'node:path';
 import { fileLinkSettings } from '@uvs/config';
-import { createDatabaseFileStore, createPrismaClient, markDeadLetterFailed } from '@uvs/database';
+import {
+  createDatabaseFileStore,
+  createPrismaClient,
+  DEAD_LETTER_MESSAGE,
+  markDeadLetterFailed,
+} from '@uvs/database';
 import { createLogger } from '@uvs/logger';
 import { QUEUE_NAMES, startWorkerRuntime } from '@uvs/queue';
 import { ObjectStorage, scheduleTempSweep } from '@uvs/storage';
@@ -9,7 +14,7 @@ import { VIDEO_JOBS } from '@uvs/validation';
 import { loadWorkerConfig } from './config.js';
 import { createAnalyseHandler } from './handlers/analyse.js';
 import { createMediaHandler } from './handlers/media.js';
-import { createRenderHandler } from './handlers/render.js';
+import { closeOpenVideo, createRenderHandler } from './handlers/render.js';
 import { ping } from './handlers/ping.js';
 
 const config = loadWorkerConfig();
@@ -44,7 +49,12 @@ logger.info(
 );
 
 const onDeadLetter = async (data: unknown) => {
-  await markDeadLetterFailed(prisma, data);
+  const { generationJobs } = await markDeadLetterFailed(prisma, data);
+  // A render that died (for example its worker was killed too often) also closes its video, so
+  // the item is not left "rendering" forever.
+  const d = data as { ownerId?: unknown; data?: { videoId?: unknown } } | null;
+  if (generationJobs && typeof d?.ownerId === 'string' && typeof d.data?.videoId === 'string')
+    await closeOpenVideo(prisma, d.ownerId, d.data.videoId, DEAD_LETTER_MESSAGE);
 };
 const render = createRenderHandler({
   prisma,

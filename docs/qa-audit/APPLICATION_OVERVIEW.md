@@ -116,7 +116,7 @@ natural voice (`AZURE_SPEECH_*` free F0, `ELEVENLABS_API_KEY`, or Gemini TTS).
 
 ## Existing automated tests
 
-669 tests before this audit and 673 after it (the audit added regression tests for its fixes): Vitest unit tests in every package, API e2e tests with Supertest against a real
+669 tests before this audit and 675 after it (the audit added regression tests for its fixes): Vitest unit tests in every package, API e2e tests with Supertest against a real
 Postgres, worker tests that render real tiny videos with FFmpeg, and the live scripts in
 `infrastructure/scripts` (smoke, 8 scenarios × auto/manual, 41 edge cases). This audit adds
 `infrastructure/scripts/qa-audit/` (API/E2E harness with FFprobe media checks, and a Playwright UI

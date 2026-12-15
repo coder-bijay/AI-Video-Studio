@@ -382,7 +382,7 @@ function Scenes({ itemId, video }: { itemId: string; video: VideoDetail }) {
               <p className="font-medium">
                 Scene {s.index + 1}{' '}
                 <span className="text-xs font-normal text-zinc-500">
-                  {s.startSec !== null ? `${s.startSec.toFixed(1)} s` : ''} ·{' '}
+                  {s.startSec !== null ? `starts at ${s.startSec.toFixed(1)} s` : ''} ·{' '}
                   {s.mode === 'AI_ANIMATION' ? 'AI' : 'Template'}
                 </span>
               </p>

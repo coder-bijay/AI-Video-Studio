@@ -12,17 +12,18 @@ fixed and covered by tests, but three things stop a production status:
 
 ## What was tested
 
-| Area                           | How                                                                     | Result                                        |
-| ------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------- |
-| Unit + integration suites      | `pnpm turbo run test`, 19 packages                                      | 673/673 pass (669 before the audit)           |
-| Lint, typecheck, format, build | `pnpm lint`, `typecheck`, Prettier, `pnpm build`                        | Clean                                         |
-| Mandatory journeys E2E-01..05  | Real local production builds, every video checked with FFprobe/FFmpeg   | 4 PASS, 1 PASS with PARTIAL parts (see below) |
-| Audit harness                  | 76 API/E2E checks (`infrastructure/scripts/qa-audit/audit.mjs`)         | 69 PASS, 1 PARTIAL, 6 NOT IMPLEMENTED, 0 FAIL |
-| Existing scripts               | Smoke, 8 scenarios × auto/manual, 41 edge cases                         | Smoke pass, 257/257, 41/41                    |
-| UI                             | Playwright, 22 pages × 4 screen sizes + signed-out redirects (Chromium) | 91/91 clean; Firefox/WebKit BLOCKED           |
-| Recovery                       | AI provider unreachable; video worker and FFmpeg killed mid-render      | PASS: clear error, retry, render resumed      |
-| Security                       | Auth, CSRF, rate limit, owner isolation, uploads, headers, CORS, XSS    | PASS after BUG-09; risks listed               |
-| Live site (read-only)          | Health, headers, CORS, CSRF, cold start; jobs page while signed in      | Healthy, but 39 failed jobs and 0 renders     |
+| Area                           | How                                                                       | Result                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Unit + integration suites      | `pnpm turbo run test`, 19 packages                                        | 675 pass (669 before the audit)                                                                   |
+| Lint, typecheck, format, build | `pnpm lint`, `typecheck`, Prettier, `pnpm build`                          | Clean                                                                                             |
+| Mandatory journeys E2E-01..05  | Real local production builds, every video checked with FFprobe/FFmpeg     | 4 PASS, 1 PASS with PARTIAL parts (see below)                                                     |
+| Audit harness                  | 76 API/E2E checks (`infrastructure/scripts/qa-audit/audit.mjs`)           | 69 PASS, 1 PARTIAL, 6 NOT IMPLEMENTED, 0 FAIL                                                     |
+| Existing scripts               | Smoke, 8 scenarios × auto/manual, 41 edge cases                           | Smoke pass, 257/257, 41/41                                                                        |
+| UI                             | Playwright, 22 pages × 4 screen sizes + signed-out redirects (Chromium)   | 91/91 clean; Firefox/WebKit BLOCKED                                                               |
+| Recovery                       | AI provider unreachable; video worker and FFmpeg killed mid-render        | PASS: clear error, retry, render resumed                                                          |
+| Security                       | Auth, CSRF, rate limit, owner isolation, uploads, headers, CORS, XSS      | PASS after BUG-09; risks listed                                                                   |
+| Independent review             | Real UI click-through, paused worker, render killed twice, link tampering | Found BUG-11/12 (fixed) and OPEN-12..14; see [INDEPENDENT_QA_REVIEW.md](INDEPENDENT_QA_REVIEW.md) |
+| Live site (read-only)          | Health, headers, CORS, CSRF, cold start; jobs page while signed in        | Healthy, but 39 failed jobs and 0 renders                                                         |
 
 ## Mandatory journeys
 
@@ -36,15 +37,15 @@ fixed and covered by tests, but three things stop a production status:
 
 ## Bugs
 
-| Severity | Found | Fixed in this audit            | Open                      |
-| -------- | ----- | ------------------------------ | ------------------------- |
-| High     | 6     | 3 (BUG-01, 02, 03)             | 3 (OPEN-01, 02, 11)       |
-| Medium   | 10    | 6 (BUG-04, 05, 06, 07, 09, 10) | 4 (OPEN-03, 04, 05, 06)   |
-| Low      | 4     | 1 (BUG-08)                     | 3 (OPEN-07, 08, 09)       |
-| Info     | 1     | 0                              | 1 (OPEN-10, test tooling) |
+| Severity | Found | Fixed in this audit            | Open                            |
+| -------- | ----- | ------------------------------ | ------------------------------- |
+| High     | 7     | 4 (BUG-01, 02, 03, 11)         | 3 (OPEN-01, 02, 11)             |
+| Medium   | 12    | 6 (BUG-04, 05, 06, 07, 09, 10) | 6 (OPEN-03, 04, 05, 06, 12, 13) |
+| Low      | 6     | 2 (BUG-08, 12)                 | 4 (OPEN-07, 08, 09, 14)         |
+| Info     | 1     | 0                              | 1 (OPEN-10, test tooling)       |
 
 Details: [BUGS_AND_MISSING_FEATURES.md](BUGS_AND_MISSING_FEATURES.md) and
-[FIXES_IMPLEMENTED.md](FIXES_IMPLEMENTED.md). Every fix has a test that fails on the old code and
+[FIXES_IMPLEMENTED.md](FIXES_IMPLEMENTED.md). Every code fix has a test or a recorded check; each automated one fails on the old code and
 passes on the new code ([REGRESSION_TEST_REPORT.md](REGRESSION_TEST_REPORT.md)).
 
 ## Feature status (from [FEATURE_INVENTORY.md](FEATURE_INVENTORY.md))

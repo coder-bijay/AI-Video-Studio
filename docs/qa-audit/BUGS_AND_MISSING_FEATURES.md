@@ -6,19 +6,21 @@ security hardening gap) · **Low** (cosmetic, inconsistency, tooling).
 
 ## Bugs found and fixed in this audit
 
-| ID     | Severity | Module             | Summary                                                                                    | Fixed | Retest |
-| ------ | -------- | ------------------ | ------------------------------------------------------------------------------------------ | ----- | ------ |
-| BUG-01 | High     | Scripts            | Pressing Generate twice at once started two script jobs (two AI calls, two versions)       | Yes   | PASS   |
-| BUG-02 | High     | Rendering          | Pressing Render twice at once queued two renders (two revisions)                           | Yes   | PASS   |
-| BUG-03 | High     | Jobs / rendering   | Cancelling a render did not cancel it; cancelling a queued render blocked the item forever | Yes   | PASS   |
-| BUG-04 | Medium   | Settings / API     | Two first requests of a new user at once failed with a 500                                 | Yes   | PASS   |
-| BUG-05 | Medium   | Config (API)       | `COOKIE_SECURE=` from `.env.example` crashed the API at start-up                           | Yes   | PASS   |
-| BUG-06 | Medium   | Config (workers)   | `S3_REGION=` (or `S3_FORCE_PATH_STYLE=`) blank crashed the video and publishing workers    | Yes   | PASS   |
-| BUG-07 | Medium   | Web (phone/tablet) | Every video page scrolled sideways on phones (244 px) and tablets (70 px)                  | Yes   | PASS   |
-| BUG-08 | Low      | Web (dashboard)    | Long titles in "Needs your review" widened the dashboard on phones (79 px)                 | Yes   | PASS   |
-| BUG-09 | Medium   | Security (web)     | Pages had no anti-framing headers: the sign-in page could be framed (clickjacking)         | Yes   | PASS   |
-| BUG-10 | Medium   | Script studio      | Unsaved script edits were lost without a warning on refresh or tab close                   | Yes   | PASS   |
-| QA-01  | Low      | Test scripts       | Scenario check did not accept the newer `NURSERY` music mood for kids' rhymes              | Yes   | PASS   |
+| ID     | Severity | Module             | Summary                                                                                                                                                                                                                                          | Fixed | Retest |
+| ------ | -------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ------ |
+| BUG-01 | High     | Scripts            | Pressing Generate twice at once started two script jobs (two AI calls, two versions)                                                                                                                                                             | Yes   | PASS   |
+| BUG-02 | High     | Rendering          | Pressing Render twice at once queued two renders (two revisions)                                                                                                                                                                                 | Yes   | PASS   |
+| BUG-03 | High     | Jobs / rendering   | Cancelling a render did not cancel it; cancelling a queued render blocked the item forever                                                                                                                                                       | Yes   | PASS   |
+| BUG-04 | Medium   | Settings / API     | Two first requests of a new user at once failed with a 500                                                                                                                                                                                       | Yes   | PASS   |
+| BUG-05 | Medium   | Config (API)       | `COOKIE_SECURE=` from `.env.example` crashed the API at start-up                                                                                                                                                                                 | Yes   | PASS   |
+| BUG-06 | Medium   | Config (workers)   | `S3_REGION=` (or `S3_FORCE_PATH_STYLE=`) blank crashed the video and publishing workers                                                                                                                                                          | Yes   | PASS   |
+| BUG-07 | Medium   | Web (phone/tablet) | Every video page scrolled sideways on phones (244 px) and tablets (70 px)                                                                                                                                                                        | Yes   | PASS   |
+| BUG-08 | Low      | Web (dashboard)    | Long titles in "Needs your review" widened the dashboard on phones (79 px)                                                                                                                                                                       | Yes   | PASS   |
+| BUG-09 | Medium   | Security (web)     | Pages had no anti-framing headers: the sign-in page could be framed (clickjacking)                                                                                                                                                               | Yes   | PASS   |
+| BUG-10 | Medium   | Script studio      | Unsaved script edits were lost without a warning on refresh or tab close                                                                                                                                                                         | Yes   | PASS   |
+| BUG-11 | High     | Rendering          | Found in the independent review. A cancelled render still waiting in the queue blocked new renders (409) until the worker reached it, and a render whose worker died twice stayed "rendering" forever, so the item could never be rendered again | Yes   | PASS   |
+| BUG-12 | Low      | Review page        | Scenes showed their start time as a bare "0.0 s", "5.5 s", which reads as a length                                                                                                                                                               | Yes   | PASS   |
+| QA-01  | Low      | Test scripts       | Scenario check did not accept the newer `NURSERY` music mood for kids' rhymes                                                                                                                                                                    | Yes   | PASS   |
 
 ### BUG-01 — duplicate script generation
 
@@ -110,6 +112,18 @@ security hardening gap) · **Low** (cosmetic, inconsistency, tooling).
 - **Fix:** the script studio warns before the page unloads while the draft differs from the saved
   version (`apps/web/src/features/scripts/script-studio.tsx`).
 
+### BUG-11 — a cancelled or dead render blocked the item (found by the independent review)
+
+- **Steps:** pause the render worker, press Render, cancel the job, press Render again. Separately:
+  kill the video worker twice during one render.
+- **Expected:** the new render is accepted; a render that cannot finish ends FAILED and the item can
+  be rendered again.
+- **Actual (before):** `409 RENDER_IN_PROGRESS` until the worker reached the cancelled job. The render
+  killed twice was set aside (job FAILED), but its video stayed RENDERING and the item PRODUCING, so
+  with the BUG-02 lock it could never be rendered again.
+- **Actual (after):** new render `202`; the killed render ends `FAILED` with the "set aside" message,
+  the item returns to draft, and a new render is accepted (`review.mjs` R-01, killed-twice run).
+
 ## Open issues (not fixed here)
 
 | ID      | Severity | Module              | Issue                                                                                                                                                                                                                                                                                                                                          | Why not fixed                                    |
@@ -121,10 +135,13 @@ security hardening gap) · **Low** (cosmetic, inconsistency, tooling).
 | OPEN-05 | Medium   | Performance (live)  | Render's free plan sleeps after 15 idle minutes: the first API call took 25.2 s. The video worker runs in the same container, so a long render can also slow the API.                                                                                                                                                                          | Hosting plan                                     |
 | OPEN-06 | Medium   | UI                  | No Cancel button for running jobs (API only).                                                                                                                                                                                                                                                                                                  | Feature work                                     |
 | OPEN-07 | Low      | API consistency     | `POST /projects` silently drops unknown fields (owner stays the caller), while content items refuse them with 400.                                                                                                                                                                                                                             | Changing it could break clients; harmless        |
-| OPEN-08 | Low      | Files               | Signed file links are bearer URLs valid for about an hour and carry the storage key (owner id) in base64. Anyone given the link can watch until it expires.                                                                                                                                                                                    | By design for `<video>` playback; document it    |
+| OPEN-08 | Low      | Files               | Signed file links are bearer URLs valid for 10 minutes and carry the storage key (owner id) in base64. Anyone given the link can watch until it expires.                                                                                                                                                                                       | By design for `<video>` playback; document it    |
 | OPEN-09 | Low      | Code                | `components/shell/coming-soon.tsx` is unused.                                                                                                                                                                                                                                                                                                  | Cosmetic                                         |
 | OPEN-10 | Info     | Test scripts        | `scenarios.mjs` seeds research with SQL for an offline sandbox; with internet access the real research job races it and replaces the seeded sources, so the product scenario (R6) and one manual brief end at the verification gate. The gate is right to stop them.                                                                           | Tooling; documented in the README of the scripts |
 | OPEN-11 | High     | Data (live hosting) | Videos and uploads are stored inside the free Render Postgres (about 4 MB per video, 1 GB limit: roughly 200–250 videos). Render deletes a free database 30 days after it is created unless it is upgraded, which would remove every project, script and video.                                                                                | Hosting plan or S3/R2 storage (`S3_*` variables) |
+| OPEN-12 | Medium   | Chat                | "Create content item" on a chat reply can be pressed again after a page reload (the server does not remember which reply made which item). Each press makes another item, and in auto mode each one runs script, media and render again (more AI cost).                                                                                        | Needs a reply → item link (small migration)      |
+| OPEN-13 | Medium   | Rendering (live)    | A render whose worker is killed twice (for example out of memory on a 512 MB plan) is set aside after only 2 tries (BullMQ `maxStalledCount` 1). It now ends FAILED with a clear message and can be retried from Operations, but it is not retried automatically.                                                                              | Hosting size, or a higher stall limit            |
+| OPEN-14 | Low      | UI                  | Opening another user's (or a deleted) video shows "Something went wrong… Try again" instead of "not found". No data is shown.                                                                                                                                                                                                                  | Cosmetic                                         |
 
 ## Missing functionality (from the audit checklist)
 

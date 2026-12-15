@@ -17,7 +17,13 @@ import {
 } from '@uvs/video-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryStorage, resetDb } from '../test-utils.js';
-import { createRenderHandler, echoesNarration, lyricLines, songSections } from './render.js';
+import {
+  closeOpenVideo,
+  createRenderHandler,
+  echoesNarration,
+  lyricLines,
+  songSections,
+} from './render.js';
 
 const hasEspeak = (() => {
   try {
@@ -664,6 +670,32 @@ describe('video.render handler (P09-WK-01..07)', () => {
     const j = await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } });
     expect(j.status).toBe('CANCELLED');
     expect(existsSync(join(tempDir, 'videos', s.video.id))).toBe(false);
+  });
+
+  it('closes the video of a render whose job died, so it does not stay "rendering" (QA review)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['TEMPLATE']);
+    await prisma.video.update({ where: { id: s.video.id }, data: { status: 'RENDERING' } });
+    await prisma.contentItem.update({
+      where: { id: s.video.contentItemId },
+      data: { status: 'PRODUCING' },
+    });
+    await closeOpenVideo(prisma, s.video.ownerId, s.video.id, 'set aside');
+    const v = await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } });
+    expect([v.status, v.error]).toEqual(['FAILED', 'set aside']);
+    const item = await prisma.contentItem.findUniqueOrThrow({
+      where: { id: s.video.contentItemId },
+    });
+    expect(item.status).toBe('DRAFT');
+    // A finished video is never touched.
+    await prisma.video.update({
+      where: { id: s.video.id },
+      data: { status: 'READY', error: null },
+    });
+    await closeOpenVideo(prisma, s.video.ownerId, s.video.id, 'set aside');
+    expect((await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } })).status).toBe(
+      'READY',
+    );
   });
 
   it('fails clearly when AI animation is requested without a provider', async () => {
