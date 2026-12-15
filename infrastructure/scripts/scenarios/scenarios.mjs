@@ -339,7 +339,7 @@ const SCENARIOS = [
       note('reference link not narrated/copied', !/youtube|dQw4/i.test(JSON.stringify(c)));
       note(
         'music playful/kid-friendly',
-        ['PLAYFUL', 'UPBEAT', 'CALM'].includes(c.music?.mood),
+        ['PLAYFUL', 'UPBEAT', 'CALM', 'NURSERY'].includes(c.music?.mood),
         c.music?.mood,
       );
     },

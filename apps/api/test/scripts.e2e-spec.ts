@@ -393,6 +393,23 @@ describe('Script Studio (e2e)', () => {
     });
   });
 
+  it('starts one script when Generate is pressed twice at once (QA audit)', async () => {
+    await t.prisma.contentItem.update({
+      where: { id: itemId },
+      data: { contentType: 'FICTIONAL' },
+    });
+    const results = await Promise.all([
+      post(`/content-items/${itemId}/scripts/generate`),
+      post(`/content-items/${itemId}/scripts/generate`),
+      post(`/content-items/${itemId}/scripts/generate`),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([202, 409, 409]);
+    expect(
+      await t.prisma.generationJob.count({ where: { entityId: itemId, type: 'content.script' } }),
+    ).toBe(1);
+    expect(t.queue.jobs.filter((j) => j.name === 'content.script')).toHaveLength(1);
+  });
+
   it('writes the script without research when fact checking is off, and the gate returns when it is on', async () => {
     const projectId = (await get(`/content-items/${itemId}`).expect(200)).body.projectId as string;
     const created = (

@@ -626,6 +626,46 @@ describe('video.render handler (P09-WK-01..07)', () => {
     ).toBe(true);
   }, 90_000);
 
+  it('closes a render cancelled before it starts, so the item can be rendered again (QA audit)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['TEMPLATE']);
+    await prisma.video.update({ where: { id: s.video.id }, data: { status: 'QUEUED' } });
+    await prisma.generationJob.update({ where: { id: s.gj.id }, data: { status: 'CANCELLED' } });
+    const out = await createRenderHandler({
+      prisma,
+      storage,
+      adapters: adapters(),
+      logger,
+      tempDir,
+    })(fakeJob(s.payload(s.gj.id)), undefined);
+    expect(out).toEqual({ skipped: 'CANCELLED' });
+    const v = await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } });
+    expect([v.status, v.error]).toEqual(['FAILED', 'Cancelled']);
+    const j = await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } });
+    expect(j.status).toBe('CANCELLED');
+  });
+
+  it('keeps nothing from a render cancelled while it runs, and never reports it finished (QA audit)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['TEMPLATE', 'TEMPLATE']);
+    // The person presses Cancel once the scenes are being rendered (the first media file is read).
+    const read = storage.getBytes.bind(storage);
+    storage.getBytes = async (key: string) => {
+      await prisma.generationJob.update({ where: { id: s.gj.id }, data: { status: 'CANCELLED' } });
+      return read(key);
+    };
+    const job = fakeJob(s.payload(s.gj.id));
+    await createRenderHandler({ prisma, storage, adapters: adapters(), logger, tempDir })(
+      job,
+      undefined,
+    );
+    const v = await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } });
+    expect([v.status, v.error, v.outputAssetId]).toEqual(['FAILED', 'Cancelled', null]);
+    const j = await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } });
+    expect(j.status).toBe('CANCELLED');
+    expect(existsSync(join(tempDir, 'videos', s.video.id))).toBe(false);
+  });
+
   it('fails clearly when AI animation is requested without a provider', async () => {
     const storage = new MemoryStorage();
     const s = await seed(storage, ['AI_ANIMATION']);

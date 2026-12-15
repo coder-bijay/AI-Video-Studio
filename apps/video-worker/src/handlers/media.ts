@@ -488,8 +488,9 @@ export function createMediaHandler({
       throw err instanceof MediaProviderError ? new Error(message) : err;
     }
 
-    await prisma.generationJob.update({
-      where: { id: gj.id },
+    // A job cancelled while it ran stays cancelled (the files made so far are kept for reuse).
+    await prisma.generationJob.updateMany({
+      where: { id: gj.id, status: { not: 'CANCELLED' } },
       data: { status: 'SUCCEEDED', progress: 100, error: null, finishedAt: new Date() },
     });
     logger.info({ generationJobId: gj.id, scenes: scenes.length, reused }, 'media generated');

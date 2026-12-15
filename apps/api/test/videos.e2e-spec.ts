@@ -314,6 +314,19 @@ describe('Video rendering (e2e)', () => {
     expect(detail.videoUrl).toBeNull(); // nothing to play until it is rendered
   });
 
+  it('queues one render when Render is pressed twice at once (QA audit)', async () => {
+    await allMedia();
+    const results = await Promise.all([
+      post(`/script-versions/${versionId}/videos`),
+      post(`/script-versions/${versionId}/videos`),
+      post(`/script-versions/${versionId}/videos`),
+    ]);
+    const codes = results.map((r) => r.status).sort();
+    expect(codes).toEqual([202, 409, 409]);
+    expect(await t.prisma.video.count({ where: { contentItemId: itemId } })).toBe(1);
+    expect(t.queue.jobs.filter((j) => j.name === 'video.render')).toHaveLength(1);
+  });
+
   it('checks modes: AI animation needs a provider or clips, hybrid needs a mode per scene (AC-09.2)', async () => {
     await allMedia();
     expect(

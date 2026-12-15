@@ -471,8 +471,9 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
       throw err;
     }
 
-    await prisma.generationJob.update({
-      where: { id: gj.id },
+    // A job cancelled while it ran stays cancelled.
+    await prisma.generationJob.updateMany({
+      where: { id: gj.id, status: { not: 'CANCELLED' } },
       data: {
         status: 'SUCCEEDED',
         progress: 100,

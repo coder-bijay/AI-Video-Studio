@@ -184,7 +184,7 @@ export function DashboardView() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 *:min-w-0">
         <Panel title="Needs your review">
           {d.data.awaitingApproval.length ? (
             <ul className="space-y-2 text-sm">
@@ -192,13 +192,15 @@ export function DashboardView() {
                 <li key={v.videoId} className="flex items-center gap-2">
                   <Link
                     href={`/content/${v.contentItemId}/review?video=${v.videoId}`}
-                    className={link}
+                    className={`${link} min-w-0 truncate`}
                   >
                     {v.title}
                   </Link>
-                  <span className="text-zinc-500">revision {v.revision}</span>
+                  <span className="shrink-0 text-zinc-500">revision {v.revision}</span>
                   {v.readyAt ? (
-                    <span className="ml-auto text-xs text-zinc-500">{formatDate(v.readyAt)}</span>
+                    <span className="ml-auto shrink-0 text-xs text-zinc-500">
+                      {formatDate(v.readyAt)}
+                    </span>
                   ) : null}
                 </li>
               ))}

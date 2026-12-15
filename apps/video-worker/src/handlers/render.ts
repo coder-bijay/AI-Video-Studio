@@ -171,8 +171,34 @@ export function createRenderHandler({
     const { ownerId, generationJobId, data } = parsed.data;
 
     const gj = await prisma.generationJob.findFirst({ where: { id: generationJobId, ownerId } });
-    if (!gj || gj.status === 'CANCELLED' || gj.status === 'SUCCEEDED')
-      return { skipped: gj?.status ?? 'missing' };
+    /**
+     * A render cancelled by the person: the job stays CANCELLED and the video is closed as failed,
+     * so it no longer counts as "already rendering" and blocks every later render of the item.
+     */
+    const closeCancelled = async () => {
+      await prisma.video.updateMany({
+        where: { id: data.videoId, ownerId, status: { in: ['QUEUED', 'RENDERING'] } },
+        data: { status: 'FAILED', error: 'Cancelled' },
+      });
+      const itemId = (
+        await prisma.video.findFirst({
+          where: { id: data.videoId, ownerId },
+          select: { contentItemId: true },
+        })
+      )?.contentItemId;
+      if (itemId) {
+        const reviewable = await prisma.video.count({
+          where: { ownerId, contentItemId: itemId, status: 'READY' },
+        });
+        await prisma.contentItem.updateMany({
+          where: { id: itemId, ownerId, status: 'PRODUCING' },
+          data: { status: reviewable ? 'IN_REVIEW' : 'DRAFT' },
+        });
+      }
+      return { skipped: 'CANCELLED' };
+    };
+    if (gj?.status === 'CANCELLED') return closeCancelled();
+    if (!gj || gj.status === 'SUCCEEDED') return { skipped: gj?.status ?? 'missing' };
     const video = await prisma.video.findFirst({
       where: { id: data.videoId, ownerId },
       include: {
@@ -615,6 +641,16 @@ export function createRenderHandler({
       const finalPath = join(dir, 'final.mp4');
       const result = finals[0]?.result;
       if (!result) return await fail('The render produced no file');
+
+      // Cancelled while rendering: keep nothing, never report it as finished.
+      const now = await prisma.generationJob.findFirst({
+        where: { id: gj.id },
+        select: { status: true },
+      });
+      if (now?.status === 'CANCELLED') {
+        await cleanup();
+        return await closeCancelled();
+      }
 
       // 4. Store outputs and finish.
       const mp4 = new Uint8Array(await readFile(finalPath));

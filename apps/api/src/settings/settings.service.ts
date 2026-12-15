@@ -21,11 +21,19 @@ export class SettingsService {
   constructor(@Inject(PRISMA) private readonly prisma: PrismaClient) {}
 
   async getRaw(ownerId: string): Promise<WorkspaceSettings> {
-    return this.prisma.workspaceSettings.upsert({
-      where: { ownerId },
-      create: { ownerId },
-      update: {},
-    });
+    const upsert = () =>
+      this.prisma.workspaceSettings.upsert({
+        where: { ownerId },
+        create: { ownerId },
+        update: {},
+      });
+    try {
+      return await upsert();
+    } catch (err) {
+      // Two first requests at once both try to create the row; the loser reads the winner's.
+      if ((err as { code?: string }).code !== 'P2002') throw err;
+      return upsert();
+    }
   }
 
   async get(ownerId: string) {
