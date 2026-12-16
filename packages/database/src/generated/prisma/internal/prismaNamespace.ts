@@ -3701,6 +3701,7 @@ export const ContentItemScalarFieldEnum = {
   mode: 'mode',
   brief: 'brief',
   factCheck: 'factCheck',
+  sourceMessageId: 'sourceMessageId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

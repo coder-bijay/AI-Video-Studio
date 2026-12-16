@@ -132,7 +132,7 @@ export function Thread({ conversationId, project }: { conversationId: string; pr
                   intent={m.intent}
                   disabled={archived}
                   creating={createItem.isPending && createItem.variables === m.id}
-                  createdItemId={created[m.id] ?? null}
+                  createdItemId={created[m.id] ?? m.contentItemId ?? null}
                   createError={createError?.id === m.id ? createError.message : null}
                   onCreateItem={() => {
                     setCreateError(null);

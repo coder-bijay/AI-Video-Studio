@@ -24,6 +24,7 @@ import { useScripts, useVersions } from '@/features/scripts/api';
 import {
   type RenderMode,
   type SceneMode,
+  useCancelRender,
   useRender,
   useRenderOptions,
   useVideo,
@@ -649,9 +650,28 @@ function RevisionRow({
   onDone: () => void;
 }) {
   const job = useLiveJob(video.job, onDone);
+  const cancel = useCancelRender(video.contentItemId, video.id);
   const running = job?.status === 'QUEUED' || job?.status === 'RUNNING';
   return (
     <li className="rounded-xl border border-zinc-200 dark:border-zinc-800">
+      {running ? (
+        <div className="flex flex-wrap items-center gap-3 px-3 pt-3 text-sm">
+          <Button
+            variant="secondary"
+            disabled={cancel.isPending}
+            onClick={() => {
+              cancel.mutate(job.id);
+            }}
+          >
+            Stop render
+          </Button>
+          {cancel.isError ? (
+            <span role="alert" className="text-red-700 dark:text-red-300">
+              {errText(cancel.error, 'Could not stop it.')}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <button
         type="button"
         onClick={onOpen}

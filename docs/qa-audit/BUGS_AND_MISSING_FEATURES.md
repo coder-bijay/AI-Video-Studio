@@ -143,6 +143,17 @@ security hardening gap) · **Low** (cosmetic, inconsistency, tooling).
 | OPEN-13 | Medium   | Rendering (live)    | A render whose worker is killed twice (for example out of memory on a 512 MB plan) is set aside after only 2 tries (BullMQ `maxStalledCount` 1). It now ends FAILED with a clear message and can be retried from Operations, but it is not retried automatically.                                                                              | Hosting size, or a higher stall limit            |
 | OPEN-14 | Low      | UI                  | Opening another user's (or a deleted) video shows "Something went wrong… Try again" instead of "not found". No data is shown.                                                                                                                                                                                                                  | Cosmetic                                         |
 
+## Fixed after the audit (16 Dec)
+
+| ID      | Fix                                                                                                                                                                                                                               |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OPEN-06 | Stop buttons for a script being written and for a render (Script and Video tabs)                                                                                                                                                  |
+| OPEN-09 | Unused `coming-soon.tsx` removed                                                                                                                                                                                                  |
+| OPEN-12 | One content item per chat reply: pressing "Create content item" again, after a reload or twice at once, returns the same item; the reply card links to it (new nullable column `ContentItem.sourceMessageId`, additive migration) |
+| OPEN-13 | A job is set aside only after its worker died three times (`maxStalledCount` 2)                                                                                                                                                   |
+| OPEN-14 | Missing or another account's items and projects show "Not found"                                                                                                                                                                  |
+| New     | Script step: "You can write the script" notice, "Next: Media" link; Video tab never blank (shows the server's error, "no video yet", or a missing file)                                                                           |
+
 ## Missing functionality (from the audit checklist)
 
 | Area            | Missing                                                                                                     |

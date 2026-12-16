@@ -182,6 +182,25 @@ describe('Project chat (e2e)', () => {
     ).expect(404);
   });
 
+  it('makes one item per reply, even when Create is pressed again or twice at once (QA)', async () => {
+    const conv = await post(`/projects/${projectId}/conversations`).expect(201);
+    const sent = await post(`/conversations/${conv.body.id}/messages`, {
+      content: 'Why do cats purr? 60s',
+    }).expect(202);
+    const replyId = await workerReplies(sent.body.message.id, intent());
+    const url = `/conversations/${conv.body.id}/messages/${replyId}/content-item`;
+    const [a, b] = await Promise.all([post(url), post(url)]);
+    expect(a.body.id).toBe(b.body.id);
+    // After a reload: the same item again, and the reply says which item it made.
+    expect((await post(url)).body.id).toBe(a.body.id);
+    expect(await t.prisma.contentItem.count({ where: { sourceMessageId: replyId } })).toBe(1);
+    const detail = await get(`/conversations/${conv.body.id}`).expect(200);
+    const reply = (detail.body.messages as { id: string; contentItemId: string | null }[]).find(
+      (m) => m.id === replyId,
+    );
+    expect(reply?.contentItemId).toBe(a.body.id);
+  });
+
   it('refuses to create an item while clarification is needed', async () => {
     const conv = await post(`/projects/${projectId}/conversations`).expect(201);
     const sent = await post(`/conversations/${conv.body.id}/messages`, {

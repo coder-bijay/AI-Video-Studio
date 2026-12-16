@@ -98,7 +98,9 @@ export function createWorker<T extends QueueEnvelopeV1>(
     }
     return (await processor(job, token, signal)) as unknown;
   };
-  const opts: WorkerOptions = { connection, concurrency };
+  // A job whose worker dies (killed, out of memory) is picked up again; it is set aside only after
+  // its worker died twice more, not on the second death (BullMQ's default is 1).
+  const opts: WorkerOptions = { connection, concurrency, maxStalledCount: 2 };
   const worker = new Worker<T>(name, guarded, opts);
   worker.on('failed', (job, err) => {
     if (!job) return;

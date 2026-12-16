@@ -21,6 +21,8 @@ export interface ChatMessage {
   intent: ContentIntent | null;
   replyToId: string | null;
   job: Job | null;
+  /** The content item already created from this reply, if any. */
+  contentItemId?: string | null;
   createdAt: string;
 }
 
