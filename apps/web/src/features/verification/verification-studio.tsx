@@ -73,7 +73,7 @@ export function GateBanner({ gate }: { gate: Gate }) {
         {gate.path === 'FICTIONAL'
           ? 'Fiction: factual sourcing is not required. Safety and rights checks still run on the script.'
           : gate.path === 'UNCHECKED'
-            ? 'Fact-checking is off for this video: nothing was verified. The AI writes only well-known facts, carefully worded; check anything important yourself.'
+            ? 'You can write the script. Fact-checking is off for this video, so nothing was verified: the AI writes only well-known facts, carefully worded; check anything important yourself.'
             : 'Verification passed. Script generation is allowed for this content.'}
       </div>
     );

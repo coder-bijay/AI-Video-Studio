@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@uvs/api-client';
 import type { Language } from '@uvs/shared-types';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ import {
   scriptKeys,
   type ScriptIssue,
   type VersionView,
+  useCancelScriptJob,
   useGenerateScripts,
   useSaveVersion,
   useScripts,
@@ -56,6 +58,7 @@ export function ScriptStudio({ itemId, languages }: { itemId: string; languages:
   const gate = useGate(itemId);
   const scripts = useScripts(itemId);
   const generate = useGenerateScripts(itemId);
+  const cancel = useCancelScriptJob(itemId);
   const [chosen, setChosen] = useState<Language[]>(languages.slice(0, 1));
   const [instructions, setInstructions] = useState('');
   const [lang, setLang] = useState<Language | null>(null);
@@ -126,7 +129,26 @@ export function ScriptStudio({ itemId, languages }: { itemId: string; languages:
       </form>
       {running ? (
         <div aria-live="polite" className="space-y-1">
-          <Spinner label={`Writing the script (${String(job.progress)}%)`} />
+          <div className="flex flex-wrap items-center gap-3">
+            <Spinner label={`Writing the script (${String(job.progress)}%)`} />
+            <Button
+              variant="secondary"
+              disabled={cancel.isPending}
+              onClick={() => {
+                cancel.mutate(job.id);
+              }}
+            >
+              Stop
+            </Button>
+          </div>
+          <p className="text-xs text-zinc-500">
+            Usually under a minute. If it seems stuck, press Stop and generate again.
+          </p>
+          {cancel.isError ? (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+              {errText(cancel.error, 'Could not stop it.')}
+            </p>
+          ) : null}
           {job.error ? (
             <p className="text-sm text-amber-700 dark:text-amber-300">
               Waiting on the AI provider: {job.error}
@@ -138,6 +160,19 @@ export function ScriptStudio({ itemId, languages }: { itemId: string; languages:
         <ErrorState title="Script generation failed" message={job.error ?? 'Try again.'} />
       ) : null}
 
+      {current && !running ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          <span>
+            The script is ready. Edit it below if you like, then make the voice and pictures.
+          </span>
+          <Link
+            href={`/content/${itemId}/media`}
+            className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500"
+          >
+            Next: Media →
+          </Link>
+        </div>
+      ) : null}
       {current ? (
         <>
           <div role="tablist" aria-label="Language" className="flex gap-2">

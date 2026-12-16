@@ -93,6 +93,17 @@ export function useGenerateScripts(itemId: string) {
   });
 }
 
+/** Stops a script that is waiting or being written, so it can be started again. */
+export function useCancelScriptJob(itemId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (jobId: string) => api.post<Job>(`/jobs/${jobId}/cancel`),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: scriptKeys.list(itemId) });
+    },
+  });
+}
+
 export function useSaveVersion(itemId: string, scriptId: string) {
   const qc = useQueryClient();
   return useMutation({

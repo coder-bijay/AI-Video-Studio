@@ -42,5 +42,7 @@ export function useLiveJob(job: Job | null, onDone: () => void): Job | null {
     };
   }, [jobId]);
 
-  return live?.id === job?.id ? live : job;
+  // A finished status from a fresh query (for example after Stop) wins over the last live event.
+  if (!job || !isActive(job)) return job;
+  return live?.id === job.id ? live : job;
 }
