@@ -17,6 +17,20 @@ const PHRASES = {
     /** Without verified facts nothing may sound checked: a plain opener and call to action. */
     openIntro: (t: string) => `Let's take a look at ${t}.`,
     plainCta: 'Follow for more.',
+    /**
+     * Questions and invitations that fill a video without stating any fact, used only when nothing
+     * is verified, so a 60 s request does not end after 20 s.
+     */
+    wonder: (t: string) => [
+      `Take a moment and look closely at ${t}.`,
+      'What is the very first thing you notice?',
+      `Think about the colours, the shapes and the little details of ${t}.`,
+      'Is there something here that surprises you?',
+      `If you could ask one question about ${t}, what would it be?`,
+      'Pause, look again, and see what else you can spot.',
+      `Every time we look closer at ${t}, there is something new to wonder about.`,
+      'Share what you noticed with a friend, and compare your answers.',
+    ],
     storyCta: 'Follow for more stories.',
     ending: 'Thanks for watching.',
     story: 'And so the story goes on.',
@@ -65,6 +79,16 @@ const PHRASES = {
     cta: 'थप जाँचिएका तथ्यहरूका लागि फलो गर्नुहोस्।',
     openIntro: (t: string) => `आउनुहोस्, ${t} बारे हेरौँ।`,
     plainCta: 'थपका लागि फलो गर्नुहोस्।',
+    wonder: (t: string) => [
+      `एक छिन ${t} लाई ध्यान दिएर हेर्नुहोस्।`,
+      'तपाईंले सबैभन्दा पहिले के देख्नुभयो?',
+      `${t} का रङ, आकार र साना विवरणहरूबारे सोच्नुहोस्।`,
+      'यहाँ तपाईंलाई अचम्म लाग्ने केही छ?',
+      `${t} बारे एउटा प्रश्न सोध्न पाउनुभयो भने, के सोध्नुहुन्छ?`,
+      'एक छिन रोक्नुहोस्, फेरि हेर्नुहोस्, र अरू के देखिन्छ खोज्नुहोस्।',
+      `${t} लाई नजिकबाट हेर्दा हरेक पटक केही नयाँ सोच्न मिल्छ।`,
+      'तपाईंले के देख्नुभयो, साथीसँग बाँड्नुहोस्।',
+    ],
     storyCta: 'थप कथाहरूका लागि फलो गर्नुहोस्।',
     ending: 'हेर्नुभएकोमा धन्यवाद।',
     story: 'र कथा यसरी अगाडि बढ्छ।',
@@ -106,6 +130,10 @@ const firstWords = (s: string, n: number) => {
 };
 /** Topic without trailing punctuation, so templates can add their own. */
 const bareTopic = (t: string) => t.trim().replace(/[\s?!.।]+$/u, '');
+/** "Cinematic educational video about parrots" → "parrots": style and format words are not the subject. */
+const STYLED_FORMAT =
+  /^(?:[\p{L}'-]+\s+){0,4}?(?:video|short|reel|clip|explainer|documentary|film|story|tale)\s+(?:about|on|of|explaining|showing)\s+(.+)$/iu;
+export const plainTopic = (t: string) => bareTopic(STYLED_FORMAT.exec(t.trim())?.[1] ?? t);
 /** A title placed mid-sentence: "The lighthouse cat" → "the lighthouse cat". Names stay as they are. */
 const inSentence = (t: string) =>
   /^(The|A|An|My|Our|Your|His|Her|Their|This|That|These|Those|How|Why|What|When|Where|Who|Which)\b/.test(
@@ -121,10 +149,11 @@ const FORMAT_WORDS =
  * of a short prompt, else the title without format words. Never longer than 12 words.
  */
 function subjectOf(item: ScriptContext['item']): string {
-  if (item.topic) return inSentence(bareTopic(item.topic));
+  if (item.topic) return inSentence(plainTopic(item.topic));
   const about = /\babout\s+(.+?)(?:[.!?;]|,\s|$)/i.exec(item.prompt)?.[1]?.trim();
   if (about && words(about) <= 12) return bareTopic(about);
-  return inSentence(bareTopic(item.title).replace(FORMAT_WORDS, '') || bareTopic(item.title));
+  const title = plainTopic(item.title);
+  return inSentence(title.replace(FORMAT_WORDS, '') || title);
 }
 /** Base form of a present-tense verb: "learns" → "learn", "goes" → "go", "flies" → "fly". */
 function baseVerb(w: string): string {
@@ -192,12 +221,17 @@ export function distributeDurations(scenes: Scene[], target: number): Scene[] {
  * Share the target length by words, but never stretch a scene past a relaxed pace for its words
  * (no long silent stretches); a short script makes a shorter video.
  */
+/** The longest a line may be held on screen without feeling padded. */
+const roomyFor = (narration: string) => {
+  const spoken = words(narration) / WORDS_PER_SECOND;
+  return Math.ceil(Math.max(spoken * 1.6, spoken + 2.5, 3));
+};
+
 function fitWithoutPadding(scenes: Scene[], target: number): Scene[] {
-  return distributeDurations(scenes, target).map((s) => {
-    const spoken = words(s.narration) / WORDS_PER_SECOND;
-    const roomy = Math.ceil(Math.max(spoken * 1.6, spoken + 2.5, 3));
-    return { ...s, durationSec: Math.min(s.durationSec, roomy) };
-  });
+  return distributeDurations(scenes, target).map((s) => ({
+    ...s,
+    durationSec: Math.min(s.durationSec, roomyFor(s.narration)),
+  }));
 }
 
 /**
@@ -389,8 +423,7 @@ const writeIdea: Writer = (ctx, h) => {
   // A story that teaches real facts: story beats frame the verified facts, which stay word-true.
   const mixed = ctx.item.contentType === 'MIXED' && ctx.claims.some((c) => c.type === 'FACTUAL');
   const story = fictional || mixed;
-  const hook =
-    ctx.brief.hook || (story ? h.p.storyHook(capital(h.topic)) : h.p.hook(inSentence(h.topic)));
+  const hook = ctx.brief.hook || (story ? h.p.storyHook(capital(h.topic)) : h.p.hook(h.subject));
   const verified = ctx.claims.some((c) => c.type === 'FACTUAL');
   const cta =
     ctx.brief.cta ||
@@ -409,16 +442,23 @@ const writeIdea: Writer = (ctx, h) => {
           `You asked for ${String(asked.count)} ${asked.noun} but only ${String(facts.length)} could be checked; add sources or verified facts for the rest.`,
         ]
       : [];
+  const intro = story ? '' : verified ? h.p.intro(h.subject) : h.p.openIntro(h.subject);
+  // Nothing verified: questions for the viewer (never facts) fill the asked length.
+  const wonder: Scene[] = [];
+  if (!story && !facts.length) {
+    const target = ctx.brief.durationSec ?? ctx.defaults.durationSec;
+    let have = [hook, intro, cta, h.p.ending].reduce((n, t) => n + roomyFor(t), 0);
+    for (const [i, t] of h.p.wonder(h.subject).entries()) {
+      if (have >= target * 0.9) break;
+      wonder.push(h.scene('POINT', t, { transition: i % 2 ? 'SLIDE' : 'FADE' }));
+      have += roomyFor(t);
+    }
+  }
   const body = fictional
     ? beats
     : mixed
       ? [...beats.slice(0, 2), ...facts, ...beats.slice(2).slice(-1)]
-      : facts;
-  const intro = story
-    ? ''
-    : verified
-      ? h.p.intro(inSentence(h.topic))
-      : h.p.openIntro(inSentence(h.topic));
+      : [...facts, ...wonder];
   return {
     scenes: [
       h.scene('HOOK', hook, { sfx: h.fx('WHOOSH') }),
@@ -858,7 +898,7 @@ const WRITERS: Record<ScriptContext['mode'], Writer> = {
 
 export function heuristicScript(ctx: ScriptContext): ScriptContent {
   const p = PHRASES[ctx.language];
-  const topic = bareTopic(ctx.item.topic || ctx.item.title);
+  const topic = plainTopic(ctx.item.topic || ctx.item.title);
   const style = ctx.defaults.visualStyle || 'clean illustrated';
   const visual = (what: string) => `${style} style scene showing ${what}; no real people, no text`;
   const sfxOn = ctx.brief.soundEffects;
