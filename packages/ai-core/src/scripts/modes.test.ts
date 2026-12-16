@@ -68,6 +68,27 @@ const asset = (
 });
 
 describe('IDEA', () => {
+  it('fills the asked length with questions, not facts, and names the subject, not the style', () => {
+    const s = valid(
+      ctx({
+        item: {
+          title: 'Cinematic educational video about parrots',
+          topic: 'cinematic educational video about parrots',
+          prompt: 'Cinematic educational video about parrots',
+          contentType: 'FACTUAL',
+          category: 'ANIMALS_NATURE',
+          riskLevel: 'LOW',
+        },
+        defaults: { channelName: '', durationSec: 60, visualStyle: '', tone: 'friendly' },
+      }),
+    );
+    expect(s.hook).toBe('Ever wondered about parrots?');
+    expect(s.scenes.map((x) => x.narration).join(' ')).not.toMatch(/cinematic|educational/i);
+    expect(s.scenes.some((x) => x.factual)).toBe(false);
+    expect(totalDuration(s)).toBeGreaterThanOrEqual(50);
+    expect(totalDuration(s)).toBeLessThanOrEqual(66);
+  });
+
   it('tells a story for fiction instead of "Ever wondered about bedtime story…?"', () => {
     const s = valid(
       ctx({

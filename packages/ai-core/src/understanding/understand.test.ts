@@ -81,6 +81,11 @@ describe('content understanding across unrelated domains (P04-QA-01)', () => {
     expect(intent.topic.length).toBeGreaterThan(3);
   });
 
+  it('keeps the subject, not the style words, as the topic', async () => {
+    const { intent } = await ask('Create a 60 second cinematic educational video about parrots');
+    expect(intent.topic).toBe('parrots');
+  });
+
   it('extracts audience age ranges and named entities', async () => {
     const { intent } = await ask('Make a video for ages 8-10 about the Royal Enfield Classic 350');
     expect(intent.audience).toMatchObject({ ageMin: 8, ageMax: 10 });

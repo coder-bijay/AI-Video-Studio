@@ -94,10 +94,14 @@ function entitiesFrom(text: string): ContentIntent['entities'] {
   return [...out.values()].slice(0, 10);
 }
 
+/** "cinematic educational video about parrots" → "parrots": style words before a format word go. */
+const STYLED_FORMAT =
+  /^(?:[\p{L}'-]+\s+){0,4}?(?:video|short|reel|clip|explainer|documentary|film|story|tale)\s+(?:about|on|of|explaining|showing)\s+(.+)$/iu;
+
 function topicFrom(text: string): string {
   const firstSentence = text.split(/[.!?\n]/)[0] ?? '';
-  return firstSentence
-    .replace(FILLER, '')
+  const bare = firstSentence.replace(FILLER, '').trim();
+  return (STYLED_FORMAT.exec(bare)?.[1] ?? bare)
     .replace(/\b(for|to)\s+(kids|children|adults|teens|beginners)\b.*$/i, '')
     .replace(/\bin\s+(nepali|english)\b/i, '')
     .replace(/\b\d+\s*[- ]?(s|sec|seconds?|min|minutes?)\b/i, '')
