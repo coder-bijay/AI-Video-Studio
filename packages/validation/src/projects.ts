@@ -60,8 +60,9 @@ const projectFields = {
 const defaultLanguageIncluded = (p: { defaultLanguage?: string; languages?: string[] }) =>
   !p.defaultLanguage || !p.languages || p.languages.includes(p.defaultLanguage);
 
+/** Strict, like content items: unknown fields (ownerId, status…) are refused with 400. */
 export const createProjectSchema = z
-  .object({
+  .strictObject({
     ...projectFields,
     description: projectFields.description.default(''),
     audienceProfileId: projectFields.audienceProfileId.default(null),

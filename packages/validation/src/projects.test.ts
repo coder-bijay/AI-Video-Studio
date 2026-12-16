@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createProjectSchema, listProjectsQuerySchema, updateProjectSchema } from './projects.js';
 
 describe('createProjectSchema', () => {
+  it('refuses unknown fields instead of dropping them', () => {
+    const r = createProjectSchema.safeParse({
+      name: 'Cat Facts',
+      category: 'ANIMALS_NATURE',
+      ownerId: '00000000-0000-0000-0000-000000000000',
+    });
+    expect(r.success).toBe(false);
+  });
+
   it('applies defaults for a minimal generic project', () => {
     expect(createProjectSchema.parse({ name: ' Cat Facts ', category: 'ANIMALS_NATURE' })).toEqual({
       name: 'Cat Facts',

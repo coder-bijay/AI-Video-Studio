@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { KIDS_IMAGE_STYLE, ORIGINALITY_SUFFIX } from '@uvs/shared-types';
 import { encodePng } from './png.js';
+import { pickSubject, type Shape, shapeDistance } from './subjects.js';
 import type { ImageAdapter, ImageInput, ImageResult } from './types.js';
 
 type RGB = [number, number, number];
@@ -100,6 +102,7 @@ const THEMES: Theme[] = [
       'tree',
       'trees',
       'jungle',
+      'rainforest',
       'wood',
       'woods',
       'garden',
@@ -217,6 +220,9 @@ const THEMES: Theme[] = [
       'rabbit',
       'flower',
       'flowers',
+      'meadow',
+      'grass',
+      'field',
       'spring',
       'happy',
       'play',
@@ -261,7 +267,17 @@ export function themeFor(prompt: string): string {
   return pickTheme(prompt).name;
 }
 
-function pickTheme(prompt: string): Theme {
+/** The subject drawn in front of the scene (a bird, a bee, a car…), or null for scenery only. */
+export function subjectFor(prompt: string): string | null {
+  return pickSubject(sceneText(prompt))?.name ?? null;
+}
+
+/** The scene's own words: the house look and the originality rule say nothing about the scene. */
+const sceneText = (prompt: string) =>
+  prompt.replace(KIDS_IMAGE_STYLE, ' ').replace(ORIGINALITY_SUFFIX, ' ');
+
+function pickTheme(full: string): Theme {
+  const prompt = sceneText(full);
   const words = prompt.toLowerCase().split(/[^\p{L}\p{N}]+/u);
   let best: Theme | null = null;
   let bestAt = Infinity;
@@ -272,7 +288,11 @@ function pickTheme(prompt: string): Theme {
       bestAt = at;
     }
   }
-  return best ?? THEMES[hashOf(prompt).readUInt32BE(4) % THEMES.length] ?? MEADOW;
+  if (best) return best;
+  // No setting named: the subject's own (a parrot in the forest, a fish in the sea).
+  const subject = pickSubject(prompt);
+  const home = subject ? THEMES.find((t) => t.name === subject.theme) : undefined;
+  return home ?? THEMES[hashOf(prompt).readUInt32BE(4) % THEMES.length] ?? MEADOW;
 }
 
 const mix = (a: RGB, b: RGB, t: number): RGB => [
@@ -436,6 +456,20 @@ export function drawIllustration(
       ? { x: 0.25 + rnd() * 0.5, y: 0.42 + rnd() * 0.08, r: 0.16 + rnd() * 0.06, c: theme.land[0] }
       : null;
 
+  // The scene's subject, standing on the near ground: what the scene is about, not only where.
+  const subject = pickSubject(sceneText(prompt));
+  const short = Math.min(width, height);
+  const sub = subject
+    ? (() => {
+        const size = 0.2 + rnd() * 0.06; // half-size, in short-side units
+        const cxPx = (0.36 + rnd() * 0.28) * width;
+        const groundPx = (0.8 + rnd() * 0.04) * height;
+        const cyPx = groundPx - size * short;
+        const shapes: Shape[] = subject.draw(hashOf(prompt).readUInt32BE(8));
+        return { size, cxPx, cyPx, groundPx, shapes };
+      })()
+    : null;
+
   return encodePng(width, height, (ix, iy) => {
     const x = ix / width;
     const y = iy / height;
@@ -521,6 +555,21 @@ export function drawIllustration(
         const d = Math.abs(dx(t.x)) - half;
         const cov = edge(d, px);
         if (cov > 0) c = mix(c, treeColor(i), cov);
+      }
+    }
+
+    if (sub) {
+      const sx = (ix - sub.cxPx) / (sub.size * short);
+      const sy = (iy - sub.cyPx) / (sub.size * short);
+      // Ground shadow, then the shapes back to front.
+      const sh = Math.hypot(sx / 0.9, (iy - sub.groundPx) / (sub.size * short * 0.12)) - 1;
+      if (sh < 0) c = mix(c, [0, 0, 0], clamp01(-sh * 3) * 0.25);
+      if (sx > -1.15 && sx < 1.15 && sy > -1.15 && sy < 1.15) {
+        const spx = 1 / (sub.size * short);
+        for (const shape of sub.shapes) {
+          const d = shapeDistance(shape, sx, sy);
+          if (d < spx) c = mix(c, shape.c, edge(d, spx));
+        }
       }
     }
 

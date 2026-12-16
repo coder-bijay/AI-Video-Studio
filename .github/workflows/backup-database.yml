@@ -1,0 +1,61 @@
+name: Back up the database
+
+# Render deletes a free Postgres database 30 days after it is created. This makes an encrypted
+# copy of the whole database (users, projects, scripts and the video files kept in it) every
+# Monday and on demand, kept as a workflow artifact for 30 days.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   DATABASE_URL       the database's External Database URL from the Render dashboard
+#   BACKUP_PASSPHRASE  any long passphrase; keep it safe, the backup cannot be opened without it
+# This repository is public, so the copy is always encrypted before it is uploaded.
+# Restore: docs/backup-and-restore.md
+
+on:
+  schedule:
+    - cron: '30 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the settings
+        id: check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::warning::Add the DATABASE_URL and BACKUP_PASSPHRASE secrets to back up the database."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dump and encrypt
+        if: steps.check.outputs.ready == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          name="ai-video-studio-$(date -u +%Y%m%d-%H%M)"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          # pg_dump 17 reads servers from 9.2 to 17; custom format restores with pg_restore.
+          docker run --rm -e DATABASE_URL postgres:17 \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL"' > db.dump
+          ls -l db.dump
+          gpg --batch --yes --symmetric --cipher-algo AES256 --pinentry-mode loopback \
+            --passphrase "$PASSPHRASE" -o "$name.dump.gpg" db.dump
+          rm db.dump
+      - name: Keep the encrypted copy
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
