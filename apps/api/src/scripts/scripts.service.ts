@@ -118,6 +118,19 @@ export class ScriptsService {
     });
     const correlationId = requestId ?? randomUUID();
     const job = await this.prisma.$transaction(async (tx) => {
+      // Lock the item row first, then check again: two "Generate" clicks at once must not start
+      // two scripts (two AI calls, two versions). The second request waits here for the first to
+      // commit, then sees its job and is refused.
+      await tx.contentItem.update({ where: { id: item.id }, data: { status: 'SCRIPTING' } });
+      const running = await tx.generationJob.count({
+        where: {
+          ownerId,
+          entityType: SCRIPT_ENTITY,
+          entityId: item.id,
+          status: { in: [...ACTIVE] },
+        },
+      });
+      if (running) throw conflict('SCRIPT_IN_PROGRESS', 'A script is already being generated');
       const j = await tx.generationJob.create({
         data: {
           ownerId,
@@ -127,7 +140,6 @@ export class ScriptsService {
           correlationId,
         },
       });
-      await tx.contentItem.update({ where: { id: item.id }, data: { status: 'SCRIPTING' } });
       return j;
     });
     const payload: ScriptJobPayload = {

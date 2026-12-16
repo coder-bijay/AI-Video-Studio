@@ -1,0 +1,19 @@
+{
+  "file": "/tmp/qa/regress/media/footage.mp4",
+  "container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "duration": 7.267,
+  "sizeBytes": 390411,
+  "vcodec": "h264",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "pixFmt": "yuv420p",
+  "acodec": "aac",
+  "audioChannels": 2,
+  "audioDuration": 7.267,
+  "black": [],
+  "silence": [],
+  "maxVolumeDb": -4.4,
+  "meanVolumeDb": -23.7,
+  "decodeErrors": 0
+}

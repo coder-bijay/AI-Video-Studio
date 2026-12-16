@@ -1,7 +1,8 @@
 'use client';
 
 import { useParams, useSearchParams } from 'next/navigation';
-import { ErrorState, LoadingState, StudioIntro } from '@/components/ui/states';
+import { LoadingState, StudioIntro } from '@/components/ui/states';
+import { LoadError } from '@/features/projects/load-error';
 import { useContentItem } from '@/features/projects/api';
 import { ReviewStudio } from '@/features/review/review-studio';
 
@@ -11,9 +12,7 @@ export default function ReviewPage() {
   const item = useContentItem(id);
   if (item.isPending) return <LoadingState label="Loading" />;
   if (item.isError)
-    return (
-      <ErrorState message="Could not load this content idea." onRetry={() => void item.refetch()} />
-    );
+    return <LoadError error={item.error} what="content idea" onRetry={() => void item.refetch()} />;
   return (
     <>
       <StudioIntro

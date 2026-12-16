@@ -126,9 +126,18 @@ export class ConversationsService {
     });
     // Latest job per user message wins (retries create new jobs).
     const jobByMessage = new Map(jobs.map((j) => [j.entityId, j]));
+    // Items already created from replies, so the reply card links to them after a reload.
+    const made = await this.prisma.contentItem.findMany({
+      where: { ownerId, sourceMessageId: { in: messages.map((m) => m.id) } },
+      select: { id: true, sourceMessageId: true },
+    });
+    const itemByMessage = new Map(made.map((i) => [i.sourceMessageId, i.id]));
     return {
       ...toConversationView({ ...c, _count: { messages: messages.length } }),
-      messages: messages.map((m) => toMessageView(m, jobByMessage.get(m.id))),
+      messages: messages.map((m) => ({
+        ...toMessageView(m, jobByMessage.get(m.id)),
+        contentItemId: itemByMessage.get(m.id) ?? null,
+      })),
     };
   }
 
@@ -294,29 +303,47 @@ export class ConversationsService {
     if (intent.needsClarification) {
       throw conflict('NEEDS_CLARIFICATION', 'Answer the clarifying questions first');
     }
+    // One item per reply: a second press (another tab, or after a reload) returns the first item.
+    const existing = await this.prisma.contentItem.findFirst({
+      where: { ownerId, sourceMessageId: m.id },
+    });
+    if (existing) return existing;
     const languages = project.languages.includes(intent.language)
       ? [intent.language]
       : [project.defaultLanguage];
-    return this.prisma.$transaction(async (tx) => {
-      const item = await tx.contentItem.create({
-        data: {
-          ownerId,
-          projectId: project.id,
-          title: intent.title || intent.topic,
-          prompt: m.replyTo?.content ?? intent.summary,
-          topic: intent.topic,
-          contentType: intent.contentType,
-          category: intent.category,
-          riskLevel: intent.riskLevel,
-          languages,
-          ...briefFromRequest(m.replyTo?.content ?? intent.summary, intent),
-        },
+    const create = () =>
+      this.prisma.$transaction(async (tx) => {
+        const item = await tx.contentItem.create({
+          data: {
+            ownerId,
+            projectId: project.id,
+            sourceMessageId: m.id,
+            title: intent.title || intent.topic,
+            prompt: m.replyTo?.content ?? intent.summary,
+            topic: intent.topic,
+            contentType: intent.contentType,
+            category: intent.category,
+            riskLevel: intent.riskLevel,
+            languages,
+            ...briefFromRequest(m.replyTo?.content ?? intent.summary, intent),
+          },
+        });
+        if (!c.contentItemId) {
+          await tx.conversation.update({ where: { id: c.id }, data: { contentItemId: item.id } });
+        }
+        await tx.project.update({ where: { id: project.id }, data: { updatedAt: new Date() } });
+        return item;
       });
-      if (!c.contentItemId) {
-        await tx.conversation.update({ where: { id: c.id }, data: { contentItemId: item.id } });
-      }
-      await tx.project.update({ where: { id: project.id }, data: { updatedAt: new Date() } });
-      return item;
-    });
+    try {
+      return await create();
+    } catch (err) {
+      // Two presses at once: the unique reply id lets one through; the other gets that item.
+      if ((err as { code?: string }).code !== 'P2002') throw err;
+      const first = await this.prisma.contentItem.findFirst({
+        where: { ownerId, sourceMessageId: m.id },
+      });
+      if (!first) throw err;
+      return first;
+    }
   }
 }

@@ -1,0 +1,331 @@
+
+   • turbo 2.11.14
+   • Packages in scope: @uvs/api, @uvs/video-worker, @uvs/web
+   • Running test in 3 packages
+   • Remote caching disabled
+
+@uvs/shared-types:build: cache hit, replaying logs 1d5c68c5fabc0f2a
+@uvs/shared-types:build: 
+@uvs/shared-types:build: > @uvs/shared-types@0.0.0 build /home/user/ai-video-studio/packages/shared-types
+@uvs/shared-types:build: > tsc -p tsconfig.build.json
+@uvs/shared-types:build: 
+@uvs/storage:build: cache hit, replaying logs 37df1a5c4fed4dff
+@uvs/storage:build: 
+@uvs/storage:build: > @uvs/storage@0.0.0 build /home/user/ai-video-studio/packages/storage
+@uvs/storage:build: > tsc -p tsconfig.build.json
+@uvs/storage:build: 
+@uvs/database:db:generate: cache hit, replaying logs bb3f2f7d66d390fb
+@uvs/database:db:generate: 
+@uvs/database:db:generate: > @uvs/database@0.0.0 db:generate /home/user/ai-video-studio/packages/database
+@uvs/database:db:generate: > prisma generate
+@uvs/database:db:generate: 
+@uvs/database:db:generate: Loaded Prisma config from prisma.config.ts.
+@uvs/database:db:generate: 
+@uvs/database:db:generate: Prisma schema loaded from ../../prisma/schema.prisma.
+@uvs/database:db:generate: 
+@uvs/database:db:generate: ✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 1.97s
+@uvs/database:db:generate: 
+@uvs/config:build: cache hit, replaying logs 8fad21efa77f75bb
+@uvs/config:build: 
+@uvs/config:build: > @uvs/config@0.0.0 build /home/user/ai-video-studio/packages/config
+@uvs/config:build: > tsc -p tsconfig.build.json
+@uvs/config:build: 
+@uvs/logger:build: cache hit, replaying logs d77754ee046e6275
+@uvs/logger:build: 
+@uvs/logger:build: > @uvs/logger@0.0.0 build /home/user/ai-video-studio/packages/logger
+@uvs/logger:build: > tsc -p tsconfig.build.json
+@uvs/logger:build: 
+@uvs/api-client:build: cache hit, replaying logs 44a807632e6222c4
+@uvs/api-client:build: 
+@uvs/api-client:build: > @uvs/api-client@0.0.0 build /home/user/ai-video-studio/packages/api-client
+@uvs/api-client:build: > tsc -p tsconfig.build.json
+@uvs/api-client:build: 
+@uvs/verification-core:build: cache hit, replaying logs 8c145e28881d6c28
+@uvs/verification-core:build: 
+@uvs/verification-core:build: > @uvs/verification-core@0.0.0 build /home/user/ai-video-studio/packages/verification-core
+@uvs/verification-core:build: > tsc -p tsconfig.build.json
+@uvs/verification-core:build: 
+@uvs/publishing-core:build: cache hit, replaying logs a7877896dd206806
+@uvs/publishing-core:build: 
+@uvs/publishing-core:build: > @uvs/publishing-core@0.0.0 build /home/user/ai-video-studio/packages/publishing-core
+@uvs/publishing-core:build: > tsc -p tsconfig.build.json
+@uvs/publishing-core:build: 
+@uvs/research-core:build: cache hit, replaying logs f00ed153552c0229
+@uvs/research-core:build: 
+@uvs/research-core:build: > @uvs/research-core@0.0.0 build /home/user/ai-video-studio/packages/research-core
+@uvs/research-core:build: > tsc -p tsconfig.build.json
+@uvs/research-core:build: 
+@uvs/ai-core:build: cache hit, replaying logs d23d70c510242611
+@uvs/ai-core:build: 
+@uvs/ai-core:build: > @uvs/ai-core@0.0.0 build /home/user/ai-video-studio/packages/ai-core
+@uvs/ai-core:build: > tsc -p tsconfig.build.json
+@uvs/ai-core:build: 
+@uvs/video-core:build: cache hit, replaying logs 85c9a6f348d5bece
+@uvs/video-core:build: 
+@uvs/video-core:build: > @uvs/video-core@0.0.0 build /home/user/ai-video-studio/packages/video-core
+@uvs/video-core:build: > tsc -p tsconfig.build.json
+@uvs/video-core:build: 
+@uvs/validation:build: cache hit, replaying logs 91508175d4d4602b
+@uvs/validation:build: 
+@uvs/validation:build: > @uvs/validation@0.0.0 build /home/user/ai-video-studio/packages/validation
+@uvs/validation:build: > tsc -p tsconfig.build.json
+@uvs/validation:build: 
+@uvs/web:test: cache miss, executing de4ef4a8b0b44ce7
+@uvs/queue:build: cache hit, replaying logs 21aae3d4020b4d15
+@uvs/queue:build: 
+@uvs/queue:build: > @uvs/queue@0.0.0 build /home/user/ai-video-studio/packages/queue
+@uvs/queue:build: > tsc -p tsconfig.build.json
+@uvs/queue:build: 
+@uvs/database:build: cache hit, replaying logs 4f36a6ff9627683d
+@uvs/database:build: 
+@uvs/database:build: > @uvs/database@0.0.0 build /home/user/ai-video-studio/packages/database
+@uvs/database:build: > tsc -p tsconfig.build.json
+@uvs/database:build: 
+@uvs/api:test: cache miss, executing 29385297958d59ca
+@uvs/video-worker:test: cache miss, executing c3f9f0da92914de8
+@uvs/video-worker:test: 
+@uvs/video-worker:test: > @uvs/video-worker@0.0.0 test /home/user/ai-video-studio/apps/video-worker
+@uvs/video-worker:test: > vitest run --passWithNoTests
+@uvs/video-worker:test: 
+@uvs/api:test: 
+@uvs/api:test: > @uvs/api@0.0.0 test /home/user/ai-video-studio/apps/api
+@uvs/api:test: > vitest run
+@uvs/api:test: 
+@uvs/web:test: 
+@uvs/web:test: > @uvs/web@0.0.0 test /home/user/ai-video-studio/apps/web
+@uvs/web:test: > vitest run --passWithNoTests
+@uvs/web:test: 
+@uvs/web:test: 
+@uvs/web:test:  RUN  v5.1.2 /home/user/ai-video-studio/apps/web
+@uvs/web:test: 
+@uvs/video-worker:test: 
+@uvs/video-worker:test:  RUN  v5.1.2 /home/user/ai-video-studio/apps/video-worker
+@uvs/video-worker:test: 
+@uvs/api:test: 
+@uvs/api:test:  RUN  v5.1.2 /home/user/ai-video-studio/apps/api
+@uvs/api:test: 
+@uvs/web:test:  ✓ src/features/scripts/quick-edits.test.ts (4 tests) 16ms
+@uvs/web:test:  ✓ src/features/scripts/copilot.test.ts (9 tests) 30ms
+@uvs/web:test:  ✓ src/features/scripts/timeline.test.ts (5 tests) 37ms
+@uvs/web:test:  ✓ src/features/scripts/hooks.test.ts (3 tests) 8ms
+@uvs/web:test:  ✓ src/lib/api.test.ts (2 tests) 4ms
+@uvs/web:test:  ✓ src/features/projects/brand-draft.test.ts (2 tests) 6ms
+@uvs/web:test:  ✓ src/features/briefs/templates.test.ts (2 tests) 14ms
+@uvs/web:test: 
+@uvs/web:test:  Test Files  7 passed (7)
+@uvs/web:test:       Tests  27 passed (27)
+@uvs/web:test:    Start at  04:06:00
+@uvs/web:test:    Duration  1.24s (import 75%, transform 19%, tests 5%, worker 1%)
+@uvs/web:test: 
+@uvs/api:test: (node:964) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+@uvs/api:test: (Use `node --trace-deprecation ...` to show where the warning was created)
+@uvs/api:test:  ✓ test/videos.e2e-spec.ts (11 tests) 6204ms
+@uvs/api:test:    ✓ Video rendering (e2e) (11)
+@uvs/api:test:      ✓ reports what can be rendered without exposing provider details 632ms
+@uvs/api:test:      ✓ needs a visual and narration for every scene 380ms
+@uvs/api:test:      ✓ records extra formats of the same revision and refuses repeats (Phase 22) 439ms
+@uvs/api:test:      ✓ uses the project watermark unless the render chooses its own; logos must be the owner's (Phase 23) 634ms
+@uvs/api:test:      ✓ freezes the project's brand kit into each new revision (P24-08) 476ms
+@uvs/api:test:      ✓ queues a new revision with frozen scenes, defaulting to 1080×1920 at 30 fps (AC-09.4, P09-WK-05) 602ms
+@uvs/api:test:      ✓ queues one render when Render is pressed twice at once (QA audit) 539ms
+@uvs/api:test:      ✓ lets a new render start once the waiting one is cancelled or its job died (QA review) 499ms
+@uvs/api:test:      ✓ checks modes: AI animation needs a provider or clips, hybrid needs a mode per scene (AC-09.2) 462ms
+@uvs/api:test:      ✓ refuses versions with blocking issues and hides other owners’ videos 652ms
+@uvs/api:test:      ✓ exports SubRip subtitles: planned from the script, exact from the rendered video 681ms
+@uvs/api:test:  ✓ test/scripts.e2e-spec.ts (12 tests) 6218ms
+@uvs/api:test:    ✓ Script Studio (e2e) (12)
+@uvs/api:test:      ✓ blocks factual script generation at the API until verification passes (AC-07.1, P06-QA-01) 681ms
+@uvs/api:test:      ✓ queues generation with frozen references once verified, then closes again when stale 589ms
+@uvs/api:test:      ✓ writes in the item's first enabled language by default 512ms
+@uvs/api:test:      ✓ only allows enabled languages 454ms
+@uvs/api:test:      ✓ stores edits as new versions and re-checks traceability (P07-QA-01/03, AC-07.3) 562ms
+@uvs/api:test:      ✓ flags banned phrases from the rules on edit 478ms
+@uvs/api:test:      ✓ flags text copied from a source on edit, but allows the cited claim wording (originality) 421ms
+@uvs/api:test:      ✓ still flags copied source text when fact-checking is off (originality uses the research) 462ms
+@uvs/api:test:      ✓ lets fiction through without research (AC-06.4) 358ms
+@uvs/api:test:      ✓ starts one script when Generate is pressed twice at once (QA audit) 396ms
+@uvs/api:test:      ✓ writes the script without research when fact checking is off, and the gate returns when it is on 429ms
+@uvs/api:test:      ✓ hides another owner's scripts (404) 687ms
+@uvs/api:test: (node:5547) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+@uvs/api:test: (Use `node --trace-deprecation ...` to show where the warning was created)
+@uvs/video-worker:test:  ✓ src/handlers/render.test.ts (15 tests) 23181ms
+@uvs/video-worker:test:    ✓ video.render handler (P09-WK-01..07) (12)
+@uvs/video-worker:test:      ✓ renders a template-motion video that passes every check (AC-09.1, AC-09.3) 2002ms
+@uvs/video-worker:test:      ✓ sings a kids rhyme on the beat with karaoke lyrics when song mode is on (Phase 25) 3786ms
+@uvs/video-worker:test:      ✓ renders extra formats of the same revision, each with its own checked file (Phase 22) 3834ms
+@uvs/video-worker:test:      ✓ lays original music, sound effects and colour shades from the script (Phase 15) 2382ms
+@uvs/video-worker:test:      ✓ adds a text or logo watermark, and refuses a logo that is not the owner's (Phase 23) 2252ms
+@uvs/video-worker:test:      ✓ renders with the project brand kit, and with a malformed one as the plain look (P24-08) 1896ms
+@uvs/video-worker:test:      ✓ animates AI scenes in hybrid mode and reuses the clip next time (AC-09.2) 3575ms
+@uvs/video-worker:test:      ✓ keeps nothing from a render cancelled while it runs, and never reports it finished (QA audit) 1308ms
+@uvs/video-worker:test:      ✓ resumes from finished scenes after a failed attempt (P09-WK-07, P09-QA-02) 1564ms
+@uvs/api:test:  ✓ test/publishing.e2e-spec.ts (11 tests) 7806ms
+@uvs/api:test:    ✓ Publishing (e2e) (11)
+@uvs/api:test:      ✓ refuses unapproved, stale and mismatched revisions and needs confirmation (P12-QA-01, AC-12.1/2) 982ms
+@uvs/api:test:      ✓ creates one job per destination, queues ids only, and never duplicates (P12-QA-02, AC-12.3/4) 822ms
+@uvs/api:test:      ✓ sends the chosen format per destination, approved with the revision (Phase 22) 569ms
+@uvs/api:test:      ✓ checks every destination against its platform and account (P12-BE-02) 527ms
+@uvs/api:test:      ✓ only publishes to the video's own project accounts 788ms
+@uvs/api:test:      ✓ refuses an account when its project was archived during sign-in 395ms
+@uvs/api:test:      ✓ keeps each owner's project accounts private 641ms
+@uvs/api:test:      ✓ schedules in the user’s time zone, refuses impossible times, and cancels (P12-QA-04, P12-FE-03/04) 665ms
+@uvs/api:test:      ✓ retries failed destinations independently and lists history per platform (P12-QA-03) 975ms
+@uvs/api:test:      ✓ cancels scheduled posts when the revision is rejected or re-rendered (AC-12.2) 704ms
+@uvs/api:test:      ✓ suggests metadata from the script 560ms
+@uvs/video-worker:test:  ✓ src/handlers/media.test.ts (8 tests) 2380ms
+@uvs/video-worker:test:    ✓ video.media handler (P08-BE-02..06) (8)
+@uvs/video-worker:test:      ✓ stores narration, visuals and subtitles with provenance and selects them (AC-08.1/2) 559ms
+@uvs/video-worker:test:      ✓ reuses successful assets on a re-run instead of calling providers again (P08-BE-06) 427ms
+@uvs/video-worker:test:      ✓ draws original characters, keeps them in the project library and reuses them 394ms
+@uvs/video-worker:test:  ✓ src/handlers/analyse.test.ts (3 tests) 1003ms
+@uvs/video-worker:test:    ✓ video.analyse handler (P24-03) (3)
+@uvs/video-worker:test:      ✓ measures an uploaded video and stores its rhythm, length and size 690ms
+@uvs/video-worker:test: 
+@uvs/video-worker:test:  Test Files  3 passed (3)
+@uvs/video-worker:test:       Tests  26 passed (26)
+@uvs/video-worker:test:    Start at  04:05:59
+@uvs/video-worker:test:    Duration  29.53s (tests 91%, import 6%, transform 2%)
+@uvs/video-worker:test: 
+@uvs/api:test:  ✓ test/conversations.e2e-spec.ts (10 tests) 7005ms
+@uvs/api:test:    ✓ Project chat (e2e) (10)
+@uvs/api:test:      ✓ queues analysis with a versioned payload and returns 202 614ms
+@uvs/api:test:      ✓ serialises messages while analysis is running 397ms
+@uvs/api:test:      ✓ validates messages and attachments 313ms
+@uvs/api:test:      ✓ creates a content item from a confirmed intent and links the conversation 429ms
+@uvs/api:test:      ✓ refuses to create an item while clarification is needed 431ms
+@uvs/api:test:      ✓ marks the job failed and returns 503 when the queue is down, then allows retry 441ms
+@uvs/api:test:      ✓ streams job progress over SSE until the job finishes 2882ms
+@uvs/api:test:      ✓ scopes conversations to their project and owner 541ms
+@uvs/api:test:      ✓ rejects chat in archived projects 326ms
+@uvs/api:test:      ✓ classifies a form-made item through the same understanding job (no manual type) 452ms
+@uvs/api:test: (node:9323) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+@uvs/api:test: (Use `node --trace-deprecation ...` to show where the warning was created)
+@uvs/api:test:  ✓ test/autopilot.e2e-spec.ts (9 tests) 4953ms
+@uvs/api:test:    ✓ Autopilot (e2e) (9)
+@uvs/api:test:      ✓ runs script → media → render and stops at review, never approving 895ms
+@uvs/api:test:      ✓ renders in a reference video's frame (P24-03) 491ms
+@uvs/api:test:      ✓ waits at the verification gate for factual items and at a failed step 544ms
+@uvs/api:test:      ✓ releases a step whose worker died, tries it once more, then waits for the person 412ms
+@uvs/api:test:      ✓ a lost render fails its video, so it never shows rendering forever 402ms
+@uvs/api:test:      ✓ tries a temporary failure again by itself after a wait, a few times, then asks the person 449ms
+@uvs/api:test:      ✓ reaches new items however many others are waiting 610ms
+@uvs/api:test:      ✓ does nothing when off, and is owner-scoped 459ms
+@uvs/api:test:      ✓ reports each step from research to publishing for the item page (progress) 553ms
+@uvs/api:test:  ✓ test/assets.e2e-spec.ts (10 tests) 3847ms
+@uvs/api:test:    ✓ Assets and media (e2e) (10)
+@uvs/api:test:      ✓ uploads (P08-BE-01, P08-QA-01) (5)
+@uvs/api:test:        ✓ signs a short-lived upload into a private owner-scoped key, then confirms it 598ms
+@uvs/api:test:        ✓ queues an uploaded video for analysis and can analyse it again (P24-03) 378ms
+@uvs/api:test:        ✓ rejects a different size than declared, oversize and unsupported types 337ms
+@uvs/api:test:      ✓ library (P08-FE-02, AC-08.3) (1)
+@uvs/api:test:        ✓ lists, filters, tags and deletes owned assets only 577ms
+@uvs/api:test:      ✓ media generation and selection (AC-08.1) (4)
+@uvs/api:test:        ✓ queues media for a traceable version with the payload the worker expects 342ms
+@uvs/api:test:        ✓ refuses versions with blocking issues, unknown voices and unverified factual scripts 352ms
+@uvs/api:test:        ✓ reuses a library asset in a scene and protects assets that are in use 310ms
+@uvs/api:test:  ✓ test/auth.e2e-spec.ts (13 tests) 3481ms
+@uvs/api:test:    ✓ Auth (e2e) (13)
+@uvs/api:test:      ✓ rejects protected routes without a session 362ms
+@uvs/api:test:      ✓ gives the same error for a wrong password and an unknown email 350ms
+@uvs/api:test:  ✓ test/verification.e2e-spec.ts (7 tests) 3606ms
+@uvs/api:test:    ✓ Verification and the generation gate (e2e) (7)
+@uvs/api:test:      ✓ blocks factual content until research exists, then queues verification (202) 668ms
+@uvs/api:test:      ✓ evaluates claims with evidence, finalises, and only opens the gate when all pass (AC-06.1/2) 475ms
+@uvs/api:test:      ✓ re-verifies edited claims and makes earlier snapshots stale (P06-BE-07) 461ms
+@uvs/api:test:      ✓ requires recorded human decisions for high-risk claims (P06-QA-04/05, AC-06.3) 403ms
+@uvs/api:test:      ✓ cannot be bypassed by sending status or unknown decisions (P06-QA-01, AC-06.5) 400ms
+@uvs/api:test:      ✓ verifies only the factual part of mixed content and skips sourcing for fiction (P06-QA-02/03) 470ms
+@uvs/api:test:      ✓ hides another owner's claims, reports and gate (404) 596ms
+@uvs/api:test: (node:13367) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+@uvs/api:test: (Use `node --trace-deprecation ...` to show where the warning was created)
+@uvs/api:test:  ✓ test/approvals.e2e-spec.ts (5 tests) 3132ms
+@uvs/api:test:    ✓ Review and exact-revision approval (e2e) (5)
+@uvs/api:test:      ✓ binds approval to revision N and its checksum; rendering N+1 leaves N+1 unapproved (P10-QA-01, AC-10.2/3) 1011ms
+@uvs/api:test:      ✓ records rejections with a comment, and lets a failed render leave the last revision reviewable (P10-QA-02) 516ms
+@uvs/api:test:      ✓ the publishing guard rejects unapproved, stale, mismatched and altered revisions (P10-QA-03, AC-10.4) 509ms
+@uvs/api:test:      ✓ approves every format of a revision together and guards each file (Phase 22) 395ms
+@uvs/api:test:      ✓ applies the verification gate again at approval time and hides other owners’ reviews 525ms
+@uvs/api:test:  ✓ test/projects.e2e-spec.ts (8 tests) 3293ms
+@uvs/api:test:    ✓ Projects & content items (e2e) (8)
+@uvs/api:test:      ✓ creates unrelated generic projects in one workspace without schema changes 549ms
+@uvs/api:test:      ✓ paginates, filters by category and searches by name 476ms
+@uvs/api:test:      ✓ archives (soft delete) and restores; archived projects accept no new content 331ms
+@uvs/api:test:      ✓ holds multiple content ideas per project, inheriting project defaults 306ms
+@uvs/api:test:      ✓ denies access to another owner's projects and content items (404) 578ms
+@uvs/api:test:      ✓ supports the optional motorcycle extension without affecting generic content 379ms
+@uvs/api:test:  ✓ test/rules.e2e-spec.ts (7 tests) 3004ms
+@uvs/api:test:    ✓ Global rules, audiences & resolved context (e2e) (7)
+@uvs/api:test:      ✓ returns default workspace settings and updates them 573ms
+@uvs/api:test:      ✓ a project inherits workspace defaults and active global rules 405ms
+@uvs/api:test:      ✓ versions rule sets immutably and activates a chosen version 355ms
+@uvs/api:test:      ✓ rejects rule sets and overrides that weaken mandatory policy 351ms
+@uvs/api:test:      ✓ applies child-audience safety and validates audience assignment 326ms
+@uvs/api:test:      ✓ snapshots are immutable and reproducible 321ms
+@uvs/api:test:      ✓ hides other owners rules, audiences, overrides and snapshots (404) 445ms
+@uvs/api:test:  ✓ test/research.e2e-spec.ts (6 tests) 2630ms
+@uvs/api:test:    ✓ Research and sources (e2e) (6)
+@uvs/api:test:      ✓ builds a plan from the frozen rules and queues research with a versioned payload (AC-05.1) 640ms
+@uvs/api:test:      ✓ reads the user's own links, and a product video's official link, as sources 353ms
+@uvs/api:test:      ✓ shows sources with provenance and curates them with an audit trail (AC-05.2, P05-FE-03) 378ms
+@uvs/api:test:      ✓ freezes immutable snapshot versions from the current curation (P05-BE-06) 347ms
+@uvs/api:test:      ✓ hides another owner's reports, sources and snapshots (404) 494ms
+@uvs/api:test:  ✓ test/video-modes.e2e-spec.ts (6 tests) 2177ms
+@uvs/api:test:    ✓ Video modes and briefs (e2e) (6)
+@uvs/api:test:      ✓ defaults to IDEA with an empty brief, and old rows read with defaults 527ms
+@uvs/api:test:      ✓ refuses another owner's, deleted, unfinished or audio assets in a brief 331ms
+@uvs/api:test:      ✓ accepts only the owner's own ready video as a reference edit (P24-03) 348ms
+@uvs/api:test:  ✓ test/operations.e2e-spec.ts (5 tests) 2391ms
+@uvs/api:test:    ✓ Dashboard, notifications, usage and operations (e2e) (5)
+@uvs/api:test:      ✓ shows the real state on the dashboard, scoped to the owner (P13-FE-01, AC-13.1) 655ms
+@uvs/api:test:      ✓ derives notifications with links and tracks what was read (P13-FE-02, AC-13.2) 411ms
+@uvs/api:test:      ✓ aggregates usage and estimated cost by kind, provider, project and day (P13-BE-03, AC-13.3) 423ms
+@uvs/api:test:      ✓ reports queue depth, job durations, failures and renders (P13-BE-02) 358ms
+@uvs/api:test:      ✓ lists only the owner’s dead letters and retries them in a controlled way (P13-BE-04) 387ms
+@uvs/api:test:  ✓ test/social.e2e-spec.ts (5 tests) 2169ms
+@uvs/api:test:    ✓ Social accounts (e2e) (5)
+@uvs/api:test:      ✓ documents each platform’s requirements and capabilities (P11-FE-02, AC-11.4) 471ms
+@uvs/api:test:      ✓ connects with a single-use state and stores tokens only encrypted (AC-11.1, AC-11.2) 338ms
+@uvs/api:test:      ✓ rejects states from another user, another platform, expired ones and declined consent 448ms
+@uvs/api:test:      ✓ refreshes expiring tokens, flags revoked access and disconnects (P11-QA-02) 475ms
+@uvs/api:test:  ✓ test/app-credentials.e2e-spec.ts (3 tests) 1621ms
+@uvs/api:test:    ✓ Platform app keys (e2e) (3)
+@uvs/api:test:      ✓ the first account is the admin when ADMIN_EMAILS is empty 627ms
+@uvs/api:test:      ✓ saves keys encrypted, never returns the secret, and shows where each platform’s keys come from 445ms
+@uvs/api:test:      ✓ only an admin can read or change the keys, and bad input is refused 396ms
+@uvs/api:test:  ✓ test/security-sweep.e2e-spec.ts (4 tests) 1572ms
+@uvs/api:test:    ✓ Security sweep (e2e) (4)
+@uvs/api:test:      ✓ never shows or changes another owner’s data, and never crashes 619ms
+@uvs/api:test:  ✓ test/owner-scope.e2e-spec.ts (3 tests) 1442ms
+@uvs/api:test:    ✓ Owner scoping (e2e) (3)
+@uvs/api:test:      ✓ returns 404 (not 403) for another owner's job 560ms
+@uvs/api:test:      ✓ lets the owner read, list and cancel their job exactly once 371ms
+@uvs/api:test:      ✓ returns 404 for random ids and 400 for malformed ids 359ms
+@uvs/api:test:  ✓ test/voices.e2e-spec.ts (5 tests) 1623ms
+@uvs/api:test:    ✓ Voices: kids voices and provider outages (Phase 23) (5)
+@uvs/api:test:      ✓ lists kids voices first and keeps the last list during an outage 470ms
+@uvs/api:test:  ✓ test/session.e2e-spec.ts (5 tests) 1239ms
+@uvs/api:test:    ✓ SessionService (integration) (5)
+@uvs/api:test:      ✓ allows a rotated token again inside the grace window (refresh race) 394ms
+@uvs/api:test:  ✓ test/retention.e2e-spec.ts (4 tests) 1127ms
+@uvs/api:test:    ✓ Retention sweep (e2e) (4)
+@uvs/api:test:      ✓ removes expired OAuth states and long-ended logins, keeps live ones 412ms
+@uvs/api:test:  ✓ test/health.e2e-spec.ts (4 tests) 141ms
+@uvs/api:test:  ✓ src/files/file-route.spec.ts (3 tests) 49ms
+@uvs/api:test:  ✓ src/config/app-config.spec.ts (2 tests) 11ms
+@uvs/api:test:  ✓ src/infra/queue.service.spec.ts (3 tests) 5ms
+@uvs/api:test:  ✓ src/autopilot/retry.spec.ts (2 tests) 4ms
+@uvs/api:test:  ✓ src/cli/args.spec.ts (2 tests) 3ms
+@uvs/api:test: 
+@uvs/api:test:  Test Files  27 passed (27)
+@uvs/api:test:       Tests  165 passed (165)
+@uvs/api:test:    Start at  04:06:00
+@uvs/api:test:    Duration  95.08s (tests 77%, import 22%, transform 1%)
+@uvs/api:test: 
+
+ Tasks:    17 successful, 17 total
+Cached:    14 cached, 17 total
+  Time:    1m35.99s 
+
+ WARNING  no output files found for task @uvs/api#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/video-worker#test. Please check your `outputs` key in `turbo.json`
+ WARNING  no output files found for task @uvs/web#test. Please check your `outputs` key in `turbo.json`

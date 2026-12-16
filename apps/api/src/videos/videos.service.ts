@@ -221,10 +221,24 @@ export class VideosService {
     // The project's brand kit at the time of the render, frozen into the revision.
     const brand = (await this.projectSettings(ownerId, v.item.projectId))?.brand ?? null;
 
-    const busy = await this.prisma.video.count({
-      where: { ownerId, contentItemId: v.item.id, status: { in: ['QUEUED', 'RENDERING'] } },
-    });
-    if (busy) throw conflict('RENDER_IN_PROGRESS', 'A video for this content is already rendering');
+    // Only a render whose job is still live blocks a new one: a cancelled render waiting in the
+    // queue, or one whose job died (dead-lettered after stalls), must not block the item forever.
+    const assertNotRendering = async (db: Pick<PrismaClient, 'video' | 'generationJob'>) => {
+      const open = await db.video.findMany({
+        where: { ownerId, contentItemId: v.item.id, status: { in: ['QUEUED', 'RENDERING'] } },
+        select: { generationJobId: true },
+      });
+      if (!open.length) return;
+      const jobIds = open.flatMap((o) => (o.generationJobId ? [o.generationJobId] : []));
+      const live =
+        open.length > jobIds.length ||
+        (await db.generationJob.count({
+          where: { id: { in: jobIds }, status: { in: ['QUEUED', 'RUNNING'] } },
+        })) > 0;
+      if (live)
+        throw conflict('RENDER_IN_PROGRESS', 'A video for this content is already rendering');
+    };
+    await assertNotRendering(this.prisma);
 
     const size = OUTPUT_PRESETS[dto.output];
     const settings = {
@@ -246,6 +260,10 @@ export class VideosService {
     const correlationId = requestId ?? randomUUID();
     const create = () =>
       this.prisma.$transaction(async (tx) => {
+        // Checked again inside the transaction: two render requests at once both pass the check
+        // above; the revision number is unique, so the second one retries (below) and is refused
+        // here once the first has committed, instead of queueing a second render.
+        await assertNotRendering(tx);
         const last = await tx.video.findFirst({
           where: { contentItemId: v.item.id },
           orderBy: { revision: 'desc' },

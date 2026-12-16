@@ -1,0 +1,40 @@
+✓ PASS            AUTH-01 Unauthenticated API request is refused (401) — 401 UNAUTHORIZED
+✓ PASS            AUTH-02 Login without CSRF token is refused — 403 CSRF_INVALID
+✓ PASS            AUTH-03 Wrong password and unknown e-mail give the same error — 401/401 "Invalid email or password"
+✓ PASS            AUTH-04 Empty / malformed login payload is validated (400) — 400 VALIDATION_FAILED
+✓ PASS            AUTH-05 Login, /auth/me, cookies HttpOnly + SameSite — me=qa-a@example.test; cookies: uvs_at=…; Max-Age=…; Path=…; Expires=…; HttpOnly; SameSite=…; Max-Age=…; Path=…; Expires=…; HttpOnly; SameSite=Lax
+✓ PASS            AUTH-06 Session persists across "page refresh" via refresh token rotation — refresh 200, me 200
+✓ PASS            AUTH-07 Tampered / expired access token is refused — 401
+✓ PASS            AUTH-08 Logout ends the session; old cookies no longer work — me 401, refresh 401
+✓ PASS            AUTH-09 Concurrent sessions (two logins of one user) both work — 200/200
+✓ PASS            AUTH-10 Refresh token replay after rotation revokes the session — replay 401; real session revoked (401)
+✓ PASS            AUTH-11 Profile update (display name) and validation — 200, empty → 400
+∅ NOT_IMPLEMENTED AUTH-12 Self-service registration / sign-up — No /auth/register; users come from the create-user CLI or ADMIN_EMAIL at deploy (by design: "no public sign-up").
+∅ NOT_IMPLEMENTED AUTH-13 Password reset (forgot password) — No endpoint or page; only `user:create` CLI / ADMIN_RESET_PASSWORD on the server.
+∅ NOT_IMPLEMENTED AUTH-14 Change password from Settings — PATCH /users/me accepts displayName/timezone only.
+✓ PASS            AUTH-15 Login rate limit per IP — 401,401,401,401,401,401,401,429,429,429,429,429,429,429
+✓ PASS            PROJ-01 Create project with validation (empty name refused) — created 2fcdbba0-f997-4cd0-a34c-402e75ea7acc; empty → 400; unknown field → 201
+✓ PASS            PROJ-02 Rename project and read it back — QA Project A renamed 2026-12-15T02:32
+✓ PASS            PROJ-03 Search / filter / sort project list — search ok (1); status filter 200; sort param 200
+✓ PASS            PROJ-04 Delete (archive) and restore project — delete 200; get after delete 200 (status ARCHIVED); restore 200 → ACTIVE
+∅ NOT_IMPLEMENTED PROJ-05 Duplicate project — No duplicate endpoint (POST /projects/:id/duplicate) and no button.
+✓ PASS            PROJ-06 Content item list search inside a project — found
+✓ PASS            PROJ-07 Rename a content item (PATCH title) persists — Renamed parrot item
+∅ NOT_IMPLEMENTED PROJ-08 Delete a content item — No DELETE /content-items/:id; items can only be left in the project.
+✓ PASS            ISO-01 User B cannot read/modify user A's project, item, asset (all 404) — GET /projects/:id → 404; PATCH /projects/:id → 404; DELETE /projects/:id → 404; GET /content-items/:id → 404; PATCH /content-items/:id → 404; GET /projects/:id/content-items → 404; POST /projects/:id/
+✓ PASS            ISO-02 A's project and assets never appear in B's lists — not listed (projects, assets, dashboard)
+✓ PASS            ISO-03 B cannot use A's asset in B's own brief — 400 Assets: Choose ready images or clips from your library
+✓ PASS            ISO-04 Jobs of A are hidden from B — 404
+✓ PASS            ISO-05 Signed file links: altered token is refused, valid link works without cookie — valid 200 (no cookie needed: bearer link, ~1 h), forged 403
+✓ PASS            SEC-01 Stored XSS payload in names is returned as inert text (JSON) and not rendered as HTML — stored verbatim (true); UI check in browser pass
+✓ PASS            SEC-02 SQL-injection strings in search are harmless — 200 (0 results), 200
+✓ PASS            SEC-03 Security headers on API responses — {"x-content-type-options":"nosniff","x-frame-options":"SAMEORIGIN","strict-transport-security":"max-age=31536000; includeSubDomains","content-security-policy":"default-src 'self';base-uri 'self';font-
+✓ PASS            SEC-04 CORS: foreign origin not allowed with credentials — ACAO=http://localhost:3000
+✗ FAIL            SEC-05 Mass assignment: unknown fields (ownerId, status) refused — Error: 201/400 |     at assert (file:///home/user/ai-video-studio/infrastructure/scripts/qa-audit/lib.mjs:122:20) |     at file:///home/user/ai-video-studio/infrastructure/scripts/qa-audit/audit.mjs:7
+✓ PASS            SEC-06 Admin-only endpoints refused for a non-admin user — app-credentials 403; dead-letters 200
+✓ PASS            SEC-07 Invalid UUIDs give 400/404, never 500 — 400,400,400,404,400
+✓ PASS            SEC-08 Error responses do not leak stack traces — 400 {"code":"BAD_REQUEST","message":"Unexpected end of JSON input"}
+✓ PASS            PERF-01 API latency (20 sequential calls each): p50 / p95 — /health p50 1ms p95 2ms; /auth/me p50 4ms p95 4ms; /projects p50 5ms p95 6ms; /dashboard p50 9ms p95 13ms; /assets?pageSize=50 p50 6ms p95 8ms; /jobs?pageSize=50 p50 5ms p95 6ms; /notifications p50 7m
+✓ PASS            PERF-02 50 concurrent dashboard requests — 0 errors, wall 350ms, p50 333ms p95 345ms
+
+audit: {"PASS":32,"NOT_IMPLEMENTED":5,"FAIL":1} → /tmp/qa/audit-results.json

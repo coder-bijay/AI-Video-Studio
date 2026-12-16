@@ -314,6 +314,41 @@ describe('Video rendering (e2e)', () => {
     expect(detail.videoUrl).toBeNull(); // nothing to play until it is rendered
   });
 
+  it('queues one render when Render is pressed twice at once (QA audit)', async () => {
+    await allMedia();
+    const results = await Promise.all([
+      post(`/script-versions/${versionId}/videos`),
+      post(`/script-versions/${versionId}/videos`),
+      post(`/script-versions/${versionId}/videos`),
+    ]);
+    const codes = results.map((r) => r.status).sort();
+    expect(codes).toEqual([202, 409, 409]);
+    expect(await t.prisma.video.count({ where: { contentItemId: itemId } })).toBe(1);
+    expect(t.queue.jobs.filter((j) => j.name === 'video.render')).toHaveLength(1);
+  });
+
+  it('lets a new render start once the waiting one is cancelled or its job died (QA review)', async () => {
+    await allMedia();
+    const first = await post(`/script-versions/${versionId}/videos`).expect(202);
+    // Still waiting for the worker: refused.
+    expect((await post(`/script-versions/${versionId}/videos`).expect(409)).body.code).toBe(
+      'RENDER_IN_PROGRESS',
+    );
+    await post(`/jobs/${first.body.job.id}/cancel`).expect(200);
+    // The cancelled video is still QUEUED until the worker reaches it, but no longer blocks.
+    const second = await post(`/script-versions/${versionId}/videos`).expect(202);
+    // A render whose job died (dead-lettered) while the video says RENDERING does not block either.
+    await t.prisma.video.update({
+      where: { id: second.body.video.id },
+      data: { status: 'RENDERING' },
+    });
+    await t.prisma.generationJob.update({
+      where: { id: second.body.job.id },
+      data: { status: 'FAILED' },
+    });
+    await post(`/script-versions/${versionId}/videos`).expect(202);
+  });
+
   it('checks modes: AI animation needs a provider or clips, hybrid needs a mode per scene (AC-09.2)', async () => {
     await allMedia();
     expect(

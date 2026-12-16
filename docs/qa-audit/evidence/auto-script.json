@@ -1,0 +1,111 @@
+{
+  "id": "9650b470-2713-4b7b-b762-d9d10f3b7c6f",
+  "scriptId": "6aac6fd2-5b04-4a39-bf9f-501743b98f41",
+  "version": 1,
+  "language": "en",
+  "origin": "GENERATED",
+  "parentVersionId": null,
+  "traceable": true,
+  "needsReview": false,
+  "durationSec": 21,
+  "claimIds": [],
+  "verificationSnapshotId": null,
+  "provider": "mock",
+  "model": "mock-1",
+  "createdAt": "2026-12-15T02:54:33.500Z",
+  "content": {
+    "cta": "Follow for more.",
+    "hook": "Ever wondered about cinematic educational video about parrots?",
+    "mode": "IDEA",
+    "intro": "Let's take a look at cinematic educational video about parrots.",
+    "music": {
+      "bpm": 90,
+      "mood": "CALM"
+    },
+    "title": "Cinematic educational video about parrots",
+    "ending": "Thanks for watching.",
+    "scenes": [
+      {
+        "sfx": "WHOOSH",
+        "kind": "HOOK",
+        "shade": null,
+        "assetId": null,
+        "factual": false,
+        "speaker": null,
+        "claimIds": [],
+        "narration": "Ever wondered about cinematic educational video about parrots?",
+        "transition": "NONE",
+        "durationSec": 6,
+        "motionPrompt": "slow push-in",
+        "onScreenText": "",
+        "visualPrompt": "clean illustrated style scene showing Ever wondered about cinematic educational video about parrots?; no real people, no text"
+      },
+      {
+        "sfx": null,
+        "kind": "INTRO",
+        "shade": null,
+        "assetId": null,
+        "factual": false,
+        "speaker": null,
+        "claimIds": [],
+        "narration": "Let's take a look at cinematic educational video about parrots.",
+        "transition": "FADE",
+        "durationSec": 7,
+        "motionPrompt": "gentle pan",
+        "onScreenText": "",
+        "visualPrompt": "clean illustrated style scene showing Let's take a look at cinematic educational video about parrots.; no real people, no text"
+      },
+      {
+        "sfx": "CHIME",
+        "kind": "CTA",
+        "shade": null,
+        "assetId": null,
+        "factual": false,
+        "speaker": null,
+        "claimIds": [],
+        "narration": "Follow for more.",
+        "transition": "FADE",
+        "durationSec": 4,
+        "motionPrompt": "gentle pan",
+        "onScreenText": "Follow for more.",
+        "visualPrompt": "clean illustrated style scene showing Follow for more.; no real people, no text"
+      },
+      {
+        "sfx": null,
+        "kind": "ENDING",
+        "shade": null,
+        "assetId": null,
+        "factual": false,
+        "speaker": null,
+        "claimIds": [],
+        "narration": "Thanks for watching.",
+        "transition": "FADE",
+        "durationSec": 4,
+        "motionPrompt": "gentle pan",
+        "onScreenText": "Thanks for watching.",
+        "visualPrompt": "clean illustrated style scene showing Thanks for watching.; no real people, no text"
+      }
+    ],
+    "language": "en",
+    "metadata": {
+      "title": "Cinematic educational video about parrots",
+      "caption": "Ever wondered about cinematic educational video about parrots? #cinematiceducationalvideoaboutparrots #kidslearning",
+      "hashtags": ["#cinematiceducationalvideoaboutparrots", "#kidslearning"],
+      "description": "Let's take a look at cinematic educational video about parrots.",
+      "thumbnailText": "Cinematic educational video about parrots"
+    },
+    "keyPoints": [],
+    "characters": [],
+    "suggestions": [
+      "No verified claims yet: the script only frames the topic. Verify claims to add facts.",
+      "The target is 60 s but there is only about 21 s to say, so the video is shorter rather than padded with silence. Add steps, lines or verified facts for a longer video."
+    ],
+    "hookVariants": []
+  },
+  "contentHash": "36a6f6f37a80b6c2d0b37e80cb33d5eb6c5dea009833401cfd87ea932f3d5143",
+  "contextHash": "4fdfbf761f9604bce55abd8f0af5f4274e372130f9f0335b1f55ac0906502619",
+  "contextSnapshotId": "95318899-d7be-49cc-acb0-9249a8b5e6d4",
+  "researchSnapshotId": null,
+  "issues": [],
+  "notes": []
+}

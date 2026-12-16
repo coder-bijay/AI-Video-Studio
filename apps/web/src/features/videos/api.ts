@@ -143,6 +143,18 @@ export const videoKeys = {
   detail: (id: string) => ['videos', id] as const,
 };
 
+/** Stops a render that is waiting or running; the revision then ends as failed ("Cancelled"). */
+export function useCancelRender(itemId: string, videoId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (jobId: string) => api.post<Job>(`/jobs/${jobId}/cancel`),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: videoKeys.list(itemId) });
+      void qc.invalidateQueries({ queryKey: videoKeys.detail(videoId) });
+    },
+  });
+}
+
 export function useRenderOptions() {
   return useQuery({
     queryKey: ['video-render-options'],

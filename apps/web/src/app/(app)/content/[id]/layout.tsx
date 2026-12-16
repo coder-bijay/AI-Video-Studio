@@ -81,7 +81,7 @@ export default function ContentLayout({ children }: { children: ReactNode }) {
           </div>
           <nav
             aria-label="Video steps"
-            className="mt-5 -mb-px flex gap-1 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800"
+            className="relative mt-5 -mb-px flex gap-1 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800"
           >
             {TABS.map((t) => {
               const href = base + t.path;

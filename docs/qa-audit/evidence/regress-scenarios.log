@@ -1,0 +1,292 @@
+images 4 voices espeak-f,espeak-m
+PASS  [R1-IDEA/auto] classified by understanding job — FICTIONAL / DRAFT
+PASS  [R1-IDEA/auto] pipeline reaches review (55s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R1-IDEA/auto] script has hook — Tonight's story: The lighthouse cat.
+PASS  [R1-IDEA/auto] script has CTA — Follow for more stories.
+PASS  [R1-IDEA/auto] ≥3 scenes — 8 scenes: HOOK,POINT,POINT,POINT,POINT,POINT,CTA,ENDING
+PASS  [R1-IDEA/auto] traceable, no blocking issues — []
+PASS  [R1-IDEA/auto] music chosen — CALM
+PASS  [R1-IDEA/auto] sound effects planned — WHOOSH,,,,,,CHIME,
+PASS  [R1-IDEA/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R1-IDEA/auto] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25.2dB
+PASS  [R1-IDEA/auto] video SRT valid — 1
+00:00:00,000 --> 00:00:02,509
+Tonight's story: The lightho
+PASS  [R1-IDEA/auto] planned SRT valid
+PASS  [R1-IDEA/auto] story follows the prompt (swim) — Tonight's story: The lighthouse cat. Once upon a time, there was the lighthouse cat. More than anything, they wanted to learn to swim. At first it felt hard, and a little worry began to grow. Then cam
+PASS  [R1-IDEA-factual/auto] classified by understanding job — FACTUAL / DRAFT
+PASS  [R1-IDEA-factual/auto] gate blocks unverified content before research — NO_RESEARCH
+PASS  [R1-IDEA-factual/auto] autopilot waits for verification (never skips it) — OFF: Waiting for you: approve or remove the claims on the Overview page and press Finalise verification; then autopilot writes the script.
+FAIL  [R1-IDEA-factual/auto] no crash — POST /research-reports/2c3c5e94-d7a7-42ad-9PASS  [R1-IDEA-factual/auto] pipeline reaches review (58s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R1-IDEA-factual/auto] script has hook — Ever wondered about why cats purr?
+PASS  [R1-IDEA-factual/auto] script has CTA — Follow for more short, checked facts.
+PASS  [R1-IDEA-factual/auto] ≥3 scenes — 6 scenes: HOOK,INTRO,POINT,POINT,CTA,ENDING
+PASS  [R1-IDEA-factual/auto] traceable, no blocking issues — []
+PASS  [R1-IDEA-factual/auto] music chosen — CALM
+PASS  [R1-IDEA-factual/auto] sound effects planned — WHOOSH,,,,CHIME,
+PASS  [R1-IDEA-factual/auto] video READY +PASS  [R2-BRIEF+assets/auto] pipeline reaches review (27s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R2-BRIEF+assets/auto] script has hook — Morning stretch routine, step by step.
+PASS  [R2-BRIEF+assets/auto] script has CTA — Save this for tomorrow morning
+PASS  [R2-BRIEF+assets/auto] ≥3 scenes — 6 scenes: HOOK,POINT,POINT,POINT,POINT,CTA
+PASS  [R2-BRIEF+assets/auto] traceable, no blocking issues — []
+PASS  [R2-BRIEF+assets/auto] music chosen — CALM
+PASS  [R2-BRIEF+assets/auto] sound effects planned — WHOOSH,,,,,CHIME
+PASS  [R2-BRIEF+assets/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R2-BRIEF+assets/auto] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25dB
+PASS  [R2-BRIEF+assets/auto] video SRT valid — 1
+00:00:00,PASS  [R2-BRIEF+assets/auto] pipeline reaches review (33s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R2-BRIEF+assets/auto] script has hook — Morning stretch routine, step by step.
+PASS  [R2-BRIEF+assets/auto] script has CTA — Save this for tomorrow morning
+PASS  [R2-BRIEF+assets/auto] ≥3 scenes — 6 scenes: HOOK,POINT,POINT,POINT,POINT,CTA
+PASS  [R2-BRIEF+assets/auto] traceable, no blocking issues — []
+PASS  [R2-BRIEF+assets/auto] music chosen — CALM
+PASS  [R2-BRIEF+assets/auto] sound effects planned — WHOOSH,,,,,CHIME
+PASS  [R2-BRIEF+assets/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R2-BRIEF+assets/auto] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25dB
+PASS  [R2-BRIEF+assets/auto] video SRT valid — 1
+00:00:00,000 --> 00:00:02,780
+Morning stretch routine, ste
+PAPASS  [R2-BRIEF-noassets/auto] pipeline reaches review (30s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R2-BRIEF-noassets/auto] script has hook — Desk lunch ideas, step by step.
+PASS  [R2-BRIEF-noassets/auto] script has CTA — Try one tomorrow
+PASS  [R2-BRIEF-noassets/auto] ≥3 scenes — 5 scenes: HOOK,POINT,POINT,POINT,CTA
+PASS  [R2-BRIEF-noassets/auto] traceable, no blocking issues — []
+PASS  [R2-BRIEF-noassets/auto] music chosen — CALM
+PASS  [R2-BRIEF-noassets/auto] sound effects planned — WHOOSH,,,,CHIME
+PASS  [R2-BRIEF-noassets/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R2-BRIEF-noassets/auto] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25.7dB
+PASS  [R2-BRIEF-noassets/auto] video SRT valid — 1
+00:00:00,000 --PASS  [R2-BRIEF-noassets/auto] pipeline reaches review (24s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R2-BRIEF-noassets/auto] script has hook — Desk lunch ideas, step by step.
+PASS  [R2-BRIEF-noassets/auto] script has CTA — Try one tomorrow
+PASS  [R2-BRIEF-noassets/auto] ≥3 scenes — 5 scenes: HOOK,POINT,POINT,POINT,CTA
+PASS  [R2-BRIEF-noassets/auto] traceable, no blocking issuesPASS  [R3-FOOTAGE/auto] pipeline reaches review (42s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R3-FOOTAGE/auto] script has hook — Our weekend in pictures in 4 moments.
+PASS  [R3-FOOTAGE/auto] script has CTA — Follow for more.
+PASS  [R3-FOOTAGE/auto] ≥3 scenes — 6 scenes: HOOK,POINT,POINT,POINT,POINT,CTA
+PASS  [R3-FOOTAGE/auto] traceable, no blocking issues — []
+PASS  [R3-FOOTAGE/auto] music chosen — CALM
+PASS  [R3-FOOTAGE/auto] sound effects planned — WHOOSH,,,WHOOSH,,DING
+PASS  [R3-FOOTAGE/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R3-FOOTAGE/auto] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25.3dB
+PASS  [R3-FOOTAGE/auto] video SRT valid — 1
+00:00:00,000 --> 00:00:02,564
+Our weekend in pictures in 4
+PASS  [RPASS  [R3-FOOTAGE/auto] pipeline reaches review (58s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R3-FOOTAGE/auto] script has hook — Our weekend in pictures in 4 moments.
+PASS  [R3-FOOTAGE/auto] script has CTA — Follow for more.
+PASS  [R3-FOOTAGE/auto] ≥3 scenes — 6 scenes: HOOK,POINT,POINT,POINT,POINT,CTA
+PASS  [R3-FOOTAGE/auto] traceable, no blocking issues — []
+PASS  [R3-FOOTAGE/auto] music chosen — CALM
+PASS  [R3-FOOTAGE/auto] sound effects planned — WHOOSH,,,WHOOSH,,DING
+PASS  [R3-FOOTAGE/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R3-FOOTAGE/auto] mp4 has video+audio, audible PASS  [R4-KIDS/auto] pipeline reaches review (55s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R4-KIDS/auto] script has hook — Pip wakes up with the morning sun, it is time to learn and have some fun!
+PASS  [R4-KIDS/auto] script has CTA — Bye-bye friends, it is time to go, now Brush your teeth song is what we know!
+PASS  [R4-KIDS/auto] ≥3 scenes — 4 scenes: HOOK,POINT,POINT,ENDING
+PASS  [R4-KIDS/auto] traceable, no blocking issues — []
+PASS  [R4-KIDS/auto] music chosen — NURSERY
+PASS  [R4-KIDS/auto] sound effects planned — SPARKLE,POP,SPARKLE,CHIME
+PASS  [R4-KIDS/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R4-KIDS/auto] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-24.2dB
+PASS  [R4-KIDS/auto] video SRT valid — 1
+00PASS  [R4-KIDS/auto] pipeline reaches review (45s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R4-KIDS/auto] script has hook — Pip wakes up with the morning sun, it is time to learn and have some fun!
+PASS  [R4-KIDS/auto] script has CTA — Bye-bye friends, it is time to go, now Brush your teeth song is what we know!
+PASS  [R4-KIDS/auto] ≥3 scenes — 4 scenes: HOOK,POINT,POINT,ENDING
+PASS  [R4-KIDS/auto] traceable, no blocking issues — []
+PASS  [R4-KIDS/auto] music chosen — NURSERY
+PASS  [R4-KIDS/auto] sound effects planned — SPARKLE,POP,SPARKLE,CHIME
+PASS  [R4-KIDS/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R4-KIDS/auto] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-24.2dB
+PASS  [R4-KIDS/auto] video SRT valid — 1
+00:00:00,000 --> 00:00:04,674
+Pip wakes up with the mornin
+PASS  [R4-KIDS/auto] planned SRT valid
+PASS  [R4-KIDS/auto] original mascot present — [{"name":"Pip the Penguin","description":"a small round penguin with a blue toothbrush"}]
+PASS  [R4-KIDS/auto] reference link not narrated/copied
+PASS  [R4-KIDS/auto] music playful/kid-friendly — NURSERY
+PASS  [R5-EXACT/auto] classified by understanding job — FACTUAL / DRAFT
+PASS  [R5-EXACT/auto] gate blocks unverified content before research — NO_RESEARCHPASS  [R6-PRODUCT/auto] pipeline reaches review (48s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R6-PRODUCT/auto] script has hook — Meet the Ridgeway Trail X.
+PASS  [R6-PRODUCT/auto] script has CTA — Book a test ride this weekend
+PASS PASS  [R5-EXACT/auto] pipeline reaches review (52s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R5-EXACT/auto] script has hook — We are opening our new bakery on Saturday.
+PASS  [R5-EXACT/auto] script has CTA — Visit us this Saturday
+PASS  [R5-EXACT/auto] ≥3 scenes — 3 scenes: HOOK,POINT,CTA
+PASS  [R5-EXACT/auto] traceable, no blocking issues — []
+PASS  [R5-EXACT/auto] music chosen — CALM
+PASS  [R5-EXACT/auto] sound effects planned — WHOOSH,,CHIME
+PASS  [R5-EXACT/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R5-EXACT/auto] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-23.7dB
+PASS  [R5-EXACT/auto] video SRT valid — 1
+00:00:00,000 --> 00:00:02,610
+We are opening our new baker
+PASS  [R5-EXACT/auto] planned SRT valid
+PASS  [R5-EXACT/auto] narration is the exact script, word for word — ["We are opening our new bakery on Saturday.","Fresh bread from seven in the morning.","Come say hello and taste something warm."]
+PASS  [R6-PRODUCT/auto] classified by understanding job — FACTUAL / DRAFT
+PASS  [R6-PRODUCT/auto] gate blocks unverified content before research — NO_RESEARCH
+PASS  [R6-PRODUCT/auto] autopilot waits for verification (never skips it) — OFF: Waiting for you: approve or remove the claims on the Overview page and press Finalise verification; then autopilot writes the script.
+PASS  [R6-PRODUCT/auto] claims verified + snapshot passed — VERPASS  [R1-IDEA/manual] pPASS  [R6-PRODUCT/auto] pipeline reaches review (70s) — REVIEW: Ready for your review. Approving and publishing are always up to you.
+PASS  [R6-PRODUCT/auto] script has hook — Meet the Ridgeway Trail X.
+PASS  [R6-PRODUCT/auto] script has CTA — Book a test ride this weekend
+PASS  [R6-PRODUCT/auto] ≥3 scenes — 8 scenes: HOOK,INTRO,POINT,POINT,POINT,POINT,CTA,ENDING
+PASS  [R6-PRODUCT/auto] traceable, no blocking issues — [{"code":"NUMBER_IN_NON_FACTUAL","scene":1,"message":"Scene 2 has a number but is not marked factual; link it to a claim if it states a fact","severity":"warning"},{"code":"NUMBER_IN_NON_FACTUAL","sce
+PASS  [R6-PRODUCT/auto] music chosen — EPIC
+PASS  [R6-PRODUCT/auto] sound effects planned — DRUM,,WHOOSH,WHOOSH,WHOOSH,POP,DING,
+PASS  [R6-PRODUCT/auto] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R6-PRODUCT/auto] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-24dB
+PASS  [R6-PRODUCT/auto] video SRT valid — 1
+00:00:00,000 --> 00:00:01,832
+Meet the Ridgeway Trail X.
+
+
+PASS  [R6-PRODUCT/auto] planned SRT valid
+PASS  [R6-PRODUCT/auto] product name in hook — Meet the Ridgeway Trail X.
+PASS  [R6-PRODUCT/auto] every highlight covered — Meet the Ridgeway Trail X. 3 things to know about the Ridgeway Trail X. The Ridgeway Trail X has an adjustable seat heiPASS  [R1-IDEA-factual/manual] pipeline reaches review (65s) — REVIEW: 0c695bb0-0694-4ca2-8097-57c1bb452ecb
+PASS  [R1-IDEA-factual/manual] script has hook — Ever wondered about why cats purr?
+PASS  [R1-IDEA-factual/manual] script has CTA — Follow for more short, checked facts.
+PASS  [R1-IDEA-factual/manual] ≥3 scenes — 6 scenes: HOOK,INTRO,POINT,POINT,CTA,ENDING
+PASS  [R1-IDEA-factual/manual] traceable, no blPASS  [R1-IDEA/manual] pipeline reaches review (65s) — REVIEW: e8336a40-e079-4859-98de-850874f1334b
+PASS  [R1-IDEA/manual] script has hook — Tonight's story: The lighthouse cat.
+PASS  [R1-IDEA/manual] script has CTA — Follow for more stories.
+PASS  [R1-IDEA/manual] ≥3 scenes — 8 scenes: HOOK,POINT,POINT,POINT,POINT,POINT,CTA,ENDING
+PASS  [R1-IDEA/manual] traceable, no blocking issues — []
+PASS  [R1-IDEA/manual] music chosen — CALM
+PASS  [R1-IDEA/manual] sound effects planned — WHOOSH,,,,,,CHIME,
+PASS  [R1-IDEA/manual] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R1-IDEA/manual] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25.2dB
+PASS  [R1-IDEA/manual] video SRT valid — 1
+00:00:00,000 --> 00:00:02,509
+Tonight's story: The lightho
+PASS  [R1-IDEA/manPASS  [R2-BRIEF+assets/manual] pipeline reaches review (56s) — REVIEW: ef0926ba-df9d-40f4-9d2e-15ace3dee8a8
+PASS  [R2-BRIEF+assets/manual] script has hook — Morning stretch routine, step by step.
+PASS  [R2-BRIEF+assets/manual] script has CTA — Save this for tomorrow morning
+PASS  [R2-BRIEF+assets/manual] ≥3 scenes — 6 scenes: HOOK,POINT,POINT,POINT,POINT,CTA
+PASS  [R2-BRIEF+assets/manual] traceable, no blocking issues — []
+PASS  [R2-BRIEF+assets/manual] music chosen — CALM
+PASS  [R2-BRIEF+assets/manual] sound effects planned �PASS  [R1-IDEA-factual/manual] pipeline reaches review (40s) — REVIEW: db3fe457-9382-439f-b3ca-325ef726c5a4
+PASS  [R1-IDEA-factual/manual] script has hook — Ever wondered about why cats purr?
+PASS  [R1-IDEA-factual/manual] script has CTA — Follow for more short, checked facts.
+PASS  [R1-IDEA-factual/manual] ≥3 scenes — 6 scenes: HOOK,INTRO,POINT,POINT,CTA,ENDING
+PASS  [R1-IDEA-factual/manual] traceable, no blocking issues — []
+PASS  [R1-IDEA-factual/manual] music chosen — CALM
+PASS  [R1-IDEA-factual/manual] sound effects planned — WHOOSH,,,,CHIME,
+PASS  [R1-IDEA-factual/manual] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R1-IDEA-factual/manual] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25.1dB
+PASS  [R1-IDEA-factual/manual] video SRT valid — 1
+00:00:00,000 --> 00:00:02,229
+Ever wondered about why cats
+PASS  [R1-IDEA-factual/manual] planned SRT valid
+PASS  [R1-IDEA-factual/manual] cites verified claims — 2
+PASS  [R2-BRIEF+assets/manual] classified by understanding job — FACTUAL / DRAFT
+PAPASS  [R2-BRIEF-noassets/manual] pipeline reaches review (40s) — REVIEW: 34d24761-eda2-4da8-a3f0-7f87d1ce5bb5
+PASS  [R2-BRIEF-noassets/manual] script has hook — Desk PASS  [R2-BRIEF+assets/manual] pipeline reaches review (37s) — REVIEW: 2241d517-fdeb-4b63-b846-3be49cdf3178
+PASS  [R2-BRIEF+assets/manual] script has hook — Morning stretch routine, step by step.
+PASS  [R2-BRIEF+assets/manual] script has CTA — Save this for tomorrow morning
+PASS  [R2-BRIEF+assets/manual] ≥3 scenes — 6 scenes: HOOK,POINT,POINT,POINT,POINT,CTA
+PASS  [R2-BRIEF+assets/manual] traceable, no blocking issues — []
+PASS  [R2-BRIEF+assets/manual] music chosen — CALM
+PASS  [R2-BRIEF+assets/manual] sound effects planned — WHOOSH,,,,,CHIME
+PASS  [R2-BRIEF+assets/manual] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R2-BRIEF+assets/manual] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25dB
+PASS  [R2-BRIEF+assets/manual] video SRT valid — 1
+00:00:00,000 --> 00:00:02,780
+Morning stretch routine, ste
+PASS  [R2-BRIEF+assets/manual] planned SRT valid
+PASS  [R2-BRIEF+assets/manual] all 4 steps in order — Morning stretch routine, step by step. Step 1: Neck rolls Step 2: Shoulder shrugs Step 3: Seated twist Step 4: ForwardPASS  [R3-FOOTAGE/manual] pipeline reaches review (49s) — REVIEW: d9f69d7d-40a1-435e-b361-f17e4cfad97d
+PASS  [R3-FOOTAGE/manual] script has hook — Our weekend in pictures in 4 moments.
+PASS  [R3-FOOTAGE/manual] script has CTA — Follow for more.
+PASS  [R3-FOOTAGE/manual] ≥3 scenes — 6 scenes: HOOK,POINT,POINT,POINT,POINT,CTA
+PASS  [R3-FOOTAGE/manual] traceable, no blocking issues — []
+PASS  [R3-FOOTAGE/manual] music chosen — CALM
+PASS  [R3-FOOTAGE/manual] sound effects planned — WHOOSH,,,WHOOSH,,DING
+PAPASS  [R2-BRIEF-noassets/manual] pipeline reaches review (46s) — REVIEW: 9996143d-4933-434f-8a79-b25df4b9a740
+PASS  [R2-BRIEF-noassets/manual] script has hook — Desk lunch ideas, step by step.
+PASS  [R2-BRIEF-noassets/manual] script has CTA — Try one tomorrow
+PASS  [R2-BRIEF-noassets/manual] ≥3 scenes — 5 scenes: HOOK,POINT,POINT,POINT,CTA
+PASS  [R2-BRIEF-noassets/manual] traceable, no blocking issues — []
+PASS  [R2-BRIEF-noassets/manual] music chosen — CALM
+PASS  [R2-BRIEF-noassets/manual] sound effects planned — WHOOSH,,,,CHIME
+PASS  [R2-BRIEF-noassets/manual] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R2-BRIEF-noassets/manual] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25.7dB
+PASS  [R2-BRIEF-noassets/manual] video SRT valid — 1
+00:00:00,000 --> 00:00:02,650
+Desk lunch ideas, step by st
+PASS  [R2-BRIEF-noassets/manual] planned SRT valid
+PASS  [R2-BRIEF-noassets/manual] suggests missing assets/details — ["3 of 3 scenes have no image of yours; pictures will be generated, or upload your own.","These lines state facts that are not amonPASS  [R4-KIDS/manual] pipeline reaches review (40s) — REVIEW: 67431a56-f059-403c-90d6-87cd4ee607bd
+PASS  [R4-KIDS/manual] script has hook — PipPASS  [R3-FOOTAGE/manual] pipeline reaches review (49s) — REVIEW: 28f2db72-2093-45d2-817a-69b86d26ca58
+PASS  [R3-FOOTAGE/manual] script has hook — Our weekend in pictures in 4 moments.
+PASS  [R3-FOOTAGE/manual] script has CTA — Follow for more.
+PASS  [R3-FOOTAGE/manual] ≥3 scenes — 6 scenes: HOOK,POINT,POINT,POINT,POINT,CTA
+PASS  [R3-FOOTAGE/manual] traceable, no blocking issues — []
+PASS  [R3-FOOTAGE/manual] music chosen — CALM
+PASS  [R3-FOOTAGE/manual] sound effects planned — WHOOSH,,,WHOOSH,,DING
+PASS  [R3-FOOTAGE/manual] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R3-FOOTAGE/manual] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-25.3dB
+PASS  [R3-FOOTAGE/manual] video SRT valid — 1
+00:00:00,000 --> 00:00:02,564
+Our weekend in pictures in 4
+PASS  [R3-FOOTAGE/manual] planned SRT valid
+PASS  [R3-FOOTAGE/manual] one scene per asset (plus intro/outro ok) — 9327803d-c34b-45e3-845d-1f485a7309fd,9327803d-c34b-45e3-845d-1f485a7309fd,cb894663-ba86-449a-8fca-689efcda77a8,7d30de70-9104-47db-b41f-c1aba61e4176,40ff4e5b-e149-4a05-ab5a-91a38f53f178,40ff4e5b-e149-4
+PASS  [R3-FOOTAGE/manual] shades/looks applied — VIGNETTE,WARM,WARM,WARM,WARM,WARM
+PASS  [R3-FOOTAGE/manual] no file names narrated �PASS  [R5-EXACT/manual] pipeline reaches review (37s) — REVIEW: 7ea94bba-837b-44ad-b0c7-3d4f54d4640b
+PASS  [R5-EXACT/manual] script has hook — We are opening our new bakery on Saturday.
+PASS  [R5-EXACT/manual] script has CTA — Visit us this Saturday
+PASS  [R5-EXACT/manual] ≥3 scenes — 3 scenes: HOOK,POINT,CTA
+PASS  [R5-EXACT/manual] traceable, no blocking issuePASS  [R4-KIDS/manual] pipeline reaches review (34s) — REVIEW: 164d1e39-893e-4f6a-a7cd-ffb877089cad
+PASS  [R4-KIDS/manual] script has hook — Pip wakes up with the morning sun, it is time to learn and have some fun!
+PASS  [R4-KIDS/manual] script has CTA — Bye-bye friends, it is time to go, now Brush your teeth song is what we know!
+PASS  [R4-KIDS/manual] ≥3 scenes — 4 scenes: HOOK,POINT,POINT,ENDING
+PASS  [R4-KIDS/manual] traceable, no blocking issues — []
+PASS  [R4-KIDS/manual] music chosen — NURSERY
+PASS  [R4-KIDS/manual] sound effects planned — SPARKLE,POP,SPARKLE,CHIME
+PASS  [R4-KIDS/manual] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R4-KIDS/manual] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-24.2dB
+PASS  [R4-KIDS/manual] video SRT valid — 1
+00:00:00,000 --> 00:00:04,674
+Pip wakes up with the mornin
+PASS  [R4-KIDS/manual] planned PASS  [R6-PRODUCT/manual] pipeline reaches review (65s) — REVIEW: 8db344e8-22ac-4c2b-80c0-af95edf2f827
+PASS  [R6-PRODUCT/manual] script has hook — Meet the Ridgeway Trail X.
+PASS  [R6-PRODUCT/manual] script has CTA — Book a test ride this weekend
+PASS  [R6-PRODUCT/manual] ≥3 scenes — 8 scenes: HOOK,INTRO,POINT,POINT,POINT,POINT,CTA,ENDING
+PASS  [R6-PRODUCT/manual] traceable, no blocking issues — [{"code":"NUMBER_IN_NON_FACTUAL","scene":1,"message":"Scene 2 has a number but is not marked fPASS  [R5-EXACT/manual] pipeline reaches review (49s) — REVIEW: ab8bebfe-36c6-4b1d-9f29-b0df28811191
+PASS  [R5-EXACT/manual] script has hook — We are opening our new bakery on Saturday.
+PASS  [R5-EXACT/manual] script has CTA — Visit us this Saturday
+PASS  [R5-EXACT/manual] ≥3 scenes — 3 scenes: HOOK,POINT,CTA
+PASS  [R5-EXACT/manual] traceable, no blocking issues — []
+PASS  [R5-EXACT/manual] music chosen — CALM
+PASS  [R5-EXACT/manual] sound effects planned — WHOOSH,,CHIME
+PASS  [R5-EXACT/manual] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R5-EXACT/manual] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-23.7dB
+PASS  [R5-EXACT/manual] video SRT valid — 1
+00:00:00,000 --> 00:00:02,610
+We are opening our new baker
+PASS  [R5-EXACT/manual] planned SRT valid
+PASS  [R5-EXACT/manual] narration is the exact script, word for word — ["We are opening our new bakery on Saturday.","Fresh bread from seven in the morning.","Come say hello and taste something warm."]
+PASS  [R6-PRODUCT/manual] classified by understanding job — FACTUAL / DRAFT
+PASS  [R6-PRODUCT/manual] gate blocks unverified content before research — NO_RESEARCH
+PASS  [R6-PRODUCT/manual] claims verified + snapshot passed — VERIFIED,VERIFIED,VERIFIED
+PASS  [R6-PRODUCT/manual] pipeline reaches review (46s) — REVIEW: 9f5f8410-1596-4a6d-a03b-4e0401824a9b
+PASS  [R6-PRODUCT/manual] script has hook — Meet the Ridgeway Trail X.
+PASS  [R6-PRODUCT/manual] script has CTA — Book a test ride this weekend
+PASS  [R6-PRODUCT/manual] ≥3 scenes — 8 scenes: HOOK,INTRO,POINT,POINT,POINT,POINT,CTA,ENDING
+PASS  [R6-PRODUCT/manual] traceable, no blocking issues — [{"code":"NUMBER_IN_NON_FACTUAL","scene":1,"message":"Scene 2 has a number but is not marked factual; link it to a claim if it states a fact","severity":"warning"},{"code":"NUMBER_IN_NON_FACTUAL","sce
+PASS  [R6-PRODUCT/manual] music chosen — EPIC
+PASS  [R6-PRODUCT/manual] sound effects planned — DRUM,,WHOOSH,WHOOSH,WHOOSH,POP,DING,
+PASS  [R6-PRODUCT/manual] video READY + validation passed — {"checks":[{"name":"container","detail":"mov,mp4,m4a,3gp,3g2,mj2","passed":true},{"name":"video codec","detail":"h264","passed":true},{"name":"dimensi
+PASS  [R6-PRODUCT/manual] mp4 has video+audio, audible — 1080x1920 audio=aac mean=-24dB
+PASS  [R6-PRODUCT/manual] video SRT valid — 1
+00:00:00,000 --> 00:00:01,832
+Meet the Ridgeway Trail X.
+
+
+PASS  [R6-PRODUCT/manual] planned SRT valid
+PASS  [R6-PRODUCT/manual] product name in hook — Meet the Ridgeway Trail X.
+PASS  [R6-PRODUCT/manual] every highlight covered — Meet the Ridgeway Trail X. 3 things to know about the Ridgeway Trail X. The Ridgeway Trail X has an adjustable seat height. The Ridgeway Trail X has tubeless spoked wheels. The Ridgeway Trail X has tw
+PASS  [R6-PRODUCT/manual] price shown with its date
+PASS  [R6-PRODUCT/manual] CTA URL on screen — Meet the Ridgeway Trail X. |  |  |  |  | from $8,999 (Dec 2026) | Book a test ride this weekend | example.com/trail-x
+PASS  [R6-PRODUCT/manual] energetic music — EPIC
+
+257/257 checks passed
+EXIT 0

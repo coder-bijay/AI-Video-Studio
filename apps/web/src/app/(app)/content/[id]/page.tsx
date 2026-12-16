@@ -2,11 +2,12 @@
 
 import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
-import { ErrorState, LoadingState } from '@/components/ui/states';
+import { LoadingState } from '@/components/ui/states';
 import { useSetFactCheck } from '@/features/briefs/api';
 import { BriefPanel } from '@/features/briefs/brief-panel';
 import { FactCheckSwitch } from '@/features/briefs/fact-check-switch';
 import { PipelineStepper } from '@/features/progress/pipeline-stepper';
+import { LoadError } from '@/features/projects/load-error';
 import { useContentItem } from '@/features/projects/api';
 import { ClassifyNotice } from '@/features/projects/classify-notice';
 import { ResearchStudio } from '@/features/research/research-studio';
@@ -18,9 +19,7 @@ export default function ContentItemPage() {
   const item = useContentItem(id);
   if (item.isPending) return <LoadingState label="Loading content idea" />;
   if (item.isError)
-    return (
-      <ErrorState message="Could not load this content idea." onRetry={() => void item.refetch()} />
-    );
+    return <LoadError error={item.error} what="content idea" onRetry={() => void item.refetch()} />;
   const c = item.data;
   return (
     <>

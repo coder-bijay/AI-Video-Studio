@@ -49,7 +49,7 @@ export const apiEnvSchema = baseEnvSchema
     /** Concurrent refreshes with the same token inside this window are a race, not theft. */
     REFRESH_REUSE_GRACE_SEC: z.coerce.number().int().min(0).max(60).default(10),
     /** Defaults to true in production. Secure cookies also get __Host- / __Secure- prefixes. */
-    COOKIE_SECURE: bool.optional(),
+    COOKIE_SECURE: blank(bool.optional()),
     TRUST_PROXY: z.string().default('loopback'),
     /** Number of proxies in front of the API (e.g. 2 for Vercel → Render). Wins over TRUST_PROXY. */
     TRUST_PROXY_HOPS: blank(z.coerce.number().int().min(0).max(10).optional()),

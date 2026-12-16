@@ -1,0 +1,25 @@
+✓ PASS            AUTH-01 Unauthenticated API request is refused (401) — 401 UNAUTHORIZED
+✓ PASS            AUTH-02 Login without CSRF token is refused — 403 CSRF_INVALID
+✓ PASS            AUTH-03 Wrong password and unknown e-mail give the same error — 401/401 "Invalid email or password"
+✓ PASS            AUTH-04 Empty / malformed login payload is validated (400) — 400 VALIDATION_FAILED
+✓ PASS            AUTH-05 Login, /auth/me, cookies HttpOnly + SameSite — me=qa-a@example.test; cookies: uvs_at=…; Max-Age=…; Path=…; Expires=…; HttpOnly; SameSite=…; Max-Age=…; Path=…; Expires=…; HttpOnly; SameSite=Lax
+✓ PASS            AUTH-06 Session persists across "page refresh" via refresh token rotation — refresh 200, me 200
+✓ PASS            AUTH-07 Tampered / expired access token is refused — 401
+✓ PASS            AUTH-08 Logout ends the session; old cookies no longer work — me 401, refresh 401
+✗ FAIL            AUTH-09 Concurrent sessions (two logins of one user) both work — Error: login qa-a@example.test → 429 {"code":"RATE_LIMITED","message":"ThrottlerException: Too Many Requests","requestId":"8d82aa3f-1539-4c5b-8ded-3e35d50d0a9e"} |     at Session.login (file:///home/u
+✗ FAIL            AUTH-10 Refresh token replay after rotation revokes the session — Error: login qa-a@example.test → 429 {"code":"RATE_LIMITED","message":"ThrottlerException: Too Many Requests","requestId":"987fd1b7-f1aa-42a5-9e49-b584544e77e9"} |     at Session.login (file:///home/u
+✓ PASS            AUTH-11 Profile update (display name) and validation — 200, empty → 400
+∅ NOT_IMPLEMENTED AUTH-12 Self-service registration / sign-up — No /auth/register; users come from the create-user CLI or ADMIN_EMAIL at deploy (by design: "no public sign-up").
+∅ NOT_IMPLEMENTED AUTH-13 Password reset (forgot password) — No endpoint or page; only `user:create` CLI / ADMIN_RESET_PASSWORD on the server.
+∅ NOT_IMPLEMENTED AUTH-14 Change password from Settings — PATCH /users/me accepts displayName/timezone only.
+✓ PASS            AUTH-15 Login rate limit per IP — 429,429,429,429,429,429,429,429,429,429,429,429,429,429
+file:///home/user/ai-video-studio/infrastructure/scripts/qa-audit/lib.mjs:46
+    if (r.status >= 400) throw new Error(`${method} ${path} → ${r.status} ${r.text.slice(0, 300)}`);
+                               ^
+
+Error: POST /projects → 400 {"code":"VALIDATION_FAILED","message":"Category: Invalid option: expected one of \"AUTOMOTIVE_PRODUCTS\"|\"ANIMALS_NATURE\"|\"CHILDRENS_EDUCATION\"|\"SCIENCE_TECHNOLOGY\"|\"HISTORY_CULTURE\"|\"ENTERTAINMENT_LIFESTYLE\"|\"FICTION_STORYTELLING\"|\"OTHER\"","details":[{"path":"category","message":"Inva
+    at Session.call (file:///home/user/ai-video-studio/infrastructure/scripts/qa-audit/lib.mjs:46:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///home/user/ai-video-studio/infrastructure/scripts/qa-audit/audit.mjs:207:15
+
+Node.js v22.23.5

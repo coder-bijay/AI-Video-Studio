@@ -17,7 +17,13 @@ import {
 } from '@uvs/video-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryStorage, resetDb } from '../test-utils.js';
-import { createRenderHandler, echoesNarration, lyricLines, songSections } from './render.js';
+import {
+  closeOpenVideo,
+  createRenderHandler,
+  echoesNarration,
+  lyricLines,
+  songSections,
+} from './render.js';
 
 const hasEspeak = (() => {
   try {
@@ -625,6 +631,72 @@ describe('video.render handler (P09-WK-01..07)', () => {
       usage.every((u) => u.unit === 'seconds' && u.contentItemId === s.video.contentItemId),
     ).toBe(true);
   }, 90_000);
+
+  it('closes a render cancelled before it starts, so the item can be rendered again (QA audit)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['TEMPLATE']);
+    await prisma.video.update({ where: { id: s.video.id }, data: { status: 'QUEUED' } });
+    await prisma.generationJob.update({ where: { id: s.gj.id }, data: { status: 'CANCELLED' } });
+    const out = await createRenderHandler({
+      prisma,
+      storage,
+      adapters: adapters(),
+      logger,
+      tempDir,
+    })(fakeJob(s.payload(s.gj.id)), undefined);
+    expect(out).toEqual({ skipped: 'CANCELLED' });
+    const v = await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } });
+    expect([v.status, v.error]).toEqual(['FAILED', 'Cancelled']);
+    const j = await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } });
+    expect(j.status).toBe('CANCELLED');
+  });
+
+  it('keeps nothing from a render cancelled while it runs, and never reports it finished (QA audit)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['TEMPLATE', 'TEMPLATE']);
+    // The person presses Cancel once the scenes are being rendered (the first media file is read).
+    const read = storage.getBytes.bind(storage);
+    storage.getBytes = async (key: string) => {
+      await prisma.generationJob.update({ where: { id: s.gj.id }, data: { status: 'CANCELLED' } });
+      return read(key);
+    };
+    const job = fakeJob(s.payload(s.gj.id));
+    await createRenderHandler({ prisma, storage, adapters: adapters(), logger, tempDir })(
+      job,
+      undefined,
+    );
+    const v = await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } });
+    expect([v.status, v.error, v.outputAssetId]).toEqual(['FAILED', 'Cancelled', null]);
+    const j = await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } });
+    expect(j.status).toBe('CANCELLED');
+    expect(existsSync(join(tempDir, 'videos', s.video.id))).toBe(false);
+  });
+
+  it('closes the video of a render whose job died, so it does not stay "rendering" (QA review)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['TEMPLATE']);
+    await prisma.video.update({ where: { id: s.video.id }, data: { status: 'RENDERING' } });
+    await prisma.contentItem.update({
+      where: { id: s.video.contentItemId },
+      data: { status: 'PRODUCING' },
+    });
+    await closeOpenVideo(prisma, s.video.ownerId, s.video.id, 'set aside');
+    const v = await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } });
+    expect([v.status, v.error]).toEqual(['FAILED', 'set aside']);
+    const item = await prisma.contentItem.findUniqueOrThrow({
+      where: { id: s.video.contentItemId },
+    });
+    expect(item.status).toBe('DRAFT');
+    // A finished video is never touched.
+    await prisma.video.update({
+      where: { id: s.video.id },
+      data: { status: 'READY', error: null },
+    });
+    await closeOpenVideo(prisma, s.video.ownerId, s.video.id, 'set aside');
+    expect((await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } })).status).toBe(
+      'READY',
+    );
+  });
 
   it('fails clearly when AI animation is requested without a provider', async () => {
     const storage = new MemoryStorage();

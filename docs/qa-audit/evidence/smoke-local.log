@@ -1,0 +1,17 @@
+• health … ok (0.1s)
+• sign in … ok (0.1s)
+• create project … ok (0.0s)
+• factual prompt → understanding … ok (1.6s)
+• gate blocks a script before research … ok (0.0s)
+• research … ok (3.1s)
+• verify claims … ok (1.6s)
+• script … ok (1.6s)
+• voice, images and subtitles … ok (4.6s)
+• render … ok (18.2s)
+• publishing refused before approval … ok (0.0s)
+• approve exact revision … ok (0.1s)
+  (SMOKE_SKIP_PUBLISH=1: stopping before publishing)
+• autopilot prompt → understanding … ok (1.6s)
+• autopilot reaches review on its own … ok (69.7s)
+
+SMOKE PASSED in 102.2s — item 0b9ddd45-e68e-45c6-b4c4-d8e807fa4a02, video 6bbfd28f-b94e-469b-9991-b9de989ba7ea r1

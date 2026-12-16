@@ -8,6 +8,7 @@ import { ErrorState, LoadingState, PageHeader } from '@/components/ui/states';
 import { useConversations, useCreateConversation } from '@/features/chat/api';
 import { Thread } from '@/features/chat/thread';
 import { useProject } from '@/features/projects/api';
+import { LoadError } from '@/features/projects/load-error';
 import { formatDate } from '@/lib/labels';
 
 function ChatPage() {
@@ -22,7 +23,7 @@ function ChatPage() {
   if (project.isPending) return <LoadingState label="Loading project" />;
   if (project.isError)
     return (
-      <ErrorState message="Could not load the project." onRetry={() => void project.refetch()} />
+      <LoadError error={project.error} what="project" onRetry={() => void project.refetch()} />
     );
   const p = project.data;
   const archived = p.status === 'ARCHIVED';

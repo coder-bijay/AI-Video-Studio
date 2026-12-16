@@ -1,8 +1,9 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { ErrorState, LoadingState, StudioIntro } from '@/components/ui/states';
+import { LoadingState, StudioIntro } from '@/components/ui/states';
 import { MediaStudio } from '@/features/media/media-studio';
+import { LoadError } from '@/features/projects/load-error';
 import { useContentItem } from '@/features/projects/api';
 
 export default function MediaStudioPage() {
@@ -10,9 +11,7 @@ export default function MediaStudioPage() {
   const item = useContentItem(id);
   if (item.isPending) return <LoadingState label="Loading" />;
   if (item.isError)
-    return (
-      <ErrorState message="Could not load this content idea." onRetry={() => void item.refetch()} />
-    );
+    return <LoadError error={item.error} what="content idea" onRetry={() => void item.refetch()} />;
   return (
     <>
       <StudioIntro

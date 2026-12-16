@@ -37,6 +37,7 @@ export type ContentItemMinAggregateOutputType = {
   status: $Enums.ContentItemStatus | null
   mode: $Enums.VideoMode | null
   factCheck: boolean | null
+  sourceMessageId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -54,6 +55,7 @@ export type ContentItemMaxAggregateOutputType = {
   status: $Enums.ContentItemStatus | null
   mode: $Enums.VideoMode | null
   factCheck: boolean | null
+  sourceMessageId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -73,6 +75,7 @@ export type ContentItemCountAggregateOutputType = {
   mode: number
   brief: number
   factCheck: number
+  sourceMessageId: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -92,6 +95,7 @@ export type ContentItemMinAggregateInputType = {
   status?: true
   mode?: true
   factCheck?: true
+  sourceMessageId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -109,6 +113,7 @@ export type ContentItemMaxAggregateInputType = {
   status?: true
   mode?: true
   factCheck?: true
+  sourceMessageId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -128,6 +133,7 @@ export type ContentItemCountAggregateInputType = {
   mode?: true
   brief?: true
   factCheck?: true
+  sourceMessageId?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -220,6 +226,7 @@ export type ContentItemGroupByOutputType = {
   mode: $Enums.VideoMode
   brief: runtime.JsonValue
   factCheck: boolean
+  sourceMessageId: string | null
   createdAt: Date
   updatedAt: Date
   _count: ContentItemCountAggregateOutputType | null
@@ -260,6 +267,7 @@ export type ContentItemWhereInput = {
   mode?: Prisma.EnumVideoModeFilter<"ContentItem"> | $Enums.VideoMode
   brief?: Prisma.JsonFilter<"ContentItem">
   factCheck?: Prisma.BoolFilter<"ContentItem"> | boolean
+  sourceMessageId?: Prisma.UuidNullableFilter<"ContentItem"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -289,6 +297,7 @@ export type ContentItemOrderByWithRelationInput = {
   mode?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   factCheck?: Prisma.SortOrder
+  sourceMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   owner?: Prisma.UserOrderByWithRelationInput
@@ -305,6 +314,7 @@ export type ContentItemOrderByWithRelationInput = {
 
 export type ContentItemWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  sourceMessageId?: string
   AND?: Prisma.ContentItemWhereInput | Prisma.ContentItemWhereInput[]
   OR?: Prisma.ContentItemWhereInput[]
   NOT?: Prisma.ContentItemWhereInput | Prisma.ContentItemWhereInput[]
@@ -333,7 +343,7 @@ export type ContentItemWhereUniqueInput = Prisma.AtLeast<{
   assets?: Prisma.AssetListRelationFilter
   videos?: Prisma.VideoListRelationFilter
   approvals?: Prisma.ApprovalListRelationFilter
-}, "id">
+}, "id" | "sourceMessageId">
 
 export type ContentItemOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -350,6 +360,7 @@ export type ContentItemOrderByWithAggregationInput = {
   mode?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   factCheck?: Prisma.SortOrder
+  sourceMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ContentItemCountOrderByAggregateInput
@@ -375,6 +386,7 @@ export type ContentItemScalarWhereWithAggregatesInput = {
   mode?: Prisma.EnumVideoModeWithAggregatesFilter<"ContentItem"> | $Enums.VideoMode
   brief?: Prisma.JsonWithAggregatesFilter<"ContentItem">
   factCheck?: Prisma.BoolWithAggregatesFilter<"ContentItem"> | boolean
+  sourceMessageId?: Prisma.UuidNullableWithAggregatesFilter<"ContentItem"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ContentItem"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ContentItem"> | Date | string
 }
@@ -392,6 +404,7 @@ export type ContentItemCreateInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -421,6 +434,7 @@ export type ContentItemUncheckedCreateInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -446,6 +460,7 @@ export type ContentItemUpdateInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -475,6 +490,7 @@ export type ContentItemUncheckedUpdateInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -502,6 +518,7 @@ export type ContentItemCreateManyInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -519,6 +536,7 @@ export type ContentItemUpdateManyMutationInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -538,6 +556,7 @@ export type ContentItemUncheckedUpdateManyInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -567,6 +586,7 @@ export type ContentItemCountOrderByAggregateInput = {
   mode?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   factCheck?: Prisma.SortOrder
+  sourceMessageId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -584,6 +604,7 @@ export type ContentItemMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   mode?: Prisma.SortOrder
   factCheck?: Prisma.SortOrder
+  sourceMessageId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -601,6 +622,7 @@ export type ContentItemMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   mode?: Prisma.SortOrder
   factCheck?: Prisma.SortOrder
+  sourceMessageId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -859,6 +881,7 @@ export type ContentItemCreateWithoutOwnerInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutContentItemsInput
@@ -886,6 +909,7 @@ export type ContentItemUncheckedCreateWithoutOwnerInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -942,6 +966,7 @@ export type ContentItemScalarWhereInput = {
   mode?: Prisma.EnumVideoModeFilter<"ContentItem"> | $Enums.VideoMode
   brief?: Prisma.JsonFilter<"ContentItem">
   factCheck?: Prisma.BoolFilter<"ContentItem"> | boolean
+  sourceMessageId?: Prisma.UuidNullableFilter<"ContentItem"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ContentItem"> | Date | string
 }
@@ -959,6 +984,7 @@ export type ContentItemCreateWithoutProjectInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -986,6 +1012,7 @@ export type ContentItemUncheckedCreateWithoutProjectInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1037,6 +1064,7 @@ export type ContentItemCreateWithoutMotorcyclesInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1065,6 +1093,7 @@ export type ContentItemUncheckedCreateWithoutMotorcyclesInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   contextSnapshots?: Prisma.ContextSnapshotUncheckedCreateNestedManyWithoutContentItemInput
@@ -1105,6 +1134,7 @@ export type ContentItemUpdateWithoutMotorcyclesInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1133,6 +1163,7 @@ export type ContentItemUncheckedUpdateWithoutMotorcyclesInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   contextSnapshots?: Prisma.ContextSnapshotUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1157,6 +1188,7 @@ export type ContentItemCreateWithoutContextSnapshotsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1185,6 +1217,7 @@ export type ContentItemUncheckedCreateWithoutContextSnapshotsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1225,6 +1258,7 @@ export type ContentItemUpdateWithoutContextSnapshotsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1253,6 +1287,7 @@ export type ContentItemUncheckedUpdateWithoutContextSnapshotsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1277,6 +1312,7 @@ export type ContentItemCreateWithoutConversationsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1305,6 +1341,7 @@ export type ContentItemUncheckedCreateWithoutConversationsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1345,6 +1382,7 @@ export type ContentItemUpdateWithoutConversationsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1373,6 +1411,7 @@ export type ContentItemUncheckedUpdateWithoutConversationsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1397,6 +1436,7 @@ export type ContentItemCreateWithoutResearchReportsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1425,6 +1465,7 @@ export type ContentItemUncheckedCreateWithoutResearchReportsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1465,6 +1506,7 @@ export type ContentItemUpdateWithoutResearchReportsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1493,6 +1535,7 @@ export type ContentItemUncheckedUpdateWithoutResearchReportsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1517,6 +1560,7 @@ export type ContentItemCreateWithoutScriptsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1545,6 +1589,7 @@ export type ContentItemUncheckedCreateWithoutScriptsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1585,6 +1630,7 @@ export type ContentItemUpdateWithoutScriptsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1613,6 +1659,7 @@ export type ContentItemUncheckedUpdateWithoutScriptsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1637,6 +1684,7 @@ export type ContentItemCreateWithoutAssetsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1665,6 +1713,7 @@ export type ContentItemUncheckedCreateWithoutAssetsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1705,6 +1754,7 @@ export type ContentItemUpdateWithoutAssetsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1733,6 +1783,7 @@ export type ContentItemUncheckedUpdateWithoutAssetsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1757,6 +1808,7 @@ export type ContentItemCreateWithoutVideosInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1785,6 +1837,7 @@ export type ContentItemUncheckedCreateWithoutVideosInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1825,6 +1878,7 @@ export type ContentItemUpdateWithoutVideosInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1853,6 +1907,7 @@ export type ContentItemUncheckedUpdateWithoutVideosInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1877,6 +1932,7 @@ export type ContentItemCreateWithoutApprovalsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutContentItemsInput
@@ -1905,6 +1961,7 @@ export type ContentItemUncheckedCreateWithoutApprovalsInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedCreateNestedManyWithoutContentItemInput
@@ -1945,6 +2002,7 @@ export type ContentItemUpdateWithoutApprovalsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -1973,6 +2031,7 @@ export type ContentItemUncheckedUpdateWithoutApprovalsInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -1998,6 +2057,7 @@ export type ContentItemCreateManyOwnerInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -2015,6 +2075,7 @@ export type ContentItemUpdateWithoutOwnerInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutContentItemsNestedInput
@@ -2042,6 +2103,7 @@ export type ContentItemUncheckedUpdateWithoutOwnerInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -2068,6 +2130,7 @@ export type ContentItemUncheckedUpdateManyWithoutOwnerInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -2086,6 +2149,7 @@ export type ContentItemCreateManyProjectInput = {
   mode?: $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: boolean
+  sourceMessageId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -2103,6 +2167,7 @@ export type ContentItemUpdateWithoutProjectInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutContentItemsNestedInput
@@ -2130,6 +2195,7 @@ export type ContentItemUncheckedUpdateWithoutProjectInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   motorcycles?: Prisma.ContentItemMotorcycleUncheckedUpdateManyWithoutContentItemNestedInput
@@ -2156,6 +2222,7 @@ export type ContentItemUncheckedUpdateManyWithoutProjectInput = {
   mode?: Prisma.EnumVideoModeFieldUpdateOperationsInput | $Enums.VideoMode
   brief?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   factCheck?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -2269,6 +2336,7 @@ export type ContentItemSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   mode?: boolean
   brief?: boolean
   factCheck?: boolean
+  sourceMessageId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2299,6 +2367,7 @@ export type ContentItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   mode?: boolean
   brief?: boolean
   factCheck?: boolean
+  sourceMessageId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2320,6 +2389,7 @@ export type ContentItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   mode?: boolean
   brief?: boolean
   factCheck?: boolean
+  sourceMessageId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2341,11 +2411,12 @@ export type ContentItemSelectScalar = {
   mode?: boolean
   brief?: boolean
   factCheck?: boolean
+  sourceMessageId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ContentItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "projectId" | "title" | "prompt" | "topic" | "contentType" | "category" | "riskLevel" | "languages" | "status" | "mode" | "brief" | "factCheck" | "createdAt" | "updatedAt", ExtArgs["result"]["contentItem"]>
+export type ContentItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ownerId" | "projectId" | "title" | "prompt" | "topic" | "contentType" | "category" | "riskLevel" | "languages" | "status" | "mode" | "brief" | "factCheck" | "sourceMessageId" | "createdAt" | "updatedAt", ExtArgs["result"]["contentItem"]>
 export type ContentItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
@@ -2417,6 +2488,11 @@ export type $ContentItemPayload<ExtArgs extends runtime.Types.Extensions.Interna
      * gate applies unchanged; when off, the AI writes facts under careful-fact rules.
      */
     factCheck: boolean
+    /**
+     * The chat reply this item was created from, so pressing "Create content item" twice (or after
+     * a reload) returns the same item instead of a duplicate.
+     */
+    sourceMessageId: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["contentItem"]>
@@ -2866,6 +2942,7 @@ export interface ContentItemFieldRefs {
   readonly mode: Prisma.FieldRef<"ContentItem", 'VideoMode'>
   readonly brief: Prisma.FieldRef<"ContentItem", 'Json'>
   readonly factCheck: Prisma.FieldRef<"ContentItem", 'Boolean'>
+  readonly sourceMessageId: Prisma.FieldRef<"ContentItem", 'String'>
   readonly createdAt: Prisma.FieldRef<"ContentItem", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"ContentItem", 'DateTime'>
 }
