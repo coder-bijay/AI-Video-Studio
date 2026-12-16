@@ -1,9 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
+import { KIDS_IMAGE_STYLE, originalImagePrompt } from '@uvs/shared-types';
 import { ESPEAK_VOICES, EspeakVoiceAdapter } from './espeak.js';
 import { createMediaAdapters } from './factory.js';
-import { IllustrationImageAdapter, themeFor } from './illustration.js';
+import {
+  drawIllustration,
+  IllustrationImageAdapter,
+  subjectFor,
+  themeFor,
+} from './illustration.js';
 import { sniffMime } from './sniff.js';
 import { synthWav, wavDuration } from './wav.js';
 
@@ -100,6 +106,24 @@ describe('IllustrationImageAdapter', () => {
     expect(themeFor('Fish swimming in the ocean near a city')).toBe('sea');
     expect(themeFor('Snowy Himalaya mountains at dawn')).toBe('snow');
     expect(themeFor('Busy city street at sunset')).toBe('city');
+  });
+
+  it('draws the subject the scene is about, in its own setting (QA: parrots showed a city)', () => {
+    expect(subjectFor('A colourful parrot in the canopy')).toBe('bird');
+    expect(subjectFor('Parrots for children')).toBe('bird');
+    expect(subjectFor('How bees make honey')).toBe('bee');
+    expect(subjectFor('A red car racing')).toBe('car');
+    expect(subjectFor('Calm sunset over hills')).toBeNull();
+    // No setting named: the subject's own.
+    expect(themeFor('A colourful parrot in the canopy')).toBe('forest');
+    expect(themeFor('A turtle resting')).toBe('sea');
+    // The kids' house look and the originality rule are not read as the scene.
+    const kids = originalImagePrompt('A colourful parrot in the canopy', KIDS_IMAGE_STYLE);
+    expect([themeFor(kids), subjectFor(kids)]).toEqual(['forest', 'bird']);
+    // The subject changes the picture.
+    const plain = drawIllustration('green hills', 64, 96, 1);
+    const withBird = drawIllustration('green hills with a parrot', 64, 96, 1);
+    expect(Buffer.from(plain).equals(Buffer.from(withBird))).toBe(false);
   });
 
   it('never fetches anything', async () => {
