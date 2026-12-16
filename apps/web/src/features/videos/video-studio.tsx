@@ -69,6 +69,7 @@ export const REVIEW_TONE = {
   SUPERSEDED: 'neutral',
 } as const;
 const PRESET_LABEL: Record<string, string> = OUTPUT_PRESET_LABELS;
+const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
 interface IncompleteDetails {
   missing?: { scene: number; role: string }[];
@@ -127,7 +128,30 @@ function RenderPanel({ itemId, scriptId }: { itemId: string; scriptId: string })
   const id = versionId ?? versions.data?.[0]?.id ?? null;
   const plan = useMediaPlan(id);
   if (versions.isPending || (id && plan.isPending)) return <LoadingState />;
-  if (!id || !plan.data) return null;
+  // Never leave the page blank: say what is missing or what the server answered.
+  if (versions.isError)
+    return (
+      <ErrorState
+        message={errText(versions.error, 'Could not load the script versions.')}
+        onRetry={() => void versions.refetch()}
+      />
+    );
+  if (!id)
+    return (
+      <EmptyState
+        icon="clipboard"
+        title="No script version yet"
+        description="Write or save a script version first."
+      />
+    );
+  if (plan.isError || !plan.data)
+    return (
+      <ErrorState
+        title="Could not load the scenes and media for rendering"
+        message={errText(plan.error, 'Try again, or open the Media step to check the scenes.')}
+        onRetry={() => void plan.refetch()}
+      />
+    );
   return (
     <section
       aria-labelledby="render-h"
@@ -146,7 +170,7 @@ function RenderPanel({ itemId, scriptId }: { itemId: string; scriptId: string })
             }}
             className={`mt-1 ${input}`}
           >
-            {versions.data?.map((v) => (
+            {versions.data.map((v) => (
               <option key={v.id} value={v.id}>
                 v{v.version}
                 {v.traceable ? '' : ' · has blocking issues'}
@@ -574,8 +598,19 @@ function Revisions({ itemId }: { itemId: string }) {
   const videos = useVideos(itemId);
   const [open, setOpen] = useState<string | null>(null);
   if (videos.isPending) return <LoadingState label="Loading renders" />;
-  if (videos.isError) return <ErrorState message="Could not load renders." />;
-  if (!videos.data.length) return null;
+  if (videos.isError)
+    return (
+      <ErrorState
+        message={errText(videos.error, 'Could not load renders.')}
+        onRetry={() => void videos.refetch()}
+      />
+    );
+  if (!videos.data.length)
+    return (
+      <p className="text-sm text-zinc-500">
+        No video has been rendered for this content yet. Press Render above to make one.
+      </p>
+    );
   const openId = open ?? videos.data[0]?.id ?? null;
   return (
     <section aria-labelledby="revisions-h" className="space-y-3">
@@ -643,7 +678,13 @@ function RevisionRow({
 function RevisionDetail({ id }: { id: string }) {
   const v = useVideo(id);
   if (v.isPending) return <LoadingState />;
-  if (v.isError) return <ErrorState message="Could not load this revision." />;
+  if (v.isError)
+    return (
+      <ErrorState
+        message={errText(v.error, 'Could not load this revision.')}
+        onRetry={() => void v.refetch()}
+      />
+    );
   const d = v.data;
   return (
     <div className="grid grid-cols-1 gap-4 border-t border-zinc-200 p-3 md:grid-cols-[minmax(0,20rem)_1fr] dark:border-zinc-800">
@@ -657,6 +698,11 @@ function RevisionDetail({ id }: { id: string }) {
             >
               Review and approve
             </Link>
+          ) : null}
+          {d.status === 'READY' && !d.downloadUrl ? (
+            <span className="text-amber-700 dark:text-amber-300">
+              The video file is not available for download right now. Reload the page to try again.
+            </span>
           ) : null}
           {d.downloadUrl ? (
             <a
