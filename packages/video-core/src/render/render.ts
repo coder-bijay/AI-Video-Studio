@@ -27,7 +27,10 @@ export async function renderSceneClip(
 ): Promise<void> {
   const frames = Math.round(duration * o.fps);
   const grade = shadeFilter(shade);
-  const graded = (vf: string) => (grade ? `${vf},${grade},format=yuv420p` : vf);
+  // Photos (JPEG) are full range ("yuvj420p"): convert to the standard limited range every
+  // player and platform expects, or the output fails the pixel-format check (QA: uploaded photo).
+  const graded = (vf: string) =>
+    `${grade ? `${vf},${grade}` : vf},scale=out_range=tv,format=yuv420p`;
   const encode = [
     '-c:v',
     'libx264',
@@ -37,6 +40,8 @@ export async function renderSceneClip(
     '18',
     '-pix_fmt',
     'yuv420p',
+    '-color_range',
+    'tv',
     '-an',
   ];
   if (input.kind === 'image') {
@@ -197,6 +202,8 @@ export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Prom
     '20',
     '-pix_fmt',
     'yuv420p',
+    '-color_range',
+    'tv',
     '-r',
     s(output.fps),
     '-g',

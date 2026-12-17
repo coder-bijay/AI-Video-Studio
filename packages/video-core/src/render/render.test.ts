@@ -177,6 +177,32 @@ describe('render (real FFmpeg, small output)', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  it('turns a full-range JPEG photo into a standard yuv420p clip (QA: uploaded photo failed "pixel format")', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const jpg = join(dir, 'photo.jpg');
+    execFileSync('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-i',
+      join(dir, 'a.png'),
+      '-pix_fmt',
+      'yuvj420p',
+      jpg,
+    ]);
+    const pix = async (f: string) =>
+      (await probe(f)).streams.find((x) => x.codec_type === 'video')?.pix_fmt;
+    expect(await pix(jpg)).toBe('yuvj420p');
+    for (const [kind, path] of [
+      ['image', jpg],
+      ['video', jpg],
+    ] as const) {
+      const out = join(dir, `jpeg-${kind}.mp4`);
+      await renderSceneClip({ kind, path }, 1, 'zoom-in', out, o);
+      expect(await pix(out)).toBe('yuv420p');
+    }
+  });
+
   it('renders mixed scenes with a transition, narration and captions, and passes checks (AC-09.1/3)', async () => {
     const motion = new FfmpegMockMotionAdapter();
     const clip = await motion.animate({
