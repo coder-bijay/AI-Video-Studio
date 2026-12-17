@@ -7,9 +7,12 @@ import { createMediaAdapters } from './factory.js';
 import {
   drawIllustration,
   IllustrationImageAdapter,
+  SUBJECT_BAND,
   subjectFor,
+  subjectLayout,
   themeFor,
 } from './illustration.js';
+import { SAFE_AREA } from '../render/ass.js';
 import { sniffMime } from './sniff.js';
 import { synthWav, wavDuration } from './wav.js';
 
@@ -124,6 +127,43 @@ describe('IllustrationImageAdapter', () => {
     const plain = drawIllustration('green hills', 64, 96, 1);
     const withBird = drawIllustration('green hills with a parrot', 64, 96, 1);
     expect(Buffer.from(plain).equals(Buffer.from(withBird))).toBe(false);
+  });
+
+  it('keeps one colour for a character across scenes (QA: the ginger cat was orange, grey, yellow)', () => {
+    const scenes = [
+      'A fluffy ginger cat sitting on a sunny windowsill',
+      'A happy cat curled up in a soft blanket',
+      'A cat resting quietly, eyes half closed',
+      'A cat being gently petted',
+    ];
+    // The character's description decides it: ginger is the first cat palette.
+    const look = 'Ginger Cat: A soft, fluffy ginger cat with watercolour textures.';
+    expect(scenes.map((p) => subjectLayout(p, 540, 960, 123, look)?.palette)).toEqual([0, 0, 0, 0]);
+    // Without one, the project's seed decides, the same for every scene.
+    const bySeed = new Set(scenes.slice(1).map((p) => subjectLayout(p, 540, 960, 77)?.palette));
+    expect(bySeed.size).toBe(1);
+    // A colour named in the scene itself still wins.
+    expect(subjectLayout('A grey cat on a wall', 540, 960, 123, look)?.palette).toBe(1);
+  });
+
+  it('keeps the subject clear of the title card and the captions, in portrait and landscape', () => {
+    for (const [w, h] of [
+      [540, 960],
+      [960, 540],
+      [720, 720],
+    ] as const) {
+      for (const p of ['A cat playing', 'A puppy running', 'A parrot in the canopy']) {
+        for (const seed of [1, 2, 3, 4, 5]) {
+          const l = subjectLayout(p, w, h, seed);
+          expect(l).not.toBeNull();
+          // Below the scene's on-screen text, above the centred title (50 %) and the captions.
+          expect(l!.top).toBeGreaterThanOrEqual(SUBJECT_BAND.top - 0.001);
+          expect(l!.bottom).toBeLessThanOrEqual(0.46);
+          expect(l!.bottom).toBeLessThan(1 - SAFE_AREA.captionBottom - 0.15);
+        }
+      }
+    }
+    expect(subjectLayout('Calm sunset over hills', 540, 960, 1)).toBeNull();
   });
 
   it('never fetches anything', async () => {

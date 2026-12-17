@@ -16,8 +16,10 @@ export interface Subject {
   words: string[];
   /** The setting it belongs in, used when the prompt names none. */
   theme: string;
-  /** Shapes, back to front, for one palette picked by the scene's hash. */
+  /** Shapes, back to front, for one palette (see `paletteFor`). */
   draw: (pick: number) => Shape[];
+  /** Colour words naming each palette, in palette order ("ginger" → the first cat). */
+  tones?: string[][];
 }
 
 const PARROT: [RGB, RGB, RGB][] = [
@@ -190,6 +192,11 @@ export const SUBJECTS: Subject[] = [
     name: 'cat',
     theme: 'meadow',
     words: ['cat', 'cats', 'kitten', 'kitty', 'lion', 'tiger', 'leopard'],
+    tones: [
+      ['ginger', 'orange', 'marmalade', 'tabby', 'tiger'],
+      ['grey', 'gray', 'silver', 'blue', 'smoky'],
+      ['golden', 'yellow', 'cream', 'sandy', 'lion', 'leopard'],
+    ],
     draw: (n) => {
       const c = at<RGB>(
         [
@@ -214,6 +221,11 @@ export const SUBJECTS: Subject[] = [
     name: 'dog',
     theme: 'meadow',
     words: ['dog', 'dogs', 'puppy', 'puppies', 'wolf', 'fox'],
+    tones: [
+      ['brown', 'tan', 'fox', 'red'],
+      ['cream', 'white', 'golden', 'beige', 'blonde'],
+      ['dark', 'chocolate', 'black', 'wolf'],
+    ],
     draw: (n) => {
       const c = at<RGB>(
         [
@@ -405,6 +417,26 @@ export function pickSubject(prompt: string): Subject | null {
     if (s) return s;
   }
   return null;
+}
+
+/**
+ * Which palette to draw the subject in, so one video's character keeps one colour:
+ * a colour word in the scene's own text first ("a grey cat"), then one in the characters'
+ * descriptions ("Ginger Cat: a fluffy ginger cat"), else `fallback` (the project's seed, the
+ * same for every scene; never the scene's own hash, which changed the colour scene by scene).
+ */
+export function paletteFor(subject: Subject, texts: string[], fallback: number): number {
+  for (const text of texts) {
+    const words = new Set(
+      text
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean),
+    );
+    const i = subject.tones?.findIndex((t) => t.some((w) => words.has(w))) ?? -1;
+    if (i >= 0) return i;
+  }
+  return fallback >>> 0;
 }
 
 /** Signed distance (in the subject's units) from a point to a shape; negative inside. */

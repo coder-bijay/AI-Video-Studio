@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { KIDS_IMAGE_STYLE, ORIGINALITY_SUFFIX } from '@uvs/shared-types';
 import { encodePng } from './png.js';
-import { pickSubject, type Shape, shapeDistance } from './subjects.js';
+import { paletteFor, pickSubject, type Shape, shapeDistance } from './subjects.js';
 import type { ImageAdapter, ImageInput, ImageResult } from './types.js';
 
 type RGB = [number, number, number];
@@ -326,7 +326,7 @@ export class IllustrationImageAdapter implements ImageAdapter {
     const scale = Math.min(1, 960 / Math.max(input.width, input.height));
     const width = Math.max(16, Math.round(input.width * scale));
     const height = Math.max(16, Math.round(input.height * scale));
-    const image = drawIllustration(input.prompt, width, height, input.seed);
+    const image = drawIllustration(input.prompt, width, height, input.seed, input.look);
     return Promise.resolve({
       image,
       mimeType: 'image/png',
@@ -337,14 +337,91 @@ export class IllustrationImageAdapter implements ImageAdapter {
   }
 }
 
+/**
+ * Where the scene's subject stands and how big it is, as fractions of the picture: it stays in
+ * the upper middle, between the scene's on-screen text at the top (10–15 %), the title card in
+ * the centre (50 %) and the captions in the bottom safe area (60–80 %), so no text covers it.
+ */
+export const SUBJECT_BAND = { top: 0.16, ground: 0.44 } as const;
+
+/** The land is raised when a subject is drawn, so it stands on ground, not in the sky. */
+const LAND_BASES = [0.62, 0.72, 0.84] as const;
+const LAND_BASES_WITH_SUBJECT = [0.4, 0.5, 0.64] as const;
+
+export interface SubjectLayout {
+  name: string;
+  /** Palette index passed to the subject's `draw`. */
+  palette: number;
+  /** Top and bottom of the subject's box, 0..1 of the picture height. */
+  top: number;
+  bottom: number;
+}
+
+/** The subject's name, palette and vertical extent for a scene, or null for scenery only. */
+export function subjectLayout(
+  prompt: string,
+  width: number,
+  height: number,
+  seed?: number,
+  look?: string,
+): SubjectLayout | null {
+  return layoutOf(prompt, width, height, seed, look, mulberry(rngSeed(prompt, seed)));
+}
+
+const rngSeed = (prompt: string, seed?: number) =>
+  hashOf(prompt).readUInt32BE(0) ^ ((seed ?? 0) >>> 0);
+
+function layoutOf(
+  prompt: string,
+  width: number,
+  height: number,
+  seed: number | undefined,
+  look: string | undefined,
+  rnd: () => number,
+): (SubjectLayout & { size: number; cx: number; ground: number }) | null {
+  const text = sceneText(prompt);
+  const subject = pickSubject(text);
+  if (!subject) return null;
+  const short = Math.min(width, height);
+  // Half-size in short-side units, capped so the subject fits inside the band (landscape).
+  const wanted = 0.2 + rnd() * 0.06;
+  const cx = 0.36 + rnd() * 0.28;
+  const ground = SUBJECT_BAND.ground - rnd() * 0.02;
+  const size = Math.min(wanted, ((ground - SUBJECT_BAND.top) * height) / (1.95 * short));
+  // The same colour in every scene: the project's seed (or the subject itself), not the prompt.
+  const fallback = seed ?? hashOf(subject.name).readUInt32BE(0);
+  const palette = paletteFor(subject, look ? [text, look] : [text], fallback);
+  const half = (size * short) / height;
+  return {
+    name: subject.name,
+    palette,
+    size,
+    cx,
+    ground,
+    top: ground - 1.95 * half,
+    bottom: ground,
+  };
+}
+
 export function drawIllustration(
   prompt: string,
   width: number,
   height: number,
   seed?: number,
+  look?: string,
 ): Uint8Array {
   const theme = pickTheme(prompt);
-  const rnd = mulberry(hashOf(prompt).readUInt32BE(0) ^ ((seed ?? 0) >>> 0));
+  const rnd = mulberry(rngSeed(prompt, seed));
+  // Laid out first (its own random draws), so the land can make room for it.
+  const layout = layoutOf(
+    prompt,
+    width,
+    height,
+    seed,
+    look,
+    mulberry(rngSeed(prompt, seed) ^ 0x5bd1e995),
+  );
+  const subject = layout ? pickSubject(sceneText(prompt)) : null;
   const px = 1 / Math.min(width, height);
   const aspect = width / height;
 
@@ -382,7 +459,7 @@ export function drawIllustration(
       base + amp * (Math.sin(x * freq * 6.28 + p1) * 0.65 + Math.sin(x * f2 * 6.28 + p2) * 0.35);
   };
   const layers: Layer[] = [];
-  const bases = [0.62, 0.72, 0.84];
+  const bases = layout ? LAND_BASES_WITH_SUBJECT : LAND_BASES;
   for (let i = 0; i < 3; i++) {
     const base = bases[i] ?? 0.8;
     const color = theme.land[i] ?? theme.land[0];
@@ -457,18 +534,18 @@ export function drawIllustration(
       : null;
 
   // The scene's subject, standing on the near ground: what the scene is about, not only where.
-  const subject = pickSubject(sceneText(prompt));
   const short = Math.min(width, height);
-  const sub = subject
-    ? (() => {
-        const size = 0.2 + rnd() * 0.06; // half-size, in short-side units
-        const cxPx = (0.36 + rnd() * 0.28) * width;
-        const groundPx = (0.8 + rnd() * 0.04) * height;
-        const cyPx = groundPx - size * short;
-        const shapes: Shape[] = subject.draw(hashOf(prompt).readUInt32BE(8));
-        return { size, cxPx, cyPx, groundPx, shapes };
-      })()
-    : null;
+  const sub =
+    subject && layout
+      ? (() => {
+          const { size } = layout; // half-size, in short-side units
+          const cxPx = layout.cx * width;
+          const groundPx = layout.ground * height;
+          const cyPx = groundPx - size * short;
+          const shapes: Shape[] = subject.draw(layout.palette);
+          return { size, cxPx, cyPx, groundPx, shapes };
+        })()
+      : null;
 
   return encodePng(width, height, (ix, iy) => {
     const x = ix / width;

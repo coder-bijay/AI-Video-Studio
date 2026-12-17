@@ -287,6 +287,11 @@ export function createMediaHandler({
         logger.warn({ err: (err as Error).message }, 'character references not made');
         return [];
       }));
+    // Drawn pictures cannot follow references: they read the characters' descriptions instead,
+    // so "Ginger Cat: a fluffy ginger cat" is drawn ginger in every scene.
+    const look = generative
+      ? undefined
+      : content.data.characters.map((c) => `${c.name}: ${c.description}`).join('. ') || undefined;
     const timings: { duration: number; alignment: Alignment | null }[] = [];
     try {
       for (const [i, scene] of scenes.entries()) {
@@ -385,6 +390,8 @@ export function createMediaHandler({
             width: DEFAULT_VIDEO_OUTPUT.width,
             height: DEFAULT_VIDEO_OUTPUT.height,
             ...(cast.length ? { cast, seed } : {}),
+            // Drawn pictures take their colours from the characters and the project's seed.
+            ...(generative ? {} : { look: look ?? null, seed, layout: 2 }),
           });
           let asset = await reusable(key);
           if (asset) reused++;
@@ -395,6 +402,7 @@ export function createMediaHandler({
                 width: DEFAULT_VIDEO_OUTPUT.width,
                 height: DEFAULT_VIDEO_OUTPUT.height,
                 seed,
+                look,
                 references: cast.length ? await references() : undefined,
               },
               signal,

@@ -75,6 +75,11 @@ export interface ImageInput {
   height: number;
   /** Same seed and prompt → a similar picture; one seed per project keeps a consistent look. */
   seed?: number | undefined;
+  /**
+   * How the video's characters look ("Ginger Cat: a soft, fluffy ginger cat"). Drawn
+   * illustrations take their colours from it, so a character keeps one colour in every scene.
+   */
+  look?: string | undefined;
   /** Character reference pictures to keep characters the same across scenes (models that support it). */
   references?: { image: Uint8Array; mimeType: string }[] | undefined;
 }

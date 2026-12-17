@@ -154,6 +154,15 @@ security hardening gap) · **Low** (cosmetic, inconsistency, tooling).
 | OPEN-14 | Missing or another account's items and projects show "Not found"                                                                                                                                                                  |
 | New     | Script step: "You can write the script" notice, "Next: Media" link; Video tab never blank (shows the server's error, "no video yet", or a missing file)                                                                           |
 
+## Found in the browser flow test (17 Dec)
+
+Auto and Manual videos made end to end in Chrome on the local stack (Gemini voice, in-house pictures).
+
+| ID      | Severity | Module          | Issue                                                                                                                                          | Status                                                                                                                                                                           |
+| ------- | -------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FLOW-02 | Medium   | Pictures (free) | The script's "Ginger Cat" was drawn orange, grey and yellow in one video: the in-house art picked the colour from each scene's own prompt hash | Fixed: colour from a colour word in the scene, else the characters' descriptions, else the project's seed (`paletteFor`); the drawn-picture cache key includes the look and seed |
+| FLOW-03 | Medium   | Pictures (free) | Captions (bottom safe area, 60–80 %) and the centred title card covered the drawn subject (it stood at 55–84 %)                                | Fixed: when a subject is drawn the land is raised and the subject stands in `SUBJECT_BAND` (16–44 %), capped in size for landscape; tested in portrait, landscape and square     |
+
 ## Missing functionality (from the audit checklist)
 
 | Area            | Missing                                                                                                     |
