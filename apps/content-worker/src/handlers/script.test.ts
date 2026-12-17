@@ -208,6 +208,44 @@ describe('content.script handler (P07-BE-02..06)', () => {
     );
   });
 
+  it('moves the bar while the AI chain switches and records the AI that answered (QA: 97 s at 10 %)', async () => {
+    const s = await seed({ factCheck: false });
+    const mock = createMockLlm();
+    const seen: number[] = [];
+    const progressNow = async () =>
+      (await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } })).progress;
+    const switching: LlmAdapter = {
+      provider: 'failover',
+      model: 'openai:a → gemini:b',
+      generateStructured: async (req) => {
+        req.onAttempt?.({
+          provider: 'openai',
+          model: 'a',
+          ms: 5,
+          ok: false,
+          status: 429,
+          benchedMs: 1,
+        });
+        // The update is fire-and-forget: wait until it lands.
+        for (let i = 0; i < 50 && (await progressNow()) === 10; i++)
+          await new Promise((r) => setTimeout(r, 10));
+        seen.push(await progressNow());
+        const r = await mock.generateStructured(req);
+        req.onAttempt?.({ provider: 'gemini', model: 'b', ms: 5, ok: true, benchedMs: 0 });
+        return r;
+      },
+    };
+    await createScriptHandler({ prisma, llm: switching, logger })(
+      fakeJob({ ...s.data, data: { ...s.data.data, verificationSnapshotId: null } }),
+      undefined,
+    );
+    expect(seen[0]).toBe(20);
+    await new Promise((r) => setTimeout(r, 50));
+    const gj = await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } });
+    expect(gj.status).toBe('SUCCEEDED');
+    expect([gj.provider, gj.model]).toEqual(['gemini', 'b']);
+  });
+
   it('still checks originality against the research when fact checking is off', async () => {
     const s = await seed({ factCheck: false });
     const report = await prisma.researchReport.findFirstOrThrow({ where: { ownerId: s.user.id } });

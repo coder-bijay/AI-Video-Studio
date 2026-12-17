@@ -9,6 +9,20 @@ export interface StructuredGenerationRequest<T extends z.ZodType> {
   schemaName: string;
   temperature?: number;
   signal?: AbortSignal;
+  /** Told about each provider tried (failover only), e.g. to show progress while it switches. */
+  onAttempt?: (a: ProviderAttempt) => void;
+}
+
+/** One provider's try at a request: which one, how long, and why it failed. */
+export interface ProviderAttempt {
+  provider: string;
+  model: string;
+  ms: number;
+  ok: boolean;
+  status?: number | undefined;
+  error?: string | undefined;
+  /** How long it now sits out (0 when it answered or the failure was the request's own). */
+  benchedMs: number;
 }
 
 export interface GenerationUsage {

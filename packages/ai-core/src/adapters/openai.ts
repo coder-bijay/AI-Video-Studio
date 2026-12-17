@@ -83,15 +83,18 @@ export class OpenAiAdapter implements LlmAdapter {
     }
 
     if (!res.ok) {
-      // Status only: response bodies can echo request content and are not stored.
+      // Status and OpenAI's error code only: bodies can echo request content and are not stored.
+      const code = res.status === 429 ? await errorCode(res) : null;
       const retryable =
         res.status === 408 || res.status === 409 || res.status === 429 || res.status >= 500;
       const message =
         res.status === 401 || res.status === 403
           ? 'AI provider rejected the credentials'
-          : res.status === 429
-            ? 'AI provider rate limit reached'
-            : `AI provider error (HTTP ${String(res.status)})`;
+          : code === 'insufficient_quota'
+            ? 'AI provider account is out of credit'
+            : res.status === 429
+              ? 'AI provider rate limit reached'
+              : `AI provider error (HTTP ${String(res.status)})`;
       throw new LlmError(message, retryable, res.status);
     }
 
@@ -129,5 +132,16 @@ export class OpenAiAdapter implements LlmAdapter {
         latencyMs: Date.now() - started,
       },
     };
+  }
+}
+
+/** OpenAI's machine-readable error code (`insufficient_quota`, `rate_limit_exceeded`), or null. */
+async function errorCode(res: Response): Promise<string | null> {
+  try {
+    const body = (await res.json()) as { error?: { code?: unknown; type?: unknown } };
+    const code = body.error?.code ?? body.error?.type;
+    return typeof code === 'string' && /^[a-z_]{1,64}$/.test(code) ? code : null;
+  } catch {
+    return null;
   }
 }

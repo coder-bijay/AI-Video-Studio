@@ -49,6 +49,62 @@ describe('FailoverLlmAdapter', () => {
     expect(llm.model).toBe('openai:openai-model → gemini:gemini-model');
   });
 
+  it('benches an account that is out of credit for long, not one minute (QA: 97 s scripts)', async () => {
+    let now = 1_000;
+    const openai = fake(
+      'openai',
+      fail(new LlmError('AI provider account is out of credit', true, 429)),
+    );
+    const gemini = fake('gemini', ok('from gemini'));
+    const llm = new FailoverLlmAdapter([openai.a, gemini.a], () => now);
+    await llm.generateStructured(req);
+    now += COOLDOWN_MS.rateLimit + 1;
+    await llm.generateStructured(req);
+    expect(openai.calls).toHaveBeenCalledTimes(1);
+    now += COOLDOWN_MS.credentials;
+    await llm.generateStructured(req);
+    expect(openai.calls).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports every try to the adapter hook and to the request hook, with its time', async () => {
+    let now = 0;
+    const busy = fake('gemini', () => {
+      now += 9_000;
+      return Promise.reject(new LlmError('AI provider error (HTTP 503)', true, 503));
+    });
+    const good = fake('gemini2', () => {
+      now += 4_000;
+      return Promise.resolve({ answer: 'ok' });
+    });
+    const global = vi.fn();
+    const perRequest = vi.fn();
+    const llm = new FailoverLlmAdapter([busy.a, good.a], () => now, global);
+    await llm.generateStructured({ ...req, onAttempt: perRequest });
+    const tries = [
+      {
+        provider: 'gemini',
+        model: 'gemini-model',
+        ms: 9_000,
+        ok: false,
+        status: 503,
+        error: 'AI provider error (HTTP 503)',
+        benchedMs: COOLDOWN_MS.unavailable,
+      },
+      { provider: 'gemini2', model: 'gemini2-model', ms: 4_000, ok: true, benchedMs: 0 },
+    ];
+    expect(global.mock.calls.map((c) => c[0])).toEqual(tries);
+    expect(perRequest.mock.calls.map((c) => c[0])).toEqual(tries);
+    // A hook that throws never changes the answer.
+    const bad = new FailoverLlmAdapter(
+      [good.a],
+      () => now,
+      () => {
+        throw new Error('log down');
+      },
+    );
+    await expect(bad.generateStructured(req)).resolves.toMatchObject({ output: { answer: 'ok' } });
+  });
+
   it('moves on after a rejected key or a declined answer, without benching for a bad answer', async () => {
     const now = 0;
     const openai = fake(

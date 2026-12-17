@@ -60,6 +60,24 @@ describe('OpenAiAdapter', () => {
     },
   );
 
+  it('tells an account out of credit apart from a rate limit (OpenAI error code only)', async () => {
+    const say = (body: unknown) =>
+      new OpenAiAdapter({
+        apiKey: 'sk-test-secret',
+        model: 'm',
+        fetch: () => Promise.resolve(reply(body, 429)),
+      })
+        .generateStructured({ system: '', input: '', schema, schemaName: 'x' })
+        .catch((e: unknown) => (e as Error).message);
+    expect(await say({ error: { code: 'insufficient_quota', message: 'sk-test-secret' } })).toBe(
+      'AI provider account is out of credit',
+    );
+    expect(await say({ error: { code: 'rate_limit_exceeded' } })).toBe(
+      'AI provider rate limit reached',
+    );
+    expect(await say('not json')).toBe('AI provider rate limit reached');
+  });
+
   it('rejects refusals, invalid JSON and off-schema output', async () => {
     const run = (res: Response) =>
       new OpenAiAdapter({

@@ -23,7 +23,15 @@ const logger = createLogger({
   pretty: config.NODE_ENV === 'development',
 });
 const prisma = createPrismaClient(config.DATABASE_URL);
-const llm = createLlmAdapter(config);
+// Each AI try is logged with its time, so a slow or used-up provider shows (QA: a 97 s script).
+const llm = createLlmAdapter(config, (a) => {
+  if (a.ok) logger.info({ provider: a.provider, model: a.model, ms: a.ms }, 'AI answered');
+  else
+    logger.warn(
+      { provider: a.provider, model: a.model, ms: a.ms, status: a.status, benchedMs: a.benchedMs },
+      `AI try failed: ${a.error ?? 'error'}`,
+    );
+});
 logger.info({ provider: llm.provider, model: llm.model }, 'AI provider configured');
 // Web search finds news, reviews and maker pages; Wikipedia alone misses anything recent or local.
 const searchers: SearchAdapter[] = [

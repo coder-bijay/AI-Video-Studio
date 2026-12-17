@@ -3,6 +3,7 @@ import {
   type GenerationUsage,
   type LlmAdapter,
   LlmError,
+  type ProviderAttempt,
   type StructuredGenerationRequest,
 } from '../llm.js';
 
@@ -19,6 +20,8 @@ export const COOLDOWN_MS = {
 } as const;
 
 const cooldownFor = (e: LlmError): number => {
+  // An account out of credit will not refill in a minute: skip it like a rejected key.
+  if (e.status === 429 && /out of credit/i.test(e.message)) return COOLDOWN_MS.credentials;
   if (e.status === 429) return COOLDOWN_MS.rateLimit;
   if (e.status === 401 || e.status === 403) return COOLDOWN_MS.credentials;
   if (e.status === 404) return COOLDOWN_MS.missingModel;
@@ -26,6 +29,9 @@ const cooldownFor = (e: LlmError): number => {
     return COOLDOWN_MS.unavailable;
   return 0;
 };
+
+/** One provider's try, reported so slow or failing providers show in the logs. */
+export type FailoverAttempt = ProviderAttempt;
 
 /**
  * Tries each provider in order (for example OpenAI, then the free Gemini models, then Claude).
@@ -40,6 +46,7 @@ export class FailoverLlmAdapter implements LlmAdapter {
   constructor(
     private readonly adapters: readonly LlmAdapter[],
     private readonly now: () => number = Date.now,
+    private readonly onAttempt?: (a: FailoverAttempt) => void,
   ) {
     if (!adapters.length) throw new LlmError('No AI provider is configured', false);
   }
@@ -60,9 +67,17 @@ export class FailoverLlmAdapter implements LlmAdapter {
     const reasons: string[] = [];
     for (const a of order) {
       if (req.signal?.aborted) throw new LlmError('Cancelled', false);
+      const started = this.now();
       try {
         const r = await a.generateStructured(req);
         this.benchedUntil.delete(a);
+        this.report(req, {
+          provider: a.provider,
+          model: a.model,
+          ms: this.now() - started,
+          ok: true,
+          benchedMs: 0,
+        });
         return r;
       } catch (err) {
         const e = err instanceof LlmError ? err : new LlmError('AI provider error', true);
@@ -72,6 +87,15 @@ export class FailoverLlmAdapter implements LlmAdapter {
         reasons.push(`${a.provider}:${a.model}: ${e.message}`);
         const cool = cooldownFor(e);
         if (cool) this.benchedUntil.set(a, this.now() + cool);
+        this.report(req, {
+          provider: a.provider,
+          model: a.model,
+          ms: this.now() - started,
+          ok: false,
+          status: e.status,
+          error: e.message,
+          benchedMs: cool,
+        });
       }
     }
     if (order.length === 1 && last) throw last;
@@ -85,5 +109,15 @@ export class FailoverLlmAdapter implements LlmAdapter {
       retryable,
       last?.status,
     );
+  }
+
+  private report(req: { onAttempt?: (a: FailoverAttempt) => void }, a: FailoverAttempt): void {
+    for (const hook of [this.onAttempt, req.onAttempt]) {
+      try {
+        hook?.(a);
+      } catch {
+        // Reporting never changes the answer.
+      }
+    }
   }
 }

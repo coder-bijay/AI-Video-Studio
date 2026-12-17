@@ -142,7 +142,8 @@ export function ScriptStudio({ itemId, languages }: { itemId: string; languages:
             </Button>
           </div>
           <p className="text-xs text-zinc-500">
-            Usually under a minute. If it seems stuck, press Stop and generate again.
+            Usually under a minute. When an AI is busy the studio moves on to the next one, and the
+            bar moves with it. If it stops moving for a few minutes, press Stop and generate again.
           </p>
           {cancel.isError ? (
             <p role="alert" className="text-sm text-red-700 dark:text-red-300">

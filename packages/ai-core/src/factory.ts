@@ -3,7 +3,7 @@ import { FailoverLlmAdapter } from './adapters/failover.js';
 import { GeminiAdapter } from './adapters/gemini.js';
 import { MockLlmAdapter } from './adapters/mock.js';
 import { OpenAiAdapter } from './adapters/openai.js';
-import { type LlmAdapter, LlmError } from './llm.js';
+import { type LlmAdapter, LlmError, type ProviderAttempt } from './llm.js';
 import type { ScriptContext } from './scripts/context.js';
 import { SCRIPT_SCHEMA_NAME, TRANSLATE_SCHEMA_NAME } from './scripts/generate.js';
 import { heuristicScript, heuristicTranslate } from './scripts/heuristic.js';
@@ -82,7 +82,10 @@ export const createMockLlm = () =>
  * AI_PROVIDER moved to the front. One provider is used directly; several go through
  * {@link FailoverLlmAdapter}, so a busy or used-up provider hands over to the next.
  */
-export function createLlmAdapter(c: LlmConfig): LlmAdapter {
+export function createLlmAdapter(
+  c: LlmConfig,
+  onAttempt?: (a: ProviderAttempt) => void,
+): LlmAdapter {
   if (c.AI_PROVIDER === 'mock') return createMockLlm();
   const groups: Record<Exclude<AiProvider, 'mock'>, LlmAdapter[]> = {
     openai: c.OPENAI_API_KEY
@@ -113,5 +116,5 @@ export function createLlmAdapter(c: LlmConfig): LlmAdapter {
   const chain = order.flatMap((p) => groups[p]);
   const [only] = chain;
   if (!only) throw new LlmError(`No API key is configured for ${c.AI_PROVIDER}`, false);
-  return chain.length === 1 ? only : new FailoverLlmAdapter(chain);
+  return chain.length === 1 ? only : new FailoverLlmAdapter(chain, Date.now, onAttempt);
 }

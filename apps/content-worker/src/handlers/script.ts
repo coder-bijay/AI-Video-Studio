@@ -6,6 +6,7 @@ import {
   heuristicScript,
   reviseScript,
   type LlmAdapter,
+  type ProviderAttempt,
   LlmError,
   type ScriptAsset,
   type ScriptClaim,
@@ -62,7 +63,7 @@ const hashContent = (c: ScriptContent) =>
  * Re-checks the verification gate here too (defence in depth), then stores each language as a
  * new immutable version with its traceability and safety issues (P07-BE-03..06).
  */
-export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHandler {
+export function createScriptHandler({ prisma, llm: baseLlm, logger }: ScriptDeps): JobHandler {
   return async (job, _token, signal) => {
     const parsed = scriptJobPayloadSchema.safeParse(job.data);
     if (!parsed.success || !parsed.data.generationJobId)
@@ -209,10 +210,27 @@ export function createScriptHandler({ prisma, llm, logger }: ScriptDeps): JobHan
         progress: 10,
         attempts: { increment: 1 },
         startedAt: gj.startedAt ?? new Date(),
-        provider: llm.provider,
-        model: llm.model,
+        provider: baseLlm.provider,
+        model: baseLlm.model,
       },
     });
+
+    // While the AI chain switches (one busy, the next tried), the bar moves on instead of sitting
+    // at 10 % for a minute (QA: 97 s at "10%"), and the job records the AI that answered.
+    let progress = 10;
+    const onAttempt = (a: ProviderAttempt) => {
+      const data: Prisma.GenerationJobUpdateInput = a.ok
+        ? { provider: a.provider, model: a.model }
+        : { progress: (progress = Math.min(progress + 10, 50)) };
+      void prisma.generationJob
+        .updateMany({ where: { id: gj.id, status: 'RUNNING' }, data })
+        .catch(() => undefined);
+    };
+    const llm: LlmAdapter = {
+      provider: baseLlm.provider,
+      model: baseLlm.model,
+      generateStructured: (req) => baseLlm.generateStructured({ ...req, onAttempt }),
+    };
 
     const [primary, ...others] = data.languages as Language[];
     const { context, hash } = assembleScriptContext({
