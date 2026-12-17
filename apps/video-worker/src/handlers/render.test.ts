@@ -9,6 +9,7 @@ import type { Job } from '@uvs/queue';
 import { sha256 } from '@uvs/storage';
 import {
   FfmpegMockMotionAdapter,
+  MediaProviderError,
   ffmpeg,
   type MediaAdapters,
   MockImageAdapter,
@@ -697,6 +698,53 @@ describe('video.render handler (P09-WK-01..07)', () => {
       'READY',
     );
   });
+
+  it('uses template motion for a scene the video model cannot animate, and says so (QA: Hybrid FAILED)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['AI_ANIMATION', 'TEMPLATE']);
+    const a = adapters(true);
+    const animate = vi
+      .spyOn(a.motion as FfmpegMockMotionAdapter, 'animate')
+      .mockRejectedValue(
+        new MediaProviderError(
+          'Google video generation is busy or its allowance is used up; try again later',
+          true,
+        ),
+      );
+    await createRenderHandler({ prisma, storage, adapters: a, logger, tempDir })(
+      fakeJob(s.payload(s.gj.id)),
+      undefined,
+    );
+    const v = await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } });
+    expect(v.status).toBe('READY');
+    expect((v.validation as { passed: boolean; notes?: string[] }).notes).toEqual([
+      'Scene 1: Google video generation is busy or its allowance is used up; try again later. Template motion was used instead.',
+    ]);
+    expect(animate).toHaveBeenCalledTimes(1);
+    const scenes = await prisma.videoScene.findMany({ where: { videoId: s.video.id } });
+    expect(scenes.every((x) => x.clipAssetId === null)).toBe(true);
+    expect((await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } })).status).toBe(
+      'SUCCEEDED',
+    );
+  }, 90_000);
+
+  it('still fails on an unexpected animation error (not a provider answer)', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['AI_ANIMATION']);
+    const a = adapters(true);
+    vi.spyOn(a.motion as FfmpegMockMotionAdapter, 'animate').mockRejectedValue(
+      new Error('disk full'),
+    );
+    await expect(
+      createRenderHandler({ prisma, storage, adapters: a, logger, tempDir })(
+        fakeJob(s.payload(s.gj.id)),
+        undefined,
+      ),
+    ).rejects.toThrow();
+    expect((await prisma.video.findUniqueOrThrow({ where: { id: s.video.id } })).status).not.toBe(
+      'READY',
+    );
+  }, 90_000);
 
   it('fails clearly when AI animation is requested without a provider', async () => {
     const storage = new MemoryStorage();

@@ -793,6 +793,19 @@ function RevisionDetail({ id }: { id: string }) {
             </ul>
           </div>
         ) : null}
+        {d.validation?.notes?.length ? (
+          <div
+            role="note"
+            className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+          >
+            <p className="font-medium">Changed during the render</p>
+            <ul className="list-disc pl-4">
+              {d.validation.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {d.checksum ? (
           <p className="text-xs text-zinc-500">
             SHA-256 <code className="break-all">{d.checksum}</code>

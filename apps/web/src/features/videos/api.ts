@@ -54,7 +54,8 @@ export interface VideoView {
   checksum: string | null;
   durationSec: number | null;
   sizeBytes: number | null;
-  validation: { passed: boolean; checks: Check[] } | null;
+  /** `notes`: what the render changed on its own, e.g. a scene the video model could not animate. */
+  validation: { passed: boolean; checks: Check[]; notes?: string[] } | null;
   error: string | null;
   createdAt: string;
   completedAt: string | null;

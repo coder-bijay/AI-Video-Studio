@@ -49,6 +49,19 @@ export class ElevenLabsVoiceAdapter implements VoiceAdapter {
       throw new MediaProviderError('The voice provider could not be reached', true);
     }
     if (!res.ok) {
+      // ElevenLabs answers 401 both for a bad key and for an account out of credits; only its
+      // error code is read (never the body text, which can echo the request).
+      const code = res.status === 401 || res.status === 429 ? await errorCode(res) : null;
+      if (code === 'quota_exceeded')
+        throw new MediaProviderError(
+          'The voice provider account has no credits left; add credits or pick another voice provider',
+          false,
+        );
+      if (code === 'missing_permissions')
+        throw new MediaProviderError(
+          'The voice provider API key is missing a permission this needs (text to speech)',
+          false,
+        );
       const retryable = res.status === 429 || res.status >= 500;
       throw new MediaProviderError(
         res.status === 401 || res.status === 403
@@ -194,3 +207,15 @@ interface SharedVoice {
 /** Sample links are shown in the browser: only plain https URLs. */
 const httpsUrl = (u: string | null | undefined): string | null =>
   u && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : null;
+
+/** ElevenLabs' machine-readable error (`detail.status` or `detail.code`), or null. */
+async function errorCode(res: Response): Promise<string | null> {
+  try {
+    const body = (await res.json()) as { detail?: { status?: unknown; code?: unknown } };
+    for (const v of [body.detail?.status, body.detail?.code])
+      if (typeof v === 'string' && /^[a-z_]{1,64}$/.test(v) && v !== 'unauthorized') return v;
+    return null;
+  } catch {
+    return null;
+  }
+}

@@ -232,6 +232,34 @@ describe('adapters', () => {
       ['b2', true, null],
     ]);
   });
+  it('ElevenLabs tells an account out of credits apart from a bad key (QA: "rejected the API key")', async () => {
+    const say = async (status: number, detail: unknown) => {
+      const fetchFn = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(JSON.stringify({ detail }), { status }));
+      return new ElevenLabsVoiceAdapter({ apiKey: 'secret-key', fetchFn })
+        .synthesize({ text: 'Hi', voiceId: 'Abcdefgh1234', language: 'en', speed: 1 })
+        .then(
+          () => null,
+          (e: unknown) => e as MediaProviderError,
+        );
+    };
+    const out = await say(401, {
+      status: 'quota_exceeded',
+      message: 'This request exceeds your quota of 10000 (secret-key)',
+    });
+    expect(out?.message).toMatch(/no credits left/);
+    expect(out?.message).not.toContain('secret-key');
+    expect(out?.retryable).toBe(false);
+    expect(
+      (await say(401, { status: 'missing_permissions', code: 'unauthorized' }))?.message,
+    ).toMatch(/missing a permission/);
+    expect((await say(401, { status: 'invalid_api_key' }))?.message).toBe(
+      'The voice provider rejected the API key',
+    );
+    expect((await say(401, 'nope'))?.message).toBe('The voice provider rejected the API key');
+  });
+
   it('ElevenLabs explains a full voice library when adding a voice', async () => {
     const full = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}', { status: 400 }));
     const err = await new ElevenLabsVoiceAdapter({ apiKey: 'k', fetchFn: full })

@@ -205,6 +205,11 @@ function Decision({ itemId, video }: { itemId: string; video: VideoDetail }) {
           {video.validation?.passed
             ? `All ${String(video.validation.checks.length)} technical checks passed`
             : 'Technical checks failed'}
+          {video.validation?.notes?.map((n) => (
+            <span key={n} className="mt-1 block text-amber-700 dark:text-amber-300">
+              {n}
+            </span>
+          ))}
         </dd>
         <dt className="text-zinc-500">Publishing</dt>
         <dd>

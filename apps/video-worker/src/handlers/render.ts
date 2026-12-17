@@ -400,6 +400,10 @@ export function createRenderHandler({
             output.fps,
           );
 
+      // Scenes the video model could not animate (template motion in every format) and why.
+      const stillOnly = new Set<number>();
+      const notes: string[] = [];
+
       // 1. Scene clips for every format (cached for resume).
       for (const [ti, tg] of targets.entries()) {
         await mkdir(tg.dir, { recursive: true });
@@ -415,9 +419,19 @@ export function createRenderHandler({
           if (visual.kind === 'VIDEO') {
             input = { kind: 'video', path: join(dir, `visual_${String(i)}.mp4`) };
             await writeFile(input.path, await storage.getBytes(visual.storageKey));
-          } else if (scene.mode === 'AI_ANIMATION') {
+          } else if (scene.mode === 'AI_ANIMATION' && !stillOnly.has(i)) {
             // AI animation: animate the still once; the clip is kept and reused by its generation key.
+            // When the video model cannot (busy, no allowance, billing off, refused), the scene uses
+            // template motion and the render still finishes, with a note (QA: Hybrid render FAILED).
             const motion = adapters.motion;
+            const still = async (reason: string) => {
+              stillOnly.add(i);
+              notes.push(`Scene ${String(i + 1)}: ${reason}. Template motion was used instead.`);
+              logger.warn({ videoId: video.id, scene: i + 1, reason }, 'AI animation skipped');
+              const path = join(dir, `visual_${String(i)}.${EXT[visual.mimeType] ?? 'png'}`);
+              await writeFile(path, await storage.getBytes(visual.storageKey));
+              return { kind: 'image' as const, path };
+            };
             if (!motion) return await fail('AI animation is not configured; use template motion');
             const key = generationKey({
               kind: 'motion',
@@ -430,39 +444,52 @@ export function createRenderHandler({
             let clip = await prisma.asset.findFirst({
               where: { ownerId, generationKey: key, status: 'READY', deletedAt: null },
             });
-            if (!clip) {
-              const r = await motion.animate(
-                {
-                  image: await storage.getBytes(visual.storageKey),
-                  mimeType: visual.mimeType,
+            const animated = clip
+              ? null
+              : await motion
+                  .animate(
+                    {
+                      image: await storage.getBytes(visual.storageKey),
+                      mimeType: visual.mimeType,
+                      prompt: scene.motionPrompt,
+                      durationSec: t.duration,
+                    },
+                    signal,
+                  )
+                  .catch((err: unknown) => {
+                    if (signal?.aborted || !(err instanceof MediaProviderError)) throw err;
+                    return err;
+                  });
+            if (animated instanceof MediaProviderError)
+              input = await still(animated.message.replace(/[.;]\s*$/, ''));
+            else {
+              if (!clip && animated) {
+                const r = animated;
+                await used('MOTION', motion.provider, motion.model, r.durationSec);
+                clip = await store(r.video, r.mimeType, 'VIDEO', {
+                  title: `Animated · ${visual.title}`,
+                  tags: ['animation'],
+                  durationSec: r.durationSec,
+                  projectId,
+                  provider: motion.provider,
+                  model: motion.model,
                   prompt: scene.motionPrompt,
-                  durationSec: t.duration,
-                },
-                signal,
-              );
-              await used('MOTION', motion.provider, motion.model, r.durationSec);
-              clip = await store(r.video, r.mimeType, 'VIDEO', {
-                title: `Animated · ${visual.title}`,
-                tags: ['animation'],
-                durationSec: r.durationSec,
-                projectId,
-                provider: motion.provider,
-                model: motion.model,
-                prompt: scene.motionPrompt,
-                license:
-                  motion.provider === 'mock'
-                    ? 'Placeholder generated locally; replace before publishing'
-                    : `Generated with ${motion.provider} (${motion.model}); use is subject to the provider's terms`,
-                generationKey: key,
-                metadata: { sourceAssetId: visual.id, videoId: video.id, sceneIndex: i },
+                  license:
+                    motion.provider === 'mock'
+                      ? 'Placeholder generated locally; replace before publishing'
+                      : `Generated with ${motion.provider} (${motion.model}); use is subject to the provider's terms`,
+                  generationKey: key,
+                  metadata: { sourceAssetId: visual.id, videoId: video.id, sceneIndex: i },
+                });
+              }
+              if (!clip) return await fail('The animated clip could not be stored');
+              await prisma.videoScene.update({
+                where: { id: scene.id },
+                data: { clipAssetId: clip.id },
               });
+              input = { kind: 'video', path: join(dir, `clip_${String(i)}.mp4`) };
+              await writeFile(input.path, await storage.getBytes(clip.storageKey));
             }
-            await prisma.videoScene.update({
-              where: { id: scene.id },
-              data: { clipAssetId: clip.id },
-            });
-            input = { kind: 'video', path: join(dir, `clip_${String(i)}.mp4`) };
-            await writeFile(input.path, await storage.getBytes(clip.storageKey));
           } else {
             input = {
               kind: 'image',
@@ -829,7 +856,9 @@ export function createRenderHandler({
             checksum,
             durationSec: timeline.total,
             sizeBytes: mp4.byteLength,
-            validation: result as unknown as Prisma.InputJsonValue,
+            validation: (notes.length
+              ? { ...result, notes }
+              : result) as unknown as Prisma.InputJsonValue,
             completedAt: new Date(),
           },
         }),
