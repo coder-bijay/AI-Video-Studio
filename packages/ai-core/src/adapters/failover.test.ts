@@ -66,6 +66,62 @@ describe('FailoverLlmAdapter', () => {
     expect(openai.calls).toHaveBeenCalledTimes(2);
   });
 
+  it('stops waiting for a hung provider when others are left, and benches it for longer', async () => {
+    let now = 0;
+    // Hangs until its signal aborts, like a model that never answers.
+    const hung: LlmAdapter = {
+      provider: 'gemini',
+      model: 'slow',
+      generateStructured: (r) =>
+        new Promise((_, reject) => {
+          r.signal?.addEventListener('abort', () => {
+            reject(new LlmError('AI provider timed out', true));
+          });
+        }),
+    };
+    const hungCalls = vi.spyOn(hung, 'generateStructured');
+    const good = fake('gemini2', ok('fast'));
+    const llm = new FailoverLlmAdapter([hung, good.a], () => now, undefined, 30);
+    const started = Date.now();
+    await expect(llm.generateStructured(req)).resolves.toMatchObject({
+      output: { answer: 'fast' },
+    });
+    expect(Date.now() - started).toBeLessThan(2_000);
+    // Benched for the timeout cooldown, not the 30 s of a plain outage.
+    now += COOLDOWN_MS.unavailable + 1;
+    await llm.generateStructured(req);
+    expect(hungCalls).toHaveBeenCalledTimes(1);
+    now += COOLDOWN_MS.timeout;
+    await llm.generateStructured(req);
+    expect(hungCalls).toHaveBeenCalledTimes(2);
+  });
+
+  it('never caps the last provider left, and still stops at once on cancel', async () => {
+    let resolveIt: (v: unknown) => void = () => undefined;
+    const slowLast = fake('gemini', () => new Promise((r) => (resolveIt = r)));
+    const llm = new FailoverLlmAdapter([slowLast.a], Date.now, undefined, 10);
+    const p = llm.generateStructured(req);
+    await new Promise((r) => setTimeout(r, 40)); // past the 10 ms cap
+    resolveIt({ answer: 'late but fine' });
+    await expect(p).resolves.toMatchObject({ output: { answer: 'late but fine' } });
+
+    const ac = new AbortController();
+    const hang: LlmAdapter = {
+      provider: 'x',
+      model: 'y',
+      generateStructured: (r) =>
+        new Promise((_, reject) => {
+          r.signal?.addEventListener('abort', () => {
+            reject(new LlmError('AI provider timed out', true));
+          });
+        }),
+    };
+    const two = new FailoverLlmAdapter([hang, fake('z', ok('no')).a]);
+    const q = two.generateStructured({ ...req, signal: ac.signal });
+    ac.abort();
+    await expect(q).rejects.toThrow('Cancelled');
+  });
+
   it('reports every try to the adapter hook and to the request hook, with its time', async () => {
     let now = 0;
     const busy = fake('gemini', () => {

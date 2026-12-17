@@ -90,7 +90,7 @@ export class OpenAiAdapter implements LlmAdapter {
       const message =
         res.status === 401 || res.status === 403
           ? 'AI provider rejected the credentials'
-          : code === 'insufficient_quota'
+          : code && OUT_OF_CREDIT.has(code)
             ? 'AI provider account is out of credit'
             : res.status === 429
               ? 'AI provider rate limit reached'
@@ -135,12 +135,21 @@ export class OpenAiAdapter implements LlmAdapter {
   }
 }
 
-/** OpenAI's machine-readable error code (`insufficient_quota`, `rate_limit_exceeded`), or null. */
+/** OpenAI's codes for an account without credit (it sends either as `code` or as `type`). */
+const OUT_OF_CREDIT = new Set(['insufficient_quota', 'credit_balance_exhausted']);
+
+/**
+ * OpenAI's machine-readable error: `type` when it names a lack of credit (it may come with a
+ * more specific `code`, e.g. credit_balance_exhausted), else `code`, else null.
+ */
 async function errorCode(res: Response): Promise<string | null> {
   try {
     const body = (await res.json()) as { error?: { code?: unknown; type?: unknown } };
-    const code = body.error?.code ?? body.error?.type;
-    return typeof code === 'string' && /^[a-z_]{1,64}$/.test(code) ? code : null;
+    const known = (v: unknown) => (typeof v === 'string' && /^[a-z_]{1,64}$/.test(v) ? v : null);
+    const code = known(body.error?.code);
+    const type = known(body.error?.type);
+    if (type && OUT_OF_CREDIT.has(type)) return type;
+    return code ?? type;
   } catch {
     return null;
   }

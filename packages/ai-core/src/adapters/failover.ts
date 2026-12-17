@@ -13,8 +13,10 @@ export const COOLDOWN_MS = {
   rateLimit: 60_000,
   /** Rejected key: wait long, the key will not fix itself. */
   credentials: 60 * 60_000,
-  /** Server error, timeout or unreachable. */
+  /** Server error or unreachable. */
   unavailable: 30_000,
+  /** No answer in time: it will likely hang again, so other providers go first for a while. */
+  timeout: 5 * 60_000,
   /** Unknown or retired model (HTTP 404): it will not come back on its own. */
   missingModel: 6 * 60 * 60_000,
 } as const;
@@ -25,6 +27,7 @@ const cooldownFor = (e: LlmError): number => {
   if (e.status === 429) return COOLDOWN_MS.rateLimit;
   if (e.status === 401 || e.status === 403) return COOLDOWN_MS.credentials;
   if (e.status === 404) return COOLDOWN_MS.missingModel;
+  if (/timed out/i.test(e.message)) return COOLDOWN_MS.timeout;
   if (e.retryable && !/JSON|structure|incomplete|no output/.test(e.message))
     return COOLDOWN_MS.unavailable;
   return 0;
@@ -39,6 +42,12 @@ export type FailoverAttempt = ProviderAttempt;
  * is down sits out for a while, so later requests go straight to one that works. When every
  * provider fails, the error says so plainly and is retryable if any failure was.
  */
+/**
+ * Longest wait for one provider while others are left to try (QA: a hung model held a script
+ * for its full 90 s). The last provider keeps its own, longer timeout.
+ */
+export const ATTEMPT_TIMEOUT_MS = 45_000;
+
 export class FailoverLlmAdapter implements LlmAdapter {
   readonly provider = 'failover';
   private readonly benchedUntil = new Map<LlmAdapter, number>();
@@ -47,6 +56,7 @@ export class FailoverLlmAdapter implements LlmAdapter {
     private readonly adapters: readonly LlmAdapter[],
     private readonly now: () => number = Date.now,
     private readonly onAttempt?: (a: FailoverAttempt) => void,
+    private readonly attemptTimeoutMs: number = ATTEMPT_TIMEOUT_MS,
   ) {
     if (!adapters.length) throw new LlmError('No AI provider is configured', false);
   }
@@ -68,8 +78,11 @@ export class FailoverLlmAdapter implements LlmAdapter {
     for (const a of order) {
       if (req.signal?.aborted) throw new LlmError('Cancelled', false);
       const started = this.now();
+      const others = order.indexOf(a) < order.length - 1;
+      const cap = AbortSignal.timeout(this.attemptTimeoutMs);
+      const signal = others ? (req.signal ? AbortSignal.any([req.signal, cap]) : cap) : req.signal;
       try {
-        const r = await a.generateStructured(req);
+        const r = await a.generateStructured({ ...req, ...(signal ? { signal } : {}) });
         this.benchedUntil.delete(a);
         this.report(req, {
           provider: a.provider,
@@ -80,7 +93,10 @@ export class FailoverLlmAdapter implements LlmAdapter {
         });
         return r;
       } catch (err) {
-        const e = err instanceof LlmError ? err : new LlmError('AI provider error', true);
+        let e = err instanceof LlmError ? err : new LlmError('AI provider error', true);
+        if (req.signal?.aborted) throw new LlmError('Cancelled', false);
+        // Our own cap ran out (the adapter may report it as cancelled or unreachable).
+        if (others && cap.aborted) e = new LlmError('AI provider timed out', true);
         if (e.message === 'Cancelled') throw e;
         retryable ||= e.retryable;
         last = e;

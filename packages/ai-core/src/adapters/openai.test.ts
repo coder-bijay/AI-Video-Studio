@@ -72,6 +72,10 @@ describe('OpenAiAdapter', () => {
     expect(await say({ error: { code: 'insufficient_quota', message: 'sk-test-secret' } })).toBe(
       'AI provider account is out of credit',
     );
+    // What OpenAI sends today for an account with no credit left.
+    expect(
+      await say({ error: { code: 'credit_balance_exhausted', type: 'insufficient_quota' } }),
+    ).toBe('AI provider account is out of credit');
     expect(await say({ error: { code: 'rate_limit_exceeded' } })).toBe(
       'AI provider rate limit reached',
     );
