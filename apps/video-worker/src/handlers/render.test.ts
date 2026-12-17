@@ -723,6 +723,7 @@ describe('video.render handler (P09-WK-01..07)', () => {
     expect(animate).toHaveBeenCalledTimes(1);
     const scenes = await prisma.videoScene.findMany({ where: { videoId: s.video.id } });
     expect(scenes.every((x) => x.clipAssetId === null)).toBe(true);
+    expect(scenes.map((x) => x.mode).sort()).toEqual(['TEMPLATE', 'TEMPLATE']);
     expect((await prisma.generationJob.findUniqueOrThrow({ where: { id: s.gj.id } })).status).toBe(
       'SUCCEEDED',
     );

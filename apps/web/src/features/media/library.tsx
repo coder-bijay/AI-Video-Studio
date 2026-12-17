@@ -420,7 +420,24 @@ function Grid({
           key={a.id}
           className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-2 dark:border-zinc-800"
         >
-          <AssetPreview asset={a} />
+          {a.kind === 'IMAGE' ? (
+            // The picture itself picks too (QA: clicking it did nothing); keyboard users have the
+            // button below, so this one stays out of the tab order.
+            <button
+              type="button"
+              tabIndex={-1}
+              className="block cursor-pointer rounded-lg hover:opacity-90"
+              title={`${actionLabel}: ${a.title}`}
+              aria-label={`${actionLabel}: ${a.title}`}
+              onClick={() => {
+                onOpen(a);
+              }}
+            >
+              <AssetPreview asset={a} />
+            </button>
+          ) : (
+            <AssetPreview asset={a} />
+          )}
           <p className="truncate text-sm font-medium" title={a.title}>
             {a.title}
           </p>

@@ -12,6 +12,12 @@ async function main() {
   const config = app.get<ApiConfig>(API_CONFIG);
   const logger = app.get<Logger>(LOGGER);
   app.useLogger(new PinoLoggerService(logger));
+  // Node warnings (deprecations from dependencies) go to the structured log with where they came
+  // from, instead of a bare stderr line nobody can trace.
+  process.removeAllListeners('warning');
+  process.on('warning', (w) => {
+    logger.warn({ name: w.name, stack: w.stack?.split('\n').slice(0, 12).join('\n') }, w.message);
+  });
   configureApp(app, config);
   await app.listen(config.PORT);
   logger.info({ port: config.PORT }, 'api listening');

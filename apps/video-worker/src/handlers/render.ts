@@ -428,6 +428,11 @@ export function createRenderHandler({
               stillOnly.add(i);
               notes.push(`Scene ${String(i + 1)}: ${reason}. Template motion was used instead.`);
               logger.warn({ videoId: video.id, scene: i + 1, reason }, 'AI animation skipped');
+              // The scene list shows what was made, not what was asked for (QA: "AI" on a fallback).
+              await prisma.videoScene.update({
+                where: { id: scene.id },
+                data: { mode: 'TEMPLATE' },
+              });
               const path = join(dir, `visual_${String(i)}.${EXT[visual.mimeType] ?? 'png'}`);
               await writeFile(path, await storage.getBytes(visual.storageKey));
               return { kind: 'image' as const, path };
