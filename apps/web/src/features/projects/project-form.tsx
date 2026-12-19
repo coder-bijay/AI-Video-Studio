@@ -72,6 +72,8 @@ const DURATIONS = [
   { sec: 30, label: '30s', hint: 'One idea, told well' },
   { sec: 60, label: '60s', hint: 'The usual short' },
   { sec: 90, label: '90s', hint: 'Room for a story' },
+  { sec: 180, label: '3 min', hint: 'A full explainer' },
+  { sec: 300, label: '5 min', hint: 'Long, with chapters' },
 ];
 
 function Section({

@@ -48,9 +48,8 @@ export class OpenAiAdapter implements LlmAdapter {
     req: StructuredGenerationRequest<T>,
   ): Promise<{ output: z.infer<T>; usage: GenerationUsage }> {
     const started = Date.now();
-    const signal = req.signal
-      ? AbortSignal.any([req.signal, AbortSignal.timeout(this.timeoutMs)])
-      : AbortSignal.timeout(this.timeoutMs);
+    const limit = AbortSignal.timeout(Math.max(this.timeoutMs, req.timeoutMs ?? 0));
+    const signal = req.signal ? AbortSignal.any([req.signal, limit]) : limit;
     let res: Response;
     try {
       res = await this.fetchImpl(`${this.baseUrl}/responses`, {

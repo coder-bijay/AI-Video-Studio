@@ -1,5 +1,7 @@
+import { MAX_SCENES } from '@uvs/shared-types';
 import type { ScriptClaim, ScriptContext } from './context.js';
 import { requestedCount } from './count.js';
+import { WORDS_PER_SECOND } from './length.js';
 import type { Scene, ScriptContent, ScriptMusicMood, Shade, SoundEffect } from './schema.js';
 
 /**
@@ -206,9 +208,6 @@ const CATEGORY_TAGS: Record<string, string[]> = {
   OTHER: [],
 };
 const VEHICLE = /\b(bike|motorbike|motorcycle|scooter|car|suv|truck|ev|vehicle)\b/i;
-
-/** Narration pace used when a scene's length follows its words (about 150 words a minute). */
-export const WORDS_PER_SECOND = 2.5;
 
 /** Spread the target duration over scenes by word count (at least 2 s each). */
 export function distributeDurations(scenes: Scene[], target: number): Scene[] {
@@ -926,6 +925,7 @@ export function heuristicScript(ctx: ScriptContext): ScriptContent {
       sfx: null,
       shade: null,
       clipStartSec: null,
+      chapter: null,
       ...extra,
     }),
     claimScenes: (fx = {}) =>
@@ -942,7 +942,7 @@ export function heuristicScript(ctx: ScriptContext): ScriptContent {
   const target = ctx.brief.durationSec ?? ctx.defaults.durationSec;
   const scenes = (
     d.fit ? fitWithoutPadding(d.scenes, target) : natural(d.scenes, d.keepLonger)
-  ).slice(0, 30);
+  ).slice(0, MAX_SCENES);
   const planned = scenes.reduce((n, s) => n + s.durationSec, 0);
   if (d.fit && planned < target * 0.8)
     d.suggestions.push(

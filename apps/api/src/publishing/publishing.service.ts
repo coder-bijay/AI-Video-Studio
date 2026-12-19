@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { parseScriptContent } from '@uvs/ai-core';
+import { LONG_VIDEO_SEC, parseScriptContent, scriptChapters } from '@uvs/ai-core';
+import { timestamp } from '@uvs/shared-types';
 import type { Prisma, PrismaClient, PublishJob, PublishLog, SocialAccount } from '@uvs/database';
 import type { Logger } from '@uvs/logger';
 import { checkDestination, type Issue, PLATFORM_INFO, PlatformError } from '@uvs/publishing-core';
@@ -129,7 +130,11 @@ export class PublishingService {
     const v = assertFound(
       await this.prisma.video.findFirst({
         where: { id: videoId, ownerId },
-        include: { scriptVersion: true, contentItem: true },
+        include: {
+          scriptVersion: true,
+          contentItem: true,
+          scenes: { orderBy: { index: 'asc' }, select: { startSec: true, durationSec: true } },
+        },
       }),
       'Video',
     );
@@ -157,9 +162,24 @@ export class PublishingService {
       ),
     ];
     const creditBlock = credits.length ? `\n\nImage credits:\n${credits.join('\n')}` : '';
+    // Chapters at the rendered times, for videos long enough for YouTube to show them.
+    const times = v.scenes.map((s) => ({
+      start: s.startSec ?? 0,
+      end: (s.startSec ?? 0) + (s.durationSec ?? 0),
+    }));
+    const chapters =
+      content.success &&
+      (v.durationSec ?? 0) >= LONG_VIDEO_SEC &&
+      times.length === content.data.scenes.length &&
+      !/^0?0:00\b/m.test(m?.description ?? '')
+        ? scriptChapters(content.data, times)
+        : [];
+    const chapterBlock = chapters.length
+      ? `\n\n${chapters.map((c) => `${timestamp(c.start)} ${c.title}`).join('\n')}`
+      : '';
     return {
       title,
-      description: `${m?.description ?? caption}${creditBlock}`.slice(0, 5000),
+      description: `${m?.description ?? caption}${chapterBlock}${creditBlock}`.slice(0, 5000),
       caption,
       hashtags: (m?.hashtags ?? []).map((h) => h.replace(/^#/, '')),
       durationSec: v.durationSec,

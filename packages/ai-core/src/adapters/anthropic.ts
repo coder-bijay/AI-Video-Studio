@@ -31,17 +31,18 @@ export class AnthropicAdapter implements LlmAdapter {
   readonly provider = 'anthropic';
   readonly model: string;
   private readonly effort: 'low' | 'medium' | 'high';
+  private readonly timeoutMs: number;
   private readonly client: Pick<Anthropic, 'beta'>;
 
   constructor(opts: AnthropicAdapterOptions) {
     if (!opts.apiKey && !opts.client)
       throw new LlmError('Anthropic API key is not configured', false);
     this.model = opts.model ?? DEFAULT_ANTHROPIC_MODEL;
+    this.timeoutMs = opts.timeoutMs ?? 120_000;
     this.effort = opts.effort ?? 'medium';
     // The failover chain moves on quickly, so the SDK retries only once.
     this.client =
-      opts.client ??
-      new Anthropic({ apiKey: opts.apiKey, maxRetries: 1, timeout: opts.timeoutMs ?? 120_000 });
+      opts.client ?? new Anthropic({ apiKey: opts.apiKey, maxRetries: 1, timeout: this.timeoutMs });
   }
 
   async generateStructured<T extends z.ZodType>(
@@ -61,7 +62,10 @@ export class AnthropicAdapter implements LlmAdapter {
           messages: [{ role: 'user', content: req.input }],
           output_config: { effort: this.effort, format: zodOutputFormat(req.schema) },
         },
-        req.signal ? { signal: req.signal } : undefined,
+        {
+          ...(req.signal ? { signal: req.signal } : {}),
+          ...(req.timeoutMs && req.timeoutMs > this.timeoutMs ? { timeout: req.timeoutMs } : {}),
+        },
       );
     } catch (err) {
       throw toLlmError(err);

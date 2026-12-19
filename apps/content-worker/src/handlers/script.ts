@@ -3,8 +3,15 @@ import {
   applyReferenceRhythm,
   assembleScriptContext,
   generateScript,
+  canLengthen,
   heuristicScript,
+  isTooShort,
+  lengthenScript,
+  LONG_VIDEO_SEC,
+  requestedSeconds,
   reviseScript,
+  spokenSeconds,
+  withoutSilence,
   type LlmAdapter,
   type ProviderAttempt,
   LlmError,
@@ -276,7 +283,11 @@ export function createScriptHandler({ prisma, llm: baseLlm, logger }: ScriptDeps
       },
       defaults: {
         channelName: defaults.channelName,
-        durationSec: brief.durationSec ?? defaults.durationSec,
+        // The length field wins, then a length written in the request, then the project's default.
+        durationSec:
+          brief.durationSec ??
+          requestedSeconds(`${item.title}\n${item.prompt}`) ??
+          defaults.durationSec,
         visualStyle: defaults.visualStyle,
         tone: defaults.tone,
       },
@@ -412,6 +423,28 @@ export function createScriptHandler({ prisma, llm: baseLlm, logger }: ScriptDeps
       if (rhythm) written.content = applyReferenceRhythm(written.content, rhythm);
       const offline = written.usage.provider === 'heuristic';
       if (!offline) await used(written.usage);
+      // Models often write less than was asked, most of all for long videos: ask once for more.
+      // Not where more words would need more verified facts; then the script says it is shorter.
+      if (
+        llm.provider !== 'mock' &&
+        !offline &&
+        !rhythm &&
+        isTooShort(written.content, context) &&
+        canLengthen(context)
+      ) {
+        try {
+          const longer = await lengthenScript(llm, context, written.content, signal);
+          await used(longer.usage);
+          if (
+            spokenSeconds(longer.content) > spokenSeconds(written.content) &&
+            blocking(longer.content).length <= blocking(written.content).length
+          )
+            written.content = longer.content;
+        } catch (err) {
+          if (signal?.aborted) throw err;
+          logger.warn({ reason: safeMessage(err), generationJobId }, 'script lengthening failed');
+        }
+      }
       // A model draft that fails the fact checks (wording drifted from a claim, a number its claims
       // don't hold) gets one revision round with the failed checks; the better draft is kept.
       const problems = blocking(written.content);
@@ -432,6 +465,16 @@ export function createScriptHandler({ prisma, llm: baseLlm, logger }: ScriptDeps
           logger.warn({ reason: safeMessage(err), generationJobId }, 'script revision failed');
         }
       }
+      if (!offline && !rhythm && context.defaults.durationSec >= LONG_VIDEO_SEC)
+        written.content = withoutSilence(written.content);
+      if (!offline && !rhythm && isTooShort(written.content, context))
+        written.content = {
+          ...written.content,
+          suggestions: [
+            `You asked for about ${String(context.defaults.durationSec)} s, but the narration takes about ${String(Math.round(spokenSeconds(written.content)))} s to say. Add scenes or facts, or generate again, for a longer video.`,
+            ...written.content.suggestions,
+          ].slice(0, 12),
+        };
       const first = await store(written.content, 'GENERATED', null, []);
       versionIds.push(first.id);
       await prisma.generationJob.updateMany({

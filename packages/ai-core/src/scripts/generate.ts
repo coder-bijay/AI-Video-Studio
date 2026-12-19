@@ -1,7 +1,14 @@
 import type { GenerationUsage, LlmAdapter } from '../llm.js';
 import { LlmError } from '../llm.js';
 import type { ScriptContext } from './context.js';
-import { buildReviseScriptPrompt, buildScriptPrompt, buildTranslatePrompt } from './prompt.js';
+import { scriptTimeoutMs, spokenSeconds } from './length.js';
+import {
+  buildLengthenScriptPrompt,
+  buildReviseScriptPrompt,
+  buildScriptPrompt,
+  buildTranslatePrompt,
+} from './prompt.js';
+import { totalDuration } from './schema.js';
 import { type ScriptContent, scriptContentSchema } from './schema.js';
 
 export const SCRIPT_SCHEMA_NAME = 'video_script';
@@ -117,6 +124,12 @@ function checkedDraft(ctx: ScriptContext, output: ScriptContent): ScriptContent 
   return content;
 }
 
+/** More time for a long script; the usual limits otherwise. */
+const patience = (targetSec: number) => {
+  const timeoutMs = scriptTimeoutMs(targetSec);
+  return timeoutMs ? { timeoutMs } : {};
+};
+
 export async function generateScript(
   llm: LlmAdapter,
   ctx: ScriptContext,
@@ -128,6 +141,7 @@ export async function generateScript(
     input,
     schema: scriptContentSchema,
     schemaName: SCRIPT_SCHEMA_NAME,
+    ...patience(ctx.defaults.durationSec),
     ...(signal ? { signal } : {}),
   });
   return { content: checkedDraft(ctx, output), usage };
@@ -150,6 +164,26 @@ export async function reviseScript(
     input,
     schema: scriptContentSchema,
     schemaName: SCRIPT_SCHEMA_NAME,
+    ...patience(ctx.defaults.durationSec),
+    ...(signal ? { signal } : {}),
+  });
+  return { content: checkedDraft(ctx, output), usage };
+}
+
+/** Asks once for a fuller version of a draft that is too short for the asked length. */
+export async function lengthenScript(
+  llm: LlmAdapter,
+  ctx: ScriptContext,
+  draft: ScriptContent,
+  signal?: AbortSignal,
+): Promise<{ content: ScriptContent; usage: GenerationUsage }> {
+  const { system, input } = buildLengthenScriptPrompt(ctx, draft, spokenSeconds(draft));
+  const { output, usage } = await llm.generateStructured({
+    system,
+    input,
+    schema: scriptContentSchema,
+    schemaName: SCRIPT_SCHEMA_NAME,
+    ...patience(ctx.defaults.durationSec),
     ...(signal ? { signal } : {}),
   });
   return { content: checkedDraft(ctx, output), usage };
@@ -167,6 +201,7 @@ export async function translateScript(
     input,
     schema: scriptContentSchema,
     schemaName: TRANSLATE_SCHEMA_NAME,
+    ...patience(totalDuration(source)),
     ...(signal ? { signal } : {}),
   });
   const content: ScriptContent = { ...output, language: target };

@@ -12,6 +12,7 @@ import {
   z,
 } from '@uvs/validation';
 import type { Request, Response } from 'express';
+import { MAX_SCENES } from '@uvs/shared-types';
 import { sendText } from '../common/download.js';
 import { type AuthContext, CurrentUser } from '../common/auth-context.js';
 import { ZodPipe } from '../common/zod-validation.pipe.js';
@@ -84,7 +85,17 @@ export class MediaController {
   select(
     @CurrentUser() auth: AuthContext,
     @Param('id', idPipe) id: string,
-    @Param('scene', new ZodPipe(z.coerce.number().int().min(-1).max(29))) scene: number,
+    @Param(
+      'scene',
+      new ZodPipe(
+        z.coerce
+          .number()
+          .int()
+          .min(-1)
+          .max(MAX_SCENES - 1),
+      ),
+    )
+    scene: number,
     @Param('role', new ZodPipe(z.enum(MEDIA_ROLES))) role: (typeof MEDIA_ROLES)[number],
     @Body(new ZodPipe(selectMediaSchema)) dto: { assetId: string },
   ) {

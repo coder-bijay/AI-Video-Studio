@@ -31,14 +31,25 @@ export function plannedTimes(scenes: readonly { durationSec: number }[]): SceneT
   });
 }
 
-/** The scenes as YouTube chapters (none when the video is too short for them). */
+/** The video's YouTube chapters, from the script's chapter titles or its scenes (none when the video is too short for them). */
 export function scriptChapters(content: Pick<ScriptContent, 'scenes'>, times: SceneTime[]) {
   const total = times.at(-1)?.end ?? 0;
+  const start = (i: number) => times[i]?.start ?? 0;
+  const titled = content.scenes.flatMap((s, i) =>
+    s.chapter?.trim() ? [{ start: start(i), title: oneLine(s.chapter) }] : [],
+  );
+  if (titled.length >= 3) return youtubeChapters(titled, total);
+  // No chapter titles: scenes stand in for them, at most about ten however long the video is.
+  const gap = total / 10;
+  let last = -Infinity;
   return youtubeChapters(
-    content.scenes.map((s, i) => ({
-      start: times[i]?.start ?? 0,
-      title: oneLine(s.onScreenText) || oneLine(s.narration).split(' ').slice(0, 8).join(' '),
-    })),
+    content.scenes.flatMap((s, i) => {
+      if (start(i) - last < gap) return [];
+      last = start(i);
+      const title =
+        oneLine(s.onScreenText) || oneLine(s.narration).split(' ').slice(0, 8).join(' ');
+      return [{ start: start(i), title }];
+    }),
     total,
   );
 }

@@ -1,3 +1,4 @@
+import { MAX_SCENES } from '@uvs/shared-types';
 import { z } from 'zod';
 import { idSchema, paginationQuerySchema, queuePayloadV1 } from './common.js';
 import { watermarkSchema } from './watermark.js';
@@ -202,7 +203,7 @@ export const renderVideoSchema = z
   .strictObject({
     mode: z.enum(RENDER_MODES).default('TEMPLATE'),
     /** HYBRID only: the mode of each scene, in order. */
-    sceneModes: z.array(z.enum(SCENE_MODES)).min(1).max(30).optional(),
+    sceneModes: z.array(z.enum(SCENE_MODES)).min(1).max(MAX_SCENES).optional(),
     output: outputPreset.default('portrait-1080'),
     /**
      * More formats of the same revision, rendered in the same job and approved together with the

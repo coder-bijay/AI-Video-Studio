@@ -399,6 +399,55 @@ describe('content.script handler (P07-BE-02..06)', () => {
     expect(en.issues).toEqual([]);
   });
 
+  describe('length (P24-11)', () => {
+    /** A real-looking model whose first draft is thin and whose second says much more. */
+    async function write(contentType: 'FACTUAL' | 'FICTIONAL', prompt: string) {
+      const s = await seed({ contentType });
+      await prisma.contentItem.update({ where: { id: s.item.id }, data: { prompt } });
+      const responders = (
+        createMockLlm() as unknown as {
+          responders: Record<string, (r: unknown) => { scenes: { narration: string }[] }>;
+        }
+      ).responders;
+      const asked: { input: string; timeoutMs?: number }[] = [];
+      const model = new MockLlmAdapter({
+        ...responders,
+        [SCRIPT_SCHEMA_NAME]: (req) => {
+          asked.push(req);
+          const out = responders[SCRIPT_SCHEMA_NAME]!(req);
+          if (asked.length > 1)
+            out.scenes = Array.from({ length: 40 }, (_, i) => ({
+              ...out.scenes[0]!,
+              narration: `Part ${String(i)} of the story goes on through the quiet green valley, and the small grey cat walks a little further home.`,
+            }));
+          return out;
+        },
+      });
+      Object.defineProperty(model, 'provider', { value: 'test' });
+      const data = { ...s.data, data: { ...s.data.data, languages: ['en'] as ['en'] } };
+      await createScriptHandler({ prisma, llm: model, logger })(fakeJob(data), undefined);
+      const v = await prisma.scriptVersion.findFirstOrThrow({ where: { ownerId: s.user.id } });
+      return {
+        asked,
+        content: v.content as { scenes: unknown[]; suggestions: string[] },
+      };
+    }
+
+    it('follows a length written in the request and asks once for a fuller script', async () => {
+      const r = await write('FICTIONAL', 'A 5-minute story about a cat who walks home');
+      expect(r.asked).toHaveLength(2);
+      expect(r.asked[0]?.input).toContain('about 300 seconds long');
+      expect(r.content.scenes).toHaveLength(40);
+      expect(r.content.suggestions.join(' ')).not.toContain('You asked for about');
+    });
+
+    it('never asks for more words than the verified facts allow, and says it is shorter', async () => {
+      const r = await write('FACTUAL', 'A 5-minute video about why cats purr');
+      expect(r.asked).toHaveLength(1);
+      expect(r.content.suggestions[0]).toContain('You asked for about 300 s');
+    });
+  });
+
   it('fails without storing when the model cites a claim it was not given', async () => {
     const s = await seed();
     const real = createMockLlm();

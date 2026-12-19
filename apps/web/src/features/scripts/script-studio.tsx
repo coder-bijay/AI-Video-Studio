@@ -53,6 +53,8 @@ const ORIGIN: Record<VersionView['origin'], string> = {
 const input =
   'w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
+/** From this length on, scenes can open chapters (same as the script writer). */
+const LONG_VIDEO_SEC = 120;
 const total = (c: ScriptContent) => Math.round(c.scenes.reduce((n, s) => n + s.durationSec, 0));
 
 export function ScriptStudio({ itemId, languages }: { itemId: string; languages: Language[] }) {
@@ -835,6 +837,19 @@ function Editor({
               </label>
             </div>
             <div className="grid gap-2 md:grid-cols-2">
+              {total(draft) >= LONG_VIDEO_SEC || s.chapter !== null ? (
+                <label className="text-xs text-zinc-500 md:col-span-2">
+                  Chapter starting here (optional; shown in the YouTube description)
+                  <input
+                    value={s.chapter ?? ''}
+                    maxLength={80}
+                    onChange={(e) => {
+                      setScene(i, { chapter: e.target.value || null });
+                    }}
+                    className={`mt-1 ${input}`}
+                  />
+                </label>
+              ) : null}
               <label className="text-xs text-zinc-500 md:col-span-2">
                 Narration
                 <textarea

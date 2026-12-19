@@ -9,6 +9,8 @@ export interface StructuredGenerationRequest<T extends z.ZodType> {
   schemaName: string;
   temperature?: number;
   signal?: AbortSignal;
+  /** More time than usual for a long answer; never shortens an adapter's own limit. */
+  timeoutMs?: number;
   /** Told about each provider tried (failover only), e.g. to show progress while it switches. */
   onAttempt?: (a: ProviderAttempt) => void;
 }

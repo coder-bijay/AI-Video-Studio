@@ -116,9 +116,8 @@ export class GeminiAdapter implements LlmAdapter {
     schema: unknown,
     withSchemaField: boolean,
   ): Promise<Response> {
-    const signal = req.signal
-      ? AbortSignal.any([req.signal, AbortSignal.timeout(this.timeoutMs)])
-      : AbortSignal.timeout(this.timeoutMs);
+    const limit = AbortSignal.timeout(Math.max(this.timeoutMs, req.timeoutMs ?? 0));
+    const signal = req.signal ? AbortSignal.any([req.signal, limit]) : limit;
     const system =
       `${req.system}\n\nAnswer with one JSON object only (no prose, no code fences) that ` +
       `matches this JSON Schema ("${req.schemaName}"):\n${JSON.stringify(schema)}`;

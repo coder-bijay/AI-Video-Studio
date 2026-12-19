@@ -77,4 +77,5 @@ for your go-ahead.
 10. ✅ **Post-publish analytics** (Publishing page): views and likes pulled back from each platform.
 11. ✅ **Content package** (script editor): the whole video plan and its posting text as one document (P24-09).
 12. ✅ **Best part of your clips** (P24-10): uploaded footage starts at its best moment, or where you choose.
-13. **Team roles** (editor, reviewer, publisher) with approval by a different person than the editor.
+13. ✅ **Long videos** (P24-11): up to ten minutes, with chapters, inside 512 MB of memory for the join.
+14. **Team roles** (editor, reviewer, publisher) with approval by a different person than the editor.

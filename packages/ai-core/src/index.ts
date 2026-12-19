@@ -20,3 +20,4 @@ export * from './briefs/detect.js';
 export * from './scripts/rhythm.js';
 export * from './scripts/count.js';
 export * from './scripts/package.js';
+export * from './scripts/length.js';

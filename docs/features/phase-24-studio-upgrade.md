@@ -72,6 +72,18 @@ Instagram. Existing features stay as they are; each item adds to them.
       used in several scenes shows a different part each time when it is long enough. **Start at** on
       a scene with your own clip sets the start by hand (`clipStartSec`). A clip that cannot be
       measured plays from its chosen start or its beginning, and never fails the render.
+- [x] **P24-11 Long videos.** Up to ten minutes and 60 scenes (`MAX_SCENES`, was 30).
+      **Length:** a length written in the request ("a 5-minute video", "about 45 seconds") is used
+      when the length field is empty; times that belong to the topic ("boil for 10 minutes") are
+      not. The writer gets a word and scene count, and a thin draft is asked once for more. Not when
+      that would need more verified facts: then the suggestions say the video is shorter.
+      **Chapters:** scripts from two minutes up carry chapter titles, editable per scene; they go
+      into the content package and, at the rendered times, into the YouTube description.
+      **Time:** the AI gets up to four minutes for a long script (45 s per provider otherwise).
+      **Memory:** scenes are joined one piece at a time (`joinClips`), so at most two clips are open
+      however long the video is. Before, FFmpeg opened every clip at once: 1.3 GB for 4 scenes at
+      1080×1920 in the production image, which a 512 MB server kills. Now 38 scenes (295 s) join
+      inside a 512 MB container. Small containers also encode with one thread (`encoderThreads`).
 
 ## Tests
 
@@ -121,3 +133,10 @@ Instagram. Existing features stay as they are; each item adds to them.
   skipped, different parts on reuse, chosen starts kept inside the clip, a real clip with a black
   opening), `apps/video-worker/src/handlers/render.test.ts` (best part and a chosen start, read back
   from the rendered video).
+- P24-11: `packages/ai-core/src/scripts/length.test.ts` (lengths read and not read from requests,
+  word counts, no padding, no extra words where facts are verified), `package.test.ts` (chapters),
+  `packages/video-core/src/render/join.test.ts` (frame-exact at 24–60 fps over 60 scenes, right
+  scene at the right time), `apps/content-worker/src/handlers/script.test.ts` (one fuller draft),
+  `apps/api/test/publishing.e2e-spec.ts` (chapters in the description). Checked live: "Make a
+  5-minute video that follows one honey bee…" gave 38 scenes, 6 chapters and 274 s of narration in
+  80 s (Gemini), and a 305.7 s video that passed every check in 121 s (mock voice, drawn pictures).

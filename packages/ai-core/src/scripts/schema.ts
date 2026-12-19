@@ -1,4 +1,4 @@
-import { VIDEO_MODES } from '@uvs/shared-types';
+import { MAX_SCENES, VIDEO_MODES } from '@uvs/shared-types';
 import { z } from 'zod';
 
 export const SCENE_KINDS = ['HOOK', 'INTRO', 'POINT', 'CTA', 'ENDING'] as const;
@@ -49,6 +49,8 @@ export const sceneSchema = z.strictObject({
   shade: z.enum(SHADES).nullable(),
   /** Seconds into the user's clip where the scene starts; null picks its best part. */
   clipStartSec: z.number().min(0).max(3600).nullable().default(null),
+  /** The title of the chapter this scene opens (long videos); null inside a chapter. */
+  chapter: z.string().trim().max(80).nullable().default(null),
 });
 export type Scene = z.infer<typeof sceneSchema>;
 
@@ -83,7 +85,7 @@ export const scriptContentSchema = z.strictObject({
   hook: z.string().max(500),
   intro: z.string().max(1000),
   keyPoints: z.array(z.string().max(300)).max(10),
-  scenes: z.array(sceneSchema).min(1).max(30),
+  scenes: z.array(sceneSchema).min(1).max(MAX_SCENES),
   cta: z.string().max(300),
   ending: z.string().max(500),
   metadata: platformMetadataSchema,
@@ -118,6 +120,7 @@ const SCENE_DEFAULTS = {
   sfx: null,
   shade: null,
   clipStartSec: null,
+  chapter: null,
 } as const;
 const SCRIPT_DEFAULTS = {
   mode: 'IDEA',

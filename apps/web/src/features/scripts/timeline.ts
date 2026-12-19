@@ -1,7 +1,8 @@
+import { MAX_SCENES } from '@uvs/shared-types';
 import type { Scene, ScriptContent } from './api';
 
 /** The script schema's limits on scenes. */
-export const MAX_SCENES = 30;
+export { MAX_SCENES };
 export const MIN_SCENE_SEC = 1;
 export const MAX_SCENE_SEC = 120;
 
@@ -53,6 +54,7 @@ export function addSceneAfter(c: ScriptContent, i: number): ScriptContent {
     sfx: null,
     shade: prev?.shade ?? null,
     clipStartSec: null,
+    chapter: null,
   };
   const scenes = [...c.scenes];
   scenes.splice(Math.min(Math.max(i + 1, 0), scenes.length), 0, scene);

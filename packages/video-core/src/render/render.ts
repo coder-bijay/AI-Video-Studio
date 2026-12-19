@@ -1,7 +1,8 @@
 import { ffmpeg, type Probe, probe, type RunOptions } from './ffmpeg.js';
+import { encoderThreads, joinClips } from './join.js';
 import { kenBurnsFilter, type MotionPreset } from './motion.js';
 import { shadeFilter, type ShadeKind } from './sound.js';
-import { type Timeline, XFADE } from './timeline.js';
+import type { Timeline } from './timeline.js';
 
 export interface OutputSettings {
   width: number;
@@ -99,44 +100,25 @@ export interface ComposeInput {
   cwd: string;
 }
 
-/** Join scenes with their transitions, burn in text, mix narration and encode H.264/AAC MP4. */
+/** Join scenes with their transitions (piece by piece), burn in text, mix narration and encode H.264/AAC MP4. */
 export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Promise<void> {
   const { timeline, output } = c;
   const args: string[] = [];
-  for (const clip of c.clips) args.push('-i', clip);
+  const threads = encoderThreads();
+  const pieces = await joinClips({ clips: c.clips, timeline, cwd: c.cwd, threads }, opts);
+  args.push('-threads', '1', '-f', 'concat', '-safe', '0', '-i', pieces);
   for (const n of c.narration) args.push('-i', n.file);
   args.push('-f', 'lavfi', '-t', sec(timeline.total), '-i', 'anullsrc=r=48000:cl=stereo');
   const sfx = c.sfx ?? [];
-  const musicIn = c.music ? c.clips.length + c.narration.length + 1 : -1;
+  const musicIn = c.music ? 1 + c.narration.length + 1 : -1;
   if (c.music) args.push('-i', c.music.file);
-  const sfxIn = c.clips.length + c.narration.length + 1 + (c.music ? 1 : 0);
+  const sfxIn = 1 + c.narration.length + 1 + (c.music ? 1 : 0);
   for (const e of sfx) args.push('-i', e.file);
   const logoIn = sfxIn + sfx.length;
   if (c.logo) args.push('-loop', '1', '-t', sec(timeline.total), '-i', c.logo.file);
 
   const f: string[] = [];
-  // concat outputs the 1/1000000 timebase while clips carry their encoder's (1/15360), and xfade
-  // refuses inputs whose timebases differ, so every clip is put on the same timebase first.
-  c.clips.forEach((_, i) => f.push(`[${s(i)}:v]settb=AVTB[c${s(i)}]`));
-  // Video: chain each scene onto the previous one, by cut (concat) or transition (xfade).
-  let acc = '[c0]';
-  let accDur = timeline.scenes[0]?.duration ?? 0;
-  for (let i = 1; i < c.clips.length; i++) {
-    const sc = timeline.scenes[i];
-    if (!sc) break;
-    const label = `[v${s(i)}]`;
-    const xf = XFADE[sc.transitionIn.type];
-    if (xf && sc.transitionIn.duration > 0) {
-      f.push(
-        `${acc}[c${s(i)}]xfade=transition=${xf}:duration=${sec(sc.transitionIn.duration)}:offset=${sec(accDur - sc.transitionIn.duration)}${label}`,
-      );
-      accDur += sc.duration - sc.transitionIn.duration;
-    } else {
-      f.push(`${acc}[c${s(i)}]concat=n=2:v=1:a=0${label}`);
-      accDur += sc.duration;
-    }
-    acc = label;
-  }
+  let acc = '[0:v]';
   if (c.logo) {
     // 14 % of the width (at most 18 % of the height), 70 % opaque, 4 % in from the corner.
     const w = Math.round(output.width * 0.14);
@@ -152,12 +134,12 @@ export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Prom
   f.push(`${acc}${c.ass ? `ass=${c.ass},` : ''}fps=${s(output.fps)},format=yuv420p,setsar=1[vout]`);
 
   // Audio: each narration placed at its scene's start, mixed over silence that sets the length.
-  const silence = c.clips.length + c.narration.length;
+  const silence = 1 + c.narration.length;
   const parts: string[] = [];
   c.narration.forEach((n, k) => {
     const ms = Math.round(n.start * 1000);
     f.push(
-      `[${s(c.clips.length + k)}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${s(ms)}|${s(ms)}[a${s(k)}]`,
+      `[${s(1 + k)}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${s(ms)}|${s(ms)}[a${s(k)}]`,
     );
     parts.push(`[a${s(k)}]`);
   });
@@ -190,6 +172,7 @@ export async function composeVideo(c: ComposeInput, opts: RunOptions = {}): Prom
   }
 
   args.push(
+    ...threads,
     '-filter_complex',
     f.join(';'),
     '-map',

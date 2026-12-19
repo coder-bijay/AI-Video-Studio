@@ -701,7 +701,8 @@ export function createRenderHandler({
             output: tg.output,
             cwd: tg.dir,
           },
-          { signal },
+          // A long video takes longer to encode on a small server.
+          { signal, timeoutMs: Math.max(15 * 60_000, timeline.total * 8_000) },
         );
         const finalPath = join(tg.dir, 'final.mp4');
         const result = validateOutput(

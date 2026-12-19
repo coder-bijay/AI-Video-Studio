@@ -136,3 +136,6 @@ export interface JobAccepted {
 }
 export * from './originality.js';
 export * from './chapters.js';
+
+/** The most scenes one script can have: about ten minutes at ten seconds a scene. */
+export const MAX_SCENES = 60;

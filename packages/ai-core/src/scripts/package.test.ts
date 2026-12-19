@@ -73,6 +73,22 @@ describe('contentPackageMarkdown', () => {
     expect(build(short)).not.toContain('0:00 Calm cats');
   });
 
+  it('uses the script’s chapter titles, and about ten chapters at most without them', () => {
+    const scenes = Array.from({ length: 30 }, (_, i) =>
+      scene({ onScreenText: `Part ${String(i)}`, chapter: i % 10 ? null : `Chapter ${String(i)}` }),
+    );
+    const long = script({ scenes });
+    expect(scriptChapters(long, plannedTimes(long.scenes)).map((c) => c.title)).toEqual([
+      'Chapter 0',
+      'Chapter 10',
+      'Chapter 20',
+    ]);
+    const plain = script({ scenes: scenes.map((s) => ({ ...s, chapter: null })) });
+    const n = scriptChapters(plain, plannedTimes(plain.scenes)).length;
+    expect(n).toBeGreaterThanOrEqual(3);
+    expect(n).toBeLessThanOrEqual(10);
+  });
+
   it('leaves out empty parts and says when there is no music', () => {
     const md = build(
       script({ music: { mood: 'NONE', bpm: 100 }, scenes: [scene()], hook: '', cta: '' }),

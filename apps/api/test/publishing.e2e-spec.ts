@@ -874,5 +874,34 @@ describe('Publishing (e2e)', () => {
     expect(d.title).toBeTruthy();
     expect(d.durationSec).toBe(45);
     expect(Array.isArray(d.hashtags)).toBe(true);
+    expect(d.description).not.toMatch(/^0:00 /m);
+  });
+
+  it('adds chapters at the rendered times to a long video’s description', async () => {
+    const v = await approvedVideo();
+    await t.prisma.video.update({ where: { id: v.id }, data: { durationSec: sceneCount * 40 } });
+    await t.prisma.videoScene.deleteMany({ where: { videoId: v.id } });
+    const visual = await t.prisma.asset.findFirstOrThrow({ where: { ownerId } });
+    await t.prisma.videoScene.createMany({
+      data: Array.from({ length: sceneCount }, (_, index) => ({
+        videoId: v.id,
+        index,
+        mode: 'TEMPLATE' as const,
+        kind: 'POINT',
+        transition: 'CUT',
+        onScreenText: '',
+        narration: 'x',
+        motionPrompt: '',
+        plannedSec: 5,
+        startSec: index * 40,
+        durationSec: 40,
+        visualAssetId: visual.id,
+      })),
+    });
+    const d = (await get(`/videos/${v.id}/publish-defaults`).expect(200)).body;
+    const lines = (d.description as string).split('\n').filter((l) => /^\d+:\d\d /.test(l));
+    expect(lines.length).toBeGreaterThanOrEqual(3);
+    expect(lines[0]).toMatch(/^0:00 \S/);
+    expect(lines[1]).toMatch(/^0:40 \S/);
   });
 });

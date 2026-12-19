@@ -79,7 +79,7 @@ export class FailoverLlmAdapter implements LlmAdapter {
       if (req.signal?.aborted) throw new LlmError('Cancelled', false);
       const started = this.now();
       const others = order.indexOf(a) < order.length - 1;
-      const cap = AbortSignal.timeout(this.attemptTimeoutMs);
+      const cap = AbortSignal.timeout(Math.max(this.attemptTimeoutMs, req.timeoutMs ?? 0));
       const signal = others ? (req.signal ? AbortSignal.any([req.signal, cap]) : cap) : req.signal;
       try {
         const r = await a.generateStructured({ ...req, ...(signal ? { signal } : {}) });

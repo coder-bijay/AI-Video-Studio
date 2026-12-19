@@ -335,7 +335,7 @@ export function BriefEditor({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Field
-          label="Length (seconds)"
+          label="Length (seconds, up to 600)"
           type="number"
           min={10}
           max={600}
