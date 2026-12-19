@@ -17,6 +17,7 @@ const PHRASES = {
     /** Without verified facts nothing may sound checked: a plain opener and call to action. */
     openIntro: (t: string) => `Let's take a look at ${t}.`,
     plainCta: 'Follow for more.',
+    learn: (k: string) => `Remember: ${k}`,
     /**
      * Questions and invitations that fill a video without stating any fact, used only when nothing
      * is verified, so a 60 s request does not end after 20 s.
@@ -79,6 +80,7 @@ const PHRASES = {
     cta: 'थप जाँचिएका तथ्यहरूका लागि फलो गर्नुहोस्।',
     openIntro: (t: string) => `आउनुहोस्, ${t} बारे हेरौँ।`,
     plainCta: 'थपका लागि फलो गर्नुहोस्।',
+    learn: (k: string) => `सम्झनुहोस्: ${k}`,
     wonder: (t: string) => [
       `एक छिन ${t} लाई ध्यान दिएर हेर्नुहोस्।`,
       'तपाईंले सबैभन्दा पहिले के देख्नुभयो?',
@@ -988,6 +990,10 @@ export function heuristicScript(ctx: ScriptContext): ScriptContent {
     suggestions: d.suggestions.map((s) => s.slice(0, 300)).slice(0, 12),
     // Hook options need a writer; the offline drafts have one fixed hook.
     hookVariants: [],
+    // Only what the script says is taught: the key points, in modes that teach something.
+    learningGoals: ['IDEA', 'BRIEF', 'KIDS_RHYME'].includes(mode)
+      ? keyPoints.slice(0, 4).map((k) => p.learn(k).slice(0, 200))
+      : [],
   };
 }
 

@@ -407,6 +407,35 @@ describe('Video rendering (e2e)', () => {
       .expect(404);
   });
 
+  it('exports the content package of a script version, for its owner only', async () => {
+    await allMedia();
+    const res = await get(`/script-versions/${versionId}/package.md`).expect(200);
+    expect(res.headers['content-type']).toContain('text/markdown');
+    expect(res.headers['content-disposition']).toBe(
+      'attachment; filename="why-cats-purr-v1-package.md"',
+    );
+    expect(res.text).toMatch(/^# Why cats purr\n/);
+    for (const h of ['Scenes', 'Image prompts', 'Music and sound', 'Title', 'Hashtags'])
+      expect(res.text).toContain(`\n## ${h}\n`);
+    expect(res.text.match(/^### Scene \d+$/gm)).toHaveLength(sceneCount);
+    // No claims behind this script, so no sources are listed.
+    expect(res.text).not.toContain('## Sources');
+
+    await createUser(t.prisma, 'other@example.com');
+    const other = await loginAgent(t.app, 'other@example.com');
+    await other.agent.get(`/api/v1/script-versions/${versionId}/package.md`).expect(404);
+  });
+
+  it('opens a version stored before a script field existed', async () => {
+    const row = await t.prisma.scriptVersion.findUniqueOrThrow({ where: { id: versionId } });
+    const { hookVariants: _h, learningGoals: _l, ...old } = row.content as Record<string, string[]>;
+    await t.prisma.scriptVersion.update({ where: { id: versionId }, data: { content: old } });
+    const v = (await get(`/script-versions/${versionId}`).expect(200)).body;
+    expect(v.content.hookVariants).toEqual([]);
+    expect(v.content.learningGoals).toEqual([]);
+    await get(`/script-versions/${versionId}/package.md`).expect(200);
+  });
+
   it('exports SubRip subtitles: planned from the script, exact from the rendered video', async () => {
     // Before any render: planned timing from the script, voiced scenes timed by their narration.
     await allMedia();

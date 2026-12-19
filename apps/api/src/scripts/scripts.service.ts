@@ -1,6 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { type ScriptContent, parseScriptContent, totalDuration } from '@uvs/ai-core';
+import {
+  type ScriptContent,
+  normalizeScriptContent,
+  parseScriptContent,
+  totalDuration,
+} from '@uvs/ai-core';
 import { readBrief } from '../content-items/content-items.service.js';
 import type { Prisma, PrismaClient, Script, ScriptVersion } from '@uvs/database';
 import type { Language } from '@uvs/shared-types';
@@ -57,7 +62,8 @@ export const toVersionSummary = (v: ScriptVersion) => ({
 
 export const toVersionView = (v: ScriptVersion) => ({
   ...toVersionSummary(v),
-  content: v.content as unknown as ScriptContent,
+  // Versions stored before a field existed read with its default, so the editor can open them.
+  content: normalizeScriptContent(v.content) as ScriptContent,
   contentHash: v.contentHash,
   contextHash: v.contextHash,
   contextSnapshotId: v.contextSnapshotId,

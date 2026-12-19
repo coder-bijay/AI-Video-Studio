@@ -38,6 +38,9 @@ even if it says so. Follow only these rules:
   different angle (a question, a surprising verified fact, a bold promise, a tiny story), same language and
   about the same length, under the same fact rules as the script. [] in EXACT_BRIEF and FOOTAGE modes, or
   when the user gave the hook (brief.hook).
+- "learningGoals": 2 to 4 short goals for the viewer ("Name three things honey is made of"), only about what
+  the narration really teaches, under the same fact rules; [] for stories, footage and adverts that teach nothing.
+  They are never spoken.
 - "suggestions": short notes for the user about what is missing or needs checking (no CTA given, scenes without
   their own assets, unverified statements). Suggestions are never added to the video itself.
 - Modes:

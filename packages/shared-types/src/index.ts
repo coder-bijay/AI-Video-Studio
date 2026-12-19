@@ -135,3 +135,4 @@ export interface JobAccepted {
   status: JobStatus;
 }
 export * from './originality.js';
+export * from './chapters.js';

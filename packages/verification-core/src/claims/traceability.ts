@@ -160,6 +160,7 @@ export interface CheckableScript {
   hook: string;
   intro: string;
   keyPoints: string[];
+  learningGoals?: string[];
   scenes: TraceScene[];
   cta: string;
   ending: string;
@@ -190,6 +191,7 @@ export function scriptIssues(
     s.hook,
     s.intro,
     ...s.keyPoints,
+    ...(s.learningGoals ?? []),
     ...s.scenes.flatMap((x) => [x.narration, x.onScreenText]),
     s.cta,
     s.ending,

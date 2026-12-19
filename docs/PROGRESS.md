@@ -75,4 +75,5 @@ for your go-ahead.
 8. ✅ **Multi-format export** (Phase 22): render 9:16, 1:1 and 16:9 from one timeline in one click.
 9. ✅ **Content calendar** (Publishing → Calendar): a scheduled-posts calendar across platforms.
 10. ✅ **Post-publish analytics** (Publishing page): views and likes pulled back from each platform.
-11. **Team roles** (editor, reviewer, publisher) with approval by a different person than the editor.
+11. ✅ **Content package** (script editor): the whole video plan and its posting text as one document (P24-09).
+12. **Team roles** (editor, reviewer, publisher) with approval by a different person than the editor.

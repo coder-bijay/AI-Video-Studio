@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states';
+import { API_BASE_URL } from '@/lib/api';
 import { useLiveJob } from '@/lib/jobs';
 import { formatDate, LANGUAGE_LABELS } from '@/lib/labels';
 import { type Claim, useClaims, useGate } from '@/features/verification/api';
@@ -28,6 +29,7 @@ import {
   useVersions,
 } from './api';
 import { TellTheEditor } from './copilot-box';
+import { cleanGoals, goalsFromText, MAX_GOALS } from './goals';
 import { swapHook } from './hooks';
 import { applyQuickEdit, QUICK_EDITS, type QuickEdit } from './quick-edits';
 import {
@@ -544,6 +546,18 @@ function Editor({
         </label>
       </div>
 
+      <label className="block text-xs text-zinc-500">
+        Learning goals (one per line, up to {MAX_GOALS}; for your package, never spoken)
+        <textarea
+          rows={3}
+          value={draft.learningGoals.join('\n')}
+          onChange={(e) => {
+            setDraft({ ...draft, learningGoals: goalsFromText(e.target.value) });
+          }}
+          className={`mt-1 ${input}`}
+        />
+      </label>
+
       <fieldset className="flex flex-wrap items-end gap-4 rounded-xl border border-zinc-200 p-3 text-xs text-zinc-500 dark:border-zinc-800">
         <legend className="px-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
           Sound and characters
@@ -965,7 +979,7 @@ function Editor({
           disabled={!dirty || save.isPending}
           onClick={() => {
             save.mutate(
-              { fromId: version.id, content: draft },
+              { fromId: version.id, content: { ...draft, learningGoals: cleanGoals(draft) } },
               {
                 onSuccess: (v) => {
                   onSaved(v.id);
@@ -985,6 +999,20 @@ function Editor({
         >
           Discard changes
         </Button>
+        {dirty ? (
+          <span className="text-xs text-zinc-500">
+            Save first to download the package with your changes.
+          </span>
+        ) : (
+          <a
+            href={`${API_BASE_URL}/script-versions/${version.id}/package.md`}
+            download
+            title="Goals, timed scenes, image prompts, music, title, description and hashtags in one document"
+            className="text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+          >
+            Download content package
+          </a>
+        )}
         <span className="text-xs text-zinc-500">
           Saving never changes v{version.version}; it adds a new version and re-checks it.
         </span>

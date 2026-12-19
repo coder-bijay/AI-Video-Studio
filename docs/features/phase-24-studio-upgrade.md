@@ -59,6 +59,13 @@ Instagram. Existing features stay as they are; each item adds to them.
       colour) and an optional end card over the last seconds. Each new render freezes the kit into
       its revision (autopilot too); videos already made keep their look. A kit that no longer
       reads renders the plain look instead of failing.
+- [x] **P24-09 Content package.** One document per script version with everything needed to make and
+      post the video: learning goals, hooks, a timed scene table, image and motion prompts, music and
+      effect cues, title, description (with chapters when the video is long enough), caption,
+      hashtags, thumbnail text and the sources of facts that are still verified. **Download content
+      package** in the script editor (`GET /script-versions/:id/package.md`). Edit the script and the
+      package changes with it. Learning goals are a new script field, written by the AI and never
+      spoken. Script versions saved before a field existed now open with its default.
 
 ## Tests
 
@@ -100,3 +107,7 @@ Instagram. Existing features stay as they are; each item adds to them.
   `apps/web/src/features/projects/brand-draft.test.ts`; checked live (autopilot video with a blue
   title, boxed captions, "Follow for more" end card and a blue thumbnail headline) and in a
   browser (bad colour explained, kit saved, no page errors).
+- P24-09: `packages/ai-core/src/scripts/package.test.ts` (all parts, times, chapters only when long
+  enough, script text cannot break the document), `apps/web/src/features/scripts/goals.test.ts`,
+  `apps/api/test/videos.e2e-spec.ts` (download, owner only, old versions open); checked live with a
+  Gemini script and in a browser (goal added, saved as v2, download offered).

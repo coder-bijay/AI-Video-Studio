@@ -64,6 +64,17 @@ export class MediaController {
     return sendText(res, body, filename, 'application/x-subrip');
   }
 
+  /** Everything needed to make and post the video, as one Markdown document. */
+  @Get('script-versions/:id/package.md')
+  async package(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', idPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { body, filename } = await this.svc.contentPackage(auth.userId, id);
+    return sendText(res, body, filename, 'text/markdown');
+  }
+
   @Get('script-versions/:id/media')
   get(@CurrentUser() auth: AuthContext, @Param('id', idPipe) id: string) {
     return this.svc.get(auth.userId, id);

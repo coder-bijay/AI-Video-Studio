@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { parseScriptContent } from '@uvs/ai-core';
+import { contentPackageMarkdown, type PackageSource, parseScriptContent } from '@uvs/ai-core';
 import type { PrismaClient } from '@uvs/database';
 import {
   type AddKidsVoice,
@@ -186,6 +186,8 @@ export class MediaService {
       throw unprocessable('INVALID_SCRIPT', 'This script version cannot be read');
     return {
       ...v,
+      /** The whole parsed script (`script` is the database row it belongs to). */
+      content: content.data,
       scenes: content.data.scenes,
       music: content.data.music,
       /** The video type the script was written for (KIDS_RHYME scripts can be sung). */
@@ -309,23 +311,74 @@ export class MediaService {
   }
 
   /**
-   * SubRip subtitles for a script version before it is rendered. Timing is planned: each scene
-   * lasts its narration (when voiced) or its planned length. A rendered video has exact timing.
+   * When each scene plays before a render: it lasts its narration (when voiced) or its planned
+   * length, whichever is longer. `spoken` is the recording's own length.
    */
-  async plannedSrt(ownerId: string, versionId: string) {
-    const v = await this.version(ownerId, versionId);
+  private async plannedScenes(
+    ownerId: string,
+    v: { id: string; scenes: readonly { durationSec: number }[] },
+  ) {
     const voices = await this.prisma.mediaSelection.findMany({
       where: { ownerId, scriptVersionId: v.id, role: 'VOICE' },
       include: { asset: { select: { durationSec: true, status: true } } },
     });
     let at = 0;
-    const segments = v.scenes.map((s, i) => {
+    return v.scenes.map((s, i) => {
       const voiced = voices.find((x) => x.sceneIndex === i && x.asset.status === 'READY');
       const spoken = voiced?.asset.durationSec ?? null;
-      const seg = { start: at, duration: spoken ?? s.durationSec, text: s.narration };
+      const start = at;
       at += Math.max(s.durationSec, spoken ?? 0);
-      return seg;
+      return { start, end: at, spoken };
     });
+  }
+
+  /**
+   * The content package of a script version (P24-09): goals, timed scenes, image prompts, sound
+   * and the text to post, as a Markdown document. Sources are listed only for facts that are
+   * still verified.
+   */
+  async contentPackage(ownerId: string, versionId: string) {
+    const v = await this.version(ownerId, versionId);
+    const claims = v.claimIds.length
+      ? await this.prisma.factClaim.findMany({
+          where: { ownerId, id: { in: v.claimIds }, status: 'VERIFIED', removed: false },
+          include: {
+            evidence: {
+              where: { stance: 'SUPPORTS', flagged: false, source: { excluded: false } },
+              orderBy: { score: 'desc' },
+              take: 3,
+              include: { source: { select: { url: true, title: true, site: true } } },
+            },
+          },
+        })
+      : [];
+    const sources: PackageSource[] = claims.flatMap((c) =>
+      c.evidence.map((e) => ({
+        fact: c.text,
+        title: e.source.title ?? e.source.site,
+        url: e.source.url,
+      })),
+    );
+    return {
+      body: contentPackageMarkdown({
+        content: v.content,
+        version: v.version,
+        times: await this.plannedScenes(ownerId, v),
+        sources,
+      }),
+      filename: `${fileStem(v.item.title)}-v${String(v.version)}-package.md`,
+    };
+  }
+
+  /** SubRip subtitles for a script version before it is rendered, with planned timing. */
+  async plannedSrt(ownerId: string, versionId: string) {
+    const v = await this.version(ownerId, versionId);
+    const times = await this.plannedScenes(ownerId, v);
+    const segments = v.scenes.map((s, i) => ({
+      start: times[i]?.start ?? 0,
+      duration: times[i]?.spoken ?? s.durationSec,
+      text: s.narration,
+    }));
     return {
       body: toSrt(buildCues(segments.filter((s) => s.text.trim()))),
       filename: `${fileStem(v.item.title)}-v${String(v.version)}.srt`,

@@ -102,6 +102,8 @@ export const scriptContentSchema = z.strictObject({
    * user can swap one in, which saves a new version (checked again like any edit).
    */
   hookVariants: z.array(z.string().trim().min(1).max(500)).max(3).default([]),
+  /** What a viewer should know or be able to do afterwards. Never spoken; part of the package. */
+  learningGoals: z.array(z.string().trim().min(1).max(200)).max(6).default([]),
 });
 export type ScriptContent = z.infer<typeof scriptContentSchema>;
 
@@ -115,6 +117,7 @@ const SCRIPT_DEFAULTS = {
   characters: [],
   suggestions: [],
   hookVariants: [],
+  learningGoals: [],
 } as const;
 
 /**
