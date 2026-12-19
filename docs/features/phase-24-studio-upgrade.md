@@ -71,7 +71,8 @@ Instagram. Existing features stay as they are; each item adds to them.
       starts at the best stretch; the opening is kept unless another part is clearly better. A clip
       used in several scenes shows a different part each time when it is long enough. **Start at** on
       a scene with your own clip sets the start by hand (`clipStartSec`). A clip that cannot be
-      measured plays from its chosen start or its beginning, and never fails the render.
+      measured plays from its chosen start or its beginning, and never fails the render. A clip scene is held for
+      12 s at most unless its narration or the asked length needs more, so the AI never loops a clip.
 - [x] **P24-11 Long videos.** Up to ten minutes and 60 scenes (`MAX_SCENES`, was 30).
       **Length:** a length written in the request ("a 5-minute video", "about 45 seconds") is used
       when the length field is empty; times that belong to the topic ("boil for 10 minutes") are

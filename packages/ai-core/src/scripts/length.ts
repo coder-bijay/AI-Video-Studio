@@ -92,3 +92,31 @@ export function withoutSilence(c: ScriptContent): ScriptContent {
     }),
   };
 }
+
+/** The longest one clip is held when nobody asked for a length. */
+export const MAX_CLIP_SCENE_SEC = 12;
+
+/**
+ * Footage: a scene planned longer than its clip would loop it, and one as long as the clip leaves
+ * no best part to choose. Scenes are shortened to the clip (12 s at most), never below what their
+ * narration needs.
+ */
+export function fitClipScenes(
+  c: ScriptContent,
+  assets: readonly { id: string; kind: string; durationSec: number | null }[],
+): ScriptContent {
+  const clips = new Map(assets.flatMap((a) => (a.kind === 'VIDEO' ? [[a.id, a] as const] : [])));
+  return {
+    ...c,
+    scenes: c.scenes.map((s) => {
+      const clip = s.assetId ? clips.get(s.assetId) : undefined;
+      if (!clip) return s;
+      const most = Math.max(
+        2,
+        Math.min(MAX_CLIP_SCENE_SEC, clip.durationSec ?? MAX_CLIP_SCENE_SEC),
+        Math.ceil(countWords(s.narration) / WORDS_PER_SECOND + 1),
+      );
+      return s.durationSec <= most ? s : { ...s, durationSec: most };
+    }),
+  };
+}

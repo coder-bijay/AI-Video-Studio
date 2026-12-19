@@ -3,6 +3,7 @@ import { EMPTY_SCRIPT_BRIEF, type ScriptContext } from './context.js';
 import { heuristicScript } from './heuristic.js';
 import {
   canLengthen,
+  fitClipScenes,
   isTooShort,
   lengthInstruction,
   requestedSeconds,
@@ -88,6 +89,30 @@ describe('long scripts', () => {
     expect(canLengthen(ctx(300, { item: factual }))).toBe(false);
     expect(canLengthen(ctx(300, { item: factual, factCheck: false }))).toBe(true);
     expect(canLengthen(ctx(300))).toBe(true);
+  });
+
+  it('holds a clip no longer than it lasts, 12 s at most, but as long as its words need', () => {
+    const c = heuristicScript(ctx(60));
+    const [base] = c.scenes;
+    if (!base) throw new Error('no scene');
+    const fit = (clipSec: number | null, words: number, durationSec = 30) =>
+      fitClipScenes(
+        {
+          ...c,
+          scenes: [{ ...base, assetId: 'a', durationSec, narration: 'word '.repeat(words).trim() }],
+        },
+        [{ id: 'a', kind: 'VIDEO', durationSec: clipSec }],
+      ).scenes[0]?.durationSec;
+    expect(fit(24, 5)).toBe(12);
+    expect(fit(6, 5)).toBe(6);
+    expect(fit(null, 5)).toBe(12);
+    expect(fit(6, 40)).toBe(17);
+    expect(fit(24, 5, 4)).toBe(4);
+    // Photos and generated pictures are left alone.
+    expect(fitClipScenes({ ...c, scenes: [{ ...base, durationSec: 30 }] }, []).scenes[0]).toEqual({
+      ...base,
+      durationSec: 30,
+    });
   });
 
   it('gives the AI more time for a long script', () => {

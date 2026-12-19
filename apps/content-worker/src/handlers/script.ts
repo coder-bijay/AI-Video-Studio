@@ -4,6 +4,7 @@ import {
   assembleScriptContext,
   generateScript,
   canLengthen,
+  fitClipScenes,
   heuristicScript,
   isTooShort,
   lengthenScript,
@@ -240,6 +241,8 @@ export function createScriptHandler({ prisma, llm: baseLlm, logger }: ScriptDeps
     };
 
     const [primary, ...others] = data.languages as Language[];
+    // The length field wins, then a length written in the request, then the project's default.
+    const askedSec = brief.durationSec ?? requestedSeconds(`${item.title}\n${item.prompt}`);
     const { context, hash } = assembleScriptContext({
       language: primary ?? 'en',
       mode: item.mode,
@@ -283,11 +286,7 @@ export function createScriptHandler({ prisma, llm: baseLlm, logger }: ScriptDeps
       },
       defaults: {
         channelName: defaults.channelName,
-        // The length field wins, then a length written in the request, then the project's default.
-        durationSec:
-          brief.durationSec ??
-          requestedSeconds(`${item.title}\n${item.prompt}`) ??
-          defaults.durationSec,
+        durationSec: askedSec ?? defaults.durationSec,
         visualStyle: defaults.visualStyle,
         tone: defaults.tone,
       },
@@ -475,6 +474,8 @@ export function createScriptHandler({ prisma, llm: baseLlm, logger }: ScriptDeps
             ...written.content.suggestions,
           ].slice(0, 12),
         };
+      if (!offline && !rhythm && !askedSec && context.mode === 'FOOTAGE')
+        written.content = fitClipScenes(written.content, context.assets);
       const first = await store(written.content, 'GENERATED', null, []);
       versionIds.push(first.id);
       await prisma.generationJob.updateMany({
