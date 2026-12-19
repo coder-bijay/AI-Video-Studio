@@ -76,4 +76,5 @@ for your go-ahead.
 9. ✅ **Content calendar** (Publishing → Calendar): a scheduled-posts calendar across platforms.
 10. ✅ **Post-publish analytics** (Publishing page): views and likes pulled back from each platform.
 11. ✅ **Content package** (script editor): the whole video plan and its posting text as one document (P24-09).
-12. **Team roles** (editor, reviewer, publisher) with approval by a different person than the editor.
+12. ✅ **Best part of your clips** (P24-10): uploaded footage starts at its best moment, or where you choose.
+13. **Team roles** (editor, reviewer, publisher) with approval by a different person than the editor.

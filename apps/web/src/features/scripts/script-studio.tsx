@@ -719,11 +719,15 @@ function Editor({
               <span className="mx-1 h-4 w-px bg-zinc-200 dark:bg-zinc-800" aria-hidden />
               <SceneMedia
                 assetId={s.assetId}
+                startSec={s.clipStartSec}
+                onStart={(clipStartSec) => {
+                  setScene(i, { clipStartSec });
+                }}
                 onPick={() => {
                   setPicking(i);
                 }}
                 onClear={() => {
-                  setScene(i, { assetId: null });
+                  setScene(i, { assetId: null, clipStartSec: null });
                 }}
               />
             </div>
@@ -735,7 +739,7 @@ function Editor({
                     setPicking(null);
                   }}
                   onPick={(a) => {
-                    setScene(i, { assetId: a.id });
+                    setScene(i, { assetId: a.id, clipStartSec: null });
                     setPicking(null);
                   }}
                 />
@@ -1135,10 +1139,14 @@ function SceneAction({
 /** The scene's picture: one of your own images or clips, or a generated one. */
 function SceneMedia({
   assetId,
+  startSec,
+  onStart,
   onPick,
   onClear,
 }: {
   assetId: string | null;
+  startSec: number | null;
+  onStart: (sec: number | null) => void;
   onPick: () => void;
   onClear: () => void;
 }) {
@@ -1152,6 +1160,28 @@ function SceneMedia({
               ? `${a.data.kind === 'VIDEO' ? 'Clip' : 'Image'}: ${a.data.title}`
               : 'Your media'}
           </span>
+          {a.data?.kind === 'VIDEO' ? (
+            <label
+              className="flex items-center gap-1"
+              title="Leave empty and the studio shows the clip's best part: well lit, sharp and steady"
+            >
+              Start at
+              <input
+                type="number"
+                min={0}
+                max={Math.max(0, Math.floor(a.data.durationSec ?? 3600))}
+                step={0.5}
+                value={startSec ?? ''}
+                placeholder="best part"
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  onStart(e.target.value === '' || !(n >= 0) ? null : Math.min(n, 3600));
+                }}
+                className={`w-24 ${small}`}
+              />
+              s
+            </label>
+          ) : null}
           <SceneAction label="Use a generated picture instead" onClick={onClear}>
             Use generated
           </SceneAction>

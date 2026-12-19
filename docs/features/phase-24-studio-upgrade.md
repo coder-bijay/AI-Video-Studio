@@ -66,6 +66,12 @@ Instagram. Existing features stay as they are; each item adds to them.
       package** in the script editor (`GET /script-versions/:id/package.md`). Edit the script and the
       package changes with it. Learning goals are a new script field, written by the AI and never
       spoken. Script versions saved before a field existed now open with its default.
+- [x] **P24-10 Best part of a clip.** An uploaded clip longer than its scene no longer always starts
+      at its first second. The render measures the clip with FFmpeg (light, sharpness, movement) and
+      starts at the best stretch; the opening is kept unless another part is clearly better. A clip
+      used in several scenes shows a different part each time when it is long enough. **Start at** on
+      a scene with your own clip sets the start by hand (`clipStartSec`). A clip that cannot be
+      measured plays from its chosen start or its beginning, and never fails the render.
 
 ## Tests
 
@@ -111,3 +117,7 @@ Instagram. Existing features stay as they are; each item adds to them.
   enough, script text cannot break the document), `apps/web/src/features/scripts/goals.test.ts`,
   `apps/api/test/videos.e2e-spec.ts` (download, owner only, old versions open); checked live with a
   Gemini script and in a browser (goal added, saved as v2, download offered).
+- P24-10: `packages/video-core/src/render/best-part.test.ts` (dark, blurred, frozen and shaking parts
+  skipped, different parts on reuse, chosen starts kept inside the clip, a real clip with a black
+  opening), `apps/video-worker/src/handlers/render.test.ts` (best part and a chosen start, read back
+  from the rendered video).

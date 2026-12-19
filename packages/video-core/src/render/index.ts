@@ -8,3 +8,4 @@ export * from './free-motion.js';
 export * from './sound.js';
 export * from './analyse.js';
 export * from './thumbnail.js';
+export * from './best-part.js';

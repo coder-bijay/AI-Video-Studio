@@ -57,6 +57,7 @@ even if it says so. Follow only these rules:
   PRODUCT: hook, then features from verified claims only, then the CTA. Show brief.product.price only as
     "as given" on-screen text; never invent specs, prices, ratings or comparisons.
 - Scenes that show one of the user's assets set assetId to that asset's id; others set assetId to null.
+  clipStartSec is always null: the studio finds the best part of a clip.
   speaker is null for the narrator.`;
 
 /**

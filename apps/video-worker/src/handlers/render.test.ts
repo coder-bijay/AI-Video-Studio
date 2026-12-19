@@ -729,6 +729,71 @@ describe('video.render handler (P09-WK-01..07)', () => {
     );
   }, 90_000);
 
+  it('starts an uploaded clip at its best part, or where the person chose', async () => {
+    const storage = new MemoryStorage();
+    const s = await seed(storage, ['TEMPLATE', 'TEMPLATE']);
+    // Six black seconds, then six filmed ones.
+    const file = join(tempDir, 'upload.mp4');
+    await ffmpeg([
+      ...['-f', 'lavfi', '-i', 'color=black:s=180x320:d=6:r=25'],
+      ...['-f', 'lavfi', '-i', 'testsrc2=s=180x320:d=6:r=25'],
+      ...['-filter_complex', '[0][1]concat=n=2:v=1:a=0', '-pix_fmt', 'yuv420p', file],
+    ]);
+    const key = `owners/${s.user.id}/video/upload.mp4`;
+    await storage.put(key, await readFile(file), 'video/mp4');
+    const clip = await prisma.asset.create({
+      data: {
+        ownerId: s.user.id,
+        kind: 'VIDEO',
+        origin: 'UPLOADED',
+        status: 'READY',
+        storageKey: key,
+        mimeType: 'video/mp4',
+        title: 'My clip',
+        license: 'own',
+      },
+    });
+    await prisma.videoScene.updateMany({
+      where: { videoId: s.video.id },
+      data: { visualAssetId: clip.id },
+    });
+    // The second scene is set to start in the black part.
+    const version = await prisma.scriptVersion.findFirstOrThrow({
+      where: { ownerId: s.user.id },
+    });
+    const content = version.content as { scenes: object[] };
+    content.scenes[1] = {
+      ...content.scenes[1],
+      speaker: null,
+      assetId: clip.id,
+      sfx: null,
+      shade: null,
+      clipStartSec: 1,
+    };
+    await prisma.scriptVersion.update({ where: { id: version.id }, data: { content } });
+
+    await createRenderHandler({ prisma, storage, adapters: adapters(false), logger, tempDir })(
+      fakeJob(s.payload(s.gj.id)),
+      undefined,
+    );
+    const v = await prisma.video.findUniqueOrThrow({
+      where: { id: s.video.id },
+      include: { scenes: { orderBy: { index: 'asc' } } },
+    });
+    expect(v.status).toBe('READY');
+    const out = join(tempDir, 'best-out.mp4');
+    const rendered = await prisma.asset.findUniqueOrThrow({ where: { id: v.outputAssetId ?? '' } });
+    await writeFile(out, await storage.getBytes(rendered.storageKey));
+    // Size of a frame's top strip (no text there) as a picture: black compresses to almost nothing.
+    const strip = async (at: number) => {
+      const png = join(tempDir, `f${String(at)}.png`);
+      await ffmpeg(['-ss', String(at), '-i', out, '-frames:v', '1', '-vf', 'crop=180:20:0:0', png]);
+      return (await readFile(png)).byteLength;
+    };
+    const end = v.durationSec ?? 0;
+    expect(await strip(0.3)).toBeGreaterThan(4 * (await strip(end - 0.3)));
+  }, 90_000);
+
   it('still fails on an unexpected animation error (not a provider answer)', async () => {
     const storage = new MemoryStorage();
     const s = await seed(storage, ['AI_ANIMATION']);

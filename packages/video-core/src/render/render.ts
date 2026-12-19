@@ -17,7 +17,8 @@ const sec = (n: number) => n.toFixed(3);
  * (template motion) or a clip trimmed/looped to fit (AI animation or supplied footage).
  */
 export async function renderSceneClip(
-  input: { kind: 'image' | 'video'; path: string },
+  /** `start`: seconds into a video where the scene begins. */
+  input: { kind: 'image' | 'video'; path: string; start?: number },
   duration: number,
   motion: MotionPreset,
   out: string,
@@ -62,6 +63,7 @@ export async function renderSceneClip(
   }
   await ffmpeg(
     [
+      ...(input.start ? ['-ss', sec(input.start)] : []),
       '-stream_loop',
       '-1',
       '-i',

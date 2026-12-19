@@ -30,6 +30,8 @@ import {
   type SongVideoSection,
   MediaProviderError,
   motionFor,
+  measureClip,
+  planClipStarts,
   planTimeline,
   probe,
   renderSceneClip,
@@ -41,6 +43,9 @@ import {
   validateOutput,
 } from '@uvs/video-core';
 import type { MediaStorage } from './media.js';
+
+/** Longest time spent looking for a clip's best part. */
+const MEASURE_TIMEOUT_MS = 120_000;
 
 export interface RenderDeps {
   prisma: PrismaClient;
@@ -404,6 +409,40 @@ export function createRenderHandler({
       const stillOnly = new Set<number>();
       const notes: string[] = [];
 
+      // Uploaded clips longer than their scene start at their best part, or where the person chose.
+      // Planned for all scenes at once, so a resumed render picks the same parts again.
+      const clipStart = new Map<number, number>();
+      const uploads = new Map<string, { storageKey: string; scenes: number[] }>();
+      video.scenes.forEach(({ visualAsset: a }, i) => {
+        if (a.kind !== 'VIDEO' || a.origin !== 'UPLOADED') return;
+        const u = uploads.get(a.id) ?? { storageKey: a.storageKey, scenes: [] };
+        u.scenes.push(i);
+        uploads.set(a.id, u);
+      });
+      for (const [id, u] of uploads) {
+        const file = join(dir, `upload_${id}`);
+        try {
+          await writeFile(file, await storage.getBytes(u.storageKey));
+          const starts = planClipStarts(
+            await measureClip(file, { signal, timeoutMs: MEASURE_TIMEOUT_MS }),
+            u.scenes.map((i) => ({
+              duration: timeline.scenes[i]?.duration ?? 0,
+              start: content.data.scenes[video.scenes[i]?.index ?? i]?.clipStartSec ?? null,
+            })),
+          );
+          u.scenes.forEach((i, k) => clipStart.set(i, starts[k] ?? 0));
+        } catch (err) {
+          if (signal?.aborted) throw err;
+          // Choosing a part is a nicety: a clip that cannot be measured plays from its chosen
+          // start, or from its beginning.
+          logger.warn({ assetId: id, err: (err as Error).message }, 'clip not measured');
+          for (const i of u.scenes)
+            clipStart.set(i, content.data.scenes[video.scenes[i]?.index ?? i]?.clipStartSec ?? 0);
+        } finally {
+          await rm(file, { force: true });
+        }
+      }
+
       // 1. Scene clips for every format (cached for resume).
       for (const [ti, tg] of targets.entries()) {
         await mkdir(tg.dir, { recursive: true });
@@ -414,10 +453,14 @@ export function createRenderHandler({
           const clipFile = join(tg.dir, `scene_${String(i)}.mp4`);
           if (await exists(`${clipFile}.done`)) continue;
 
-          let input: { kind: 'image' | 'video'; path: string };
+          let input: { kind: 'image' | 'video'; path: string; start?: number };
           const visual = scene.visualAsset;
           if (visual.kind === 'VIDEO') {
-            input = { kind: 'video', path: join(dir, `visual_${String(i)}.mp4`) };
+            input = {
+              kind: 'video',
+              path: join(dir, `visual_${String(i)}.mp4`),
+              start: clipStart.get(i) ?? 0,
+            };
             await writeFile(input.path, await storage.getBytes(visual.storageKey));
           } else if (scene.mode === 'AI_ANIMATION' && !stillOnly.has(i)) {
             // AI animation: animate the still once; the clip is kept and reused by its generation key.

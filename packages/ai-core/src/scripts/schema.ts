@@ -47,6 +47,8 @@ export const sceneSchema = z.strictObject({
   /** Sound effect played as the scene starts. */
   sfx: z.enum(SOUND_EFFECTS).nullable(),
   shade: z.enum(SHADES).nullable(),
+  /** Seconds into the user's clip where the scene starts; null picks its best part. */
+  clipStartSec: z.number().min(0).max(3600).nullable().default(null),
 });
 export type Scene = z.infer<typeof sceneSchema>;
 
@@ -110,7 +112,13 @@ export type ScriptContent = z.infer<typeof scriptContentSchema>;
 export const totalDuration = (s: Pick<ScriptContent, 'scenes'>) =>
   Math.round(s.scenes.reduce((n, x) => n + x.durationSec, 0) * 10) / 10;
 
-const SCENE_DEFAULTS = { speaker: null, assetId: null, sfx: null, shade: null } as const;
+const SCENE_DEFAULTS = {
+  speaker: null,
+  assetId: null,
+  sfx: null,
+  shade: null,
+  clipStartSec: null,
+} as const;
 const SCRIPT_DEFAULTS = {
   mode: 'IDEA',
   music: { mood: 'NONE', bpm: 100 },

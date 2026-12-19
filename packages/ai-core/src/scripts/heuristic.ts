@@ -925,6 +925,7 @@ export function heuristicScript(ctx: ScriptContext): ScriptContent {
       assetId: null,
       sfx: null,
       shade: null,
+      clipStartSec: null,
       ...extra,
     }),
     claimScenes: (fx = {}) =>

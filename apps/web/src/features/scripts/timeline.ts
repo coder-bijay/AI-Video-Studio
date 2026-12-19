@@ -52,6 +52,7 @@ export function addSceneAfter(c: ScriptContent, i: number): ScriptContent {
     assetId: null,
     sfx: null,
     shade: prev?.shade ?? null,
+    clipStartSec: null,
   };
   const scenes = [...c.scenes];
   scenes.splice(Math.min(Math.max(i + 1, 0), scenes.length), 0, scene);
