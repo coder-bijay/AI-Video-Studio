@@ -78,6 +78,8 @@ export const videoBriefSchema = z.strictObject({
   soundEffects: z.boolean().default(true),
   /** Run script → media → render without stopping. Verification and approval still wait for you. */
   autopilot: z.boolean().default(false),
+  /** With autopilot: nothing starts before this time, so a list of videos can run one a day. */
+  startAt: z.iso.datetime({ offset: true }).nullable().default(null),
 });
 export type VideoBrief = z.output<typeof videoBriefSchema>;
 export type VideoBriefInput = z.input<typeof videoBriefSchema>;

@@ -40,7 +40,7 @@ import { VideosService } from '../videos/videos.service.js';
  * approves a video or publishes.
  */
 export type AutopilotStage =
-  'OFF' | 'SCRIPT' | 'MEDIA' | 'RENDER' | 'WORKING' | 'WAITING' | 'FAILED' | 'REVIEW';
+  'OFF' | 'SCHEDULED' | 'SCRIPT' | 'MEDIA' | 'RENDER' | 'WORKING' | 'WAITING' | 'FAILED' | 'REVIEW';
 
 export interface AutopilotStatus {
   enabled: boolean;
@@ -293,7 +293,28 @@ export class AutopilotService implements OnApplicationBootstrap, OnApplicationSh
     };
   }
 
+  /** The item's next step, held back until its start time unless a person starts it sooner. */
   private async plan(item: ContentItem): Promise<Plan> {
+    const next = await this.nextStep(item);
+    const { startAt } = readBrief(item.brief);
+    if (!next.enabled || !next.act || !startAt || Date.parse(startAt) <= Date.now()) return next;
+    const where = { ownerId: item.ownerId, contentItemId: item.id };
+    const started =
+      (await this.prisma.script.count({ where })) +
+      (await this.prisma.researchReport.count({ where })) +
+      (await this.prisma.generationJob.count({
+        where: { ownerId: item.ownerId, entityType: SCRIPT_ENTITY, entityId: item.id },
+      }));
+    if (started) return next;
+    return {
+      ...next,
+      stage: 'SCHEDULED',
+      message: 'Planned: autopilot makes this video by itself at its start time.',
+      auto: false,
+    };
+  }
+
+  private async nextStep(item: ContentItem): Promise<Plan> {
     const ownerId = item.ownerId;
     const brief = readBrief(item.brief);
     const enabled = brief.autopilot;

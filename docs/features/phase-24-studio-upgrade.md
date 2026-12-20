@@ -85,6 +85,13 @@ Instagram. Existing features stay as they are; each item adds to them.
       however long the video is. Before, FFmpeg opened every clip at once: 1.3 GB for 4 scenes at
       1080×1920 in the production image, which a 512 MB server kills. Now 38 scenes (295 s) join
       inside a 512 MB container. Small containers also encode with one thread (`encoderThreads`).
+- [x] **P24-12 A video a day.** An Auto video can have a **Start on** time (`brief.startAt`):
+      autopilot leaves it alone until then, so a list of topics added once runs one a day. **Continue
+      now** starts one sooner. Planned videos missed while the server was down start when it is back.
+      Approval and posting stay with the person. The free Render service also visits its own address
+      every 10 minutes (`KEEP_WARM=false` turns it off): the GitHub keep-warm job really ran only
+      every 3–6 hours, so the server slept in the middle of renders. The month of children's topics
+      is in [`docs/kids-daily-topics.md`](../kids-daily-topics.md).
 
 ## Tests
 
@@ -141,3 +148,5 @@ Instagram. Existing features stay as they are; each item adds to them.
   `apps/api/test/publishing.e2e-spec.ts` (chapters in the description). Checked live: "Make a
   5-minute video that follows one honey bee…" gave 38 scenes, 6 chapters and 274 s of narration in
   80 s (Gemini), and a 305.7 s video that passed every check in 121 s (mock voice, drawn pictures).
+- P24-12: `apps/api/test/autopilot.e2e-spec.ts` (a planned item waits, starts at its time, and starts
+  early when the person presses Continue).

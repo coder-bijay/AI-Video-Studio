@@ -100,6 +100,13 @@ const WORKFLOWS = [
   },
 ] as const;
 
+/** An instant as a datetime-local input value, in the browser's time zone. */
+const toLocalInput = (iso: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+
 /** Auto (autopilot) or manual: whether the studio runs every step itself or waits for you. */
 export function WorkflowSwitch({
   auto,
@@ -332,6 +339,18 @@ export function BriefEditor({
           set({ autopilot });
         }}
       />
+      {brief.autopilot ? (
+        <Field
+          label="Start on (leave empty to start now)"
+          type="datetime-local"
+          value={toLocalInput(brief.startAt)}
+          error={errors['brief.startAt']}
+          onChange={(e) => {
+            const at = new Date(e.target.value);
+            set({ startAt: Number.isNaN(at.getTime()) ? null : at.toISOString() });
+          }}
+        />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Field

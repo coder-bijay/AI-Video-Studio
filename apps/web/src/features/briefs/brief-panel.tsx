@@ -16,6 +16,7 @@ const STAGE: Record<
   { label: string; tone: 'neutral' | 'indigo' | 'amber' | 'green' | 'red' }
 > = {
   OFF: { label: 'Off', tone: 'neutral' },
+  SCHEDULED: { label: 'Planned', tone: 'neutral' },
   SCRIPT: { label: 'Next: script', tone: 'indigo' },
   MEDIA: { label: 'Next: media', tone: 'indigo' },
   RENDER: { label: 'Next: render', tone: 'indigo' },
@@ -31,7 +32,8 @@ function AutopilotCard({ item }: { item: ContentItem }) {
   if (!item.brief.autopilot || !status.data) return null;
   const s = status.data;
   const stage = STAGE[s.stage];
-  const canStep = s.stage === 'SCRIPT' || s.stage === 'MEDIA' || s.stage === 'RENDER';
+  const canStep =
+    s.stage === 'SCHEDULED' || s.stage === 'SCRIPT' || s.stage === 'MEDIA' || s.stage === 'RENDER';
   return (
     <div
       className="flex flex-wrap items-center gap-3 rounded-md border border-indigo-200 bg-indigo-50/50 p-3 text-sm dark:border-indigo-900 dark:bg-indigo-950/40"
@@ -43,6 +45,9 @@ function AutopilotCard({ item }: { item: ContentItem }) {
       {s.stage === 'WORKING' ? <Spinner /> : null}
       <span className="min-w-0 basis-full text-zinc-700 sm:basis-0 sm:flex-1 dark:text-zinc-300">
         {s.message}
+        {s.stage === 'SCHEDULED' && item.brief.startAt
+          ? ` (${new Date(item.brief.startAt).toLocaleString()})`
+          : null}
       </span>
       {canStep ? (
         <Button

@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { type ContentItem, projectKeys } from '@/features/projects/api';
 
 export type AutopilotStage =
-  'OFF' | 'SCRIPT' | 'MEDIA' | 'RENDER' | 'WORKING' | 'WAITING' | 'FAILED' | 'REVIEW';
+  'OFF' | 'SCHEDULED' | 'SCRIPT' | 'MEDIA' | 'RENDER' | 'WORKING' | 'WAITING' | 'FAILED' | 'REVIEW';
 
 export interface AutopilotStatus {
   enabled: boolean;

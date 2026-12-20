@@ -18,3 +18,14 @@ for (const w of ['content-worker', 'verification-worker', 'video-worker', 'publi
 }
 // With every worker off nothing keeps the process alive, and its exit would restart the service.
 if (off.length === 4) setInterval(() => {}, 1 << 30);
+
+// Render's free service sleeps after 15 minutes without a visit, which stops a render half way and
+// the planned daily videos. GitHub runs the keep-warm workflow only every few hours, so the service
+// also visits its own public address. Set KEEP_WARM=false to let it sleep.
+const self = process.env.RENDER_EXTERNAL_URL;
+if (self && process.env.KEEP_WARM !== 'false')
+  setInterval(() => {
+    fetch(`${self}/api/v1/health`, { signal: AbortSignal.timeout(30_000) })
+      .then((r) => r.body?.cancel())
+      .catch((err) => console.error(`keep-warm visit failed: ${err.message}`));
+  }, 10 * 60_000).unref();

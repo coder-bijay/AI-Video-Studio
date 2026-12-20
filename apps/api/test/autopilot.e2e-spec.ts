@@ -504,4 +504,34 @@ describe('Autopilot (e2e)', () => {
     const other = await loginAgent(t.app, 'other@example.com');
     await other.agent.get(`/api/v1/content-items/${id}/progress`).expect(404);
   });
+
+  it('holds a planned item until its start time, unless the person starts it', async () => {
+    const id = await item('Planned for later', 'FICTIONAL');
+    const brief = (startAt: string) =>
+      agent
+        .patch(`/api/v1/content-items/${id}`)
+        .set('x-csrf-token', csrf)
+        .send({ brief: { autopilot: true, startAt } })
+        .expect(200);
+    const sweep = () => t.app.get(AutopilotService).run();
+
+    await brief(new Date(Date.now() + 86_400_000).toISOString());
+    expect((await status(id)).stage).toBe('SCHEDULED');
+    expect(await sweep()).toBe(0);
+
+    await brief(new Date(Date.now() - 1000).toISOString());
+    expect((await status(id)).stage).toBe('SCRIPT');
+    expect(await sweep()).toBe(1);
+    expect((await status(id)).stage).toBe('WORKING');
+
+    const early = await item('Started by hand', 'FICTIONAL');
+    await agent
+      .patch(`/api/v1/content-items/${early}`)
+      .set('x-csrf-token', csrf)
+      .send({
+        brief: { autopilot: true, startAt: new Date(Date.now() + 86_400_000).toISOString() },
+      })
+      .expect(200);
+    expect((await advance(early)).stage).toBe('WORKING');
+  });
 });
