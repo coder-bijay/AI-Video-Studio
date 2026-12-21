@@ -879,6 +879,7 @@ model Asset {
   videoSubtitles Video[]          @relation("VideoSubtitles")
   formatOutputs  VideoFormat[]    @relation("FormatOutput")
   formatPosters  VideoFormat[]    @relation("FormatPoster")
+  shortOutputs   VideoShort[]
   sceneVisuals   VideoScene[]     @relation("SceneVisual")
   sceneVoices    VideoScene[]     @relation("SceneVoice")
 
@@ -965,6 +966,7 @@ model Video {
   publishJobs PublishJob[]
   /// Extra formats of this same revision (for example 16:9 next to the 9:16 main file).
   formats     VideoFormat[]
+  shorts      VideoShort[]
 
   @@unique([contentItemId, revision])
   @@index([ownerId, contentItemId])
@@ -1025,6 +1027,30 @@ model VideoFormat {
   createdAt     DateTime @default(now())
 
   @@unique([videoId, preset])
+  @@index([ownerId, videoId])
+}
+
+/// A vertical Short cut from whole scenes of a finished video (Phase 25). A file to download: it is
+/// not part of the revision, so making one never changes what was approved. Its state is its job's.
+model VideoShort {
+  id              String   @id @default(uuid()) @db.Uuid
+  ownerId         String   @db.Uuid
+  videoId         String   @db.Uuid
+  video           Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  /// Banner at the top; empty for none.
+  title           String
+  /// First and last scene (0-based), and where they start and end in the video.
+  fromScene       Int
+  toScene         Int
+  startSec        Float
+  endSec          Float
+  outputAssetId   String?  @db.Uuid
+  outputAsset     Asset?   @relation(fields: [outputAssetId], references: [id], onDelete: Restrict)
+  /// SHA-256 of the MP4.
+  checksum        String?
+  generationJobId String?  @db.Uuid
+  createdAt       DateTime @default(now())
+
   @@index([ownerId, videoId])
 }
 

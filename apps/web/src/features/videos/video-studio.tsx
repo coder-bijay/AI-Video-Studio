@@ -19,6 +19,7 @@ import { API_BASE_URL } from '@/lib/api';
 import { formatDate, LANGUAGE_LABELS } from '@/lib/labels';
 import { type MediaPlan, useMediaPlan } from '@/features/media/api';
 import { useContentItem, useProject, useSaveProjectWatermark } from '@/features/projects/api';
+import { ShortsPanel } from './shorts-panel';
 import { initialWatermark, WatermarkField, watermarkFor } from './watermark-field';
 import { useScripts, useVersions } from '@/features/scripts/api';
 import {
@@ -707,129 +708,133 @@ function RevisionDetail({ id }: { id: string }) {
     );
   const d = v.data;
   return (
-    <div className="grid grid-cols-1 gap-4 border-t border-zinc-200 p-3 md:grid-cols-[minmax(0,20rem)_1fr] dark:border-zinc-800">
-      <div>
-        <VideoPlayer video={d} />
-        <div className="mt-2 flex flex-wrap gap-3 text-sm">
-          {d.status === 'READY' ? (
-            <Link
-              href={`/content/${d.contentItemId}/review?video=${d.id}`}
-              className="text-indigo-700 hover:underline dark:text-indigo-300"
-            >
-              Review and approve
-            </Link>
-          ) : null}
-          {d.status === 'READY' && !d.downloadUrl ? (
-            <span className="text-amber-700 dark:text-amber-300">
-              The video file is not available for download right now. Reload the page to try again.
-            </span>
-          ) : null}
-          {d.downloadUrl ? (
-            <a
-              href={d.downloadUrl}
-              className="text-indigo-700 hover:underline dark:text-indigo-300"
-            >
-              Download MP4
-            </a>
-          ) : null}
-          {d.thumbnailDownloadUrl ? (
-            <a
-              href={d.thumbnailDownloadUrl}
-              className="text-indigo-700 hover:underline dark:text-indigo-300"
-            >
-              Download thumbnail
-            </a>
-          ) : null}
-          {d.formats?.map((f) => (
-            <a
-              key={f.preset}
-              href={f.downloadUrl}
-              className="text-indigo-700 hover:underline dark:text-indigo-300"
-            >
-              Download {PRESET_LABEL[f.preset] ?? f.preset}
-            </a>
-          ))}
-          {d.subtitlesUrl ? (
-            <a
-              href={d.subtitlesUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-indigo-700 hover:underline dark:text-indigo-300"
-            >
-              Subtitles (WebVTT)
-            </a>
-          ) : null}
-          {d.subtitlesUrl ? (
-            <a
-              href={`${API_BASE_URL}/videos/${d.id}/subtitles.srt`}
-              download
-              className="text-indigo-700 hover:underline dark:text-indigo-300"
-            >
-              Subtitles (SRT)
-            </a>
-          ) : null}
+    <>
+      <div className="grid grid-cols-1 gap-4 border-t border-zinc-200 p-3 md:grid-cols-[minmax(0,20rem)_1fr] dark:border-zinc-800">
+        <div>
+          <VideoPlayer video={d} />
+          <div className="mt-2 flex flex-wrap gap-3 text-sm">
+            {d.status === 'READY' ? (
+              <Link
+                href={`/content/${d.contentItemId}/review?video=${d.id}`}
+                className="text-indigo-700 hover:underline dark:text-indigo-300"
+              >
+                Review and approve
+              </Link>
+            ) : null}
+            {d.status === 'READY' && !d.downloadUrl ? (
+              <span className="text-amber-700 dark:text-amber-300">
+                The video file is not available for download right now. Reload the page to try
+                again.
+              </span>
+            ) : null}
+            {d.downloadUrl ? (
+              <a
+                href={d.downloadUrl}
+                className="text-indigo-700 hover:underline dark:text-indigo-300"
+              >
+                Download MP4
+              </a>
+            ) : null}
+            {d.thumbnailDownloadUrl ? (
+              <a
+                href={d.thumbnailDownloadUrl}
+                className="text-indigo-700 hover:underline dark:text-indigo-300"
+              >
+                Download thumbnail
+              </a>
+            ) : null}
+            {d.formats?.map((f) => (
+              <a
+                key={f.preset}
+                href={f.downloadUrl}
+                className="text-indigo-700 hover:underline dark:text-indigo-300"
+              >
+                Download {PRESET_LABEL[f.preset] ?? f.preset}
+              </a>
+            ))}
+            {d.subtitlesUrl ? (
+              <a
+                href={d.subtitlesUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-indigo-700 hover:underline dark:text-indigo-300"
+              >
+                Subtitles (WebVTT)
+              </a>
+            ) : null}
+            {d.subtitlesUrl ? (
+              <a
+                href={`${API_BASE_URL}/videos/${d.id}/subtitles.srt`}
+                download
+                className="text-indigo-700 hover:underline dark:text-indigo-300"
+              >
+                Subtitles (SRT)
+              </a>
+            ) : null}
+          </div>
         </div>
-      </div>
-      <div className="space-y-3 text-sm">
-        {d.validation ? (
+        <div className="space-y-3 text-sm">
+          {d.validation ? (
+            <div>
+              <h3 className="mb-1 font-medium">
+                Technical checks{' '}
+                {d.validation.passed ? (
+                  <Badge tone="green">passed</Badge>
+                ) : (
+                  <Badge tone="red">failed</Badge>
+                )}
+              </h3>
+              <ul className="space-y-0.5 text-xs">
+                {d.validation.checks.map((c) => (
+                  <li key={c.name}>
+                    <span aria-hidden>{c.passed ? '✓' : '✗'}</span>{' '}
+                    <span className="sr-only">{c.passed ? 'Passed:' : 'Failed:'}</span>
+                    <span className="font-medium">{c.name}</span> —{' '}
+                    <span className="break-all text-zinc-500">{c.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {d.validation?.notes?.length ? (
+            <div
+              role="note"
+              className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+            >
+              <p className="font-medium">Changed during the render</p>
+              <ul className="list-disc pl-4">
+                {d.validation.notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {d.checksum ? (
+            <p className="text-xs text-zinc-500">
+              SHA-256 <code className="break-all">{d.checksum}</code>
+            </p>
+          ) : null}
           <div>
-            <h3 className="mb-1 font-medium">
-              Technical checks{' '}
-              {d.validation.passed ? (
-                <Badge tone="green">passed</Badge>
-              ) : (
-                <Badge tone="red">failed</Badge>
-              )}
-            </h3>
-            <ul className="space-y-0.5 text-xs">
-              {d.validation.checks.map((c) => (
-                <li key={c.name}>
-                  <span aria-hidden>{c.passed ? '✓' : '✗'}</span>{' '}
-                  <span className="sr-only">{c.passed ? 'Passed:' : 'Failed:'}</span>
-                  <span className="font-medium">{c.name}</span> —{' '}
-                  <span className="break-all text-zinc-500">{c.detail}</span>
+            <h3 className="mb-1 font-medium">Scenes</h3>
+            <ol className="space-y-1 text-xs">
+              {d.scenes.map((s) => (
+                <li key={s.index} className="flex gap-2">
+                  <span className="w-16 shrink-0 text-zinc-500">
+                    {s.startSec !== null ? `${s.startSec.toFixed(1)} s` : `#${String(s.index + 1)}`}
+                  </span>
+                  <span className="w-20 shrink-0">
+                    {s.mode === 'AI_ANIMATION' ? 'AI' : 'Template'}
+                  </span>
+                  <span className="w-14 shrink-0 text-zinc-500">{s.transition.toLowerCase()}</span>
+                  <span className="min-w-0 truncate">{s.narration}</span>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
-        ) : null}
-        {d.validation?.notes?.length ? (
-          <div
-            role="note"
-            className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
-          >
-            <p className="font-medium">Changed during the render</p>
-            <ul className="list-disc pl-4">
-              {d.validation.notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {d.checksum ? (
-          <p className="text-xs text-zinc-500">
-            SHA-256 <code className="break-all">{d.checksum}</code>
-          </p>
-        ) : null}
-        <div>
-          <h3 className="mb-1 font-medium">Scenes</h3>
-          <ol className="space-y-1 text-xs">
-            {d.scenes.map((s) => (
-              <li key={s.index} className="flex gap-2">
-                <span className="w-16 shrink-0 text-zinc-500">
-                  {s.startSec !== null ? `${s.startSec.toFixed(1)} s` : `#${String(s.index + 1)}`}
-                </span>
-                <span className="w-20 shrink-0">
-                  {s.mode === 'AI_ANIMATION' ? 'AI' : 'Template'}
-                </span>
-                <span className="w-14 shrink-0 text-zinc-500">{s.transition.toLowerCase()}</span>
-                <span className="min-w-0 truncate">{s.narration}</span>
-              </li>
-            ))}
-          </ol>
         </div>
       </div>
-    </div>
+      {d.status === 'READY' ? <ShortsPanel video={d} /> : null}
+    </>
   );
 }
 

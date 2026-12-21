@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { assText } from '../render/ass.js';
 import { ffmpeg, type RunOptions } from '../render/ffmpeg.js';
+import { encoderThreads } from '../render/join.js';
 import type { SongPlan } from './plan.js';
 
 /**
@@ -10,6 +11,8 @@ import type { SongPlan } from './plan.js';
  *  - COVER: the source is already vertical (or should be cropped to the middle).
  *  - BLUR_FILL: a wide source is shown whole across the middle over a blurred, zoomed copy of
  *    itself, so nothing (lyrics, faces) is cropped away.
+ *  - TITLE_STRIP: a vertical source with text of its own near the top is shown a little smaller,
+ *    under a strip that holds the title, so the title never covers that text.
  */
 export interface CutShortInput {
   /** File name of the source video inside `dir`. */
@@ -22,7 +25,7 @@ export interface CutShortInput {
   width?: number;
   height?: number;
   fps?: number;
-  mode?: 'COVER' | 'BLUR_FILL';
+  mode?: 'COVER' | 'BLUR_FILL' | 'TITLE_STRIP';
   title?: string | null;
   font?: string;
 }
@@ -30,9 +33,19 @@ export interface CutShortInput {
 /** YouTube treats vertical videos up to three minutes as Shorts; we keep them at most 60 s. */
 export const SHORT_MAX_SECONDS = 60;
 
-export function shortTitleAss(width: number, height: number, title: string, font: string): string {
-  const fs = Math.round(width * 0.075);
-  const marginV = Math.round(height * 0.07);
+/** Share of the height the picture keeps under a title strip. */
+const STRIP_PICTURE = 0.86;
+
+export function shortTitleAss(
+  width: number,
+  height: number,
+  title: string,
+  font: string,
+  strip = false,
+): string {
+  // In a strip, two lines of a 60-character title fit above the picture.
+  const fs = Math.round(width * (strip ? 0.052 : 0.075));
+  const marginV = Math.round(height * (strip ? 0.025 : 0.07));
   return [
     '[Script Info]',
     'ScriptType: v4.00+',
@@ -64,14 +77,26 @@ export async function cutShort(i: CutShortInput, opts: RunOptions = {}): Promise
   if (title)
     await writeFile(
       join(i.dir, assFile),
-      shortTitleAss(width, height, title, i.font ?? 'Noto Sans Devanagari'),
+      shortTitleAss(
+        width,
+        height,
+        title,
+        i.font ?? 'Noto Sans Devanagari',
+        i.mode === 'TITLE_STRIP',
+      ),
     );
   const W = String(width);
   const H = String(height);
+  const cover = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
+  /** The picture whole, over a blurred copy of itself. */
+  const over = (picture: string, y: string) =>
+    `[0:v]split=2[a][b];[a]${cover},boxblur=24:2,eq=brightness=-0.06:saturation=1.2[bg];[b]${picture}[fg];[bg][fg]overlay=(W-w)/2:${y}`;
   const base =
     i.mode === 'BLUR_FILL'
-      ? `[0:v]split=2[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=24:2,eq=brightness=-0.06:saturation=1.2[bg];[b]scale=${W}:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2`
-      : `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
+      ? over(`scale=${W}:-2`, '(H-h)/2')
+      : i.mode === 'TITLE_STRIP'
+        ? over(`scale=-2:${String(2 * Math.round((height * STRIP_PICTURE) / 2))}`, 'H-h')
+        : `[0:v]${cover}`;
   const vf = `${base},setsar=1,fps=${String(fps)}${title ? `,ass=${assFile}` : ''},fade=t=in:d=${fade.toFixed(3)},fade=t=out:st=${(duration - fade).toFixed(3)}:d=${fade.toFixed(3)},format=yuv420p[v]`;
   await ffmpeg(
     [
@@ -89,6 +114,7 @@ export async function cutShort(i: CutShortInput, opts: RunOptions = {}): Promise
       '[a]',
       '-c:v',
       'libx264',
+      ...encoderThreads(),
       '-preset',
       'veryfast',
       '-crf',
@@ -107,6 +133,23 @@ export async function cutShort(i: CutShortInput, opts: RunOptions = {}): Promise
     ],
     { ...opts, cwd: i.dir },
   );
+}
+
+/** A Short from whole scenes, `from` to `to` (0-based), of a rendered video. */
+export function sceneRange(
+  scenes: { startSec: number | null; durationSec: number | null }[],
+  from: number,
+  to: number,
+): { start: number; end: number } | null {
+  const first = scenes[from];
+  const last = scenes[to];
+  if (from > to || !first || !last || first.startSec === null || last.startSec === null)
+    return null;
+  if (last.durationSec === null) return null;
+  // Scenes overlap while one blends into the next: stop where the next scene begins to show.
+  const next = scenes[to + 1]?.startSec ?? Infinity;
+  const end = Math.min(last.startSec + last.durationSec, next);
+  return end > first.startSec ? { start: first.startSec, end } : null;
 }
 
 /**

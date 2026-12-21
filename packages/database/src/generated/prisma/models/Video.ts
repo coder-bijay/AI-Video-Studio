@@ -363,6 +363,7 @@ export type VideoWhereInput = {
   approvals?: Prisma.ApprovalListRelationFilter
   publishJobs?: Prisma.PublishJobListRelationFilter
   formats?: Prisma.VideoFormatListRelationFilter
+  shorts?: Prisma.VideoShortListRelationFilter
 }
 
 export type VideoOrderByWithRelationInput = {
@@ -399,6 +400,7 @@ export type VideoOrderByWithRelationInput = {
   approvals?: Prisma.ApprovalOrderByRelationAggregateInput
   publishJobs?: Prisma.PublishJobOrderByRelationAggregateInput
   formats?: Prisma.VideoFormatOrderByRelationAggregateInput
+  shorts?: Prisma.VideoShortOrderByRelationAggregateInput
 }
 
 export type VideoWhereUniqueInput = Prisma.AtLeast<{
@@ -439,6 +441,7 @@ export type VideoWhereUniqueInput = Prisma.AtLeast<{
   approvals?: Prisma.ApprovalListRelationFilter
   publishJobs?: Prisma.PublishJobListRelationFilter
   formats?: Prisma.VideoFormatListRelationFilter
+  shorts?: Prisma.VideoShortListRelationFilter
 }, "id" | "contentItemId_revision">
 
 export type VideoOrderByWithAggregationInput = {
@@ -526,6 +529,7 @@ export type VideoCreateInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateInput = {
@@ -555,6 +559,7 @@ export type VideoUncheckedCreateInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUpdateInput = {
@@ -584,6 +589,7 @@ export type VideoUpdateInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateInput = {
@@ -613,6 +619,7 @@ export type VideoUncheckedUpdateInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateManyInput = {
@@ -1116,6 +1123,20 @@ export type VideoUpdateOneRequiredWithoutFormatsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.VideoUpdateToOneWithWhereWithoutFormatsInput, Prisma.VideoUpdateWithoutFormatsInput>, Prisma.VideoUncheckedUpdateWithoutFormatsInput>
 }
 
+export type VideoCreateNestedOneWithoutShortsInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutShortsInput, Prisma.VideoUncheckedCreateWithoutShortsInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutShortsInput
+  connect?: Prisma.VideoWhereUniqueInput
+}
+
+export type VideoUpdateOneRequiredWithoutShortsNestedInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutShortsInput, Prisma.VideoUncheckedCreateWithoutShortsInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutShortsInput
+  upsert?: Prisma.VideoUpsertWithoutShortsInput
+  connect?: Prisma.VideoWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VideoUpdateToOneWithWhereWithoutShortsInput, Prisma.VideoUpdateWithoutShortsInput>, Prisma.VideoUncheckedUpdateWithoutShortsInput>
+}
+
 export type VideoCreateNestedOneWithoutApprovalsInput = {
   create?: Prisma.XOR<Prisma.VideoCreateWithoutApprovalsInput, Prisma.VideoUncheckedCreateWithoutApprovalsInput>
   connectOrCreate?: Prisma.VideoCreateOrConnectWithoutApprovalsInput
@@ -1170,6 +1191,7 @@ export type VideoCreateWithoutOwnerInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutOwnerInput = {
@@ -1198,6 +1220,7 @@ export type VideoUncheckedCreateWithoutOwnerInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutOwnerInput = {
@@ -1280,6 +1303,7 @@ export type VideoCreateWithoutContentItemInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutContentItemInput = {
@@ -1308,6 +1332,7 @@ export type VideoUncheckedCreateWithoutContentItemInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutContentItemInput = {
@@ -1362,6 +1387,7 @@ export type VideoCreateWithoutScriptVersionInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutScriptVersionInput = {
@@ -1390,6 +1416,7 @@ export type VideoUncheckedCreateWithoutScriptVersionInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutScriptVersionInput = {
@@ -1444,6 +1471,7 @@ export type VideoCreateWithoutOutputAssetInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutOutputAssetInput = {
@@ -1472,6 +1500,7 @@ export type VideoUncheckedCreateWithoutOutputAssetInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutOutputAssetInput = {
@@ -1510,6 +1539,7 @@ export type VideoCreateWithoutPosterAssetInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutPosterAssetInput = {
@@ -1538,6 +1568,7 @@ export type VideoUncheckedCreateWithoutPosterAssetInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutPosterAssetInput = {
@@ -1576,6 +1607,7 @@ export type VideoCreateWithoutThumbnailAssetInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutThumbnailAssetInput = {
@@ -1604,6 +1636,7 @@ export type VideoUncheckedCreateWithoutThumbnailAssetInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutThumbnailAssetInput = {
@@ -1642,6 +1675,7 @@ export type VideoCreateWithoutSubtitleAssetInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutSubtitleAssetInput = {
@@ -1670,6 +1704,7 @@ export type VideoUncheckedCreateWithoutSubtitleAssetInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutSubtitleAssetInput = {
@@ -1772,6 +1807,7 @@ export type VideoCreateWithoutScenesInput = {
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutScenesInput = {
@@ -1800,6 +1836,7 @@ export type VideoUncheckedCreateWithoutScenesInput = {
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutScenesInput = {
@@ -1844,6 +1881,7 @@ export type VideoUpdateWithoutScenesInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutScenesInput = {
@@ -1872,6 +1910,7 @@ export type VideoUncheckedUpdateWithoutScenesInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutFormatsInput = {
@@ -1900,6 +1939,7 @@ export type VideoCreateWithoutFormatsInput = {
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutFormatsInput = {
@@ -1928,6 +1968,7 @@ export type VideoUncheckedCreateWithoutFormatsInput = {
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutFormatsInput = {
@@ -1972,6 +2013,7 @@ export type VideoUpdateWithoutFormatsInput = {
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutFormatsInput = {
@@ -2000,6 +2042,139 @@ export type VideoUncheckedUpdateWithoutFormatsInput = {
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
+}
+
+export type VideoCreateWithoutShortsInput = {
+  id?: string
+  revision: number
+  language: string
+  mode: $Enums.RenderMode
+  status?: $Enums.VideoStatus
+  settings: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  checksum?: string | null
+  durationSec?: number | null
+  sizeBytes?: number | null
+  validation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
+  generationJobId?: string | null
+  createdById?: string | null
+  createdAt?: Date | string
+  completedAt?: Date | string | null
+  owner: Prisma.UserCreateNestedOneWithoutVideosInput
+  contentItem: Prisma.ContentItemCreateNestedOneWithoutVideosInput
+  scriptVersion: Prisma.ScriptVersionCreateNestedOneWithoutVideosInput
+  outputAsset?: Prisma.AssetCreateNestedOneWithoutVideoOutputsInput
+  posterAsset?: Prisma.AssetCreateNestedOneWithoutVideoPostersInput
+  thumbnailAsset?: Prisma.AssetCreateNestedOneWithoutVideoThumbnailsInput
+  subtitleAsset?: Prisma.AssetCreateNestedOneWithoutVideoSubtitlesInput
+  scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
+  publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
+  formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+}
+
+export type VideoUncheckedCreateWithoutShortsInput = {
+  id?: string
+  ownerId: string
+  contentItemId: string
+  scriptVersionId: string
+  revision: number
+  language: string
+  mode: $Enums.RenderMode
+  status?: $Enums.VideoStatus
+  settings: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  outputAssetId?: string | null
+  posterAssetId?: string | null
+  thumbnailAssetId?: string | null
+  subtitleAssetId?: string | null
+  checksum?: string | null
+  durationSec?: number | null
+  sizeBytes?: number | null
+  validation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
+  generationJobId?: string | null
+  createdById?: string | null
+  createdAt?: Date | string
+  completedAt?: Date | string | null
+  scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
+  approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
+  publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
+  formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+}
+
+export type VideoCreateOrConnectWithoutShortsInput = {
+  where: Prisma.VideoWhereUniqueInput
+  create: Prisma.XOR<Prisma.VideoCreateWithoutShortsInput, Prisma.VideoUncheckedCreateWithoutShortsInput>
+}
+
+export type VideoUpsertWithoutShortsInput = {
+  update: Prisma.XOR<Prisma.VideoUpdateWithoutShortsInput, Prisma.VideoUncheckedUpdateWithoutShortsInput>
+  create: Prisma.XOR<Prisma.VideoCreateWithoutShortsInput, Prisma.VideoUncheckedCreateWithoutShortsInput>
+  where?: Prisma.VideoWhereInput
+}
+
+export type VideoUpdateToOneWithWhereWithoutShortsInput = {
+  where?: Prisma.VideoWhereInput
+  data: Prisma.XOR<Prisma.VideoUpdateWithoutShortsInput, Prisma.VideoUncheckedUpdateWithoutShortsInput>
+}
+
+export type VideoUpdateWithoutShortsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  revision?: Prisma.IntFieldUpdateOperationsInput | number
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumRenderModeFieldUpdateOperationsInput | $Enums.RenderMode
+  status?: Prisma.EnumVideoStatusFieldUpdateOperationsInput | $Enums.VideoStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  sizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  validation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  owner?: Prisma.UserUpdateOneRequiredWithoutVideosNestedInput
+  contentItem?: Prisma.ContentItemUpdateOneRequiredWithoutVideosNestedInput
+  scriptVersion?: Prisma.ScriptVersionUpdateOneRequiredWithoutVideosNestedInput
+  outputAsset?: Prisma.AssetUpdateOneWithoutVideoOutputsNestedInput
+  posterAsset?: Prisma.AssetUpdateOneWithoutVideoPostersNestedInput
+  thumbnailAsset?: Prisma.AssetUpdateOneWithoutVideoThumbnailsNestedInput
+  subtitleAsset?: Prisma.AssetUpdateOneWithoutVideoSubtitlesNestedInput
+  scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
+  publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
+  formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+}
+
+export type VideoUncheckedUpdateWithoutShortsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  contentItemId?: Prisma.StringFieldUpdateOperationsInput | string
+  scriptVersionId?: Prisma.StringFieldUpdateOperationsInput | string
+  revision?: Prisma.IntFieldUpdateOperationsInput | number
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumRenderModeFieldUpdateOperationsInput | $Enums.RenderMode
+  status?: Prisma.EnumVideoStatusFieldUpdateOperationsInput | $Enums.VideoStatus
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  outputAssetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  posterAssetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbnailAssetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subtitleAssetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  sizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  validation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generationJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
+  approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
+  publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
+  formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutApprovalsInput = {
@@ -2028,6 +2203,7 @@ export type VideoCreateWithoutApprovalsInput = {
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutApprovalsInput = {
@@ -2056,6 +2232,7 @@ export type VideoUncheckedCreateWithoutApprovalsInput = {
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
   publishJobs?: Prisma.PublishJobUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutApprovalsInput = {
@@ -2100,6 +2277,7 @@ export type VideoUpdateWithoutApprovalsInput = {
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutApprovalsInput = {
@@ -2128,6 +2306,7 @@ export type VideoUncheckedUpdateWithoutApprovalsInput = {
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutPublishJobsInput = {
@@ -2156,6 +2335,7 @@ export type VideoCreateWithoutPublishJobsInput = {
   scenes?: Prisma.VideoSceneCreateNestedManyWithoutVideoInput
   approvals?: Prisma.ApprovalCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutPublishJobsInput = {
@@ -2184,6 +2364,7 @@ export type VideoUncheckedCreateWithoutPublishJobsInput = {
   scenes?: Prisma.VideoSceneUncheckedCreateNestedManyWithoutVideoInput
   approvals?: Prisma.ApprovalUncheckedCreateNestedManyWithoutVideoInput
   formats?: Prisma.VideoFormatUncheckedCreateNestedManyWithoutVideoInput
+  shorts?: Prisma.VideoShortUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutPublishJobsInput = {
@@ -2228,6 +2409,7 @@ export type VideoUpdateWithoutPublishJobsInput = {
   scenes?: Prisma.VideoSceneUpdateManyWithoutVideoNestedInput
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutPublishJobsInput = {
@@ -2256,6 +2438,7 @@ export type VideoUncheckedUpdateWithoutPublishJobsInput = {
   scenes?: Prisma.VideoSceneUncheckedUpdateManyWithoutVideoNestedInput
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateManyOwnerInput = {
@@ -2308,6 +2491,7 @@ export type VideoUpdateWithoutOwnerInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutOwnerInput = {
@@ -2336,6 +2520,7 @@ export type VideoUncheckedUpdateWithoutOwnerInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutOwnerInput = {
@@ -2412,6 +2597,7 @@ export type VideoUpdateWithoutContentItemInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutContentItemInput = {
@@ -2440,6 +2626,7 @@ export type VideoUncheckedUpdateWithoutContentItemInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutContentItemInput = {
@@ -2516,6 +2703,7 @@ export type VideoUpdateWithoutScriptVersionInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutScriptVersionInput = {
@@ -2544,6 +2732,7 @@ export type VideoUncheckedUpdateWithoutScriptVersionInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutScriptVersionInput = {
@@ -2692,6 +2881,7 @@ export type VideoUpdateWithoutOutputAssetInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutOutputAssetInput = {
@@ -2720,6 +2910,7 @@ export type VideoUncheckedUpdateWithoutOutputAssetInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutOutputAssetInput = {
@@ -2772,6 +2963,7 @@ export type VideoUpdateWithoutPosterAssetInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutPosterAssetInput = {
@@ -2800,6 +2992,7 @@ export type VideoUncheckedUpdateWithoutPosterAssetInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutPosterAssetInput = {
@@ -2852,6 +3045,7 @@ export type VideoUpdateWithoutThumbnailAssetInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutThumbnailAssetInput = {
@@ -2880,6 +3074,7 @@ export type VideoUncheckedUpdateWithoutThumbnailAssetInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutThumbnailAssetInput = {
@@ -2932,6 +3127,7 @@ export type VideoUpdateWithoutSubtitleAssetInput = {
   approvals?: Prisma.ApprovalUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutSubtitleAssetInput = {
@@ -2960,6 +3156,7 @@ export type VideoUncheckedUpdateWithoutSubtitleAssetInput = {
   approvals?: Prisma.ApprovalUncheckedUpdateManyWithoutVideoNestedInput
   publishJobs?: Prisma.PublishJobUncheckedUpdateManyWithoutVideoNestedInput
   formats?: Prisma.VideoFormatUncheckedUpdateManyWithoutVideoNestedInput
+  shorts?: Prisma.VideoShortUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutSubtitleAssetInput = {
@@ -2996,6 +3193,7 @@ export type VideoCountOutputType = {
   approvals: number
   publishJobs: number
   formats: number
+  shorts: number
 }
 
 export type VideoCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3003,6 +3201,7 @@ export type VideoCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   approvals?: boolean | VideoCountOutputTypeCountApprovalsArgs
   publishJobs?: boolean | VideoCountOutputTypeCountPublishJobsArgs
   formats?: boolean | VideoCountOutputTypeCountFormatsArgs
+  shorts?: boolean | VideoCountOutputTypeCountShortsArgs
 }
 
 /**
@@ -3043,6 +3242,13 @@ export type VideoCountOutputTypeCountFormatsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.VideoFormatWhereInput
 }
 
+/**
+ * VideoCountOutputType without action
+ */
+export type VideoCountOutputTypeCountShortsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VideoShortWhereInput
+}
+
 
 export type VideoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3078,6 +3284,7 @@ export type VideoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   approvals?: boolean | Prisma.Video$approvalsArgs<ExtArgs>
   publishJobs?: boolean | Prisma.Video$publishJobsArgs<ExtArgs>
   formats?: boolean | Prisma.Video$formatsArgs<ExtArgs>
+  shorts?: boolean | Prisma.Video$shortsArgs<ExtArgs>
   _count?: boolean | Prisma.VideoCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["video"]>
 
@@ -3183,6 +3390,7 @@ export type VideoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   approvals?: boolean | Prisma.Video$approvalsArgs<ExtArgs>
   publishJobs?: boolean | Prisma.Video$publishJobsArgs<ExtArgs>
   formats?: boolean | Prisma.Video$formatsArgs<ExtArgs>
+  shorts?: boolean | Prisma.Video$shortsArgs<ExtArgs>
   _count?: boolean | Prisma.VideoCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type VideoIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3221,6 +3429,7 @@ export type $VideoPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
      * Extra formats of this same revision (for example 16:9 next to the 9:16 main file).
      */
     formats: Prisma.$VideoFormatPayload<ExtArgs>[]
+    shorts: Prisma.$VideoShortPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3662,6 +3871,7 @@ export interface Prisma__VideoClient<T, Null = never, ExtArgs extends runtime.Ty
   approvals<T extends Prisma.Video$approvalsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$approvalsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApprovalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   publishJobs<T extends Prisma.Video$publishJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$publishJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PublishJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   formats<T extends Prisma.Video$formatsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$formatsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoFormatPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  shorts<T extends Prisma.Video$shortsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$shortsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoShortPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4283,6 +4493,30 @@ export type Video$formatsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.VideoFormatScalarFieldEnum | Prisma.VideoFormatScalarFieldEnum[]
+}
+
+/**
+ * Video.shorts
+ */
+export type Video$shortsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VideoShort
+   */
+  select?: Prisma.VideoShortSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VideoShort
+   */
+  omit?: Prisma.VideoShortOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VideoShortInclude<ExtArgs> | null
+  where?: Prisma.VideoShortWhereInput
+  orderBy?: Prisma.VideoShortOrderByWithRelationInput | Prisma.VideoShortOrderByWithRelationInput[]
+  cursor?: Prisma.VideoShortWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VideoShortScalarFieldEnum | Prisma.VideoShortScalarFieldEnum[]
 }
 
 /**

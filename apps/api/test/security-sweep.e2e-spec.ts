@@ -224,6 +224,17 @@ describe('Security sweep (e2e)', () => {
         scopes: [],
       },
     });
+    const short = await t.prisma.videoShort.create({
+      data: {
+        ownerId: owner,
+        videoId: video.id,
+        title: '',
+        fromScene: 0,
+        toScene: 0,
+        startSec: 0,
+        endSec: 5,
+      },
+    });
     const approval = await t.prisma.approval.create({
       data: {
         ownerId: owner,
@@ -291,6 +302,7 @@ describe('Security sweep (e2e)', () => {
       'script-versions': version.id,
       assets: asset.id,
       videos: video.id,
+      shorts: short.id,
       'social-accounts': account.id,
       'publish-jobs': pjob.id,
       jobs: job.id,

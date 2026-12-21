@@ -191,3 +191,52 @@ export function useRender(itemId: string, versionId: string) {
     },
   });
 }
+
+/** A vertical Short cut from whole scenes of a finished video; its state is its job's. */
+export interface ShortView {
+  id: string;
+  videoId: string;
+  title: string;
+  /** Counted from 1. */
+  fromScene: number;
+  toScene: number;
+  startSec: number;
+  endSec: number;
+  checksum: string | null;
+  sizeBytes: number | null;
+  createdAt: string;
+  videoUrl: string | null;
+  downloadUrl: string | null;
+  job: Job | null;
+}
+const shortsKey = (videoId: string) => ['videos', videoId, 'shorts'] as const;
+
+export function useShorts(videoId: string) {
+  return useQuery({
+    queryKey: shortsKey(videoId),
+    queryFn: () => api.get<ShortView[]>(`/videos/${videoId}/shorts`),
+    refetchInterval: (q) => (q.state.data?.some((s) => isActive(s.job)) ? 3000 : 8 * 60 * 1000),
+  });
+}
+
+export function useShortActions(videoId: string) {
+  const qc = useQueryClient();
+  const onSettled = () => {
+    void qc.invalidateQueries({ queryKey: shortsKey(videoId) });
+  };
+  return {
+    create: useMutation({
+      mutationFn: (body: { fromScene: number; toScene: number; title: string }) =>
+        api.post<ShortView>(`/videos/${videoId}/shorts`, body),
+      onSettled,
+    }),
+    stop: useMutation({
+      mutationFn: (jobId: string) => api.post<Job>(`/jobs/${jobId}/cancel`),
+      onSettled,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => api.delete<undefined>(`/videos/${videoId}/shorts/${id}`),
+      onSettled,
+    }),
+  };
+}

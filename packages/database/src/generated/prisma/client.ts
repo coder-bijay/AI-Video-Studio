@@ -210,6 +210,12 @@ export type VideoScene = Prisma.VideoSceneModel
  */
 export type VideoFormat = Prisma.VideoFormatModel
 /**
+ * Model VideoShort
+ * A vertical Short cut from whole scenes of a finished video (Phase 25). A file to download: it is
+ * not part of the revision, so making one never changes what was approved. Its state is its job's.
+ */
+export type VideoShort = Prisma.VideoShortModel
+/**
  * Model Approval
  * 
  */

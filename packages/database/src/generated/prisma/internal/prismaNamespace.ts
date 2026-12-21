@@ -430,6 +430,7 @@ export const ModelName = {
   Video: 'Video',
   VideoScene: 'VideoScene',
   VideoFormat: 'VideoFormat',
+  VideoShort: 'VideoShort',
   Approval: 'Approval',
   PlatformAppCredential: 'PlatformAppCredential',
   SocialAccount: 'SocialAccount',
@@ -454,7 +455,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "videoFormat" | "approval" | "platformAppCredential" | "socialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent" | "storedFile"
+    modelProps: "user" | "session" | "refreshToken" | "generationJob" | "project" | "contentItem" | "motorcycle" | "motorcycleSpecification" | "contentItemMotorcycle" | "workspaceSettings" | "contentRuleSet" | "contentRuleSetVersion" | "audienceProfile" | "audienceProfileVersion" | "projectRuleOverride" | "contextSnapshot" | "conversation" | "message" | "researchReport" | "source" | "sourceAuditEvent" | "researchSnapshot" | "factClaim" | "claimEvidence" | "verificationReview" | "verificationSnapshot" | "script" | "scriptVersion" | "asset" | "mediaSelection" | "video" | "videoScene" | "videoFormat" | "videoShort" | "approval" | "platformAppCredential" | "socialAccount" | "oAuthState" | "publishRequest" | "publishJob" | "publishLog" | "usageEvent" | "storedFile"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2900,6 +2901,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    VideoShort: {
+      payload: Prisma.$VideoShortPayload<ExtArgs>
+      fields: Prisma.VideoShortFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VideoShortFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VideoShortFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload>
+        }
+        findFirst: {
+          args: Prisma.VideoShortFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VideoShortFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload>
+        }
+        findMany: {
+          args: Prisma.VideoShortFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload>[]
+        }
+        create: {
+          args: Prisma.VideoShortCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload>
+        }
+        createMany: {
+          args: Prisma.VideoShortCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VideoShortCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload>[]
+        }
+        delete: {
+          args: Prisma.VideoShortDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload>
+        }
+        update: {
+          args: Prisma.VideoShortUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload>
+        }
+        deleteMany: {
+          args: Prisma.VideoShortDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VideoShortUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VideoShortUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload>[]
+        }
+        upsert: {
+          args: Prisma.VideoShortUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VideoShortPayload>
+        }
+        aggregate: {
+          args: Prisma.VideoShortAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVideoShort>
+        }
+        groupBy: {
+          args: Prisma.VideoShortGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoShortGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VideoShortCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VideoShortCountAggregateOutputType> | number
+        }
+      }
+    }
     Approval: {
       payload: Prisma.$ApprovalPayload<ExtArgs>
       fields: Prisma.ApprovalFieldRefs
@@ -4196,6 +4271,24 @@ export const VideoFormatScalarFieldEnum = {
 export type VideoFormatScalarFieldEnum = (typeof VideoFormatScalarFieldEnum)[keyof typeof VideoFormatScalarFieldEnum]
 
 
+export const VideoShortScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  videoId: 'videoId',
+  title: 'title',
+  fromScene: 'fromScene',
+  toScene: 'toScene',
+  startSec: 'startSec',
+  endSec: 'endSec',
+  outputAssetId: 'outputAssetId',
+  checksum: 'checksum',
+  generationJobId: 'generationJobId',
+  createdAt: 'createdAt'
+} as const
+
+export type VideoShortScalarFieldEnum = (typeof VideoShortScalarFieldEnum)[keyof typeof VideoShortScalarFieldEnum]
+
+
 export const ApprovalScalarFieldEnum = {
   id: 'id',
   ownerId: 'ownerId',
@@ -5137,6 +5230,7 @@ export type GlobalOmitConfig = {
   video?: Prisma.VideoOmit
   videoScene?: Prisma.VideoSceneOmit
   videoFormat?: Prisma.VideoFormatOmit
+  videoShort?: Prisma.VideoShortOmit
   approval?: Prisma.ApprovalOmit
   platformAppCredential?: Prisma.PlatformAppCredentialOmit
   socialAccount?: Prisma.SocialAccountOmit

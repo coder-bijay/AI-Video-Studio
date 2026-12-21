@@ -8,6 +8,7 @@ export const JOB_LABELS: Record<string, string> = {
   'verification.run': 'Claim verification',
   'video.media': 'Voice and images',
   'video.render': 'Video render',
+  'video.short': 'Short',
   'publishing.publish': 'Publishing',
 };
 export const jobLabel = (type: string) => JOB_LABELS[type] ?? type;
@@ -20,6 +21,7 @@ const PAGE: Record<string, string> = {
   content_item_script: '/script',
   script_version_media: '/media',
   video: '/video',
+  video_short: '/video',
 };
 
 /**
@@ -32,7 +34,7 @@ export async function linksForJobs(
   jobs: Pick<GenerationJob, 'id' | 'entityType' | 'entityId'>[],
 ) {
   const ids = (t: string) => jobs.filter((j) => j.entityType === t).map((j) => j.entityId);
-  const [messages, reports, versions, videos] = await Promise.all([
+  const [messages, reports, versions, videos, shorts] = await Promise.all([
     prisma.message.findMany({
       where: { ownerId, id: { in: ids('message') } },
       select: { id: true, conversation: { select: { contentItemId: true } } },
@@ -49,12 +51,17 @@ export async function linksForJobs(
       where: { ownerId, id: { in: ids('video') } },
       select: { id: true, contentItemId: true },
     }),
+    prisma.videoShort.findMany({
+      where: { ownerId, id: { in: ids('video_short') } },
+      select: { id: true, video: { select: { contentItemId: true } } },
+    }),
   ]);
   const itemOf = new Map<string, string | null>();
   for (const m of messages) itemOf.set(m.id, m.conversation.contentItemId);
   for (const r of reports) itemOf.set(r.id, r.contentItemId);
   for (const v of versions) itemOf.set(v.id, v.script.contentItemId);
   for (const v of videos) itemOf.set(v.id, v.contentItemId);
+  for (const s of shorts) itemOf.set(s.id, s.video.contentItemId);
   for (const id of ids('content_item_script')) itemOf.set(id, id);
   const itemIds = [...new Set([...itemOf.values()].filter((x): x is string => !!x))];
   const items = await prisma.contentItem.findMany({

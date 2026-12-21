@@ -7,6 +7,7 @@ export const VIDEO_JOBS = {
   media: 'video.media',
   render: 'video.render',
   analyse: 'video.analyse',
+  short: 'video.short',
 } as const;
 
 /** Upload allowlist. The API also checks size caps per type and the file's real signature. */
@@ -241,6 +242,23 @@ export type RenderVideo = z.output<typeof renderVideoSchema>;
 
 export const renderJobPayloadSchema = queuePayloadV1(z.object({ videoId: idSchema }));
 export type RenderJobPayload = z.infer<typeof renderJobPayloadSchema>;
+
+/** A Short from whole scenes of a finished video; scene numbers count from 1, as people see them. */
+export const createShortSchema = z
+  .strictObject({
+    fromScene: z.number().int().min(1).max(200),
+    toScene: z.number().int().min(1).max(200),
+    /** Banner at the top of the Short; empty for none. */
+    title: z.string().trim().max(60).default(''),
+  })
+  .refine((s) => s.toScene >= s.fromScene, {
+    error: 'The last scene must not come before the first',
+    path: ['toScene'],
+  });
+export type CreateShort = z.output<typeof createShortSchema>;
+
+export const shortJobPayloadSchema = queuePayloadV1(z.object({ shortId: idSchema }));
+export type ShortJobPayload = z.infer<typeof shortJobPayloadSchema>;
 
 /**
  * A reference video's editing rhythm (P24-03): length, frame and where it cuts. Measured by the

@@ -39,4 +39,24 @@ id, thumbnail text and the YouTube text.
   Nepali singing voice needs a singing-capable provider; the plan's per-word notes and timings are
   what such a provider would take.
 - "Sing it" on the render form of kids rhyme scripts sings the narration (one section per scene,
-  one line per sentence) with karaoke lyrics. Shorts are still cut from the CLI.
+  one line per sentence) with karaoke lyrics.
+
+## Shorts in the app
+
+Every finished video, sung or narrated, has a **Shorts** panel in the Video tab. Choose the first and
+last scene (at most 60 seconds; the longest range that fits is suggested) and, if wanted, a title.
+
+- The clip is cut from the revision's tallest file. A vertical one keeps its size; with a title it is
+  shown slightly smaller under a title strip, so the title never covers the video's own text. A wide
+  or square one is shown whole over a blurred copy of itself at 1080×1920.
+- A Short is a separate file to download and post yourself. It is not part of the revision, so
+  making or deleting one never changes the video, its checksum or its approval. Posting Shorts from
+  the app is not built: it would need its own approval step.
+- `GET/POST /videos/:id/shorts`, `DELETE /videos/:id/shorts/:shortId`; job `video.short` on the
+  render queue; table `VideoShort` (migration `20261221090000_video_shorts`). One Short per video is
+  made at a time, and it can be stopped.
+- Files count towards storage like any video. Delete the ones you no longer need.
+
+Tests: `packages/video-core/src/song/shorts.test.ts`, `apps/video-worker/src/handlers/short.test.ts`,
+`apps/api/test/shorts.e2e-spec.ts`, `apps/web/src/features/videos/short-range.test.ts`. Checked in a
+browser on a 305-second video: a 55-second titled Short was made, downloaded and deleted.

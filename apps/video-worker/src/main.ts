@@ -16,6 +16,7 @@ import { createAnalyseHandler } from './handlers/analyse.js';
 import { createMediaHandler } from './handlers/media.js';
 import { closeOpenVideo, createRenderHandler } from './handlers/render.js';
 import { ping } from './handlers/ping.js';
+import { createShortHandler } from './handlers/short.js';
 
 const config = loadWorkerConfig();
 const logger = createLogger({
@@ -96,14 +97,23 @@ startWorkerRuntime({
   },
 });
 
-// Long steps: renders, on their own queue and job limit.
+// Long steps: renders and Shorts, on their own queue and job limit.
 startWorkerRuntime({
   queue: QUEUE_NAMES.render,
   redisUrl: config.REDIS_URL,
   concurrency: config.RENDER_WORKER_CONCURRENCY,
   logger: logger.child({ queue: QUEUE_NAMES.render }),
   onDeadLetter,
-  handlers: { ping, [VIDEO_JOBS.render]: render },
+  handlers: {
+    ping,
+    [VIDEO_JOBS.render]: render,
+    [VIDEO_JOBS.short]: createShortHandler({
+      prisma,
+      storage,
+      logger,
+      tempDir: config.TEMP_STORAGE_PATH,
+    }),
+  },
 });
 
 // Jobs remove their own temp files; this clears what a crash or kill left behind (P14-QA-03).

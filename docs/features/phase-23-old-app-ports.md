@@ -1,6 +1,6 @@
 # Phase 23: Features brought over from the earlier app
 
-**Status:** In progress · **Branches:** one `feature/…` branch per item, merged to `main` in order ·
+**Status:** Done · **Branches:** one `feature/…` branch per item, merged to `main` in order ·
 **Depends on:** 4, 6, 8, 9, 15
 
 The earlier app (kept as `rebuild/main-backup-2026-12-09`) had features built on 6–9 Dec that the

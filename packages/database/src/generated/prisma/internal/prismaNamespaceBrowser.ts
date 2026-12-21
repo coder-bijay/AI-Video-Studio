@@ -84,6 +84,7 @@ export const ModelName = {
   Video: 'Video',
   VideoScene: 'VideoScene',
   VideoFormat: 'VideoFormat',
+  VideoShort: 'VideoShort',
   Approval: 'Approval',
   PlatformAppCredential: 'PlatformAppCredential',
   SocialAccount: 'SocialAccount',
@@ -700,6 +701,24 @@ export const VideoFormatScalarFieldEnum = {
 } as const
 
 export type VideoFormatScalarFieldEnum = (typeof VideoFormatScalarFieldEnum)[keyof typeof VideoFormatScalarFieldEnum]
+
+
+export const VideoShortScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  videoId: 'videoId',
+  title: 'title',
+  fromScene: 'fromScene',
+  toScene: 'toScene',
+  startSec: 'startSec',
+  endSec: 'endSec',
+  outputAssetId: 'outputAssetId',
+  checksum: 'checksum',
+  generationJobId: 'generationJobId',
+  createdAt: 'createdAt'
+} as const
+
+export type VideoShortScalarFieldEnum = (typeof VideoShortScalarFieldEnum)[keyof typeof VideoShortScalarFieldEnum]
 
 
 export const ApprovalScalarFieldEnum = {
